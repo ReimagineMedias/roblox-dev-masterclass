@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.local/
+.env*
+# Generated at build time from content/ and the brand geometry
+# public/media/<module>/ is copied from content/media; public/media/<lesson-id>/ is committed
+site/public/media/m[0-9]*/
+site/public/media/m-[0-9]*/
+site/public/og/
+site/public/brand/
+site/public/favicon.ico
+site/public/icon.svg
+site/public/apple-touch-icon.png
+site/public/icon-*.png
+site/public/manifest.webmanifest
+__pycache__/

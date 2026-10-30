@@ -1,0 +1,693 @@
+/* ---------- Lesson page ---------- */
+
+.lesson {
+  --column: 46rem;
+  --rail: 15rem;
+  padding: clamp(2rem, 5vw, 4rem) var(--gutter) 0;
+}
+
+.lesson-head {
+  max-width: var(--column);
+  margin-bottom: 2.5rem;
+}
+
+.lesson-head h1 {
+  font-size: clamp(2rem, 4vw, 2.9rem);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.lesson-summary {
+  margin-top: 0.9rem;
+  font-size: var(--text-intro);
+  color: var(--muted);
+}
+
+.lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.4rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.mode-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--panel);
+}
+
+.mode-toggle a {
+  padding: 0.35rem 0.95rem;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--text-note);
+  font-weight: 500;
+}
+
+.mode-toggle a[aria-current="page"] {
+  background: var(--page);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.lesson-objectives {
+  margin-top: 1.25rem;
+}
+
+.lesson-objectives-title {
+  font-weight: 600;
+  font-size: var(--text-note);
+}
+
+.lesson-objectives ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.97rem;
+}
+
+.lesson-objectives .note {
+  margin-top: 0.6rem;
+}
+
+/* Wide screens: the objectives sit in the rail column, so step 1 starts higher. */
+@media (min-width: 1101px) {
+  .lesson-head {
+    display: grid;
+    grid-template-columns: minmax(0, var(--column)) var(--rail);
+    justify-content: space-between;
+    column-gap: 4rem;
+    max-width: none;
+  }
+
+  .lesson-head > :not(.lesson-objectives) {
+    grid-column: 1;
+  }
+
+  .lesson-objectives {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: start;
+    margin-top: 0;
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius-panel);
+    background: var(--panel);
+  }
+
+  .lesson-objectives ul {
+    font-size: var(--text-note);
+    display: grid;
+    gap: 0.4rem;
+  }
+}
+
+/* ---------- Steps ---------- */
+
+.step {
+  max-width: var(--column);
+  padding-bottom: 3rem;
+}
+
+.step + .step {
+  padding-top: 3rem;
+  border-top: 1px solid var(--line);
+}
+
+.step-head {
+  margin-bottom: 1.2rem;
+}
+
+.step-head h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  outline: none;
+}
+
+.step-count {
+  margin-bottom: 0.4rem;
+}
+
+.section-number {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 0.35rem;
+  color: var(--copper-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.step-foot {
+  margin-top: 2rem;
+  font-size: var(--text-note);
+}
+
+.step-foot a {
+  color: var(--muted);
+}
+
+/* ---------- Stepper (lesson mode, scripted) ---------- */
+
+.lesson-progress {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 30;
+  height: 3px;
+  margin: 0 calc(var(--gutter) * -1) 2rem;
+  background: var(--line);
+}
+
+.lesson-progress span {
+  display: block;
+  height: 100%;
+  background: var(--pad);
+  transition: width var(--duration-reveal) var(--ease-out);
+}
+
+html:not(.js) .lesson-progress,
+html:not(.js) .stepper-bar {
+  display: none;
+}
+
+.lesson-layout {
+  display: grid;
+  grid-template-columns: minmax(0, var(--column)) var(--rail);
+  justify-content: space-between;
+  gap: 4rem;
+  align-items: start;
+}
+
+.lesson-steps {
+  min-width: 0;
+}
+
+html.js .lesson-learn .step + .step {
+  border-top: 0;
+  padding-top: 0;
+}
+
+html.js .lesson-learn .step {
+  min-height: 40vh;
+  padding-bottom: calc(var(--stepper-height) + 3rem);
+}
+
+.lesson-rail {
+  position: sticky;
+  top: calc(var(--header-height) + 2rem);
+  max-height: calc(100vh - var(--header-height) - var(--stepper-height) - 4rem);
+  overflow-y: auto;
+  padding-bottom: 2rem;
+}
+
+.lesson-rail ol,
+.manual-toc ol {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.lesson-rail a,
+.manual-toc a {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+  padding: 0.4rem 0.5rem;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: var(--text-note);
+  line-height: 1.4;
+}
+
+.lesson-rail a:hover,
+.manual-toc a:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.rail-n {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.lesson-rail .is-done .rail-n {
+  border-color: var(--pad);
+  background: var(--pad);
+  color: var(--page);
+}
+
+.manual-toc .is-current a,
+.lesson-rail .is-current a {
+  color: var(--ink);
+  font-weight: 500;
+  background: var(--panel);
+}
+
+.manual-toc .is-current .rail-n,
+.lesson-rail .is-current .rail-n {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+
+html:not(.js) .lesson-rail {
+  display: none;
+}
+
+html:not(.js) .lesson-layout {
+  grid-template-columns: minmax(0, var(--column));
+}
+
+.stepper-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  padding: 0.7rem var(--gutter) calc(0.7rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--page) 94%, transparent);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+}
+
+.stepper-bar[hidden] {
+  display: none;
+}
+
+.stepper-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: var(--column);
+}
+
+.stepper-shortcut {
+  display: none;
+}
+
+@media (pointer: fine) {
+  .stepper-shortcut {
+    display: inline;
+    margin-inline-start: 0.5rem;
+  }
+}
+
+.stepper-spacer {
+  flex: 1;
+}
+
+.stepper-primary {
+  min-width: 7.5rem;
+}
+
+/* ---------- Finish panel: the module's plot, and one next step ---------- */
+
+.lesson-done {
+  max-width: var(--column);
+  padding: clamp(1.1rem, 4vw, 2rem);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  margin-bottom: 2rem;
+  container-type: inline-size;
+}
+
+.done-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@container (min-width: 600px) {
+  .done-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+    align-items: center;
+    gap: 2.5rem;
+  }
+}
+
+.done-copy {
+  display: grid;
+  align-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.lesson-done h2 {
+  margin: 0.3rem 0 0.6rem;
+  font-size: clamp(1.35rem, 5cqw, 1.9rem);
+  letter-spacing: -0.03em;
+  outline: none;
+}
+
+.done-can p {
+  font-size: 1.05rem;
+}
+
+.done-can ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.15rem;
+  max-width: 46ch;
+}
+
+.done-can li + li {
+  margin-top: 0.25rem;
+}
+
+.done-milestone {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 46ch;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--pad);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pad) 10%, var(--panel));
+}
+
+.done-milestone b {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.done-milestone .button {
+  justify-self: start;
+}
+
+.done-stats {
+  margin-top: 0.8rem;
+}
+
+.done-actions {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+  margin-top: 1.25rem;
+}
+
+.done-actions .button {
+  text-align: left;
+  white-space: normal;
+}
+
+.done-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+}
+
+@media (pointer: coarse) {
+  .done-links .text-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.finish-fig {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.finish-fig svg {
+  width: min(100%, 15rem);
+  height: auto;
+  overflow: visible;
+}
+
+.finish-fig figcaption {
+  text-align: center;
+}
+
+.finish-ticks {
+  display: flex;
+  gap: 4px;
+  width: min(100%, 15rem);
+}
+
+.finish-tick {
+  position: relative;
+  flex: 1 1 0;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.finish-tick.is-done {
+  background: var(--pad);
+}
+
+.finish-tick.is-started {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--pad);
+}
+
+.finish-tick.is-new {
+  background: var(--line);
+}
+
+.finish-tick .fx-tick {
+  position: absolute;
+  inset: 0;
+  background: var(--pad);
+  transform-origin: left center;
+}
+
+/*
+ * The markup is always the end state. A learner who has just finished the
+ * lesson, and has not asked for reduced motion, gets one explanation of what
+ * changed, in order: the new tick fills; then, for the last lesson of a module
+ * or a game milestone, the plot is outlined, lit, and the beam leaves.
+ */
+.fx-ring,
+.fx-beam {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+
+@keyframes finish-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes finish-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes finish-rise {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .finish-fig.is-armed .fx-ring,
+  .finish-fig.is-armed .fx-beam {
+    stroke-dashoffset: 100;
+  }
+
+  .finish-fig.is-armed .fx-glow {
+    opacity: 0;
+  }
+
+  .finish-fig.is-armed .fx-tick {
+    transform: scaleX(0);
+  }
+
+  .finish-fig.is-playing .fx-tick {
+    animation: finish-grow var(--duration-reveal) var(--ease-out) both;
+  }
+
+  .finish-fig.is-playing .fx-ring {
+    animation: finish-draw var(--duration-reveal) var(--ease-out) 850ms both;
+  }
+
+  .finish-fig.is-playing .fx-glow {
+    animation: finish-rise 600ms ease-out 1300ms both;
+  }
+
+  .finish-fig.is-playing .fx-beam {
+    animation: finish-draw 700ms var(--ease-out) 1500ms both;
+  }
+}
+
+@media (max-width: 1100px) {
+  .lesson-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lesson-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .stepper-count {
+    display: none;
+  }
+
+  .stepper-bar-inner {
+    gap: 0.6rem;
+  }
+}
+
+/* ---------- Manual ---------- */
+
+.manual-layout {
+  display: grid;
+  grid-template-columns: minmax(0, var(--column)) var(--rail);
+  justify-content: space-between;
+  gap: 4rem;
+  align-items: start;
+}
+
+.manual-toc {
+  order: 2;
+  position: sticky;
+  top: calc(var(--header-height) + 2rem);
+}
+
+.manual-toc .rail-n {
+  border: 0;
+  color: var(--copper-text);
+  font-size: 12px;
+}
+
+.manual-body {
+  order: 1;
+  min-width: 0;
+}
+
+.lesson-manual .step-foot {
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 1100px) {
+  .manual-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .manual-toc {
+    order: 0;
+    position: static;
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius-panel);
+    background: var(--panel);
+  }
+}
+
+/* ---------- Lesson footer ---------- */
+
+.lesson-foot {
+  max-width: var(--column);
+  margin-top: 1rem;
+}
+
+.sources {
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+.sources h2 {
+  font-size: var(--text-h3);
+}
+
+.sources ol {
+  margin: 0.75rem 0 0;
+  padding-left: 1.3rem;
+  font-size: var(--text-note);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.pager a {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.pager a:hover {
+  border-color: var(--line-strong);
+  background: var(--wash);
+}
+
+.pager-next {
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .pager {
+    grid-template-columns: 1fr;
+  }
+
+  .pager-next {
+    text-align: left;
+  }
+}
+
+/* ---------- Print: everything, no chrome ---------- */
+
+@media print {
+  .site-header,
+  .site-footer,
+  .stepper-bar,
+  .lesson-rail,
+  .lesson-progress,
+  .mode-toggle,
+  .step-foot {
+    display: none !important;
+  }
+
+  .lesson-steps [data-step] {
+    display: block !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .mode-toggle a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

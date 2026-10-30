@@ -1,0 +1,124 @@
+/*
+ * Beacon Yard design tokens. Values come from docs/V2_CREATIVE_DIRECTION.md,
+ * section 2. scripts/check-contrast.ts parses this file and fails `npm run
+ * check` when a text pair drops below 4.5:1.
+ *
+ * Colour roles hold everywhere: copper is the server, beacon (cyan) is the
+ * client and pad (gold) is stored data and progress.
+ *
+ * Text pairs: ink, muted and copper-text may sit on page, panel or canvas
+ * (muted on canvas only in light at 4.57). beacon, pad, ok and bad are text
+ * colours on --page and --panel. Light beacon and pad are a touch darker than
+ * the spec values (#19707c, #8a6410), same hue, so they clear 4.5:1 on --panel.
+ */
+
+/* Paper (light) */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --page: #f4f1ea;
+  --panel: #e7e2da;
+  --canvas: #c0b7b1;
+  --ink: #292827;
+  --muted: #4e4843;
+  --copper: #a77a55;
+  --copper-text: #755943;
+  --beacon: #196e7a;
+  --pad: #825e0f;
+  --ok: #3f6b4a;
+  --bad: #873c2d;
+
+  --line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
+  --wash: color-mix(in srgb, var(--panel) 55%, var(--page));
+  --shadow: 0 18px 50px color-mix(in srgb, var(--ink) 14%, transparent);
+  --selection: color-mix(in srgb, var(--copper) 30%, transparent);
+}
+
+/* Dusk (dark): the default when the system asks for dark and no choice is stored. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #1b1a19;
+    --panel: #262423;
+    --canvas: #32302e;
+    --ink: #e7e2da;
+    --muted: #b3aaa2;
+    --copper: #c69c72;
+    --copper-text: #c69c72;
+    --beacon: #46d2e6;
+    --pad: #d6a030;
+    --ok: #7fb08a;
+    --bad: #d9806c;
+    --line: color-mix(in srgb, var(--ink) 14%, transparent);
+    --line-strong: color-mix(in srgb, var(--ink) 30%, transparent);
+    --wash: color-mix(in srgb, var(--panel) 60%, var(--page));
+    --shadow: 0 18px 50px #0000005c;
+    --selection: color-mix(in srgb, var(--copper) 34%, transparent);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #1b1a19;
+  --panel: #262423;
+  --canvas: #32302e;
+  --ink: #e7e2da;
+  --muted: #b3aaa2;
+  --copper: #c69c72;
+  --copper-text: #c69c72;
+  --beacon: #46d2e6;
+  --pad: #d6a030;
+  --ok: #7fb08a;
+  --bad: #d9806c;
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 30%, transparent);
+  --wash: color-mix(in srgb, var(--panel) 60%, var(--page));
+  --shadow: 0 18px 50px #0000005c;
+  --selection: color-mix(in srgb, var(--copper) 34%, transparent);
+}
+
+:root {
+  --font-display: "Manrope Variable", "Manrope", Arial, sans-serif;
+  --font-body: "Inter Variable", "Inter", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  --text-display: clamp(2.5rem, 6vw, 5.5rem);
+  --text-h1: 2rem;
+  --text-h2: 1.5rem;
+  --text-h3: 1.2rem;
+  --text-body: 17px;
+  --leading-body: 1.65;
+  --text-code: 14.5px;
+  /* Sentences never go below --text-note; --text-label is for mono facts. */
+  --text-note: 14px;
+  --text-label: 12px;
+  --text-intro: clamp(1.05rem, 1.2vw, 1.2rem);
+
+  --weight-display: 600;
+  --track-display: -0.05em;
+  --track-label: 0.01em;
+
+  --measure: 66ch;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --space-section: clamp(4rem, 8vw, 8rem);
+  --header-bar: 64px;
+  --spine-height: 24px;
+  --header-height: calc(var(--header-bar) + var(--spine-height));
+  --stepper-height: 68px;
+
+  --radius-node: 10px;
+  --radius-panel: 14px;
+  --radius-control: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-ui: 180ms;
+  --duration-reveal: 850ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-ui: 0ms;
+    --duration-reveal: 0ms;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "viewBox": "0 0 64 64",
+  "strokeWidth": 8,
+  "frame": "M36 12 H24 A12 12 0 0 0 12 24 V40 A12 12 0 0 0 24 52 H40 A12 12 0 0 0 52 40 V28",
+  "beam": { "x1": 25, "y1": 39, "x2": 52, "y2": 12 },
+  "part": { "x": 19, "y": 33, "width": 12, "height": 12, "rx": 2.5, "rotate": 45, "cx": 25, "cy": 39 },
+  "partMinSize": 32
+}

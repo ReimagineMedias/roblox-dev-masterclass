@@ -1,0 +1,88 @@
+[
+  {
+    "id": "roblox-studio",
+    "name": "Roblox Studio",
+    "category": "Engine and editor",
+    "what": "The official editor for Roblox experiences: building, scripting, testing and publishing in one app.",
+    "why": "Every Roblox game is built, play-tested and published from Studio, even when the code lives in files.",
+    "cost": "Free",
+    "licence": "Proprietary (Roblox Corporation)",
+    "platforms": ["Windows", "macOS"],
+    "url": "https://create.roblox.com/docs/studio/setup",
+    "alternatives": []
+  },
+  {
+    "id": "vscode",
+    "name": "Visual Studio Code",
+    "category": "Code editor",
+    "what": "A code editor with an integrated terminal, Git panel and extensions such as Luau Language Server.",
+    "why": "Most Rojo-based teams write Luau here: search across files, type checking through luau-lsp, and formatting on save.",
+    "cost": "Free",
+    "licence": "MIT for the Code - OSS source; the Microsoft build has its own product licence",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "url": "https://code.visualstudio.com",
+    "verify": "code --version",
+    "alternatives": [
+      {
+        "name": "Studio's script editor",
+        "what": "The editor built into Roblox Studio.",
+        "when": "Solo projects without Rojo, quick fixes, and anything that must be edited live in a running session.",
+        "tradeoffs": "No Git or external linters on its own; scripts live inside the place file."
+      },
+      {
+        "name": "Cursor",
+        "what": "A fork of VS Code with built-in AI assistance.",
+        "when": "Teams already using AI pair programming who want VS Code's extension ecosystem.",
+        "tradeoffs": "Paid tiers for heavy AI use; extensions come from Open VSX rather than Microsoft's marketplace.",
+        "link": "https://cursor.com"
+      }
+    ]
+  },
+  {
+    "id": "rojo",
+    "name": "Rojo",
+    "category": "File sync",
+    "what": "Syncs a folder of Luau and model files into Studio and builds place files from it.",
+    "why": "It puts game code in files, so teams can use Git, code review, linters and CI on it.",
+    "cost": "Free",
+    "licence": "MPL-2.0",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "url": "https://rojo.space",
+    "verify": "rojo --version",
+    "alternatives": [
+      {
+        "name": "Studio Script Sync",
+        "what": "Roblox's built-in two-way sync between scripts and files on disk (beta).",
+        "when": "Script-only projects that want files without installing a tool.",
+        "tradeoffs": "Scripts only; no project file mapping models, assets or MaterialVariants. Still in beta.",
+        "link": "https://create.roblox.com/docs/scripting/sync"
+      }
+    ]
+  },
+  {
+    "id": "git",
+    "name": "Git",
+    "category": "Version control",
+    "what": "Records every change to your files as commits you can compare, branch and undo.",
+    "why": "It is how teams share code and review changes, and how this course ships each milestone of the game.",
+    "cost": "Free",
+    "licence": "GPL-2.0",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "url": "https://git-scm.com",
+    "verify": "git --version",
+    "alternatives": []
+  },
+  {
+    "id": "stylua",
+    "name": "StyLua",
+    "category": "Formatter",
+    "what": "An opinionated code formatter for Lua and Luau.",
+    "why": "One agreed format ends style arguments in code review and keeps diffs about behaviour.",
+    "cost": "Free",
+    "licence": "MPL-2.0",
+    "platforms": ["Windows", "macOS", "Linux"],
+    "url": "https://github.com/JohnnyMorganz/StyLua",
+    "verify": "stylua --version",
+    "alternatives": []
+  }
+]

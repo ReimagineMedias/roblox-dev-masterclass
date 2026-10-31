@@ -1,0 +1,23 @@
+[
+  {
+    "id": "roblox-client-server",
+    "title": "Client-server runtime",
+    "publisher": "Roblox Creator Documentation",
+    "url": "https://create.roblox.com/docs/projects/client-server",
+    "accessed": "2026-11-13"
+  },
+  {
+    "id": "luau-license",
+    "title": "luau-lang/luau repository and licence",
+    "publisher": "GitHub",
+    "url": "https://github.com/luau-lang/luau",
+    "accessed": "2026-11-13"
+  },
+  {
+    "id": "studio-setup",
+    "title": "Install Studio",
+    "publisher": "Roblox Creator Documentation",
+    "url": "https://create.roblox.com/docs/studio/setup",
+    "accessed": "2026-11-13"
+  }
+]

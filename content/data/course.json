@@ -1,0 +1,266 @@
+{
+  "modules": [
+    {
+      "id": "m-1-before-you-start",
+      "title": "Before you start",
+      "cover": "terminal",
+      "summary": "Your computer, accounts, the terminal, an editor, Git and GitHub, programming from zero, and reading errors.",
+      "lessons": [
+        {"id": "pre-computer", "title": "Your computer: requirements, files, folders and paths", "minutes": 30, "status": "new", "from": null, "covers": "Your computer: OS, specs against Studio's table, files, folders, paths."},
+        {"id": "pre-accounts", "title": "Roblox and GitHub accounts, 2-step verification, age checks and safety", "minutes": 35, "status": "new", "from": null, "covers": "Roblox and GitHub accounts, 2-step verification, age checks, safety settings."},
+        {"id": "pre-terminal", "title": "The terminal from zero (PowerShell and macOS Terminal)", "minutes": 60, "status": "new", "from": null, "covers": "The terminal from zero: PowerShell and macOS Terminal, cd, PATH, exit codes."},
+        {"id": "pre-editor", "title": "A code editor from zero: VS Code and Cursor", "minutes": 30, "status": "new", "from": null, "covers": "VS Code and Cursor from zero: folders, search, terminal, extensions, Problems."},
+        {"id": "pre-git", "title": "Git from zero: commits, diffs, branches, undo", "minutes": 55, "status": "new", "from": null, "covers": "Git from zero: commit, diff, branch, merge, .gitignore, undo."},
+        {"id": "pre-github", "title": "GitHub: fork, clone, push, pull requests, CI checks", "minutes": 55, "status": "new", "from": null, "covers": "GitHub: fork Beacon Yard, clone, push, pull request, read a CI check."},
+        {"id": "pre-programming", "title": "Programming from zero, in Luau", "minutes": 130, "status": "new", "from": null, "covers": "Programming from zero in Luau, with an in-browser runner and optional Python column."},
+        {"id": "pre-errors", "title": "Reading errors, docs and getting help (including AI as a tutor)", "minutes": 45, "status": "new", "from": null, "covers": "Reading errors, stack traces, docs, DevForum, minimal repro, AI as tutor."}
+      ]
+    },
+    {
+      "id": "m0-orientation",
+      "title": "Orientation",
+      "cover": "baseplate",
+      "summary": "How the course works, what Roblox is, setting up your machine, and how studios work.",
+      "lessons": [
+        {"id": "roadmap", "title": "How to use this course", "minutes": 25, "status": "keep", "from": "roadmap", "covers": "How to use this course, with honest hours per module."},
+        {"id": "platform", "title": "What Roblox is: experiences, places, Creator Hub and the economy", "minutes": 65, "status": "expand", "from": "platform", "covers": "What Roblox is: experience, place, universe, Creator Hub, DevEx economics."},
+        {"id": "setup", "title": "Set up your machine: Windows and macOS, step by step", "minutes": 160, "status": "expand", "from": "setup", "covers": "Reproducible install on Windows and macOS: Studio, editor, Rokit, Rojo, plugin."},
+        {"id": "industry", "title": "How Roblox studios work: roles, teams, contracts", "minutes": 30, "status": "new", "from": null, "covers": "How Roblox studios work: roles, team sizes, contracts, what \"professional\" means."}
+      ]
+    },
+    {
+      "id": "m1-studio",
+      "title": "Studio",
+      "cover": "parts",
+      "summary": "Studio itself, building by hand, 3D math, plugins, the data model and playtesting.",
+      "lessons": [
+        {"id": "studio-tour", "title": "The Studio tour: panels, camera, shortcuts", "minutes": 60, "status": "expand", "from": "studio-tour", "covers": "The Studio UI, camera, shortcuts, customizing panels."},
+        {"id": "parts-and-world", "title": "Parts, models, materials and pivots", "minutes": 70, "status": "keep", "from": "parts-and-world", "covers": "Parts, Anchored, CanCollide, materials, models, pivots."},
+        {"id": "math-3d", "title": "3D math you actually need: vectors, distance, CFrame", "minutes": 70, "status": "new", "from": null, "covers": "Vectors, distance, direction, CFrame and rotation, using the coin and wrench ranges."},
+        {"id": "building-in-studio", "title": "Building by hand: Terrain, solid modeling, Toolbox licensing, Packages", "minutes": 55, "status": "new", "from": null, "covers": "Hand-building, Terrain, solid modeling, Toolbox and Creator Store licensing, Packages."},
+        {"id": "studio-plugins", "title": "Plugins pros use, and writing your own", "minutes": 60, "status": "new", "from": null, "covers": "Plugins pros use, and writing your own."},
+        {"id": "data-model", "title": "The data model: every service and where things live", "minutes": 65, "status": "expand", "from": "data-model", "covers": "Services explored one by one, and how default.project.json maps onto them."},
+        {"id": "playtesting", "title": "Playtesting: Play, Run, Team Test, server and client views", "minutes": 70, "status": "keep", "from": "playtesting", "covers": "Play, Run, Team Test, server and client views, Output."}
+      ]
+    },
+    {
+      "id": "m2-luau",
+      "title": "Luau",
+      "cover": "pad",
+      "summary": "The language: values and tables, modules, events and tasks, objects and types.",
+      "lessons": [
+        {"id": "luau-basics", "title": "Luau basics: values, tables, control flow", "minutes": 115, "status": "expand", "from": "luau-basics", "covers": "Values, tables, truthiness, strings, for someone with weak Python."},
+        {"id": "luau-modules", "title": "ModuleScripts and require", "minutes": 70, "status": "keep", "from": "luau-modules", "covers": "ModuleScripts, the require cache, the src/server pattern."},
+        {"id": "events-and-tasks", "title": "Events, signals and the task library", "minutes": 80, "status": "keep", "from": "events-and-tasks", "covers": "Signals, Connect and Disconnect, task library, coroutines."},
+        {"id": "debugging-basics", "title": "Debugging basics: Output, stack traces and breakpoints", "minutes": 20, "status": "new", "from": null, "covers": "print, warn and error, reading Output and stack traces, Studio breakpoints, Watch, Call Stack and stepping."},
+        {"id": "oop", "title": "Objects in Luau: metatables, classes, composition", "minutes": 75, "status": "expand", "from": "oop-and-types", "covers": "Metatables as classes, composition over inheritance."},
+        {"id": "luau-types", "title": "Types: strict mode, the new type solver, generics", "minutes": 75, "status": "new", "from": "oop-and-types", "covers": "Strict mode, the new type solver, generics, Types.luau, luau-lsp analyze."}
+      ]
+    },
+    {
+      "id": "m3-client-server",
+      "title": "Client and server",
+      "cover": "remote",
+      "summary": "Replication, boot order, remotes and security.",
+      "lessons": [
+        {"id": "client-server", "title": "Client and server: who owns what", "minutes": 70, "status": "keep", "from": "client-server", "covers": "Replication, script contexts, StreamingEnabled introduced."},
+        {"id": "boot-order", "title": "Boot order: what runs first", "minutes": 65, "status": "keep", "from": "boot-order", "covers": "Server and client init, ReplicatedFirst loading."},
+        {"id": "remotes", "title": "Remotes: events, functions, unreliable, buffers", "minutes": 60, "status": "expand", "from": "remotes", "covers": "Remotes, rate limits, UnreliableRemoteEvent, buffers."},
+        {"id": "security", "title": "Security: never trust the client", "minutes": 60, "status": "expand", "from": "security", "covers": "Server validation, movement sanity checks, Toolbox backdoors."}
+      ]
+    },
+    {
+      "id": "m4-gameplay",
+      "title": "Gameplay systems",
+      "cover": "beacon",
+      "summary": "The core of Beacon Yard: world, coins, rounds, drone, wrench, animation, NPCs, physics, players and input.",
+      "lessons": [
+        {"id": "core-loop-design", "title": "Core loop design: act, reward, spend, repeat", "minutes": 35, "status": "new", "from": null, "covers": "Core loop (act, reward, spend, repeat) in Beacon Yard's Config.luau, session pacing and the first 60 seconds of onboarding."},
+        {"id": "world-building", "title": "World building in code: MapBuilder, lighting, atmosphere", "minutes": 70, "status": "keep", "from": "world-building", "covers": "MapBuilder, lighting, atmosphere, MaterialVariants."},
+        {"id": "coins", "title": "Coins: touch, debounce, respawn, leaderstats", "minutes": 70, "status": "keep", "from": "coins", "covers": "Touched, ProximityPrompt, debounce, respawn, leaderstats."},
+        {"id": "round-loop", "title": "The round loop: a state machine", "minutes": 70, "status": "keep", "from": "round-loop", "covers": "The round state machine and replicated attributes."},
+        {"id": "drone", "title": "The drone: movement, targeting, damage", "minutes": 65, "status": "keep", "from": "drone", "covers": "Heartbeat movement, targeting, distance damage."},
+        {"id": "wrench", "title": "The wrench: tools, raycasts, tags", "minutes": 65, "status": "keep", "from": "wrench", "covers": "Tools, raycasts, CollectionService, Highlight."},
+        {"id": "first-publish", "title": "First publish: private cloud place, API access and Ids.local", "minutes": 35, "status": "new", "from": null, "covers": "Publish privately, enable Studio Access to API Services, create Ids.local.luau, and run gen-assets and check-ids."},
+        {"id": "animation", "title": "Animation: the Animation Editor, Moon Animator, Animator", "minutes": 80, "status": "new", "from": null, "covers": "Animation Editor, Animator, priorities, animation events, re-authoring the wrench swing."},
+        {"id": "npc-pathfinding", "title": "NPCs and pathfinding: the scrap crawler", "minutes": 75, "status": "new", "from": null, "covers": "The scrap crawler: PathfindingService, re-pathing, NPC state machine."},
+        {"id": "physics", "title": "Physics: constraints, assemblies, network ownership", "minutes": 70, "status": "keep", "from": "physics", "covers": "Constraints, assemblies, network ownership."},
+        {"id": "players-teams-chat", "title": "Players, characters, teams and chat", "minutes": 70, "status": "expand", "from": "players-teams-chat", "covers": "Players, characters, Teams, TextChatService, text filtering."},
+        {"id": "input-mobile", "title": "Input everywhere: keyboard, gamepad, touch, accessibility", "minutes": 115, "status": "expand", "from": "input-mobile", "covers": "ContextActionService, touch, gamepad, input remapping and accessibility."}
+      ]
+    },
+    {
+      "id": "m5-ui-audio",
+      "title": "UI and audio",
+      "cover": "spark",
+      "summary": "Interfaces, design in Figma, UI frameworks, sound and VFX.",
+      "lessons": [
+        {"id": "ui", "title": "UI fundamentals: ScreenGui, UDim2, layouts", "minutes": 60, "status": "expand", "from": "ui", "covers": "ScreenGui, UDim2, layouts, constraints, safe areas."},
+        {"id": "ui-design", "title": "UI design: Figma to Studio, hierarchy, accessibility", "minutes": 60, "status": "new", "from": null, "covers": "Figma mockup to Studio, visual hierarchy, accessibility, color-blind-safe cues."},
+        {"id": "console-vr", "title": "Console, VR and the 10-foot screen", "minutes": 60, "status": "new", "from": null, "covers": "10-foot text and the TV-safe area, gamepad menus without dead ends, Controller Emulator, console release rules and a VR comfort check."},
+        {"id": "ui-react", "title": "UI frameworks: React-lua, Fusion and Vide", "minutes": 100, "status": "new", "from": null, "covers": "React-lua through Wally, rebuilding ShopGui; Fusion and Vide compared."},
+        {"id": "audio", "title": "Audio: recording, editing, licensing, the audio graph", "minutes": 70, "status": "new", "from": "audio-vfx", "covers": "Audacity, licensing, upload, the AudioPlayer/AudioEmitter graph, spatial sound."},
+        {"id": "vfx", "title": "VFX: particles, beams, trails, lighting effects", "minutes": 55, "status": "expand", "from": "audio-vfx", "covers": "ParticleEmitters, beams, trails, lighting effects, budgets."}
+      ]
+    },
+    {
+      "id": "m6-data-multiplayer",
+      "title": "Data and multiplayer",
+      "cover": "vault",
+      "summary": "Saving safely, ProfileStore, leaderboards, places and teleports, cross-server systems.",
+      "lessons": [
+        {"id": "datastores", "title": "DataStores: saving without losing a single coin", "minutes": 70, "status": "keep", "from": "datastores", "covers": "DataStoreService, UpdateAsync, the hand-rolled session lock, budgets."},
+        {"id": "profilestore", "title": "ProfileStore: the library pros use", "minutes": 65, "status": "new", "from": null, "covers": "Migrating DataService to ProfileStore through Wally."},
+        {"id": "leaderboards-badges", "title": "Leaderboards and badges", "minutes": 65, "status": "new", "from": null, "covers": "OrderedDataStore leaderboard and BadgeService."},
+        {"id": "lobby-and-teleport", "title": "A lobby place: reserved servers and teleports", "minutes": 65, "status": "new", "from": null, "covers": "The Lobby place, reserved servers, TeleportService, TeleportData."},
+        {"id": "memorystore-messaging", "title": "MemoryStore and MessagingService: matchmaking across servers", "minutes": 70, "status": "new", "from": null, "covers": "Matchmaking queue in MemoryStore, cross-server messages."}
+      ]
+    },
+    {
+      "id": "m7-money-analytics",
+      "title": "Monetization and analytics",
+      "cover": "badge",
+      "summary": "Products, passes, economy design and reading your numbers.",
+      "lessons": [
+        {"id": "monetization", "title": "Monetization: products, passes, subscriptions, economy", "minutes": 70, "status": "expand", "from": "monetization", "covers": "Developer products, a real game pass, subscriptions mention, economy design, DevEx."},
+        {"id": "ads", "title": "Ads in the game: rewarded video and immersive ads", "minutes": 70, "status": "new", "from": null, "covers": "Rewarded video for a double-coin round through the receipt handler, ad eligibility and reward rules, immersive billboards and portals, measuring ad earnings."},
+        {"id": "subscriptions", "title": "Recurring revenue: subscriptions and a season pass", "minutes": 70, "status": "new", "from": null, "covers": "The Yard Crew subscription checked on join and on change, a daily stipend, a Scrap Rush season track with free and premium tiers reset by an Experience Config."},
+        {"id": "analytics", "title": "Analytics: funnels, economy events, retention", "minutes": 70, "status": "expand", "from": "analytics", "covers": "Custom, funnel and economy events, retention, reading the dashboards."},
+        {"id": "experiments-and-alerts", "title": "Change with evidence: Experiments, error reports and alerts", "minutes": 85, "status": "new", "from": null, "covers": "A Speed price experiment with per-player configs, a plan written first, reading confidence intervals, Error Report by version, alerts to a webhook and a custom dashboard for Scrap Rush."},
+        {"id": "game-design", "title": "Game design for Roblox: loops, retention, fairness", "minutes": 65, "status": "new", "from": null, "covers": "Core loops, sessions, onboarding, fairness and pay-to-win, and changing one number at a time with retention, Configs and Experiments."}
+      ]
+    },
+    {
+      "id": "m8-art",
+      "title": "Art pipeline",
+      "cover": "mesh",
+      "summary": "3D modeling, rigging, PBR textures, AI tools, and the alternatives pros use.",
+      "lessons": [
+        {"id": "blender-basics", "title": "Blender basics for Roblox", "minutes": 110, "status": "keep", "from": "blender-basics", "covers": "Blender UI, scale, units, low-poly modeling."},
+        {"id": "blender-to-roblox", "title": "From Blender to Roblox: FBX, Importer, MeshPart", "minutes": 70, "status": "keep", "from": "blender-to-roblox", "covers": "FBX export, 3D Importer, MeshPart, upload and ownership."},
+        {"id": "blender-rigging", "title": "Rigging and skinning in Blender", "minutes": 110, "status": "new", "from": null, "covers": "Armature, weights, rigging the drone, exporting with bones."},
+        {"id": "textures-pbr", "title": "PBR textures: maps, Material Maker, Substance, CC0 libraries", "minutes": 70, "status": "new", "from": null, "covers": "PBR maps, Material Maker (Substance mentioned), SurfaceAppearance."},
+        {"id": "art-tools-alternatives", "title": "Other tools studios use: Maya, ZBrush, Blockbench, Substance, Marmoset", "minutes": 70, "status": "new", "from": null, "covers": "Maya, ZBrush, Blockbench, Substance, Marmoset."},
+        {"id": "textures-and-ai", "title": "AI for art: local models, Studio generation, licensing and ethics", "minutes": 75, "status": "keep", "from": "textures-and-ai", "covers": "ComfyUI and Studio generation, ethics, moderation."}
+      ]
+    },
+    {
+      "id": "m9-pro-workflow",
+      "title": "Professional workflow",
+      "cover": "branch",
+      "summary": "Rojo and Git, team workflows, the toolchain, ecosystem tools, CI, deploys and AI assistants.",
+      "lessons": [
+        {"id": "rojo-and-git", "title": "Rojo and Git day to day", "minutes": 70, "status": "expand", "from": "rojo-and-git", "covers": "Rojo serve and build, syncback, Script Sync compared, Git day to day."},
+        {"id": "groups-ownership", "title": "Groups, permissions and asset ownership", "minutes": 70, "status": "new", "from": null, "covers": "Create a group, roles and two-step permissions, transfer Beacon Yard into it, re-own the wrench swing animation, check the other assets, a dedicated deploy account."},
+        {"id": "team-workflow", "title": "Team workflow: Team Create, Git, reviews, Packages", "minutes": 70, "status": "new", "from": null, "covers": "Team Create plus Git, roles, branches, code review, Packages."},
+        {"id": "toolchain", "title": "The toolchain: Rokit, Wally, pesde, StyLua, Selene, luau-lsp", "minutes": 70, "status": "expand", "from": "toolchain", "covers": "Rokit, Wally used for real, pesde mention, StyLua, Selene, luau-lsp."},
+        {"id": "ecosystem-tools", "title": "Ecosystem tools: Lune, darklua, roblox-ts", "minutes": 70, "status": "new", "from": null, "covers": "Lune scripts, darklua, roblox-ts as a side example."},
+        {"id": "ci", "title": "Continuous integration: every check, blocking", "minutes": 70, "status": "expand", "from": "ci", "covers": "Format, lint, type check and unit tests as blocking jobs."},
+        {"id": "deploy", "title": "Deploying with Open Cloud: staging and production", "minutes": 80, "status": "new", "from": null, "covers": "Open Cloud place publishing, staging and production places, Luau Execution tests, Mantle mention."},
+        {"id": "ai-assisted-dev", "title": "AI-assisted development: Studio MCP, Assistant, Blender MCP", "minutes": 80, "status": "keep", "from": "ai-assisted-dev", "covers": "Studio MCP, Assistant, Blender MCP and their limits."}
+      ]
+    },
+    {
+      "id": "m10-testing-performance",
+      "title": "Testing and performance",
+      "cover": "gauge",
+      "summary": "Debugging, unit and integration tests, profiling, Parallel Luau and mobile budgets.",
+      "lessons": [
+        {"id": "debugging", "title": "Debugging: breakpoints, the console, a method", "minutes": 75, "status": "expand", "from": "debugging", "covers": "Breakpoints, Developer Console, plus a simulated debugger lab."},
+        {"id": "unit-tests", "title": "Unit tests with Jest-Lua", "minutes": 70, "status": "new", "from": null, "covers": "Jest-Lua for pure logic (trySpend, damage, round transitions)."},
+        {"id": "automated-tests", "title": "Integration playtests", "minutes": 70, "status": "keep", "from": "automated-tests", "covers": "The playtest integration harness."},
+        {"id": "performance", "title": "Performance: MicroProfiler, memory, network", "minutes": 70, "status": "expand", "from": "performance", "covers": "MicroProfiler and memory with measured numbers."},
+        {"id": "parallel-luau", "title": "Parallel Luau: Actors and multithreading", "minutes": 60, "status": "new", "from": null, "covers": "Actors and multithreading."},
+        {"id": "mobile-budgets", "title": "Mobile: streaming, memory and draw budgets", "minutes": 70, "status": "new", "from": null, "covers": "StreamingEnabled, device emulator and a real phone, memory and draw budgets."}
+      ]
+    },
+    {
+      "id": "m11-shipping",
+      "title": "Shipping and LiveOps",
+      "cover": "ship",
+      "summary": "Publishing, safety and compliance, localization, live operations, marketing and careers.",
+      "lessons": [
+        {"id": "publishing", "title": "Publishing: versions, rollback, store page", "minutes": 70, "status": "expand", "from": "publishing", "covers": "Publish, versions, rollback, icon and thumbnails."},
+        {"id": "safety-compliance", "title": "Safety and compliance: ratings, age checks, policies", "minutes": 75, "status": "new", "from": null, "covers": "Community Standards, Maturity & Compliance questionnaire, age-gated features, social links policy."},
+        {"id": "player-data-ops", "title": "Player data operations: support, restores and erasure", "minutes": 70, "status": "new", "from": null, "covers": "A lost-coins ticket: Data Stores Manager, entry versions and a Lune restore tool that merges instead of overwriting; right-to-erasure templates and webhook; what player data you may keep and send."},
+        {"id": "localization", "title": "Localization: reaching other languages", "minutes": 70, "status": "new", "from": null, "covers": "Translation tables, auto-translation, testing a second locale."},
+        {"id": "live-ops", "title": "LiveOps: updates, events, feature flags, migrations", "minutes": 75, "status": "expand", "from": "live-ops", "covers": "Restarts, update cadence, timed events, feature flags, data migrations."},
+        {"id": "exploit-ops", "title": "Exploiters in production: detect, log, ban, appeal", "minutes": 75, "status": "new", "from": null, "covers": "ExploitWatch: strikes from the existing server checks, a suspicion score over a time window, the consequence ladder, analytics events per strike, Players:BanAsync with escalating durations and alt accounts, appeals, and a Lune tool on the Open Cloud user restrictions API."},
+        {"id": "social-growth", "title": "Social growth: invites, referrals, notifications and events", "minutes": 75, "status": "new", "from": null, "covers": "Call your crew invite prompt with LaunchData, a referral reward paid once after a drill, opt-in experience notifications through Open Cloud, Scrap Rush as an experience event with in-game RSVP."},
+        {"id": "marketing", "title": "Marketing: thumbnails, ads, community", "minutes": 75, "status": "new", "from": null, "covers": "Experience page, thumbnail tests, sponsored ads, DevForum and socials, community."},
+        {"id": "career", "title": "A career in Roblox development", "minutes": 65, "status": "new", "from": null, "covers": "Portfolio, Talent Hub, contracts and rev-share, DevEx basics."},
+        {"id": "producing-a-live-game", "title": "Producing a live game: scope, roadmap, playtests, launch plan", "minutes": 80, "status": "new", "from": null, "covers": "A 90-day roadmap cut to capacity, GitHub milestones, labels and a playtest issue form, a closed playtest with Play access and the Playtesters audience, launch targets and a go or no-go call."},
+        {"id": "capstone", "title": "Capstone: prove it", "minutes": 265, "status": "expand", "from": "capstone", "covers": "Graded extensions plus one from-scratch system in the lobby place."}
+      ]
+    },
+    {
+      "id": "m12-advanced",
+      "title": "Advanced and optional",
+      "cover": "shuttle",
+      "summary": "Deeper paths for specialists: UGC and avatars, procedural generation, custom controllers, Open Cloud automation and your own backend.",
+      "lessons": [
+        {"id": "ugc-avatars", "title": "UGC and avatar items: layered clothing and accessories", "minutes": 75, "status": "new", "from": null, "covers": "Layered clothing and accessories."},
+        {"id": "procedural-generation", "title": "Procedural generation: noise, seeds, chunking", "minutes": 70, "status": "new", "from": null, "covers": "Noise, seeds, chunking."},
+        {"id": "custom-character-controllers", "title": "Custom character controllers and physics", "minutes": 70, "status": "new", "from": null, "covers": "Custom character controllers and physics."},
+        {"id": "open-cloud-automation", "title": "Open Cloud automation: APIs, webhooks, data tools", "minutes": 70, "status": "new", "from": null, "covers": "APIs, webhooks, data tools."},
+        {"id": "http-and-secrets", "title": "Beyond Roblox: HttpService, Secrets and your own backend", "minutes": 75, "status": "new", "from": null, "covers": "HttpService from game servers, the secrets store, retries with backoff and rate limits, duplicate-safe messages, and a round-summary outbox that keeps the yard playing when the backend is down."}
+      ]
+    },
+    {
+      "id": "m13-engineering-at-scale",
+      "title": "Engineering at scale",
+      "cover": "drone",
+      "summary": "Architecture, lifetimes, replicated state, data-driven content, network budgets, Server Authority, big worlds, 50-player servers, security, testing and team tooling.",
+      "lessons": [
+        {"id": "architecture-at-scale", "title": "Architecture for a big codebase: lifecycles, dependencies, frameworks", "minutes": 75, "status": "new", "from": null, "covers": "Init and start phases, declared dependencies, a loader that orders services and refuses cycles, roles from one table, injected fakes for tests, tags as components, and Knit, Nevermore, Flamework and jecs judged honestly."},
+        {"id": "lifetimes-and-leaks", "title": "Lifetimes: signals, Trove and leak hunting", "minutes": 80, "status": "new", "from": null, "covers": "Writing a Signal, a cleanup bag per player and per object, the per-player tables Beacon Yard forgets to clear, memory categories per service, and a leak test over 200 simulated joins and leaves."},
+        {"id": "state-and-replication", "title": "One source of truth: replicated state", "minutes": 75, "status": "new", "from": null, "covers": "Server-owned player state sent as diffs with sequence numbers, a snapshot for late joiners, one client store for the HUD, shop and settings, attributes versus remotes, and Charm, Replica and Reflex compared."},
+        {"id": "data-driven-content", "title": "Data-driven content: designers edit data, not code", "minutes": 75, "status": "new", "from": null, "covers": "Items and enemies as JSON data Rojo turns into modules, a validator that fails CI on a broken row, generated Luau types, and design rules a designer cannot break by accident."},
+        {"id": "network-budget", "title": "The network budget: measure, batch, pack", "minutes": 80, "status": "new", "from": null, "covers": "Measuring KB/s per player and per system, a 10 Hz bit-packed drone stream on an UnreliableRemoteEvent, client interpolation, and schema-generated net code with Blink or Zap."},
+        {"id": "server-authority", "title": "Server authority: prediction, rollback, lag-compensated hits", "minutes": 85, "status": "new", "from": null, "covers": "The engine's Server Authority model in a branch place, misprediction and correction, and a rewind buffer so the wrench is judged against where the target was, tested at 250 ms."},
+        {"id": "big-worlds", "title": "Big worlds: streaming, LOD and interest management", "minutes": 75, "status": "new", "from": null, "covers": "ModelStreamingMode per model, integrity modes, RequestStreamAroundAsync, SLIM level of detail, crawler updates only to players in range, and a draw-call budget per zone."},
+        {"id": "server-at-scale", "title": "A 50-player server: budgets, Parallel Luau and native code", "minutes": 75, "status": "new", "from": null, "covers": "A per-system millisecond budget, simulated players and crawlers for load, crawler sensing on Actors with serial writes, and --!native where it measurably helps."},
+        {"id": "security-at-scale", "title": "Security at scale: one validation layer, shared bans, device trust", "minutes": 70, "status": "new", "from": null, "covers": "One remote wrapper in Remotes.luau with token buckets, schema checks and kill switches, cross-server ExploitWatch strike sync via UpdateAsync and MessagingService, Device Trust gating and Script Capabilities."},
+        {"id": "testing-at-scale", "title": "Testing at scale: cloud CI, bots and soak tests", "minutes": 65, "status": "new", "from": null, "covers": "Running automated Luau tests in GitHub Actions with Open Cloud Luau Execution, a frozen migration fixture corpus, two-server session lock tests, StudioTestService bots, soak memory/frame gates and flaky-test quarantine."},
+        {"id": "team-tooling", "title": "Tools for your team: plugins, CLIs and code generation", "minutes": 65, "status": "new", "from": null, "covers": "A dockable Yard Zone Studio plugin with ChangeHistoryService undo, one shared pure-Luau validator for Studio and CI, a Lune Open Cloud asset uploader with content hashing and a deterministic frozen AssetManifest."}
+      ]
+    },
+    {
+      "id": "m14-design-craft",
+      "title": "Game design craft",
+      "cover": "path",
+      "summary": "Pillars, blockouts, virtual economies, progression curves, retention, onboarding, game feel, balance, co-op design, monetization ethics and genre teardowns.",
+      "lessons": [
+        {"id": "pillars-and-loops", "title": "Pillars and loops: moment, session, meta", "minutes": 30, "status": "new", "from": null, "covers": "Testable design pillars, moment/session/meta loops, mastery vs compulsion, Beacon Yard's missing meta loop, and a living design doc."},
+        {"id": "prototype-and-blockout", "title": "Prototype fast: paper, greybox, blockout", "minutes": 65, "status": "new", "from": null, "covers": "Paper vs Studio prototyping, flow, landmarks, sightlines, choke points, and greyboxing two new yard zones as MapBuilder data."},
+        {"id": "economy-design", "title": "Economy design: sources, sinks and the spreadsheet", "minutes": 65, "status": "new", "from": null, "covers": "Modeling coins per hour by player type in a spreadsheet, expected value, inflation and sinks, currency splits, and a 30-day economy simulator."},
+        {"id": "progression-design", "title": "Progression: curves, unlocks and prestige", "minutes": 70, "status": "new", "from": null, "covers": "Linear, polynomial, exponential and logarithmic curves, time-to-next pacing, tiered wrench and shield upgrades, and a Rebuild the Yard prestige loop."},
+        {"id": "retention-design", "title": "Retention by design: quests, dailies, streaks, return reasons", "minutes": 70, "status": "new", "from": null, "covers": "Quest anatomy (objective, quantity, reward), UTC daily and weekly rotation, forgiving streaks with a grace day, social return reasons and custom/economy analytics."},
+        {"id": "ftue", "title": "The first five minutes: an FTUE that keeps players", "minutes": 70, "status": "new", "from": null, "covers": "Five-step FTUE tied to Analytics.luau, visual cues and timed hints, gentle gating and returning-player skip, platform funnel segmentation and per-player Experiments."},
+        {"id": "game-feel", "title": "Game feel: juice, hit stop and feedback", "minutes": 70, "status": "new", "from": null, "covers": "Anticipation, server-confirmed impact and recovery, 60 ms local animation hit stop, damped camera shake gated by ReducedMotion, floating damage numbers and layered clangs."},
+        {"id": "difficulty-and-balance", "title": "Difficulty curves and balancing with data", "minutes": 70, "status": "new", "from": null, "covers": "Flow channel, integer hits-to-kill and TTK tables from Config.luau, capped sawtooth wave curves for mixed-skill lobbies, and retuning from round-death telemetry."},
+        {"id": "designing-for-groups", "title": "Designing for groups: co-op, competition, trading", "minutes": 75, "status": "new", "from": null, "covers": "Roles and shared goals, co-play as a discovery signal, a two-lever beacon repair, crew goals with a per-player cap, competition, and why Beacon Yard should not add trading yet."},
+        {"id": "monetization-design", "title": "Monetization design players respect", "minutes": 75, "status": "new", "from": null, "covers": "Value ladders, contextual offers, anchoring, regional pricing and price tests, minors, pressure tactics and paid random items, an ethics audit of the Beacon Yard store and one near-miss offer."},
+        {"id": "genre-teardowns", "title": "Genre teardowns: simulator, obby, tycoon, horror, shooter, RPG, hangout, tower defense", "minutes": 130, "status": "new", "from": null, "covers": "Patterns only, no named games: loop, economy shape, retention hooks, monetization pattern, tech risk and team size for eight genres, and what each would reuse from Beacon Yard."}
+      ]
+    },
+    {
+      "id": "m15-running-a-hit",
+      "title": "Running a hit",
+      "cover": "ship",
+      "summary": "Idea validation, business metrics, roadmaps, team production, studio playtesting, live-ops calendars, incident response, launch ops, hiring portfolios and running a live season.",
+      "lessons": [
+        {"id": "picking-an-idea", "title": "Picking and validating an idea", "minutes": 80, "status": "new", "from": null, "covers": "Market scan from public charts and your own data, scoring ideas, a two-week prototype with kill criteria, and thumbnail and title tests."},
+        {"id": "metrics-that-matter", "title": "The metrics that matter: retention, ARPDAU, conversion, LTV", "minutes": 85, "status": "new", "from": null, "covers": "Defining and computing D1/D7/D30, ARPDAU, ARPPU, conversion, session time and LTV from a cohort CSV export, benchmarks, and Roblox recommender signals."},
+        {"id": "scope-and-roadmaps", "title": "Scope, vertical slice and roadmaps for a team", "minutes": 70, "status": "new", "from": null, "covers": "Vertical slice vs MVP, role-bounded estimates, two-week sprints, cut lists with dependencies, and a 6-month roadmap tied to metric targets."},
+        {"id": "team-production", "title": "Running a team: roles, contracts, rev share, pipelines", "minutes": 70, "status": "new", "from": null, "covers": "Producer and lead decision rights, contractor briefs and acceptance checklists, group payout splits, Team Create age rules, and IP and access offboarding."},
+        {"id": "playtesting-like-a-studio", "title": "Playtesting like a studio: protocols, surveys, observation", "minutes": 70, "status": "new", "from": null, "covers": "Test plans, neutral think-aloud moderation, surveys, severity-tagged synthesis across unique testers, and tying playtest notes to Creator Hub telemetry."},
+        {"id": "liveops-calendar", "title": "The live-ops calendar: seasons, events and the content pipeline", "minutes": 80, "status": "new", "from": null, "covers": "A 12-week live-ops calendar with downloadable CSV template, content pipeline stages and QA gates, config-driven Scrap Rush through FlagService and Open Cloud, and pre/post KPI review."},
+        {"id": "incidents", "title": "Incidents: severity, kill switches and post-mortems", "minutes": 70, "status": "new", "from": null, "covers": "Severity levels SEV-1 to SEV-4, runbooks, config kill switches, Cmdr admin console, the Friday 5 PM outage interactive war-game drill, safe recovery order, player comms and blameless post-mortems."},
+        {"id": "launch-and-first-30-days", "title": "Launch and the first 30 days", "minutes": 75, "status": "new", "from": null, "covers": "Launch-day health dashboard, server crashes and OOM snapshots, thumbnail personalization, Ads Manager LTV vs CPI break-even math, when to stop buying ads and strict hotfix rules."},
+        {"id": "portfolio-and-hiring", "title": "Portfolio and getting hired at a top studio", "minutes": 65, "status": "new", "from": null, "covers": "Portfolio pieces that prove engineering and design judgement, take-home test strategy, Roblox senior interview topics, freelance rate cards, DevEx math and studio vs freelance offers."},
+        {"id": "pro-capstone", "title": "Pro capstone: run a season", "minutes": 170, "status": "new", "from": null, "covers": "Build Season 2 with a measured FTUE experiment, run a seeded 14-day live-season war-game through an outage and a launch, then pick a specialization track with real starter code."}
+      ]
+    }
+  ]
+}

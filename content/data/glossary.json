@@ -1,0 +1,97 @@
+[
+  {
+    "id": "server",
+    "term": "Server",
+    "short": "The machine Roblox runs for each copy of your game. It holds the authoritative world.",
+    "thinkOfItAs": "The referee with the only real scoreboard.",
+    "analogy": "server-referee",
+    "body": "Every running copy of a place has one server. Scripts in ServerScriptService run there, and anything a cheater must not control (coins, damage, purchases) is decided there. Players never run server code on their own device.",
+    "related": ["client", "replication", "remote-event"],
+    "docs": "https://create.roblox.com/docs/projects/client-server"
+  },
+  {
+    "id": "client",
+    "term": "Client",
+    "short": "One player's device running its own copy of the game for display and input.",
+    "thinkOfItAs": "Your screen and controller at home.",
+    "analogy": "client-controller",
+    "body": "LocalScripts run on the client. The client draws the world, reads input, plays local effects and owns its own character's physics. Because the player controls the device, nothing it says can be trusted without a server check.",
+    "related": ["server", "replication"],
+    "docs": "https://create.roblox.com/docs/projects/client-server"
+  },
+  {
+    "id": "replication",
+    "term": "Replication",
+    "short": "The engine copying server changes down to every client.",
+    "thinkOfItAs": "The live broadcast of a match.",
+    "analogy": "replication-broadcast",
+    "body": "When the server changes a property or adds an instance in a replicated container such as Workspace or ReplicatedStorage, clients receive the change shortly after. Changes a client makes stay on that client.",
+    "related": ["server", "client", "instance"],
+    "docs": "https://create.roblox.com/docs/projects/client-server"
+  },
+  {
+    "id": "remote-event",
+    "term": "RemoteEvent",
+    "short": "An object that sends a one-way message between a client and the server.",
+    "thinkOfItAs": "A note to the front-desk clerk.",
+    "analogy": "remote-event-desk",
+    "body": "A LocalScript calls FireServer and the server's OnServerEvent handler receives the player who sent it plus any arguments. The server can also FireClient or FireAllClients. Every argument from a client is untrusted.",
+    "related": ["server", "client"],
+    "docs": "https://create.roblox.com/docs/scripting/events/remote"
+  },
+  {
+    "id": "instance",
+    "term": "Instance",
+    "short": "Any object in a Roblox game: a part, a script, a folder, a sound.",
+    "thinkOfItAs": "A folder or file in a filing cabinet.",
+    "body": "Instances form a tree under the DataModel (game). Each has a ClassName, a Name, a Parent and properties. Where an instance sits in the tree decides where it runs and who can see it.",
+    "related": ["service", "replication"],
+    "docs": "https://create.roblox.com/docs/reference/engine/classes/Instance"
+  },
+  {
+    "id": "service",
+    "term": "Service",
+    "short": "A built-in top-level object that owns one area of the engine, such as Players or DataStoreService.",
+    "thinkOfItAs": "A department with one front door.",
+    "body": "Each service exists once per game. Code gets one with game:GetService(\"Players\"), which works even when the service has not been created yet.",
+    "related": ["instance"],
+    "docs": "https://create.roblox.com/docs/reference/engine/classes/ServiceProvider"
+  },
+  {
+    "id": "modulescript",
+    "term": "ModuleScript",
+    "short": "A script that returns a value, usually a table of functions, for other scripts to require.",
+    "thinkOfItAs": "One shared whiteboard per side.",
+    "body": "The first require runs the module and caches its result; later requires on the same side get the same table. The server and each client have their own cache, and the Studio command bar has its own too.",
+    "related": ["server", "client"],
+    "docs": "https://create.roblox.com/docs/reference/engine/classes/ModuleScript"
+  },
+  {
+    "id": "datastore",
+    "term": "DataStore",
+    "short": "Roblox's persistent key-value storage for saving player data between sessions.",
+    "thinkOfItAs": "A bank vault in another city.",
+    "analogy": "datastore-vault",
+    "body": "Calls such as GetAsync, SetAsync and UpdateAsync go over the network, take time, can fail and are limited by a request budget. They do not work in an unpublished place.",
+    "related": ["server"],
+    "docs": "https://create.roblox.com/docs/cloud-services/data-stores"
+  },
+  {
+    "id": "luau",
+    "term": "Luau",
+    "short": "The programming language of Roblox, derived from Lua 5.1 with gradual types and a faster runtime.",
+    "thinkOfItAs": "Lua with labels on the jars.",
+    "body": "Luau is open source under the MIT licence. It adds type annotations, string interpolation, compound assignment and more to Lua 5.1, and checks types before the code runs.",
+    "related": ["modulescript"],
+    "docs": "https://luau.org"
+  },
+  {
+    "id": "rojo",
+    "term": "Rojo",
+    "short": "A tool that syncs files on your disk into Roblox Studio.",
+    "thinkOfItAs": "A photocopier from your folder to Studio.",
+    "body": "Rojo reads a project file (default.project.json) and maps folders to places in the instance tree. With rojo serve and the Studio plugin connected, saving a file updates Studio. It lets you use Git, an external editor and linters on game code.",
+    "related": ["luau"],
+    "docs": "https://rojo.space/docs"
+  }
+]

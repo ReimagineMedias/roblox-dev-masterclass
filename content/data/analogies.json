@@ -1,0 +1,67 @@
+[
+  {
+    "id": "server-referee",
+    "concept": "The server",
+    "says": "The referee with the only real scoreboard",
+    "side": "server",
+    "maps": [
+      { "analogy": "The referee", "real": "The Roblox server running your Scripts" },
+      { "analogy": "The official scoreboard", "real": "Values the server owns, such as a player's coins" },
+      { "analogy": "Calling a foul", "real": "Rejecting a request that breaks the rules" }
+    ],
+    "breaksWhen": "The server is also the field itself, and it cannot see things that exist only on a client, such as a player's GUI or a LocalScript's effects",
+    "trueModel": "The server runs the authoritative copy of the whole game world. Anything that matters (coins, damage, purchases) is decided there, and clients only see what it replicates to them."
+  },
+  {
+    "id": "client-controller",
+    "concept": "The client",
+    "says": "Your screen and controller at home",
+    "side": "client",
+    "maps": [
+      { "analogy": "Your screen", "real": "What one player's device draws" },
+      { "analogy": "Your controller", "real": "Input that LocalScripts read and send as requests" },
+      { "analogy": "Watching from home", "real": "Seeing a copy of the world, not the original" }
+    ],
+    "breaksWhen": "The client also simulates your own character's movement and sends it up, so it is more than a screen",
+    "trueModel": "Each player's device runs its own copy of the game for display and input. It owns its character's physics by default, which is why movement feels instant and why a cheater can move strangely."
+  },
+  {
+    "id": "replication-broadcast",
+    "concept": "Replication",
+    "says": "The live broadcast",
+    "side": "shared",
+    "maps": [
+      { "analogy": "The match in the arena", "real": "The server's instance tree" },
+      { "analogy": "The broadcast feed", "real": "Property and instance changes sent to every client" },
+      { "analogy": "The delay on the feed", "real": "Network latency" }
+    ],
+    "breaksWhen": "Only property changes in some containers are sent, and nothing a client changes ever travels back up to the server",
+    "trueModel": "The server copies changes in replicated containers, such as Workspace and ReplicatedStorage, down to clients. A client's own changes stay on that client unless it asks the server through a remote."
+  },
+  {
+    "id": "remote-event-desk",
+    "concept": "A RemoteEvent",
+    "says": "A note to the front-desk clerk",
+    "side": "shared",
+    "maps": [
+      { "analogy": "Writing a note", "real": "FireServer from a LocalScript" },
+      { "analogy": "The clerk reading it", "real": "OnServerEvent running on the server" },
+      { "analogy": "The name on the envelope", "real": "The player argument the engine adds" }
+    ],
+    "breaksWhen": "The engine stamps the sender for you, but every other word on the note can be a lie",
+    "trueModel": "A RemoteEvent carries a one-way message between a client and the server. The server always learns which player sent it; every other argument is untrusted input that the server must check."
+  },
+  {
+    "id": "datastore-vault",
+    "concept": "A DataStore",
+    "says": "A bank vault in another city",
+    "side": "data",
+    "maps": [
+      { "analogy": "The vault", "real": "Roblox's DataStore service, outside your server" },
+      { "analogy": "The trip to the city", "real": "A network call that takes time and can fail" },
+      { "analogy": "The deposit slip", "real": "SetAsync or UpdateAsync with a key" }
+    ],
+    "breaksWhen": "The vault keeps only the last write for a key, so two servers writing the same key can silently undo each other",
+    "trueModel": "A DataStore is a remote key-value store with request budgets. Calls are slow and can throw, so code wraps them, retries carefully and uses UpdateAsync or a session lock when more than one server might write."
+  }
+]

@@ -1,0 +1,268 @@
+{
+  "milestones": [
+    {
+      "tag": "m00-baseplate",
+      "title": "Empty baseplate",
+      "status": "tagged",
+      "summary": "Rojo project, tool configs, empty server and client scripts, one baseplate.",
+      "files": 23,
+      "added": 600,
+      "removed": 0,
+      "lessons": [
+        "m-1-before-you-start/pre-github",
+        "m0-orientation/setup"
+      ]
+    },
+    {
+      "tag": "m01-first-parts",
+      "title": "First parts",
+      "status": "tagged",
+      "summary": "Walls, gates and a spawn placed by hand in the project file.",
+      "files": 2,
+      "added": 206,
+      "removed": 10,
+      "lessons": [
+        "m1-studio/studio-tour",
+        "m1-studio/parts-and-world",
+        "m1-studio/building-in-studio"
+      ]
+    },
+    {
+      "tag": "m02-the-pad",
+      "title": "The coin pad",
+      "status": "tagged",
+      "summary": "One coin pad and a Touched script that prints.",
+      "files": 3,
+      "added": 55,
+      "removed": 7,
+      "lessons": [
+        "m1-studio/data-model",
+        "m1-studio/playtesting"
+      ]
+    },
+    {
+      "tag": "m03-coins-count",
+      "title": "Coins that count",
+      "status": "tagged",
+      "summary": "CoinService, Config, leaderstats and a debounce.",
+      "files": 18,
+      "added": 1074,
+      "removed": 65,
+      "lessons": [
+        "m2-luau/luau-basics",
+        "m2-luau/luau-modules",
+        "m2-luau/events-and-tasks"
+      ]
+    },
+    {
+      "tag": "m04-two-sides",
+      "title": "Two sides",
+      "status": "tagged",
+      "summary": "Remotes, a HUD, and server checks on what the client may do.",
+      "files": 13,
+      "added": 486,
+      "removed": 12,
+      "lessons": [
+        "m3-client-server/client-server",
+        "m3-client-server/boot-order",
+        "m3-client-server/remotes",
+        "m3-client-server/security"
+      ]
+    },
+    {
+      "tag": "m05-the-round",
+      "title": "The round",
+      "status": "tagged",
+      "summary": "The beacon, a round state machine, attributes and drill lighting.",
+      "files": 13,
+      "added": 656,
+      "removed": 14,
+      "lessons": [
+        "m4-gameplay/round-loop"
+      ]
+    },
+    {
+      "tag": "m06-drone-wrench",
+      "title": "Drone and wrench",
+      "status": "tagged",
+      "summary": "The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop.",
+      "files": 120,
+      "added": 8974,
+      "removed": 465,
+      "lessons": [
+        "m4-gameplay/world-building",
+        "m4-gameplay/coins",
+        "m4-gameplay/drone",
+        "m4-gameplay/wrench",
+        "m4-gameplay/physics",
+        "m4-gameplay/players-teams-chat"
+      ]
+    },
+    {
+      "tag": "m07-feel",
+      "title": "Feel",
+      "status": "tagged",
+      "summary": "Shop UI, sound, VFX, input, re-authored swing.",
+      "lessons": [
+        "m4-gameplay/animation",
+        "m4-gameplay/input-mobile",
+        "m5-ui-audio/ui",
+        "m5-ui-audio/ui-design",
+        "m5-ui-audio/audio",
+        "m5-ui-audio/vfx"
+      ],
+      "files": 29,
+      "added": 1723,
+      "removed": 163
+    },
+    {
+      "tag": "m08-crawler",
+      "title": "The crawler",
+      "status": "tagged",
+      "summary": "Ground NPC with pathfinding.",
+      "lessons": [
+        "m4-gameplay/npc-pathfinding"
+      ],
+      "files": 16,
+      "added": 1009,
+      "removed": 9
+    },
+    {
+      "tag": "m09-react-shop",
+      "title": "React shop",
+      "status": "tagged",
+      "summary": "ShopGui rebuilt in React-lua.",
+      "lessons": [
+        "m5-ui-audio/ui-react"
+      ],
+      "files": 20,
+      "added": 781,
+      "removed": 331
+    },
+    {
+      "tag": "m10-memory",
+      "title": "Memory",
+      "status": "tagged",
+      "summary": "Hand-rolled DataService, then ProfileStore.",
+      "lessons": [
+        "m6-data-multiplayer/datastores",
+        "m6-data-multiplayer/profilestore"
+      ],
+      "files": 15,
+      "added": 686,
+      "removed": 280
+    },
+    {
+      "tag": "m11-two-places",
+      "title": "Two places",
+      "status": "tagged",
+      "summary": "Lobby and yard, teleport, reserved servers, MemoryStore queue, leaderboards, MessagingService.",
+      "lessons": [
+        "m6-data-multiplayer/lobby-and-teleport",
+        "m6-data-multiplayer/memorystore-messaging"
+      ],
+      "files": 20,
+      "added": 1323,
+      "removed": 37
+    },
+    {
+      "tag": "m12-money",
+      "title": "Money and badges",
+      "status": "tagged",
+      "summary": "Developer product, game pass, badges, funnel events.",
+      "lessons": [
+        "m6-data-multiplayer/leaderboards-badges",
+        "m7-money-analytics/monetization",
+        "m7-money-analytics/analytics"
+      ],
+      "files": 30,
+      "added": 812,
+      "removed": 44
+    },
+    {
+      "tag": "m13-art-pass",
+      "title": "Art pass",
+      "status": "tagged",
+      "summary": "Blender meshes, rigged drone, PBR textures.",
+      "lessons": [
+        "m8-art/blender-basics",
+        "m8-art/blender-to-roblox",
+        "m8-art/blender-rigging",
+        "m8-art/textures-pbr"
+      ],
+      "files": 45,
+      "added": 648,
+      "removed": 158
+    },
+    {
+      "tag": "m14-ship",
+      "title": "Ship it",
+      "status": "tagged",
+      "summary": "Jest-Lua, type check in CI, Open Cloud deploy, streaming, localisation, an event flag.",
+      "lessons": [
+        "m9-pro-workflow/ci",
+        "m9-pro-workflow/deploy",
+        "m10-testing-performance/unit-tests",
+        "m10-testing-performance/mobile-budgets",
+        "m11-shipping/localization",
+        "m11-shipping/live-ops"
+      ],
+      "files": 338,
+      "added": 25732,
+      "removed": 1056
+    },
+    {
+      "tag": "m15-scale",
+      "title": "Engineering at scale",
+      "status": "tagged",
+      "summary": "A packed 10 Hz drone stream, a rewind buffer for wrench hits, crawler updates by relevance, and crawler sensing on Actors under a 50-player load.",
+      "lessons": [
+        "m13-engineering-at-scale/architecture-at-scale",
+        "m13-engineering-at-scale/lifetimes-and-leaks",
+        "m13-engineering-at-scale/state-and-replication",
+        "m13-engineering-at-scale/data-driven-content",
+        "m13-engineering-at-scale/network-budget",
+        "m13-engineering-at-scale/server-authority",
+        "m13-engineering-at-scale/big-worlds",
+        "m13-engineering-at-scale/server-at-scale"
+      ],
+      "files": 129,
+      "added": 11094,
+      "removed": 709
+    },
+    {
+      "tag": "m16-design-pass",
+      "title": "Design pass",
+      "status": "tagged",
+      "summary": "Multi-zone yard blockout, economy sinks and upgrades, progression curves, prestige, quests, FTUE, hit confirm, wave balance and ethical storefront.",
+      "lessons": [
+        "m14-design-craft/prototype-and-blockout",
+        "m14-design-craft/economy-design",
+        "m14-design-craft/progression-design",
+        "m14-design-craft/retention-design",
+        "m14-design-craft/ftue",
+        "m14-design-craft/game-feel",
+        "m14-design-craft/difficulty-and-balance",
+        "m14-design-craft/designing-for-groups",
+        "m14-design-craft/monetization-design"
+      ],
+      "files": 92,
+      "added": 6101,
+      "removed": 152
+    },
+    {
+      "tag": "m17-live-season",
+      "title": "Live season",
+      "status": "tagged",
+      "summary": "LiveFlags kill switches, a windowed Scrap Rush, a twelve-week season calendar with a five-tier track, the FTUE experiment arm, an incident runbook and drill, and a launch metrics feed with its dashboard.",
+      "lessons": [
+        "m15-running-a-hit/liveops-calendar",
+        "m15-running-a-hit/incidents",
+        "m15-running-a-hit/pro-capstone"
+      ],
+      "files": 56,
+      "added": 3127,
+      "removed": 67
+    }
+  ]
+}

@@ -1,0 +1,416 @@
+/* Practice hub, challenge pages and spaced review. Tokens only; Paper and Dusk both work. */
+
+.practice-page {
+  padding-bottom: var(--space-section);
+}
+
+/* ---------- Hub ---------- */
+
+.review-teaser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  max-width: 60rem;
+  margin-bottom: 2rem;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+.review-teaser h2 {
+  margin: 0.2rem 0;
+  font-size: 1.3rem;
+}
+
+.review-teaser .note {
+  max-width: 52ch;
+}
+
+.challenge-browser {
+  max-width: 60rem;
+}
+
+.practice-tally {
+  margin: 0 0 1rem;
+}
+
+.filter-bar {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.practice-scope,
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.practice-scope {
+  margin-bottom: 0.75rem;
+}
+
+.filter-group > span {
+  display: contents;
+}
+
+.filter-chip {
+  min-height: 44px;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-note);
+  transition:
+    background-color var(--duration-ui) var(--ease-out),
+    border-color var(--duration-ui) var(--ease-out);
+}
+
+.filter-chip:hover {
+  background: var(--panel);
+}
+
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+
+.filter-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-size: var(--text-note);
+  color: var(--muted);
+}
+
+.filter-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ink);
+}
+
+.practice-list .challenge-row .label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.practice-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1.5rem;
+  font-size: var(--text-note);
+}
+
+.practice-group {
+  margin-block: 0.5rem;
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+
+.practice-group > summary {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-node);
+  font-weight: 600;
+}
+
+.practice-group > summary .note {
+  font-weight: 400;
+}
+
+.practice-group[open] > summary {
+  margin-bottom: 1rem;
+}
+
+.practice-list .challenge-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 8rem;
+}
+
+.practice-list .challenge-row h3 {
+  font-size: 1.15rem;
+  margin: 0.25rem 0;
+}
+
+.practice-list .challenge-row h3 a {
+  color: var(--ink);
+}
+
+.practice-empty {
+  padding: 1.25rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-panel);
+  color: var(--muted);
+}
+
+.practice-more {
+  max-width: 60rem;
+  margin-top: 2rem;
+}
+
+/* ---------- Standalone challenge ---------- */
+
+.challenge-page-status {
+  margin-top: 1rem;
+}
+
+.challenge-page-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 60rem;
+}
+
+.challenge-page-block > .block {
+  margin: 0;
+}
+
+.challenge-page-aside {
+  max-width: 60rem;
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--line-strong);
+  background: var(--wash);
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+}
+
+.challenge-page-aside > * + * {
+  margin-top: 0.75rem;
+}
+
+.challenge-page-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 60rem;
+  margin-top: 2rem;
+}
+
+.challenge-page-nav a {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.challenge-page-nav a:hover {
+  background: var(--panel);
+}
+
+.challenge-page-nav a[rel="next"] {
+  grid-column: 2;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .challenge-page-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .challenge-page-nav a[rel="next"] {
+    grid-column: 1;
+    text-align: left;
+  }
+}
+
+/* ---------- Spaced review ---------- */
+
+.review-panel {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 44rem;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+
+.review-panel h2 {
+  font-size: 1.4rem;
+}
+
+.review-streak {
+  min-height: 1.5em;
+  color: var(--muted);
+}
+
+.review-streak[data-tone="running"],
+.review-streak[data-tone="resting"] {
+  color: var(--ink);
+}
+
+.review-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.review-counts div {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--page);
+}
+
+.review-counts dt {
+  font-size: var(--text-note);
+  color: var(--muted);
+}
+
+.review-counts dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+@media (max-width: 560px) {
+  .review-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.review-boxes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+  padding: 0.9rem 0.9rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--page);
+}
+
+.review-box {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+
+.review-box-bar {
+  width: 100%;
+  max-width: 3rem;
+  border-radius: 5px 5px 0 0;
+  background: var(--pad);
+}
+
+.review-box-n {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.review-caught {
+  flex-basis: 100%;
+}
+
+.review-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.review-meter {
+  flex: 1 1 8rem;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+  order: 3;
+  flex-basis: 100%;
+}
+
+.review-meter span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width var(--duration-ui) var(--ease-out);
+}
+
+.review-run .ask {
+  margin: 0;
+  background: var(--page);
+}
+
+.review-next {
+  min-height: 44px;
+}
+
+.review-revisit {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.review-storage {
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-node);
+}
+
+.review-all {
+  max-width: 44rem;
+  margin-top: 3rem;
+}
+
+.review-all h2 {
+  font-size: var(--text-h3);
+}
+
+.review-all-list {
+  margin: 1rem 0 0;
+  padding-left: 1.4rem;
+}
+
+.review-all-list li + li {
+  margin-top: 0.5rem;
+}
+
+.review-all-list summary {
+  cursor: pointer;
+}
+
+.review-all-list details > p {
+  margin-top: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-meter span {
+    transition: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .practice-jump a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+  }
+}

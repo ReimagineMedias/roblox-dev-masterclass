@@ -1,0 +1,469 @@
+---
+title: "Reading errors, docs and getting help (including AI as a tutor)"
+module: m-1-before-you-start
+order: 10
+kind: concept
+minutes: 45
+prereqs:
+  - m-1-before-you-start/pre-programming-3
+objectives:
+  - Read a Luau error and a stack trace to find the script, the line and the cause.
+  - Search the Roblox docs and the DevForum, and cut a problem down to a minimal reproduction.
+  - Ask a question that gets answered, and use an AI assistant as a tutor without letting it think for you.
+summary: "Learn to read Luau errors and stack traces, search the docs and DevForum, build a minimal reproduction, and use AI assistants as a tutor."
+---
+
+<Narration>
+
+Every programmer sees red text. The difference between a beginner and a professional is what happens next. This lesson teaches you to read an error like the panel in a building's fire alarm.
+
+When the alarm sounds, the panel does not just ring. It names the room, the zone and what it sensed. The script name is the room. The line number is the zone. The message is what it sensed. Read the first red line first, slowly, and word by word.
+
+Then the stack trace, which is the list of doors the smoke came through. It lists the calls that were active, newest first, so read it from the bottom for the story. And remember where the alarm sounds. It sounds where the problem was noticed, not where it began. A nil is usually made earlier, and only caught later.
+
+When you cannot see it, print the actual values and their types. Then shrink the problem until only the bug is left. That is a minimal reproduction, and it often solves itself.
+
+Next, getting help well. Search the API reference first, then the Developer Forum. Ask with your goal, what you expected, what happened, the exact error text, and a small repro, and never include a secret.
+
+Last, AI. Use it as a tutor that explains and hints. Check every method it names against the documentation, and never paste cookies, keys or passwords.
+
+</Narration>
+
+<Step id="red-text" title="Red text is a gift">
+
+Sooner than you think, code you wrote will stop and print red text. It is tempting to read that as "you failed". Read it as "here is exactly what went wrong and where". Professional developers do not make fewer errors than beginners. They read them faster.
+
+Run this cell. It has a bug on purpose, a small test of awarding coins:
+
+<Run id="err-demo">
+
+```luau
+local function award(coins, pickups)
+	return coins + pickups * 5
+end
+local function onPadTouched(playerName)
+	return award(10)
+end
+onPadTouched("Player1")
+```
+
+</Run>
+
+The runner stops and shows one error line under the cell. By the end of this lesson every word of it will make sense. Real tools print more than the browser runner does, and you will meet them in the setup lessons. They add a trace under the line, and the trace gets its own step below.
+
+<Ask id="err-attitude" kind="mcq" skills={["reading-errors"]} data={{
+  prompt: "Red text appears when you run your code. What is the best first move?",
+  options: ["Undo everything you did today","Read the first red line: which script, which line, what happened","Close the page and reopen it","Ask someone to fix it without reading it"],
+  answer: 1,
+  why: [
+    "Undoing a day's work discards useful changes before you know where the error occurred.",
+    "The first error line gives you a script, a line number and a description to investigate.",
+    "Reopening the page leaves the code unchanged and gives you less evidence about the failure.",
+    "A helper can work faster when you first read and share the exact error."
+  ],
+  hint: "The first red line already tells you three things. Which ones?",
+  explain: "The first error line names the script, the line number and the problem. That is usually enough to find it."
+}} />
+
+</Step>
+
+<Step id="anatomy" title="Who, where, what">
+
+<Analogy id="smoke-alarm" stage="introduce" />
+
+<Concept analogy="smoke-alarm">
+
+Think of the panel by a building's front door. When a smoke detector trips, the panel does not just ring. It shows three things, and an error line shows the same three.
+
+<Shot id="err-anat" src="/media/pre-errors/err-anat.png" alt="Anatomy of an error line. The line ServerScriptService.ErrorDemo:2: attempt to perform arithmetic (mul) on nil and number, split into the script path, the line number and the message." app="Diagram" hotspots={[]}>
+Every Luau error line has the same three parts.
+</Shot>
+
+- **Who:** the script's name. In a real game it is a full path, such as `ServerScriptService.ErrorDemo`. In the browser runner your code is called `main`, so you saw `main:2:`.
+- **Where:** the line number, between colons.
+- **What:** the message. It names the operation that failed (`arithmetic (mul)`, so a `*`) and the kinds of value involved (`nil and number`).
+
+</Concept>
+
+<Ask id="err-parts" kind="match" skills={["reading-errors"]} data={{"prompt":"Take: ServerScriptService.Server.CoinService:48: attempt to index nil with 'Coins'. Match each part.","pairs":[["ServerScriptService.Server.CoinService","Which script"],["48","Which line"],["attempt to index nil","What it tried: reading a field from nothing"],["'Coins'","The field it tried to read"]],"hint":"Read left to right: which script, which line, then what it tried to do. Index means reading a field.","explain":"'Index' means reading a field with a dot or brackets. Something on line 48 was nil, and the code tried to read .Coins from it."}} />
+
+</Step>
+
+<Step id="common" title="Five messages you will see a lot">
+
+Most beginner errors are one of a handful of messages. Each cell below triggers one on purpose; press Run and match it to the table.
+
+| Message | What it means | Usual cause |
+|---|---|---|
+| `attempt to index nil with 'X'` | You read `.X` from something that is nil | a misspelt name, or an object that does not exist yet |
+| `attempt to perform arithmetic (add) on nil and number` | You did maths with nil | a variable or argument never set |
+| `attempt to call a nil value` | You called something that is not a function | a misspelt function name |
+| `attempt to compare number < nil` | You compared a number with nil | a missing value in an `if` |
+| `Expected 'end' (to close 'function' at line 1)` | The code does not parse at all | a missing `end` |
+
+<Run id="err-index-nil">
+
+```luau
+local profiles = { Player1 = { coins = 5 } }
+print(profiles.Player1.coins)
+print(profiles.Player2.coins)
+```
+
+</Run>
+
+<Ask id="err-call-nil" kind="predict" skills={["reading-errors"]} data={{
+  prompt: "What error does this produce?",
+  code: "local Shop = {}\nfunction Shop.buy(name)\n\treturn true\nend\nShop.Buy(\"Player1\")",
+  options: ["main:5: attempt to call a nil value","main:2: attempt to index nil with 'buy'","main:5: Expected 'end'","It prints true"],
+  answer: 0,
+  why: [
+    "Shop.Buy is nil because the function was defined as Shop.buy, so the call fails on line 5.",
+    "Shop is already an empty table when line 2 adds the buy function.",
+    "The end on line 4 closes the function, so Luau reaches the call on line 5.",
+    "Shop.buy would return true if called, but the capital B points to a missing field."
+  ],
+  hint: "Compare the capital letters in the function's name where it is defined and where it is called.",
+  explain: "Shop.Buy with a capital B does not exist, so it is nil, and calling nil fails on line 5. Names are case-sensitive."
+}} />
+
+</Step>
+
+<Step id="compare-order" title="Read the message literally">
+
+Messages are short and exact, so read every word. This one surprises people:
+
+<Run id="err-compare">
+
+```luau
+local coins = nil
+if coins > 10 then
+	print("rich")
+end
+```
+
+</Run>
+
+The code says `coins > 10`, but the message says `number < nil`. Luau turned `a > b` into `b < a` before running it, so the sides swapped. The message is still telling the truth: one side was a number and the other was nil. Find the nil.
+
+<Ask id="err-concat" kind="predict" skills={["reading-errors"]} data={{
+  prompt: "What error does this produce?",
+  code: "local playerName\nprint(\"Welcome, \" .. playerName)",
+  options: ["main:2: attempt to concatenate string with nil","main:1: attempt to index nil","main:2: attempt to call a nil value","It prints Welcome, nil"],
+  answer: 0,
+  why: [
+    "The variable holds nil, and the concatenation on line 2 requires text or a number.",
+    "Line 1 declares a local with no value and does no indexing.",
+    "The error happens while building the argument, before print is called.",
+    "The concatenation operator needs an explicit tostring call to turn nil into the word nil."
+  ],
+  hint: "The two dots join text. What is a variable that was never given a value?",
+  explain: "local playerName with no value is nil, and .. cannot join text with nil. tostring(playerName) would print 'nil' instead of failing."
+}} />
+
+</Step>
+
+<Step id="stack" title="The stack trace: the doors the smoke came through">
+
+The first line says where the error happened. The lines that real tools print under it say **how the program got there**. Each function call waits on the one it called, like a stack of plates. The top line is the function that failed, and each line below it is the one that called the line above.
+
+<Analogy id="smoke-alarm" stage="use" />
+
+Roblox Studio, which you install in the setup lessons, prints this trace for the cell you ran at the top of the lesson. Its first line has the same three parts as before:
+
+```text
+ServerScriptService.ErrorDemo:2: attempt to perform arithmetic (mul) on nil and number
+Stack Begin
+Script 'ServerScriptService.ErrorDemo', Line 2 - function award
+Script 'ServerScriptService.ErrorDemo', Line 5 - function onPadTouched
+Script 'ServerScriptService.ErrorDemo', Line 7
+Stack End
+```
+
+Read it from the bottom up to tell the story in order: line 7 called `onPadTouched`, which on line 5 called `award`, which failed on line 2. In <XRef to="m0-orientation/setup-3" /> you will make Studio print a trace like this for real.
+
+<Ask id="err-stack-order" kind="order" skills={["reading-errors"]} data={{"prompt":"Put the events in the order they happened.","items":["Line 7 calls onPadTouched(\"Player1\")","Line 5 calls award(10), with no second argument","Line 2 multiplies pickups, which is nil, by 5","Luau raises the error and the trace is printed"],"hint":"The trace is newest first, so read it from the bottom. The earliest call is last.","explain":"The trace lists these newest first; reading it bottom-up gives the order they happened."}} />
+
+</Step>
+
+<Step id="alarm-break" title="Where the alarm picture breaks">
+
+A smoke detector sounds close to the fire. Errors do not. Luau stops where a bad value is **used**, which is often far from where it was **made**.
+
+In the trace above, the error is on line 2, inside `award`. But line 2 is correct code. The mistake is on line 5, where `award(10)` forgot its second argument. Line 2 is just where the missing value was finally noticed.
+
+<Analogy id="smoke-alarm" stage="break" />
+
+<Ask id="err-alarm-break" kind="mcq" skills={["reading-errors"]} data={{
+  prompt: "Which line holds the cause of the nil in the ErrorDemo script, the place where the missing value should have been supplied?",
+  options: ["Line 2, the line the error names","Line 5: award(10) leaves out the second argument","Line 7: onPadTouched is called at all","Line 1: the function declares a pickups parameter"],
+  answer: 1,
+  why: [
+    "Line 2 only noticed the nil. You could patch it there with `pickups or 0`, but that hides the missing argument instead of finding the cause.",
+    "Line 5 calls award(10) without a pickups value, so that is where the nil was created.",
+    "The call on line 7 is fine; the award it triggers is the behaviour you want.",
+    "The function needs pickups for the calculation, so the parameter is right and the caller should supply it."
+  ],
+  hint: "The line that reports the error is not always the line that caused it. Walk down the trace.",
+  explain: "Line 2 only noticed the nil. The nil came from line 5, which left out an argument. Walk down the trace until you reach the line where the bad value was created. A guard on line 2 can still be a sensible extra, but it is a patch, not the cause."
+}} />
+
+</Step>
+
+<Step id="print-debug" title="Look at the values">
+
+When the message is not enough, look at what the values actually are. Put a `print` just before the failing line, showing the values and their types. It is crude and it works, and professionals do it every day.
+
+<Run id="err-print-debug">
+
+```luau
+local function award(coins, pickups)
+	print("award got", coins, pickups, type(pickups))
+	return coins + pickups * 5
+end
+
+print(award(10, 2))
+print(award(10, "2"))
+print(award(10))
+```
+
+</Run>
+
+Look at the middle call. `"2"` is a string, and Luau quietly converted it to a number, so nothing failed. A `print` with `type`, which names the kind of value (`number`, `string`, `nil`), reveals bugs like that before they bite. Remove the prints when you are done. Studio's debugger, taught later, does the same job without editing code.
+
+<Ask id="err-debug-which" kind="mcq" skills={["reading-errors"]} data={{
+  prompt: "An error says nil on line 30. What is the most useful print to add on line 29?",
+  options: ["print(\"here\")","print(\"line 29\", theValuesUsedOnLine30, type(theValueThatMightBeNil))","print(game)","Nothing; prints slow the game down"],
+  answer: 1,
+  why: [
+    "That print tells you line 29 ran but leaves the value and its type unknown.",
+    "Printing the inputs and their types just before line 30 shows what the failing line actually receives.",
+    "Printing game shows the data model reference instead of the values the failing line uses.",
+    "A targeted print on the failing path helps narrow down which value is nil."
+  ],
+  hint: "A useful print shows the actual values and their types, not just that the line ran.",
+  explain: "Show the actual values and their types. 'here' only proves the line ran."
+}} />
+
+</Step>
+
+<Step id="docs" title="Search the docs first">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["I can name the three parts of an error line: which script, which line and what happened","I can read a stack trace from the bottom up","I know to print values and their types to find where a nil came from"]} />
+
+The official documentation answers most "how does X work?" questions faster than any person can.
+
+- **Roblox Creator Hub docs**, at `create.roblox.com/docs`, cover Studio, guides and tutorials <Cite id="pre-roblox-creator-hub-documentation" />.
+- The **Engine API reference** has one page per class, such as `Players` or `Part`, listing every property, method and event <Cite id="pre-roblox-engine-api-reference" />. If an API is not there, it does not exist.
+- **luau.org** documents the language itself: syntax, types and the standard library <Cite id="pre-luau-an-introduction" />.
+
+Search with the class and member name together, such as `Players.PlayerAdded` or `TweenService:Create`. Read the page's code sample before anything else; it is usually the fastest answer.
+
+<Shot id="docs-search" src="/media/pre-errors/docs-search.webp" app="Web browser: create.roblox.com/docs" hotspots="/media/pre-errors/docs-search.hotspots.json" alt="The Roblox Creator Hub docs search box with 'Players.PlayerAdded' typed and the PlayerAdded event result highlighted">
+Search with the class and member name together.
+</Shot>
+
+<Ask id="err-docs-where" kind="mcq" skills={["finding-help"]} data={{
+  prompt: "You want to know what arguments Players.PlayerAdded passes to your function. Where do you look first?",
+  options: ["A YouTube video from 2019","The Players class page in the Engine API reference","A random Discord server","Guess and press Play"],
+  answer: 1,
+  why: [
+    "An old video may demonstrate the event, but the current reference gives the callback signature directly.",
+    "The Players class page lists the parameters of PlayerAdded in the Engine API reference.",
+    "A chat answer may help, but you can read the signature directly on the Players page.",
+    "A playtest can show what you received, but the reference gives the event signature before you run anything."
+  ],
+  hint: "Which source is official, current and lists the parameters of each event?",
+  explain: "The API reference is official and current, and each event lists its parameters. Old videos often show APIs that have since changed."
+}} />
+
+</Step>
+
+<Step id="devforum" title="The DevForum">
+
+The <Term id="devforum">Developer Forum</Term> at `devforum.roblox.com` is where Roblox developers, and Roblox staff, discuss problems and announce changes <Cite id="pre-roblox-developer-forum" />. Search it before you post. Someone has very likely hit the same error and posted the answer.
+
+If you do post, the **Scripting Support** category asks every topic to answer three questions: what you want to achieve, what the issue is (with screenshots or video if possible), and what you have already tried, including whether you checked the Creator Hub <Cite id="pre-devforum-about-the-scripting-support-category" />. Its rules also say to paste code as text between triple backticks, never as a screenshot, and not to ask people to write whole scripts or systems for you.
+
+<Shot id="devforum-search" src="/media/pre-errors/devforum-search.webp" app="Web browser: devforum.roblox.com" hotspots="/media/pre-errors/devforum-search.hotspots.json" alt="DevForum search results for 'attempt to index nil with', filtered to the Scripting Support category, with solved topics marked">
+Search the exact error message, filtered to Scripting Support.
+</Shot>
+
+<Ask id="err-devforum-rules" kind="multi" skills={["finding-help"]} data={{"prompt":"Which follow the Scripting Support rules?","options":["Saying what you want to achieve, what goes wrong and what you tried","Pasting your code as text in triple backticks","Posting a phone photo of your screen with the code on it","Asking someone to write your whole round system","Searching the forum before posting"],"answer":[0,1,4],"hint":"Helpers can read text. They cannot read a photo, and they will not build a whole system for free.","explain":"Text can be read, searched and copied. Asking for a whole system belongs in a hiring category, not support."}} />
+
+</Step>
+
+<Step id="repro" title="Shrink it: the minimal reproduction">
+
+The most powerful debugging skill has a name: the <Term id="minimal-reproduction">minimal reproduction</Term>. Make a copy, then delete everything that is not needed to make the bug happen, until what is left is as small as it can be and still shows the problem <Cite id="pre-stack-overflow-how-to-create-a-minimal" />.
+
+Two things happen when you do this. Half the time you find the bug yourself while cutting, because the thing you just removed made it go away. The other half, you end up with ten lines that anyone can understand, instead of your whole game.
+
+Here is a bug from a shop script, cut down from 80 lines to the few that matter. It runs in the browser, so anyone can try it:
+
+<Run id="err-repro">
+
+```luau
+-- Minimal reproduction: buying the Shield always fails, even with 50 coins.
+local PRICES = { Speed = 25, Shield = 40 }
+local coins = 50
+local item = "shield"
+
+print(PRICES[item])
+print(coins >= PRICES[item])
+```
+
+</Run>
+
+<Ask id="err-repro-cause" kind="fix" skills={["reading-errors","finding-help"]} data={{"prompt":"The reproduction made the cause obvious. Fix it so the last line prints true.","lines":["local PRICES = { Speed = 25, Shield = 40 }","local coins = 50","local item = \"shield\"","print(coins >= PRICES[item])"],"answer":2,"fixed":"local item = \"Shield\"","hint":"Check the capital letters of the key you look up against the key in the table.","explain":"Keys are case-sensitive: \"shield\" is not \"Shield\", so the lookup returned nil. Printing PRICES[item] on its own line showed that at once."}} />
+
+</Step>
+
+<Step id="good-question" title="Ask a question that gets answered">
+
+When you do ask, in a "this confused me" issue, on the DevForum or to a friend, give the helper everything they need in one message:
+
+<Checkpoint id="err-question-checklist" items={["Goal: what I am trying to do, in one sentence","Expected and actual: what I expected, and what happened instead","The exact error, copied as text, including the stack trace","A minimal reproduction, as text in a code block","What I tried, and what each attempt did","My setup: Windows or macOS, and where I ran the code (the browser runner or Studio)"]} />
+
+Leave out passwords, cookies, API keys and your real name. Nobody needs them to help with code <Cite id="pre-stack-overflow-how-do-i-ask-a-good-question" />.
+
+<Ask id="err-better-question" kind="mcq" skills={["finding-help"]} data={{
+  prompt: "Which question is most likely to get a fast, correct answer?",
+  options: ["'my game is broken pls help'","'Shop doesn't work. Here is my whole place file.'","'Buying Shield fails with 50 coins. Expected true, got: main:7: attempt to compare nil <= number. 6-line repro below. I checked the price table and it has Shield = 40.'","'Can someone add a shop to my game?'"],
+  answer: 2,
+  why: [
+    "That question gives the helper no symptom, expected result or way to reproduce the failure.",
+    "The entire place gives the helper much more to inspect without saying what failed.",
+    "A small reproduction with inputs, expected output and the exact error gives the helper a concrete failure to check.",
+    "Asking for a whole feature leaves the immediate shop failure unexplained."
+  ],
+  hint: "Look for the question with a goal, the expected result, the exact error and a small repro.",
+  explain: "It has the goal, expected and actual, the exact error, a small reproduction and what was checked. A helper can answer it in a minute."
+}} />
+
+</Step>
+
+<Step id="ai-tutor" title="AI assistants as a tutor">
+
+AI assistants are now part of normal development. Roblox Studio has its own **Assistant**, which answers questions, explains selected code and can create and change objects and scripts in your place <Cite id="pre-roblox-docs-assistant-for-studio" />. Editors such as Cursor have one built in, and general chat assistants answer Luau questions too.
+
+Used well, an AI is a patient tutor available at 3 a.m. Used badly, it writes code you do not understand, and you learn nothing. Rules for this course:
+
+- **Ask it to explain, not to fix.** "What does *attempt to index nil with 'coins'* mean, and what should I check?" teaches you. "Fix my script" does not.
+- **Ask for a hint first.** Try the hint before you ask for the answer.
+- **Check every API name** it uses against the Engine API reference. AIs invent plausible methods that do not exist.
+- **Never paste secrets**: cookies, `.ROBLOSECURITY`, API keys or passwords.
+- **You must be able to explain every line you keep.** If you cannot, you are not finished.
+
+<Ask id="err-ai-prompt" kind="mcq" skills={["ai-tutor"]} data={{
+  prompt: "Which prompt uses an AI as a tutor?",
+  options: ["'Write the whole coin system for my game.'","'Here is my error and the 8 lines around it. Explain what the message means and give me one hint, not the fix.'","'Fix this.' plus a pasted 400-line script","'Here is my .ROBLOSECURITY cookie, check my account.'"],
+  answer: 1,
+  why: [
+    "Having the AI write the whole system leaves little for you to practise or understand.",
+    "The error and short excerpt give enough context for a hint you can apply yourself.",
+    "A large script and a vague request make it hard to isolate what you want to learn.",
+    "The cookie is a sign-in credential and is irrelevant to getting a programming hint."
+  ],
+  hint: "A tutor explains and hints. A prompt that hands over secrets is never fine.",
+  explain: "It asks for understanding and a hint, with just enough context. The cookie prompt is never acceptable: it hands over your account."
+}} />
+
+</Step>
+
+<Step id="ai-tools" title="Which assistant, for what">
+
+<Alternatives title="AI assistants you will meet" items={[{"name":"Studio Assistant","what":"An assistant built into Studio that can see your place and act on it, so it can insert objects and edit scripts for you.","when":"Quick experiments inside a place, with a person reviewing every change.","tradeoffs":"It changes things. Review its edits the way you would review a teammate's, and commit before asking for anything large.","link":"https://create.roblox.com/docs/assistant/guide"},{"name":"An AI in your editor (Cursor and others)","what":"An assistant that sees the files in your project folder, so it can explain code in context and point at the line it means.","when":"Explaining unfamiliar code in a project you already understand a little.","tradeoffs":"It can change many files at once. Read its diff before you accept anything."},{"name":"A general chat assistant","what":"A chat window that sees only what you paste.","when":"Explaining an error message or a minimal reproduction, as a tutor.","tradeoffs":"A poor judge of your whole game. Paste small snippets, never secrets."}]} />
+
+Sources: <Cite id="pre-roblox-docs-assistant-for-studio" />
+
+<Ask id="err-ai-which" kind="mcq" skills={["ai-tutor"]} data={{
+  prompt: "You want an explanation of one confusing error message without giving anything access to your project. Which fits best?",
+  options: ["Studio Assistant with permission to edit your place","A general chat assistant, with the error text and a minimal reproduction pasted in","An editor AI told to fix every file","None; AI should never be used"],
+  answer: 1,
+  why: [
+    "An assistant with edit access has more access than this explanation requires.",
+    "A pasted error and a small reproduction let the assistant explain the failure without project access.",
+    "Giving an editor agent the entire project goes beyond the one error you want explained.",
+    "You can ask for a bounded explanation using only the code and error you choose to share."
+  ],
+  hint: "Which tool sees only what you paste and cannot edit your project?",
+  explain: "A chat assistant sees only what you paste, which is all it needs to explain a message. Tools that can edit your project are useful too, but review what they change."
+}} />
+
+</Step>
+
+<Step id="ai-check" title="Check what the AI tells you">
+
+An assistant suggests this to award coins:
+
+```luau
+local function onTouched(player)
+	player:AddCoins(Config.COIN_VALUE)
+end
+```
+
+It looks confident and tidy. Before using it, look up `Player` in the Engine API reference. There is no `AddCoins` method on `Player`. The AI invented it because the name sounds right. In Beacon Yard, coins live in the server's own data, which the coin and data lessons build, not on the `Player` object.
+
+This is the habit that keeps AI useful: **trust, then verify**, against the docs, against a quick test, or against the error you get when you run it.
+
+<Ask id="err-ai-verify" kind="mcq" skills={["ai-tutor","finding-help"]} data={{
+  prompt: "An AI's code calls player:AddCoins(5). What do you do?",
+  options: ["Use it; AI is usually right","Search the Player page in the Engine API reference, find no AddCoins, and ask the AI where that method comes from or how coins are really stored","Rename your own function to AddCoins","Post it on the DevForum as a bug"],
+  answer: 1,
+  why: [
+    "Generated code can invent a method, so check the Player API before using the call.",
+    "The Player API lists no AddCoins method, so ask whether the code meant a project helper instead.",
+    "Renaming a project helper does not put that method on a Roblox Player instance.",
+    "Check whether Player supports the method before reporting its absence as a bug."
+  ],
+  hint: "Which source tells you whether a method really exists?",
+  explain: "The API reference is the source of truth. A method that is not listed there does not exist, however confident the suggestion sounded."
+}} />
+
+</Step>
+
+<Step id="challenge" title="Challenges">
+
+<Challenge id="err-ch-average" level={2} runId="err-ch-average-run" start="The code cell below the challenge, which runs a hidden test when you press Run." criteria={["average({10, 20, 30}) is 20","average({}) is 0, not nan","Self-check, not graded: you can say which line the error named and which line held the cause"]} hints={["The error says: attempt to get length of a nil value. Which name on that line is nil?","Names are case-sensitive. After that, what does 0 / 0 give for an empty list?"]} solution={"local function average(list)\n\tif #list == 0 then\n\t\treturn 0\n\tend\n\tlocal total = 0\n\tfor _, n in list do\n\t\ttotal += n\n\tend\n\treturn total / #list\nend"}>
+
+This function fails. Read the error, find the cause and fix it so every test passes.
+
+</Challenge>
+
+<Run id="err-ch-average-run">
+
+```luau
+-- average should return the mean of a list of numbers, or 0 for an empty list.
+-- Run it: it fails. Read the error, find the cause, fix it.
+local function average(list)
+	local total = 0
+	for _, n in list do
+		total += n
+	end
+	return total / #List
+end
+```
+
+```luau tests
+assert(average({10, 20, 30}) == 20, "average({10, 20, 30}) should be 20")
+assert(average({5}) == 5, "average({5}) should be 5")
+assert(average({}) == 0, "average({}) should be 0")
+```
+
+</Run>
+
+<Challenge id="err-ch-question" level={1} start="A bug you hit in any lesson so far, or the award snippet from this lesson." criteria={["You wrote a question with goal, expected, actual, the exact error text and what you tried.","It includes a minimal reproduction of 15 lines or fewer, as text.","It contains no personal details, passwords, cookies or keys."]} hints={["Cut the code down until removing anything else makes the bug disappear."]}>
+
+Write one good question about a real bug, in the format helpers want to read.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Recap points={["An error line says who (the script path), where (the line) and what (the rule broken). The stack trace lists the calls that led there, newest first; read it bottom-up for the story.","Errors fire where a bad value is used, not where it was made. Print the values and their types, then shrink the problem to a minimal reproduction.","Search the API reference, luau.org and the DevForum first. Ask with goal, expected, actual, exact error and repro. Use AI to explain and hint, verify every API it names, and never paste secrets."]} analogies={["smoke-alarm"]} review={["err-parts","err-stack-order","err-alarm-break","err-ai-verify"]} next="m0-orientation/roadmap" />
+
+</Step>

@@ -1,0 +1,350 @@
+---
+title: "Programming from zero, part 2: decisions, loops and functions"
+module: m-1-before-you-start
+order: 8
+kind: lab
+minutes: 30
+prereqs:
+  - m-1-before-you-start/pre-programming-1
+objectives:
+  - Compare values and choose paths with if, elseif, else, and, or and not.
+  - Repeat work with while and numeric for loops.
+  - Write functions with parameters, return values and local scope.
+summary: "Learn programming from zero in Luau, part 2 of 3: comparisons, if/elseif/else, truthiness, while and for loops, functions, return vs print, and scope."
+---
+
+<Narration>
+
+In part two, your programs learn to decide, repeat and package work into reusable pieces.
+
+First, comparisons and decisions. If, elseif and else pick one path, and the first true condition wins. In Luau, only false and nil count as false, so even zero counts as true.
+
+Next, loops. A while loop repeats as long as a condition holds. A numeric for loop counts from a start number to an end number.
+
+Then come functions. Picture a function as a recipe card: give it ingredients, called parameters, follow the steps, and hand back a dish with return. Printing a value only shows it; returning hands it back. Watch where the recipe picture breaks: a human cook stops if an ingredient is missing, but Luau runs the function anyway with nil in the blank. Finally, you see scope: a local variable lives only inside its block.
+
+</Narration>
+
+<Step id="compare" title="Comparisons">
+
+Programs make decisions by comparing values. Each comparison answers `true` or `false`:
+
+| Write | Means |
+|---|---|
+| `a == b` | a equals b |
+| `a ~= b` | a does not equal b |
+| `a < b`, `a > b` | less than, greater than |
+| `a <= b`, `a >= b` | at most, at least |
+
+<Run id="prog-compare" expect={"false\ntrue\nfalse"}>
+
+```luau
+local coins = 30
+local SHIELD_PRICE = 40
+print(coins >= SHIELD_PRICE)
+print(coins < SHIELD_PRICE)
+print(coins ~= 30)
+```
+
+</Run>
+
+<Ask id="prog-predict-neq" kind="predict" skills={["luau-logic"]} data={{"prompt":"What does this print?","code":"local state = \"Idle\"\nprint(state ~= \"Active\")","options":["true","false","Idle","nil"],"answer":0,"why":["The strings Idle and Active differ, so ~= produces true.","The test asks whether the strings differ. Their letters differ, so it produces true.","Idle is the value of state. The comparison produces a boolean.","Both sides contain a string, and comparing them produces a boolean."],"hint":"~= means not equal.","explain":"~= means 'not equal'. \"Idle\" is not \"Active\", so the answer is true."}} />
+
+</Step>
+
+<Step id="if" title="Decisions with if">
+
+An `if` statement runs some lines only when a condition is true. Its shape is always `if condition then ... end`, and `else` adds lines for when it is false. The lines inside are indented so you can see where they belong; Luau does not require it, but every reader does.
+
+<Run id="prog-if" expect="Not enough coins. You need 10 more">
+
+```luau
+local coins = 30
+local SHIELD_PRICE = 40
+
+if coins >= SHIELD_PRICE then
+	coins -= SHIELD_PRICE
+	print("Shield bought. Coins left:", coins)
+else
+	print("Not enough coins. You need", SHIELD_PRICE - coins, "more")
+end
+```
+
+</Run>
+
+Change `coins` to 50 and run it again.
+
+<Ask id="prog-predict-if" kind="predict" skills={["luau-logic"]} data={{"prompt":"What does this print?","code":"local health = 0\nif health > 0 then\n\tprint(\"alive\")\nelse\n\tprint(\"knocked out\")\nend","options":["alive","knocked out","alive knocked out","nothing"],"answer":1,"why":["At 0 health, the test health > 0 is false, so the alive branch is skipped.","The test 0 > 0 is false, so else prints knocked out.","An if/else takes one branch. At 0 health it takes else.","The else branch still runs when health > 0 is false."],"hint":"Work out whether the condition is true, then pick the matching branch.","explain":"0 > 0 is false, so the else part runs. Exactly one of the two parts runs, never both."}} />
+
+</Step>
+
+<Step id="elseif" title="More than two choices: elseif">
+
+Beacon Yard's round is always in one of three states: `Idle` (waiting for someone to light the beacon), `Active` (drones are out) or `Cooldown`. The round and cooldown lengths come straight from `Config.luau`:
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="ROUND_SECONDS" end="COOLDOWN_SECONDS" />
+
+`elseif` checks the next condition only if the ones before it were false.
+
+<Run id="prog-elseif" expect="Drones incoming!">
+
+```luau
+local state = "Active"
+
+if state == "Idle" then
+	print("Touch the beacon to start a round")
+elseif state == "Active" then
+	print("Drones incoming!")
+elseif state == "Cooldown" then
+	print("Next round soon")
+else
+	print("Unknown state:", state)
+end
+```
+
+</Run>
+
+<Ask id="prog-elseif-order" kind="predict" skills={["luau-logic"]} data={{"prompt":"What does this print?","code":"local coins = 100\nif coins >= 25 then\n\tprint(\"Speed\")\nelseif coins >= 40 then\n\tprint(\"Shield\")\nend","options":["Speed","Shield","Speed Shield","nothing"],"answer":0,"why":["100 meets the first test, coins >= 25, so the block prints Speed and skips the elseif.","100 also meets the Shield price, but the first true branch has already run.","The elseif only gets checked when the first test is false.","100 is at least 25, so the first branch runs."],"hint":"The first true condition wins and the rest are skipped.","explain":"The first true condition wins and the rest are skipped, even though 100 >= 40 is also true. Order your checks from most specific to least."}} />
+
+</Step>
+
+<Step id="logic" title="and, or, not, and what counts as true">
+
+Combine conditions with `and` (both must be true), `or` (at least one) and `not` (flips it). In Luau, **only `false` and `nil` count as false**. Everything else counts as true, including `0` and the empty string `""`.
+
+<Run id="prog-truthy" expect={"0 counts as true in Luau\nReady\nfalse true"}>
+
+```luau
+local coins = 0
+local hasWrench = true
+if coins then
+	print("0 counts as true in Luau")
+end
+if hasWrench and coins >= 0 then
+	print("Ready")
+end
+print(not hasWrench, not nil)
+```
+
+</Run>
+
+<Deeper title="If you know Python">
+
+In Python, `0`, `""`, `[]` and `None` are all falsy. In Luau only `false` and `nil` are. `if coins then` is true even when `coins` is 0, so to test for zero write `if coins == 0 then`. Luau's `nil` is Python's `None`, and `~=` is Python's `!=`.
+
+</Deeper>
+
+<Ask id="prog-truthy-predict" kind="predict" skills={["luau-logic"]} data={{"prompt":"What does this print?","code":"local coins = 0\nif coins then\n\tprint(\"has coins\")\nelse\n\tprint(\"broke\")\nend","options":["has coins","broke","0","nil"],"answer":0,"why":["Luau treats 0 as true in an if condition. Only false and nil are false there.","Although the balance is zero, the condition is true because only false and nil are false in Luau.","The code tests coins, then prints one of the two strings.","The assignment gives coins the number 0. The branch prints a string."],"hint":"Only false and nil count as false in Luau. Is 0 either of those?","explain":"0 is not false and not nil, so Luau treats it as true. Compare with == 0 when you mean zero."}} />
+
+</Step>
+
+<Step id="while" title="Repeat while something is true">
+
+Loops repeat code. A `while` loop checks its condition, runs its body, and checks again, until the condition is false. Here is the countdown before a round starts:
+
+<Run id="prog-while" expect={"Round starts in 3\nRound starts in 2\nRound starts in 1\nGo!"}>
+
+```luau
+local secondsLeft = 3
+while secondsLeft > 0 do
+	print("Round starts in", secondsLeft)
+	secondsLeft -= 1
+end
+print("Go!")
+```
+
+</Run>
+
+If the body never makes the condition false, the loop runs forever. Delete the `secondsLeft -= 1` line and run it: the runner stops it after a few seconds. In a real game, a loop like that freezes the server.
+
+<Ask id="prog-while-count" kind="predict" skills={["luau-loops"]} data={{"prompt":"How many times does this print?","code":"local coins = 0\nwhile coins < 20 do\n\tcoins += 5\n\tprint(coins)\nend","options":["3","4","5","It never stops"],"answer":1,"why":["After three passes, coins is 15. The test still allows a fourth pass.","The loop prints at 5, 10, 15 and 20. At 20 the next test fails.","At 20, coins < 20 is false. The fifth pass never starts.","Each pass adds 5, so coins reaches the stopping point of 20."],"hint":"Write down the value of coins after each pass and stop when the condition fails.","explain":"It prints 5, 10, 15 and 20. After 20 the check 20 < 20 is false, so the loop stops."}} />
+
+</Step>
+
+<Step id="for" title="Count with for">
+
+When you know how many times to repeat, a numeric `for` loop is simpler. `for i = 1, 3 do` runs with `i` as 1, then 2, then 3. A third number sets the step, and it can be negative.
+
+<Run id="prog-for" expect={"Spawning coin on Pad1\nSpawning coin on Pad2\nSpawning coin on Pad3\nDrone health: 100\nDrone health: 50\nDrone health: 0"}>
+
+```luau
+for pad = 1, 3 do
+	print("Spawning coin on Pad" .. pad)
+end
+
+for health = 100, 0, -50 do
+	print("Drone health:", health)
+end
+```
+
+</Run>
+
+<Ask id="prog-for-predict" kind="predict" skills={["luau-loops"]} data={{"prompt":"What does this print?","code":"local total = 0\nfor i = 1, 4 do\n\ttotal += i\nend\nprint(total)","options":["4","6","10","1234"],"answer":2,"why":["4 is the last counter value. The code prints the sum of all counter values.","That sums 1, 2 and 3. The loop includes 4 as well.","The counter takes the values 1, 2, 3 and 4. Their sum is 10.","The += adds numbers to total. Joining their digits would take string concatenation."],"hint":"A for loop includes both ends. Add up every value of the counter.","explain":"1 + 2 + 3 + 4 = 10. The loop includes both ends, 1 and 4."}} />
+
+</Step>
+
+<Step id="functions" title="Functions: name a job once, use it often">
+
+<Analogy id="recipe-card" stage="introduce" />
+
+<Concept analogy="recipe-card">
+
+A <Term id="function">function</Term> is a named piece of code you can run whenever you like. Think of it as a recipe card: you give it <Term id="parameter">parameters</Term> (the blanks for the ingredients), it follows the steps, and it can `return` a result (the finished dish).
+
+</Concept>
+
+<Run id="prog-function" expect={"5\n25\n20"}>
+
+```luau
+local COIN_VALUE = 5
+
+local function award(coins, pickups)
+	return coins + pickups * COIN_VALUE
+end
+
+print(award(0, 1))
+print(award(10, 3))
+local after = award(award(0, 2), 2)
+print(after)
+```
+
+</Run>
+
+`award(10, 3)` is a **call**. Luau sticks the tag `coins` on 10 and `pickups` on 3, runs the body, and the call becomes the returned value. A call can be used anywhere a value can, even inside another call.
+
+<Ask id="prog-function-predict" kind="predict" skills={["luau-functions"]} data={{"prompt":"What does this print?","code":"local function double(n)\n\treturn n * 2\nend\nprint(double(double(3)))","options":["6","9","12","double(6)"],"answer":2,"why":["6 is the inner call's result. The outer call doubles it again.","The inner call makes 6. The outer call doubles that to 12.","double(3) returns 6, then double(6) returns 12.","Luau evaluates the outer call and passes its returned number to print."],"hint":"The inner call runs first, then its result is passed outward.","explain":"The inner call runs first: double(3) is 6. Then double(6) is 12."}} />
+
+</Step>
+
+<Step id="return-vs-print" title="return is not print">
+
+Beginners often mix these up. `print` *shows* a value to you and the program carries on. `return` *hands a value back* to whoever called the function, and the function stops right there. A function with no `return` hands back `nil`.
+
+<Analogy id="recipe-card" stage="use" />
+
+<Run id="prog-return" expect={"8\na is nil and b is 8"}>
+
+```luau
+local function showDouble(n)
+	print(n * 2)
+end
+
+local function getDouble(n)
+	return n * 2
+end
+
+local a = showDouble(4)
+local b = getDouble(4)
+print("a is", a, "and b is", b)
+```
+
+</Run>
+
+<Ask id="prog-return-mcq" kind="mcq" skills={["luau-functions"]} data={{
+  prompt: "In the cell above, why is a nil?",
+  options: ["showDouble crashed","showDouble printed 8 but returned nothing, and nothing means nil","print deletes values","a was misspelt"],
+  answer: 1,
+  why: [
+    "The 8 in Output shows showDouble ran, and a is nil because the call returned no value.",
+    "showDouble prints 8 but returns no value, so the assignment leaves a nil.",
+    "print displays its arguments without supplying the function's return value.",
+    "The assignment uses the name a, but the function has no return value for it to hold."
+  ],
+  hint: "Printing shows a value. Only return hands one back.",
+  explain: "Printing is not returning. A function hands back nil unless it says return."
+}} />
+
+</Step>
+
+<Step id="missing-args" title="When an argument is missing">
+
+Call a function with fewer arguments than it has parameters, and Luau does not stop at the call to ask for the missing ingredient. It fills the blank with `nil` and keeps going. This error is so common that it is worth seeing on purpose:
+
+<Analogy id="recipe-card" stage="break" />
+
+<Run id="prog-missing-arg">
+
+```luau
+local function award(coins, pickups)
+	return coins + pickups * 5
+end
+
+print(award(10, 2))
+print(award(10))
+```
+
+</Run>
+
+Read the error carefully. It points at line 2, inside `award`, but the mistake is on line 6, where the call left out an argument. An error often shows up some distance from its cause.
+
+<Ask id="prog-missing-fix" kind="fix" skills={["luau-functions","reading-errors"]} data={{"prompt":"Fix the call so this prints 25.","lines":["local function award(coins, pickups)","\treturn coins + pickups * 5","end","print(award(10))"],"answer":3,"fixed":"print(award(10, 3))","hint":"Count how many arguments the function expects and how many the call gives.","explain":"award needs both arguments. 10 + 3 * 5 = 25."}} />
+
+</Step>
+
+<Step id="scope" title="Where a name is visible: scope">
+
+A `local` variable is visible from the line where it is made to the `end` of the block it is in. A variable made inside a function cannot be seen outside it, so each function keeps its own working notes to itself <Cite id="pre-roblox-docs-scope" />.
+
+If you leave out `local`, the variable is **global** by default: every block in the same script can see it and change it. That is why you nearly always write `local`. It keeps a name inside the block that needs it, and Luau also reads locals faster than globals <Cite id="pre-roblox-docs-scope" />.
+
+<Analogy id="name-tag" stage="use" />
+
+<Run id="prog-scope" expect={"12\nnil"}>
+
+```luau
+local total = 0
+
+local function addCoins(amount)
+	local bonus = 1
+	total += amount + bonus
+end
+
+addCoins(5)
+addCoins(5)
+print(total)
+print(bonus)
+```
+
+</Run>
+
+`total` was made outside the function, so the function can see and change it. `bonus` lives only inside `addCoins`, so outside it is an unknown name, which is `nil`.
+
+<Ask id="prog-scope-predict" kind="predict" skills={["luau-functions"]} data={{"prompt":"What does this print?","code":"local coins = 1\nif true then\n\tlocal coins = 99\nend\nprint(coins)","options":["1","99","nil","an error"],"answer":0,"why":["The inner local is scoped to the if block. The print reads the outer coins, still 1.","99 belongs to the inner local. That variable goes out of scope before print.","The outer local is still in scope and has the value 1.","Luau allows a local in an inner block to use the same name. The print reads the outer one."],"hint":"A local made inside a block is a new variable that disappears at end.","explain":"The inner local coins is a new tag that only exists until end. The outer coins was never changed."}} />
+
+</Step>
+
+<Step id="challenge-afford" title="Challenge: can I afford it?">
+
+You now know enough to write a small function from scratch. Write it in the box, then press **Run**: a hidden test calls your function with a few numbers and displays **Passed. Every test passed.** when every answer is right.
+
+<Challenge id="prog-ch-afford" level={1} runId="prog-ch-afford-run" start="The code cell below the challenge, which runs a hidden test when you press Run." criteria={["canAfford(40, 40) is true","canAfford(39, 40) is false","canAfford(0, 0) is true","It returns a boolean, not nil"]} hints={["Return the result of a comparison.","Which comparison is true when the two numbers are equal?"]} solution={"local function canAfford(coins, price)\n\treturn coins >= price\nend"}>
+
+Write a function that says whether a player can buy something. The cell below runs a hidden test when you press Run.
+
+</Challenge>
+
+<Run id="prog-ch-afford-run">
+
+```luau
+local function canAfford(coins, price)
+	-- return true if coins is at least price, otherwise false
+end
+```
+
+```luau tests
+assert(canAfford(40, 40) == true, "canAfford(40, 40) should be true")
+assert(canAfford(39, 40) == false, "canAfford(39, 40) should be false")
+assert(canAfford(0, 0) == true, "canAfford(0, 0) should be true")
+```
+
+</Run>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="recipe-card" stage="retire" />
+
+<Recap points={["if, elseif and else pick the first true branch; in Luau, only false and nil count as false (0 counts as true).","while repeats while a condition holds, and numeric for counts from a start to an end including both.","Functions take parameters and return values, which is different from printing. Omitted arguments arrive as nil, and a local lives only inside its block."]} analogies={["recipe-card","name-tag"]} review={["prog-truthy-predict","prog-while-count","prog-return-mcq","prog-scope-predict"]} next="m-1-before-you-start/pre-programming-3" />
+
+</Step>

@@ -1,0 +1,407 @@
+---
+title: "Programming from zero, part 3: tables and the coin counter"
+module: m-1-before-you-start
+order: 9
+kind: lab
+minutes: 70
+prereqs:
+  - m-1-before-you-start/pre-programming-2
+objectives:
+  - Store data in tables used as lists (numbered from 1) and as dictionaries (key to value).
+  - Explain why assigning a table shares the same table instead of copying it.
+  - Build a small coin counter that collects, spends and reports coins like Beacon Yard's.
+summary: "Learn programming from zero in Luau, part 3 of 3: lists, dictionaries, nested tables, shared table references, string interpolation and a working coin counter."
+---
+
+<Narration>
+
+In part three you meet tables, the one data structure Luau uses for almost everything, and then build a tiny version of Beacon Yard's coin system and shop.
+
+A table can be a list, numbered from one, or a dictionary of keys and values with no promised order. You can even put tables inside tables, such as one small profile table per player.
+
+Here is where the name tag picture from part one breaks. Moving a tag onto a number or a string never affects any other tag. Assigning a table does not copy it; it sticks a second name tag on the exact same table, so changing it through one changes it for both.
+
+Then you meet string interpolation, which puts values cleanly inside backticks, and put everything together into a coin counter that collects coins, checks purchases in a shop, and sorts a leaderboard report.
+
+</Narration>
+
+<Step id="lists" title="Tables as lists">
+
+So far each variable holds one value. A <Term id="table">table</Term> holds many. Written with curly braces and commas, it is a **list**: items in order, numbered from **1** <Cite id="rbx-luau-tables" />.
+
+<Run id="prog-lists" expect={"Pad1 Pad3\n3\n4 Pad4\nnil"}>
+
+```luau
+local pads = {"Pad1", "Pad2", "Pad3"}
+print(pads[1], pads[3])
+print(#pads)
+
+table.insert(pads, "Pad4")
+print(#pads, pads[4])
+print(pads[10])
+```
+
+</Run>
+
+`pads[1]` reads item 1. `#pads` is the length. `table.insert` adds to the end. Asking for an item that is not there gives `nil`, not an error.
+
+<Ask id="prog-list-zero" kind="predict" skills={["luau-tables"]} data={{"prompt":"What does this print?","code":"local drones = {\"Alpha\", \"Bravo\"}\nprint(drones[0])","options":["Alpha","Bravo","nil","an error"],"answer":2,"why":["Alpha is stored at index 1. The lookup reads index 0.","Bravo is stored at index 2. The lookup reads index 0.","The list starts at 1. Index 0 has no entry, so the lookup returns nil.","Looking up an absent key in a table returns nil, which print can display."],"hint":"Luau lists are numbered from 1. What lives at position 0?","explain":"Luau lists start at 1, so there is nothing at 0. If you know Python, this is the biggest habit to unlearn."}} />
+
+</Step>
+
+<Step id="iterate" title="Visit every item">
+
+To do something with each item, loop over the table. `for index, item in pads do` visits each item in order, with its position.
+
+<Run id="prog-iterate" expect={"1 Pad1\n2 Pad2\n3 Pad3\nTotal: 75"}>
+
+```luau
+local pads = {"Pad1", "Pad2", "Pad3"}
+for index, pad in pads do
+	print(index, pad)
+end
+
+local prices = {25, 40, 10}
+local sum = 0
+for _, price in prices do
+	sum += price
+end
+print("Total:", sum)
+```
+
+</Run>
+
+`_` is a name for "a value I am not going to use". Older Roblox code writes `in ipairs(pads)` for lists, and you will see it everywhere; it gives the same result here.
+
+<Deeper title="If you know Python">
+
+`for index, pad in pads do` is like Python's `for index, pad in enumerate(pads, start=1):`. Luau has no list slicing, and `#pads` plays the part of `len(pads)`.
+
+</Deeper>
+
+<Ask id="prog-iterate-predict" kind="predict" skills={["luau-tables","luau-loops"]} data={{"prompt":"What does this print?","code":"local hits = {10, 15, 15}\nlocal health = 100\nfor _, damage in hits do\n\thealth -= damage\nend\nprint(health)","options":["100","60","40","85"],"answer":1,"why":["100 is the starting health. The loop subtracts three hits before print.","Subtract 10, 15 and 15 from 100. The result is 60.","40 is the damage dealt. The print shows the health left after subtracting it.","The loop subtracts every hit in the list. It removes 40 health in total."],"hint":"Start at 100 and subtract each item in turn.","explain":"100 - 10 - 15 - 15 = 60. The loop subtracts each item in turn."}} />
+
+</Step>
+
+<Step id="dicts" title="Tables as dictionaries">
+
+A table can also map **keys** to values, like a price list. This is a **dictionary**. Read a value with `table.key`, or with `table["key"]` when the key is in a variable or has spaces. A missing key gives `nil`.
+
+<Run id="prog-dicts" expect={"25 40\nShield costs 40\n60 nil"}>
+
+```luau
+local prices = {
+	Speed = 25,
+	Shield = 40,
+}
+print(prices.Speed, prices["Shield"])
+
+local item = "Shield"
+print(item, "costs", prices[item])
+
+prices.Magnet = 60
+print(prices.Magnet, prices.Rocket)
+```
+
+</Run>
+
+That is exactly the shape of Beacon Yard's real `Config` table, which every other script reads its numbers from:
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="local Config = {" end="WALK_SPEED = 16," />
+
+<Ask id="prog-dict-predict" kind="predict" skills={["luau-tables"]} data={{"prompt":"What does this print?","code":"local Config = { COIN_VALUE = 5, WRENCH_RANGE = 14 }\nlocal key = \"WRENCH_RANGE\"\nprint(Config[key] - Config.COIN_VALUE)","options":["9","19","nil","an error"],"answer":0,"why":["key contains WRENCH_RANGE, so the expression is 14 minus 5, which gives 9.","19 is the sum of 14 and 5. The expression subtracts 5.","Both keys are present in Config, so the lookup and subtraction produce a number.","Config[key] uses the contents of key to find WRENCH_RANGE. Both values are numbers, so subtraction works."],"hint":"First look up the value for the key, then do the subtraction.","explain":"Config[key] looks up WRENCH_RANGE, which is 14. 14 - 5 = 9."}} />
+
+</Step>
+
+<Step id="pairs" title="Visit every key">
+
+Looping over a dictionary gives each key and its value. There is one catch: **the order is not guaranteed**. Never write code that depends on a dictionary's loop order.
+
+<Run id="prog-pairs" expect="2 items, total 65">
+
+```luau
+local prices = { Speed = 25, Shield = 40 }
+local total = 0
+local count = 0
+for name, price in prices do
+	total += price
+	count += 1
+end
+print(count, "items, total", total)
+```
+
+</Run>
+
+This cell prints totals rather than each name, precisely because the names could come out in either order.
+
+<Ask id="prog-pairs-order" kind="mcq" skills={["luau-tables"]} data={{
+  prompt: "You loop over { Speed = 25, Shield = 40, Magnet = 60 } and print each name. Which is true?",
+  options: ["Always Speed, Shield, Magnet: the order you wrote","Always alphabetical","The order is not guaranteed, so code must not depend on it","Always sorted by price"],
+  answer: 2,
+  why: [
+    "Writing dictionary entries in an order does not guarantee the order a loop visits them.",
+    "Luau's dictionary loop does not alphabetize keys by default.",
+    "Dictionary iteration has no guaranteed key order, so use an ordered list when order matters.",
+    "Prices are values in the dictionary, and the loop will not sort by those values."
+  ],
+  hint: "Dictionaries have keys, not positions.",
+  explain: "Dictionaries have no order. If you need one, put the names in a list and loop over that."
+}} />
+
+</Step>
+
+<Step id="nested" title="Tables inside tables">
+
+Values in a table can be tables too. Beacon Yard keeps one small table per player, all inside a bigger table keyed by player name. Later this key becomes the player's user id.
+
+<Run id="prog-nested" expect={"5 30\ntrue\nnil"}>
+
+```luau
+local profiles = {}
+
+profiles["Player1"] = { coins = 0, hasShield = false }
+profiles["Player2"] = { coins = 30, hasShield = true }
+
+profiles.Player1.coins += 5
+print(profiles.Player1.coins, profiles.Player2.coins)
+print(profiles.Player2.hasShield)
+print(profiles.Player3)
+```
+
+</Run>
+
+<Ask id="prog-nested-fix" kind="fix" skills={["luau-tables","reading-errors"]} data={{"prompt":"This crashes with: attempt to index nil with 'coins'. Fix it so Player3 starts with 0 coins and the program prints 5.","lines":["local profiles = {}","profiles.Player3.coins = 0","profiles.Player3.coins += 5","print(profiles.Player3.coins)"],"answer":1,"fixed":"profiles.Player3 = { coins = 0 }","hint":"You cannot set a field on something that is nil. What must exist first?","explain":"profiles.Player3 was nil, and you cannot set a field on nothing. Create Player3's table first."}} />
+
+</Step>
+
+<Step id="shared-table" title="Where the name tag idea breaks">
+
+Name tags have worked well so far. Moving a tag never changed the value it left behind. Now look at this, and decide what it prints **before** you run it.
+
+<Analogy id="name-tag" stage="break" />
+
+<Ask id="prog-alias-predict" kind="predict" skills={["luau-tables"]} data={{"prompt":"What does this print?","code":"local mine = { coins = 5 }\nlocal copy = mine\ncopy.coins = 99\nprint(mine.coins)","options":["5","99","nil","an error"],"answer":1,"why":["5 was the starting value. Both names refer to the table that gets updated.","Both variables refer to the same table, so the write through copy is visible through mine.","The table already has a coins field, and the assignment changes its value to 99.","copy refers to a table, so assigning its coins field succeeds."],"hint":"Assigning a table does not copy it. How many tables exist?","explain":"copy = mine does not copy the table. It sticks a second tag on the same table. Change it through either tag, and both see the change."}} />
+
+<Run id="prog-alias" expect={"99\n5"}>
+
+```luau
+local mine = { coins = 5 }
+local copy = mine
+copy.coins = 99
+print(mine.coins)
+
+local n = 5
+local m = n
+m = 99
+print(n)
+```
+
+</Run>
+
+Numbers, strings and booleans behave like separate copies: `m = 99` moves only the `m` tag. A table is one object, and every variable you assign it to is another tag on **the same** table. This matters in Beacon Yard. When two scripts hold the same player profile table, a change made by one is seen by the other.
+
+</Step>
+
+<Step id="interpolation" title="Building messages">
+
+Joining text with `..` gets clumsy. Luau has <Term id="string-interpolation">string interpolation</Term>: write the text between backticks, and anything in curly braces is worked out and inserted <Cite id="rbx-luau-strings" />.
+
+<Run id="prog-interp" expect={"Player1 has 45 coins\nShield in -5 coins\nCan buy shield: true"}>
+
+```luau
+local name = "Player1"
+local coins = 45
+print(`{name} has {coins} coins`)
+print(`Shield in {40 - coins} coins`)
+print(`Can buy shield: {coins >= 40}`)
+```
+
+</Run>
+
+The second line has a bug: you cannot need minus five coins. In the project below you will use `math.max(0, 40 - coins)`, which picks the larger of two numbers, to stop at zero.
+
+<Ask id="prog-interp-predict" kind="predict" skills={["luau-values"]} data={{"prompt":"What does this print?","code":"local pad = 3\nprint(`Pad{pad} has {pad * 5} coins`)","options":["Pad{pad} has {pad * 5} coins","Pad3 has 15 coins","Pad 3 has 15 coins","an error"],"answer":1,"why":["Backticks evaluate each expression in braces and insert its value.","The braces insert 3 and 15. The text outside the braces keeps its original spacing.","Pad touches the first opening brace. No space is inserted before 3.","Luau supports interpolation with backticks, and both expressions inside braces are valid."],"hint":"Inside backticks, each curly-brace part is replaced by its value.","explain":"Inside backticks, each {...} is replaced by its value. Nothing else changes, including spaces."}} />
+
+</Step>
+
+<Step id="project-1" title="Project: a coin counter, part 1">
+
+Time to put it together. You will build the heart of Beacon Yard's coin system in plain Luau. Part 1: a table of players, and a `collect` function that adds `COIN_VALUE` to one player's coins and returns the new total. Two lines are marked `TODO`. Fill them in, then press **Run**.
+
+<Run id="prog-project-1" exercise expect={"5\n10 5"}>
+
+```luau
+local COIN_VALUE = 5
+local coins = {}
+
+local function join(name)
+	coins[name] = 0
+end
+
+local function collect(name)
+	-- TODO: add COIN_VALUE to this player's coins
+	-- TODO: return the player's new total
+end
+
+join("Player1")
+join("Player2")
+collect("Player1")
+collect("Player1")
+local secondTotal = collect("Player2")
+print(secondTotal)
+print(coins.Player1, coins.Player2)
+```
+
+</Run>
+
+Run the unfinished code first: it prints `nil`, then `0 0`, and fails the check. Fill in the two `TODO` lines so it prints `5`, then `10 5`, and passes.
+
+<Ask id="prog-project-1-check" kind="predict" skills={["luau-functions","luau-tables"]} data={{"prompt":"Which two lines inside collect make the program print 5, then 10 5?","code":"local COIN_VALUE = 5\nlocal coins = {}\nlocal function join(name)\n\tcoins[name] = 0\nend\nlocal function collect(name)\n\t-- TODO\nend\njoin(\"Player1\")\njoin(\"Player2\")\ncollect(\"Player1\")\ncollect(\"Player1\")\nlocal secondTotal = collect(\"Player2\")\nprint(secondTotal)\nprint(coins.Player1, coins.Player2)","options":["coins[name] += COIN_VALUE\n\treturn coins[name]","coins[name] = COIN_VALUE\n\treturn coins[name]","coins[name] += COIN_VALUE\n\tprint(coins[name])","return coins[name] + COIN_VALUE"],"answer":0,"why":["Each call adds 5 to that player's total and returns the new value. The two players finish at 10 and 5.","Setting the total to 5 on every call leaves Player1 at 5 after two pickups.","Printing inside collect adds extra lines and leaves secondTotal nil because collect returns no value.","The return computes a new total without saving it. Both table entries stay at 0."],"hint":"Add the coin value to this player's number, then hand the new total back.","explain":"coins[name] finds this player's number. += adds to it, and return hands the new total back to the caller."}} />
+
+</Step>
+
+<Step id="project-2" title="Project: part 2, the shop">
+
+Part 2 adds a shop. `buy` takes a player and an item name. It looks up the price, refuses unknown items and players who cannot afford it, and otherwise takes the coins. It returns `true` or `false` and a message, because a function can return more than one value.
+
+<Run id="prog-project-2" expect={"false Player1 needs 10 more coins for Shield\ntrue Player1 bought Speed\nfalse No such item: Rocket\n5"}>
+
+```luau
+local PRICES = { Speed = 25, Shield = 40 }
+local coins = { Player1 = 30 }
+
+local function buy(name, item)
+	local price = PRICES[item]
+	if price == nil then
+		return false, `No such item: {item}`
+	end
+	if coins[name] < price then
+		local short = math.max(0, price - coins[name])
+		return false, `{name} needs {short} more coins for {item}`
+	end
+	coins[name] -= price
+	return true, `{name} bought {item}`
+end
+
+print(buy("Player1", "Shield"))
+print(buy("Player1", "Speed"))
+print(buy("Player1", "Rocket"))
+print(coins.Player1)
+```
+
+</Run>
+
+This is the same check-before-you-change pattern Beacon Yard's real shop runs on the server: look up, refuse early, and only then subtract.
+
+<Ask id="prog-project-2-order" kind="order" skills={["luau-functions","luau-logic"]} data={{"prompt":"Put buy's steps in the order the code runs them for a successful purchase.","items":["Look up the item's price","Check the item exists","Check the player can afford it","Subtract the price","Return true and a message"],"hint":"Every check happens before any coins move.","explain":"Every check happens before any coins move. If a check fails, the function returns early and nothing changes."}} />
+
+</Step>
+
+<Step id="project-3" title="Project: part 3, the report">
+
+Last part: a report that prints every player from richest to poorest. Dictionaries have no order, so collect the names into a list first, then sort the list. `table.sort` takes a function that says whether `a` should come before `b`.
+
+<Run id="prog-project-3" expect={"1. Player2: 45\n2. Player3: 20\n3. Player1: 5"}>
+
+```luau
+local coins = { Player1 = 5, Player2 = 45, Player3 = 20 }
+
+local names = {}
+for name in coins do
+	table.insert(names, name)
+end
+
+table.sort(names, function(a, b)
+	return coins[a] > coins[b]
+end)
+
+for rank, name in names do
+	print(`{rank}. {name}: {coins[name]}`)
+end
+```
+
+</Run>
+
+You just built a tiny leaderboard: the same idea, at a smaller scale, as the `leaderstats` panel in the top corner of Beacon Yard.
+
+<Ask id="prog-project-3-sort" kind="mcq" skills={["luau-tables"]} data={{
+  prompt: "How would you sort the report from poorest to richest instead?",
+  options: ["Change > to < in the sort function","Loop over names backwards with a while loop","Change table.sort to table.insert","It is impossible with table.sort"],
+  answer: 0,
+  why: [
+    "Using < makes a smaller total come first, which sorts from poorest to richest.",
+    "Looping backwards would change how this report is read, while changing the comparator puts the list itself in ascending order.",
+    "table.insert adds an item at a position without sorting the report.",
+    "table.sort accepts a comparison function, so it can put lower balances first."
+  ],
+  hint: "The sort function answers one question: should a come before b?",
+  explain: "The function answers 'should a come first?'. With <, smaller totals come first."
+}} />
+
+</Step>
+
+<Step id="challenge" title="Challenges">
+
+Two harder ones to finish. As before, press **Run**: a hidden test runs against your code, and displays **Passed. Every test passed.** when it succeeds.
+
+<Challenge id="prog-ch-respawn" level={2} runId="prog-ch-respawn-run" start="The code cell below the challenge, which runs a hidden test when you press Run." criteria={["A 40-second round gives 11 coins (at 0, 4, 8, ... 40)","A 3-second round gives 1 coin","Uses COIN_RESPAWN_SECONDS, not the number 4 written again"]} hints={["Count the coin at time 0 separately, or loop from 0 to roundSeconds in steps.","for t = 0, roundSeconds, COIN_RESPAWN_SECONDS do ... end visits every spawn time."]} solution={"local COIN_RESPAWN_SECONDS = 4\n\nlocal function coinsPerRound(roundSeconds)\n\tlocal count = 0\n\tfor t = 0, roundSeconds, COIN_RESPAWN_SECONDS do\n\t\tcount += 1\n\tend\n\treturn count\nend"}>
+
+Work out how many coins one pad produces in a round, using the respawn time from Beacon Yard's config.
+
+</Challenge>
+
+<Run id="prog-ch-respawn-run">
+
+```luau
+local COIN_RESPAWN_SECONDS = 4
+
+-- Return how many coins one pad produces in a round of roundSeconds,
+-- if a coin appears at the start and then every COIN_RESPAWN_SECONDS.
+local function coinsPerRound(roundSeconds)
+end
+```
+
+```luau tests
+assert(coinsPerRound(40) == 11, "a 40-second round should give 11 coins")
+assert(coinsPerRound(3) == 1, "a 3-second round should give 1 coin")
+assert(coinsPerRound(8) == 3, "an 8-second round should give 3 coins")
+assert(coinsPerRound(0) == 1, "a 0-second round should give 1 coin")
+COIN_RESPAWN_SECONDS = 5
+assert(coinsPerRound(20) == 5, "use COIN_RESPAWN_SECONDS instead of hardcoding 4")
+```
+
+</Run>
+
+<Challenge id="prog-ch-richest" level={3} runId="prog-ch-richest-run" start="The code cell below the challenge, which runs a hidden test when you press Run." criteria={["Finds the highest total","Breaks ties alphabetically, whatever order the loop visits keys in","Returns nil for an empty table"]} hints={["Keep a bestName and bestCoins as you loop.","A player wins if they have more coins, or the same coins and a name that sorts first: name < bestName works on strings."]} solution={"local function richest(coins)\n\tlocal bestName = nil\n\tlocal bestCoins = nil\n\tfor name, amount in coins do\n\t\tif bestName == nil or amount > bestCoins or (amount == bestCoins and name < bestName) then\n\t\t\tbestName = name\n\t\t\tbestCoins = amount\n\t\tend\n\tend\n\treturn bestName\nend"}>
+
+Find the player with the most coins in a dictionary, with a fair rule for ties.
+
+</Challenge>
+
+<Run id="prog-ch-richest-run">
+
+```luau
+-- Return the name of the player with the most coins.
+-- On a tie, return the name that comes first alphabetically.
+-- Return nil for an empty table.
+local function richest(coins)
+end
+```
+
+```luau tests
+assert(richest({ Player1 = 5, Player2 = 45, Player3 = 20 }) == "Player2", "the highest total should win")
+assert(richest({ PlayerZ = 10, PlayerA = 10 }) == "PlayerA", "a tie should go to the name that comes first")
+assert(richest({}) == nil, "an empty table should give nil")
+```
+
+</Run>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="name-tag" stage="retire" />
+
+<Recap points={["Tables are lists (numbered from 1, length #t) and dictionaries (key to value, no guaranteed order).","Assigning a table never copies it: two variables become two name tags on the same table, so edits through either tag are seen by both.","String interpolation puts expressions inside backticks with {...}, and check-before-you-change guards a shop or coin counter before subtracting."]} analogies={["name-tag"]} review={["prog-list-zero","prog-alias-predict","prog-pairs-order","prog-project-3-sort"]} next="m-1-before-you-start/pre-errors" />
+
+</Step>

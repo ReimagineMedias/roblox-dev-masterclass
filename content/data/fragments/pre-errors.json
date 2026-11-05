@@ -1,0 +1,85 @@
+{
+  "glossary": [
+    {
+      "id": "devforum",
+      "term": "Developer Forum (DevForum)",
+      "short": "Roblox's official forum for developers, where staff announce changes and people ask for help.",
+      "thinkOfItAs": "The notice board in the middle of the yard, read by everyone who builds.",
+      "body": "Search it before you post, and ask in the Scripting Support category with what you want, what goes wrong and what you tried. Code goes in as text in a code block, not as a picture.",
+      "related": [
+        "minimal-reproduction"
+      ],
+      "docs": "https://devforum.roblox.com/"
+    },
+    {
+      "id": "minimal-reproduction",
+      "term": "Minimal reproduction",
+      "short": "The smallest piece of code that still shows a bug.",
+      "thinkOfItAs": "The bug in a jar, with everything else removed.",
+      "body": "Copy the project, delete everything that is not needed to make the bug happen, and stop when removing anything more makes the bug vanish. Often the cause shows itself on the way. Helpers can answer a 15-line repro quickly.",
+      "related": [
+        "devforum",
+        "issue"
+      ],
+      "docs": "https://stackoverflow.com/help/minimal-reproducible-example"
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-roblox-creator-hub-documentation",
+      "title": "Roblox Creator Hub documentation",
+      "publisher": "Roblox Creator Hub",
+      "url": "https://create.roblox.com/docs",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-engine-api-reference",
+      "title": "Roblox Engine API reference",
+      "publisher": "Roblox Creator Hub",
+      "url": "https://create.roblox.com/docs/reference/engine",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-luau-an-introduction",
+      "title": "Luau: An introduction",
+      "publisher": "Luau",
+      "url": "https://luau.org/getting-started",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-developer-forum",
+      "title": "Roblox Developer Forum",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-devforum-about-the-scripting-support-category",
+      "title": "DevForum: About the Scripting Support category",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/about-the-scripting-support-category/45863",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-stack-overflow-how-to-create-a-minimal",
+      "title": "Stack Overflow: How to create a minimal, reproducible example",
+      "publisher": "Stack Overflow",
+      "url": "https://stackoverflow.com/help/minimal-reproducible-example",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-stack-overflow-how-do-i-ask-a-good-question",
+      "title": "Stack Overflow: How do I ask a good question?",
+      "publisher": "Stack Overflow",
+      "url": "https://stackoverflow.com/help/how-to-ask",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-docs-assistant-for-studio",
+      "title": "Roblox docs: Assistant for Studio",
+      "publisher": "Roblox Creator Hub",
+      "url": "https://create.roblox.com/docs/assistant/guide",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+---
+title: "Programming from zero, part 1: values and variables"
+module: m-1-before-you-start
+order: 7
+kind: lab
+minutes: 30
+prereqs: []
+objectives:
+  - Run Luau code in the browser and use numbers, strings, booleans and nil.
+  - Store and update values in local variables with = and +=.
+  - Spot case-sensitive naming mistakes that turn a variable into nil.
+summary: "Learn programming from absolute zero in Luau, part 1 of 3: runnable code cells, numbers, strings, booleans, nil, variables, assignment and naming."
+---
+
+<Narration>
+
+This is part one of learning to program, in Luau, the language of Roblox. You need no experience, and you cannot break anything. Every grey box runs real Luau right in your browser.
+
+We start with values: numbers, text in quotes, true, false and nil. Print shows them in the output, and type tells you which kind of value you have.
+
+Next come variables. Think of a variable as a name tag stuck on a value. Local makes a tag, and a single equals sign moves it. Watch out for one trap from school maths: coins equals coins plus five is not a maths riddle. Luau works out the right side first, then moves the coins tag onto the answer.
+
+You also meet the shortcut plus-equals, Beacon Yard's naming style, and the first bug every programmer hits: a misspelt name is a different, empty tag, so reading it gives nil. Run every cell, change a number, and run it again.
+
+</Narration>
+
+<Step id="hello" title="Your first program">
+
+When a player touches a coin pad in Beacon Yard, the server runs a few lines of code that boil down to "add five to this player's coins". Over these three parts you will write that logic yourself, plus a little shop.
+
+The language is <Term id="luau">Luau</Term>, the language every Roblox game is written in <Cite id="pre-luau" />. The grey boxes below are real Luau running in your browser. Press **Run**, read the output, then change the code and run it again. You cannot break anything.
+
+<Run id="prog-hello" expect="Hello, Beacon Yard">
+
+```luau
+print("Hello, Beacon Yard")
+```
+
+</Run>
+
+`print` shows whatever is inside its brackets in the output. The text in double quotes is printed exactly as written. Try changing the words.
+
+</Step>
+
+<Step id="print-more" title="Print several things">
+
+`print` can take several things separated by commas, and it puts a space between them. Lines that start with `--` are <Term id="comment">comments</Term>: notes for humans, which Luau ignores.
+
+<Run id="prog-print-many" expect={"Coins: 5\nPad 3 is ready"}>
+
+```luau
+-- A comment: Luau skips this line.
+print("Coins:", 5)
+print("Pad", 3, "is ready")
+```
+
+</Run>
+
+<Ask id="prog-predict-print" kind="predict" skills={["luau-values"]} data={{"prompt":"What does this print?","code":"print(\"Round\", 2, \"of\", 5)","options":["Round2of5","Round 2 of 5","\"Round\", 2, \"of\", 5","Round, 2, of, 5"],"answer":1,"why":["Each comma passes a separate value. The runner puts spaces between them.","Each value prints in order, with one space between neighbors.","The quotes and commas are part of the source. The quotes mark strings and the commas separate arguments.","The commas separate arguments in the source. The runner puts a space between values."],"hint":"print puts one space between the values you give it.","explain":"print separates its values with a single space. The quotes mark where text starts and ends; they are not printed."}} />
+
+</Step>
+
+<Step id="numbers" title="Numbers and arithmetic">
+
+A program works with <Term id="value">values</Term>. The first kind is a **number**. Luau does arithmetic with `+`, `-`, `*` (times) and `/` (divide), plus three you may not know: `//` divides and drops the remainder, `%` gives the remainder, and `^` raises to a power.
+
+<Run id="prog-numbers" expect={"15\n25\n15\n2.5\n3 1\n8"}>
+
+```luau
+print(5 + 10)
+print(40 - 15)
+print(5 * 3)
+print(10 / 4)
+print(7 // 2, 7 % 2)
+print(2 ^ 3)
+```
+
+</Run>
+
+<Ask id="prog-predict-div" kind="predict" skills={["luau-values"]} data={{"prompt":"A round lasts 40 seconds. What does this print?","code":"print(40 // 15, 40 % 15)","options":["2.67 0","2 10","3 5","2 15"],"answer":1,"why":["Use / for a fractional quotient. The // keeps the whole quotient, and % gives the remainder.","Two groups of 15 fit into 40. That uses 30 and leaves 10.","Three groups would use 45 seconds. Only two groups fit in 40 seconds.","15 is the group size. After two full groups, 10 seconds are left."],"hint":"// gives the whole number of times it fits, and % gives what is left over.","explain":"40 divided by 15 is 2 with 10 left over. // gives the 2 and % gives the 10."}} />
+
+</Step>
+
+<Step id="strings" title="Text: strings">
+
+Text in quotes is a <Term id="string">string</Term>. You can use double or single quotes. Two dots, `..`, join strings end to end, and if one side is a number, Luau turns it into text first.
+
+<Run id="prog-strings" expect={"Beacon Yard\nPad3\nCoins: 10"}>
+
+```luau
+print("Beacon" .. " " .. "Yard")
+print("Pad" .. 3)
+print("Coins: " .. 5 * 2)
+```
+
+</Run>
+
+Notice the last line. Luau did the multiplication first, because `*` comes before `..`, just as multiplication comes before addition in maths.
+
+<Ask id="prog-predict-concat" kind="predict" skills={["luau-values"]} data={{"prompt":"What does this print?","code":"print(\"Pad\" .. 1 .. 2)","options":["Pad3","Pad12","Pad 1 2","an error"],"answer":1,"why":["The .. operator joins 1 and 2 as text. Addition would have used +.","Each .. joins text, so the digits 1 and 2 appear in order after Pad.","The expression contains no spaces inside its strings. The .. operator adds none.","Luau accepts numbers next to .. and converts them to text."],"hint":"The two dots join text. They do not add.","explain":".. joins text; it never adds. The numbers 1 and 2 become the text \"1\" and \"2\" and are stuck on the end."}} />
+
+</Step>
+
+<Step id="booleans-nil" title="true, false and nil">
+
+Two more kinds of value complete the basics. A **boolean** is `true` or `false`, the answer to a yes-or-no question. And `nil` means *nothing*: no value at all. You will see `nil` whenever you ask for something that is not there.
+
+`type` tells you what kind of value you have:
+
+<Run id="prog-types" expect={"number string boolean nil\ntrue false"}>
+
+```luau
+print(type(5), type("5"), type(true), type(nil))
+print(5 == 5, 5 == 6)
+```
+
+</Run>
+
+`==` asks "are these equal?" and answers with a boolean. One `=` means something else, as the next two steps show.
+
+<Analogy id="equals-sign" stage="introduce" />
+
+<Ask id="prog-type-mcq" kind="mcq" skills={["luau-values"]} data={{
+  prompt: "What is type(\"40\")?",
+  options: ["number","string","boolean","nil"],
+  answer: 1,
+  why: [
+    "Removing the quotes would make 40 a number, while the quotes make it text.",
+    "The quotes make 40 a string, even though the characters are digits.",
+    "A boolean would be true or false, while this value contains two text characters.",
+    "The quotes give the variable a string value, so it is present rather than nil."
+  ],
+  hint: "Look at the quote marks around 40.",
+  explain: "The quotes make it text. \"40\" and 40 look alike but are different kinds of value."
+}} />
+
+</Step>
+
+<Step id="variables" title="Variables: name tags">
+
+<Analogy id="name-tag" stage="introduce" />
+
+<Concept analogy="name-tag">
+
+A program needs to remember things, such as how many coins you have. A <Term id="variable">variable</Term> is a name for a value. Think of it as a **name tag** stuck on the value. `local coins = 0` makes a tag called `coins` and sticks it on the number 0. Whenever you write `coins` afterwards, Luau looks at the tag and uses the value it is stuck on.
+
+`local` means the tag belongs to this part of the program. Always use it when you make a new variable; part 2 explains why.
+
+</Concept>
+
+<Run id="prog-variables" expect={"Player1 has 0 coins\nEach coin is worth 5"}>
+
+```luau
+local coins = 0
+local coinValue = 5
+local playerName = "Player1"
+print(playerName, "has", coins, "coins")
+print("Each coin is worth", coinValue)
+```
+
+</Run>
+
+</Step>
+
+<Step id="reassign" title="Change a variable">
+
+One `=` means **assign**: work out the right-hand side, then move the tag on the left onto the result. So `coins = coins + 5` reads "take what `coins` is now, add 5, and stick the `coins` tag on the answer". Notice there is no `local` the second time, because the tag already exists.
+
+<Analogy id="equals-sign" stage="use" />
+
+<Analogy id="equals-sign" stage="break" />
+
+<Run id="prog-reassign" expect="10">
+
+```luau
+local coins = 0
+coins = coins + 5
+coins = coins + 5
+print(coins)
+```
+
+</Run>
+
+<Ask id="prog-predict-reassign" kind="predict" skills={["luau-variables"]} data={{"prompt":"What does this print?","code":"local coins = 10\ncoins = coins * 2\ncoins = coins - 5\nprint(coins)","options":["10","15","20","25"],"answer":1,"why":["10 is the starting value. Both assignments change it before the print.","The first assignment doubles 10 to 20. The second subtracts 5 from 20.","20 is the value after the first assignment. The next line subtracts 5.","The final line before print uses subtraction, taking 20 down to 15."],"hint":"Work line by line. Each line starts from the value the last one left.","explain":"10, then 10 * 2 = 20, then 20 - 5 = 15. Each line starts from the value the previous line left."}} />
+
+</Step>
+
+<Step id="compound" title="A shortcut: +=">
+
+Adding to a variable is so common that Luau has a shortcut. `coins += 5` means exactly `coins = coins + 5`. The same works with `-=`, `*=` and `/=`, and `..=` adds text to the end of a string.
+
+<Analogy id="name-tag" stage="use" />
+
+<Run id="prog-compound" expect="7 Picked up two coins">
+
+```luau
+local coins = 0
+coins += 5
+coins += 5
+coins -= 3
+local log = "Picked up"
+log ..= " two coins"
+print(coins, log)
+```
+
+</Run>
+
+<Deeper title="If you know Python">
+
+Python also has `+=`. Luau has no `++` and no `i = i++`. Luau joins strings with `..`, while Python uses `+`. In Luau, `+` on two strings tries to do arithmetic.
+
+</Deeper>
+
+<Ask id="prog-compound-mcq" kind="mcq" skills={["luau-variables"]} data={{
+  prompt: "Which line adds the coin value to coins?",
+  options: ["coins + COIN_VALUE","coins =+ COIN_VALUE","coins += COIN_VALUE","coins ++ COIN_VALUE"],
+  answer: 2,
+  why: [
+    "That expression computes a sum without assigning it to coins.",
+    "Putting + after = does not form Luau's compound addition assignment.",
+    "The += operator adds COIN_VALUE to the current coins and writes the total back.",
+    "Luau uses += to add and store the change, and ++ is not its increment syntax."
+  ],
+  hint: "+= works out the sum and stores it back in the same variable.",
+  explain: "+= is the shortcut for coins = coins + COIN_VALUE. The first option works out a sum and throws it away."
+}} />
+
+</Step>
+
+<Step id="naming" title="Naming things">
+
+Variable names can use letters, digits and `_`, but cannot start with a digit or contain spaces. Names are **case-sensitive**: `coins` and `Coins` are two different tags. A few words, such as `local`, `if`, `end` and `function`, belong to Luau and cannot be names.
+
+Beacon Yard follows the usual Roblox style. Variables use `camelCase` (`coinValue`), and fixed settings use `UPPER_CASE` (`COIN_VALUE`), so a reader can tell at a glance which numbers are meant to be tuned in `Config.luau`:
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="local Config = {" end="WALK_SPEED = 16," />
+
+<Ask id="prog-names" kind="multi" skills={["luau-variables"]} data={{"prompt":"Which are valid Luau variable names?","options":["coinValue","2ndPad","COIN_VALUE","round time","_hidden","end"],"answer":[0,2,4],"hint":"A name cannot start with a digit, contain a space or be a reserved word.","explain":"Names cannot start with a digit, cannot contain spaces, and cannot be reserved words like end."}} />
+
+</Step>
+
+<Step id="typos" title="When a name is misspelt">
+
+Here is the first bug every programmer meets. Misspell a variable and Luau does not complain straight away. It looks for a tag with that name, finds none, and uses `nil`. The trouble only shows when you try to do something with that `nil`:
+
+<Run id="prog-typo">
+
+```luau
+local coins = 5
+print(coinz)
+print(coinz + 1)
+```
+
+</Run>
+
+The error says *where* (`main:3`, line 3) and *what* (it tried to add `nil` and a number). The errors lesson takes this apart properly. For now, when you see `nil` where you expected a value, check the spelling first.
+
+<Ask id="prog-typo-fix" kind="fix" skills={["luau-variables","reading-errors"]} data={{"prompt":"Fix the bug so this prints 15.","lines":["local coinValue = 5","local coins = 10","print(coins + coinvalue)"],"answer":2,"fixed":"print(coins + coinValue)","hint":"Compare the capital letters of the two names.","explain":"coinvalue (lower-case v) is a different, empty name. Names are case-sensitive."}} />
+
+</Step>
+
+<Step id="challenge" title="Challenge: tally a round">
+
+Put values, variables and `+=` together. Finish the code in the cell below, then press **Run**: when the output matches, the cell shows **Passed** and this challenge completes.
+
+<Challenge id="prog-ch-tally" level={1} runId="prog-ch-tally-run" start="The code cell below the challenge. Press Run to check it." criteria={["coins starts at 10, gains three pickups of COIN_VALUE (5), then spends SPEED_PRICE (25)","The cell prints 'Coins left: 0'","Self-check, not graded: you use the variable names rather than writing 0 directly"]} hints={["Add three pickups with coins += COIN_VALUE * 3, then subtract SPEED_PRICE with coins -= SPEED_PRICE.","Print the final line with print(\"Coins left:\", coins)."]} solution={"local COIN_VALUE = 5\nlocal SPEED_PRICE = 25\nlocal coins = 10\ncoins += COIN_VALUE * 3\ncoins -= SPEED_PRICE\nprint(\"Coins left:\", coins)"}>
+
+Track a player's balance through three coin pickups and one Speed boost purchase, then print what is left.
+
+</Challenge>
+
+<Run id="prog-ch-tally-run" expect="Coins left: 0">
+
+```luau
+local COIN_VALUE = 5
+local SPEED_PRICE = 25
+local coins = 10
+
+-- TODO: add 3 pickups of COIN_VALUE to coins
+-- TODO: subtract SPEED_PRICE from coins
+print("Coins left:", coins)
+```
+
+</Run>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="equals-sign" stage="retire" />
+
+<Recap points={["Values are numbers, strings, booleans and nil. type(x) tells you which kind a value is, and .. joins text.","A variable is a name tag: local makes one, = works out the right side and moves the tag, and += is a shortcut for adding to it.","Names are case-sensitive; a misspelt variable is an empty tag that reads as nil."]} analogies={["equals-sign","name-tag"]} review={["prog-predict-div","prog-type-mcq","prog-predict-reassign","prog-typo-fix"]} next="m-1-before-you-start/pre-programming-2" />
+
+</Step>

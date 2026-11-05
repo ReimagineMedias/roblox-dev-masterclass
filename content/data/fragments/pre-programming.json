@@ -1,0 +1,88 @@
+{
+  "glossary": [
+    {
+      "id": "value",
+      "term": "Value",
+      "short": "A piece of data a program works with, such as a number, a string, true or nil.",
+      "thinkOfItAs": "The thing a name tag gets stuck on.",
+      "analogy": "name-tag",
+      "body": "Luau's basic kinds are numbers, strings, booleans and nil. type(x) tells you which kind a value is. Tables and functions are values too.",
+      "related": [
+        "variable",
+        "string"
+      ]
+    },
+    {
+      "id": "variable",
+      "term": "Variable",
+      "short": "A name for a value, made with local and changed with =.",
+      "thinkOfItAs": "A name tag stuck on a value.",
+      "analogy": "name-tag",
+      "body": "local coins = 0 makes a tag called coins and sticks it on 0. = moves the tag to a new value. A misspelt name is a different, empty tag, which reads as nil. Names are case-sensitive.",
+      "related": [
+        "value",
+        "function"
+      ]
+    },
+    {
+      "id": "string",
+      "term": "String",
+      "short": "Text in quotes, such as \"Hello\".",
+      "thinkOfItAs": "A row of letters strung together.",
+      "body": "Single or double quotes both work. Two dots, .., join strings end to end, and a number on one side is turned into text first. The quotes are not part of the string and are not printed.",
+      "related": [
+        "value",
+        "string-interpolation"
+      ],
+      "docs": "https://create.roblox.com/docs/luau/strings"
+    },
+    {
+      "id": "comment",
+      "term": "Comment",
+      "short": "A note in the code that Luau ignores, starting with --.",
+      "thinkOfItAs": "A margin note for the next person who reads the page.",
+      "body": "Everything after -- on a line is skipped. Use comments to say why, not what; and comment out a line to switch it off while testing.",
+      "related": [
+        "function"
+      ]
+    },
+    {
+      "id": "function",
+      "term": "Function",
+      "short": "A named piece of code you can run whenever you like.",
+      "thinkOfItAs": "A recipe card: give it ingredients, get a dish back.",
+      "body": "A function takes parameters, which are the inputs it needs, and can return a result. A function that only prints does not return anything, and nothing means nil.",
+      "related": [
+        "parameter",
+        "value"
+      ]
+    },
+    {
+      "id": "parameter",
+      "term": "Parameter",
+      "short": "A named input of a function, filled in by the arguments of each call.",
+      "thinkOfItAs": "A blank on the recipe card that each cook fills in.",
+      "body": "In function award(coins, pickups), coins and pickups are parameters. award(10, 3) gives them the arguments 10 and 3. A missing argument arrives as nil.",
+      "related": [
+        "function",
+        "argument"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-luau",
+      "title": "Luau",
+      "publisher": "Luau",
+      "url": "https://luau.org/",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-docs-scope",
+      "title": "Roblox docs: Scope",
+      "publisher": "Roblox Creator Hub",
+      "url": "https://create.roblox.com/docs/luau/scope",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

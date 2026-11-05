@@ -1,0 +1,164 @@
+{
+  "glossary": [
+    {
+      "id": "terminal",
+      "term": "Terminal",
+      "short": "A window where you type commands and read the replies.",
+      "thinkOfItAs": "The counter window you speak through to a clerk who runs your order.",
+      "analogy": "tool-counter",
+      "body": "Windows Terminal and macOS Terminal are windows. The program inside the window that reads your commands is the shell. Many developer tools, such as Git and Rojo, are used from a terminal.",
+      "related": [
+        "shell",
+        "command",
+        "prompt"
+      ],
+      "docs": "https://learn.microsoft.com/en-us/windows/terminal/"
+    },
+    {
+      "id": "shell",
+      "term": "Shell",
+      "short": "The program inside a terminal window that reads your commands and runs them.",
+      "thinkOfItAs": "The clerk behind the counter; the window is just the counter.",
+      "analogy": "tool-counter",
+      "body": "PowerShell and Command Prompt are Windows shells; zsh is the macOS default; Bash is common on Linux and in Git Bash. The shell, not the window, decides which commands exist.",
+      "related": [
+        "terminal",
+        "command"
+      ]
+    },
+    {
+      "id": "prompt",
+      "term": "Prompt",
+      "short": "The text before the cursor that says the shell is ready, and where you are.",
+      "thinkOfItAs": "The clerk saying 'Next!', with the number of your folder on it.",
+      "analogy": "tool-counter",
+      "body": "In PowerShell it shows the full folder path, such as PS C:\\Users\\you>. In zsh it usually shows your name, the computer and the current folder name.",
+      "related": [
+        "terminal",
+        "working-directory"
+      ]
+    },
+    {
+      "id": "command",
+      "term": "Command",
+      "short": "The name of the program or built-in job you ask the shell to run.",
+      "thinkOfItAs": "The name of what you want from the clerk.",
+      "analogy": "tool-counter",
+      "body": "The first word of a line is the command: ls, cd, git. The words after it are its arguments.",
+      "related": [
+        "argument",
+        "shell"
+      ]
+    },
+    {
+      "id": "argument",
+      "term": "Argument",
+      "short": "A detail you give a command, separated from it by spaces.",
+      "thinkOfItAs": "The details of your order.",
+      "analogy": "tool-counter",
+      "body": "In cd game, the argument is game. Arguments that start with a dash, such as --version, are called options or flags. The shell splits a line at spaces unless they sit inside quotes.",
+      "related": [
+        "command",
+        "parameter"
+      ]
+    },
+    {
+      "id": "working-directory",
+      "term": "Working directory",
+      "short": "The folder the terminal is standing in; relative paths start from here.",
+      "thinkOfItAs": "Where you are standing at the counter.",
+      "analogy": "tool-counter",
+      "body": "Also called the current directory. pwd prints it, cd changes it, and programs you start inherit it. VS Code's integrated terminal starts in the folder you opened.",
+      "related": [
+        "relative-path",
+        "prompt"
+      ]
+    },
+    {
+      "id": "path-variable",
+      "term": "PATH",
+      "short": "The environment variable listing the folders the shell searches for programs.",
+      "thinkOfItAs": "The list of aisles the clerk checks, in order, for the tool you named.",
+      "analogy": "tool-counter",
+      "body": "When you type git, the shell looks through each folder in PATH for a program with that name. An installer adds its folder to PATH, but terminals that were already open keep the old list, so open a new one after installing.",
+      "related": [
+        "environment-variable",
+        "command"
+      ]
+    },
+    {
+      "id": "environment-variable",
+      "term": "Environment variable",
+      "short": "A named setting that every program started from a shell can read.",
+      "thinkOfItAs": "A sticky note pinned to the shell that all its programs can see.",
+      "body": "PATH is the best known. Programs copy the variables when they start, which is why changes show up only in terminals opened afterwards.",
+      "related": [
+        "path-variable",
+        "shell"
+      ]
+    },
+    {
+      "id": "exit-code",
+      "term": "Exit code",
+      "short": "The number a program hands back when it ends; 0 means success.",
+      "thinkOfItAs": "A receipt that says whether the job worked.",
+      "analogy": "tool-counter",
+      "body": "Anything other than 0 means something went wrong, and the exact number is the program's choice. You read it with echo $? on macOS or $? and $LASTEXITCODE in PowerShell. CI checks pass or fail by it.",
+      "related": [
+        "command",
+        "ci"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-microsoft-learn-windows-terminal-overview",
+      "title": "Microsoft Learn: Windows Terminal overview",
+      "publisher": "Microsoft",
+      "url": "https://learn.microsoft.com/en-us/windows/terminal/",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-apple-open-or-quit-terminal-on-mac",
+      "title": "Apple: Open or quit Terminal on Mac",
+      "publisher": "Apple",
+      "url": "https://support.apple.com/guide/terminal/open-or-quit-terminal-apd5265185d-f365-44cb-8b09-71a064a42125/mac",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-microsoft-learn-powershell-101-getting-started",
+      "title": "Microsoft Learn: PowerShell 101, getting started",
+      "publisher": "Microsoft",
+      "url": "https://learn.microsoft.com/en-us/powershell/scripting/learn/ps101/01-getting-started",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-git-install-for-macos",
+      "title": "Git: Install for macOS",
+      "publisher": "Git project",
+      "url": "https://git-scm.com/install/mac",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-microsoft-learn-about-environment-variables",
+      "title": "Microsoft Learn: about_Environment_Variables",
+      "publisher": "Microsoft",
+      "url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-microsoft-learn-about-automatic-variables",
+      "title": "Microsoft Learn: about_Automatic_Variables",
+      "publisher": "Microsoft",
+      "url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-apple-use-zsh-as-the-default-shell-on-mac",
+      "title": "Apple: Use zsh as the default shell on Mac",
+      "publisher": "Apple",
+      "url": "https://support.apple.com/en-us/102360",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

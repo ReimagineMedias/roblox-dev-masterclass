@@ -1,0 +1,365 @@
+---
+title: "Roblox and GitHub accounts, 2-step verification, age checks and safety"
+module: m-1-before-you-start
+order: 2
+kind: tool
+minutes: 35
+prereqs:
+  - m-1-before-you-start/pre-computer
+objectives:
+  - Create a Roblox account and a GitHub account that meet each service's age rules.
+  - Explain which Roblox features need an age check, including chat and Team Create collaboration.
+  - Turn on 2-step verification on both accounts and recognise the scams aimed at new developers.
+summary: "Set up Roblox and GitHub accounts safely, understand Roblox age checks for chat and Team Create, and turn on 2-step verification before you build."
+---
+
+<Narration>
+
+You need two free accounts for this course: one for Roblox, and one for GitHub, where your code will live. This lesson sets both up, and makes them safe.
+
+Start with age. Roblox sorts accounts by age, and some features, like chat and building with other people in Team Create, need an age check. Building alone does not. The rules change, so the lesson links to Roblox's own pages instead of asking you to trust a summary.
+
+Now the important part: staying in control of your account. Think of signing in like arriving at a festival. Your password is the ticket. Two-step verification is the ID check at the gate. Once you are in, the site gives your browser a wristband, called a session cookie, and from then on it checks the wristband, not your password. That is why you must never paste your cookie anywhere. Anyone holding a copy can act as you, and they can skip the gate.
+
+If that ever happens, change your password and log out of every other session. That cuts every wristband except the one on your wrist.
+
+You will also spot the scams: strangers asking for codes, for a console paste, or for an install. Never do any of those. Turn on two-step verification for Roblox, GitHub and your email, store your backup codes safely, and use a different password for each. That is the whole challenge at the end.
+
+</Narration>
+
+<Step id="two-accounts" title="Two accounts, and why both matter">
+
+The first time you open Roblox Studio, it asks you to sign in. The first time you save Beacon Yard to GitHub, that asks you to sign in too. This course needs exactly two accounts, both free:
+
+- a **Roblox account**, which owns your places, your published games and anything you upload;
+- a **GitHub account**, which holds your copy of the Beacon Yard code and your project history.
+
+Developers are targets. A stolen Roblox account can mean a stolen game, months of work and any Robux it earned. So this lesson sets up both accounts properly the first time, with the protections professionals use.
+
+<Ask id="acc-which" kind="multi" skills={["accounts"]} data={{"prompt":"Which accounts does this course require?","options":["A Roblox account","A GitHub account","A paid Roblox Premium subscription","A Discord account","A paid GitHub plan"],"answer":[0,1],"hint":"One account is for Roblox itself and one is for the place your code is stored. Chat apps are not part of the course.","explain":"Both required accounts are free. Discord is common in the Roblox community but optional, and nothing in the course needs a paid plan."}} />
+
+</Step>
+
+<Step id="roblox-signup" title="Create a Roblox account">
+
+If you already play Roblox, you can use that account. Many developers keep a separate one for building, so a problem with one does not lock them out of the other.
+
+To create an account, go to `roblox.com` and fill in the sign-up form: birthday, username and password. The Studio setup page sends you there too <Cite id="studio-setup" />.
+
+<Shot id="roblox-signup" src="/media/pre-accounts/roblox-signup.webp" app="Web browser: roblox.com" hotspots="/media/pre-accounts/roblox-signup.hotspots.json" alt="The roblox.com sign-up form with the birthday, username and password fields highlighted">
+Sign up on roblox.com. Under 18? Do this together with a parent or guardian.
+</Shot>
+
+Three rules from Roblox's Terms of Use are worth knowing <Cite id="art-rbx-terms" />:
+
+- People aged 5 and older may create an account.
+- If you are under 18, you must create the account *together with* a parent or legal guardian, who accepts the terms for you.
+- Some features must be switched on by a parent through Parental Controls.
+
+Enter your real birthday. Roblox uses it to decide what you can see and do until you complete an age check, and a wrong one causes problems that are hard to undo.
+
+<Ask id="acc-under18" kind="mcq" skills={["accounts"]} data={{
+  prompt: "You are 15 and want your own Roblox account for building. What do the Terms of Use require?",
+  options: ["Nothing; anyone 13 or older signs up alone","You create the account together with a parent or guardian, who accepts the terms for you","You must wait until you are 18","You need a credit card"],
+  answer: 1,
+  why: [
+    "Turning 13 does not remove the Roblox signup requirement to involve your parent or guardian.",
+    "At 15, you create the account with a parent or guardian who accepts the terms for you.",
+    "You can sign up now with a parent or guardian and their consent.",
+    "The signup requirement here is a parent or guardian's consent, which does not require a payment card."
+  ],
+  hint: "Think about who has to agree to the terms when the person signing up is a minor.",
+  explain: "Section 2.1.1 of the Terms says anyone under 18 creates their account together with a parent or legal guardian, who accepts the terms on their behalf."
+}} />
+
+</Step>
+
+<Step id="account-types" title="Roblox Kids, Roblox Select and Roblox">
+
+In 2026 Roblox split accounts into three types by age <Cite id="pre-roblox-what-are-roblox-kids-and-roblox-select" />:
+
+<Shot id="acc-types" src="/media/pre-accounts/acc-types.png" alt="Roblox account types by age. An age line from 5 to 18 and over. Roblox Kids covers 5 to 8, Roblox Select covers 9 to 15, and Roblox covers 16 and older." app="Diagram" hotspots={[]}>
+Three account types. Ages vary by region.
+</Shot>
+
+| Account type | Ages (vary by region) | Games | Chat |
+|---|---|---|---|
+| Roblox Kids | 5 to 8 | rated Minimal or Mild | off by default; a linked parent can enable it for age-checked users |
+| Roblox Select | 9 to 15 | up to Moderate | introduced gradually for age-checked users |
+| Roblox | 16 and older | everything except Restricted | on by default for age-checked users |
+
+Until you complete an age check, Roblox uses the birthday you entered. Under 9 places you in Roblox Kids and 9 or older places you in Roblox Select, both with chat off.
+
+None of this stops you from *building*. Studio works the same way on every account type. What changes is who you can talk to and work with, which is the next step.
+
+<Ask id="acc-default-type" kind="mcq" skills={["accounts","age-checks"]} data={{
+  prompt: "A 17-year-old signs up but never completes an age check. Which account type do they get?",
+  options: ["Roblox, with chat on","Roblox Select, with chat off","Roblox Kids","No account until they age check"],
+  answer: 1,
+  why: [
+    "The full Roblox account at 17 requires an age check, so chat is off until then.",
+    "A declared age of 17 without an age check puts the account in Roblox Select with chat off by default.",
+    "Roblox Kids is for the younger age bracket, while a declared age of 17 starts in Select.",
+    "You can create the account before checking your age, with chat off in the meantime."
+  ],
+  hint: "Without an age check, the birthday you typed decides the type, and chat starts switched off.",
+  explain: "Without an age check, anyone 9 or older by their entered birthday starts in Roblox Select with chat off. An age check moves them to the account type for their age."
+}} />
+
+</Step>
+
+<Step id="age-checks" title="What an age check unlocks">
+
+Roblox now asks for an <Term id="age-check">age check</Term> before some features. Since January 2026 chat has needed one wherever chat is available, worldwide <Cite id="pre-roblox-newsroom-7-january-2026-facial-age" />. The current list includes <Cite id="rbx-help-age-checks" />:
+
+- chat, and chat without filters with Trusted Friends;
+- collaborating with other people through Team Create in Studio;
+- age-restricted content and games rated Content May Vary;
+- games outside the Roblox Kids and Roblox Select catalogues;
+- inviting early testers to your game, or being one.
+
+There are two ways to complete one. **Facial Age Estimation** uses your device camera; Roblox says the images and video are deleted after processing. **ID verification** uses a government ID and is available only to users 13 and over.
+
+You can install Studio, build alone, playtest locally and save a private cloud game without an age check. Releasing to an audience requires an age check. Roblox Kids and Select releases have additional requirements. If you need an age check and are under 18, do it with a parent present. See the [Roblox release requirements](https://create.roblox.com/docs/production/publishing/publish-games-and-places#release-requirements).
+
+<Ask id="acc-needs-check" kind="multi" skills={["age-checks"]} data={{"prompt":"Which of these need an age check?","options":["Installing Roblox Studio","Building alone and pressing Play","Chatting in an experience","Inviting a friend to edit your place with you in Team Create","Inviting early testers to your game"],"answer":[2,3,4],"hint":"Ask whether other people are involved. Solo building needs no check; talking and collaborating do.","explain":"Solo building needs no age check. Chat, collaborating with others in Team Create and early testing all do."}} />
+
+</Step>
+
+<Step id="team-create" title="Team Create and age groups">
+
+<Term id="team-create">Team Create</Term> lets several people edit one place at the same time. The age rules for it went live in 2026, after Roblox announced them in November 2025 <Cite id="pre-roblox-newsroom-19-november-2025-age-checks-and" />. The documentation now gives this table <Cite id="rbx-collaboration" />:
+
+<Shot id="acc-tc" src="/media/pre-accounts/acc-tc.png" alt="Who can collaborate in Team Create by default. Rows and columns are the age groups under 9, 9 to 12, 13 to 15, 16 to 17 and 18 plus. Each group can collaborate with its own group and the groups directly next to it: under 9 with under 13; 9 to 12 with under 16; 13 to 15 with 9 to 17; 16 to 17 with 13 and older; 18 plus with 16 and older." app="Diagram" hotspots={[]}>
+Your age group (rows) and who you can collaborate with by default (columns). Each group reaches its neighbours and no further.
+</Shot>
+
+Two details matter. You can use Team Create on your own without an age check. And the owner of a game, or of a group, must complete an age check before *anyone else* can join its Team Create sessions.
+
+To work across age groups you need one of two things: be **Trusted Friends** with every collaborator, or, if you are under 16, have a **parent's permission** through a linked parent account <Cite id="pre-roblox-age-guidelines-for-collaborating-in" />.
+
+<Ask id="acc-tc-predict" kind="mcq" skills={["age-checks"]} data={{
+  prompt: "An age-checked 14-year-old wants to build with their 21-year-old cousin in Team Create. What happens by default?",
+  options: ["It works; family members are exempt","It is blocked until they become Trusted Friends or a parent grants permission","It works if the cousin owns the place","Team Create is not available under 16"],
+  answer: 1,
+  why: [
+    "Family ties alone do not grant Team Create access across those age groups.",
+    "The two ages fall outside the default collaboration range, so they need Trusted Friends status or parental permission.",
+    "Place ownership controls edit access but does not waive the age restriction.",
+    "You can use Team Create at 14, with limits on which ages you can collaborate with by default."
+  ],
+  hint: "Read the age bands for collaboration. Is 21 inside the group a 14-year-old can work with?",
+  explain: "13 to 15 can collaborate with 9 to 17 by default, so 21 is outside the group. Becoming Trusted Friends, or a parent's permission for an under-16, unblocks it."
+}} />
+
+</Step>
+
+<Step id="wristband" title="Passwords, codes and wristbands">
+
+<Analogy id="wristband" stage="introduce" />
+
+<Concept analogy="wristband">
+
+At a festival you show your ticket once at the gate. Staff check it, maybe check your ID too, and snap a wristband on you. From then on, nobody asks for the ticket. They just look at the wristband.
+
+Signing in works the same way.
+
+- Your **password** is the ticket.
+- **2-step verification** (2SV) is the ID check at the gate: after the password, the site asks for a second proof, such as a code from an app on your phone.
+- Once you are in, the site gives your browser a <Term id="session-cookie">session cookie</Term>, a long random string it checks on every page. That is the wristband. On Roblox, this cookie is called `.ROBLOSECURITY`.
+
+This is why one sentence from Roblox's own safety page matters so much: never give out your password, browser cookies, 2SV codes, backup codes or personal details, and Roblox employees will never ask for any of them <Cite id="pre-roblox-keep-your-account-safe" />.
+
+</Concept>
+
+<Ask id="acc-wristband-map" kind="match" skills={["account-security"]} data={{"prompt":"Match each part of signing in to the festival.","pairs":[["Password","The ticket"],["2-step verification code","The ID check at the gate"],[".ROBLOSECURITY cookie","The wristband"],["Log out of all other sessions","Cutting every wristband"]],"hint":"In the festival picture, one thing gets you in once and another is shown all evening.","explain":"The password and 2SV get you through the gate once. After that, the cookie is what the site trusts."}} />
+
+</Step>
+
+<Step id="turn-on-2sv" title="Turn on 2-step verification on Roblox">
+
+Roblox offers 2SV through an **authenticator app**, **email** or a **security key** (which requires authenticator app 2SV to be turned on first), plus a second-device prompt. Roblox recommends the authenticator app <Cite id="pre-roblox-keep-your-account-safe" /> <Cite id="pre-roblox-add-2-step-verification-to-your-account" />. A passkey is a sign-in method, not a 2SV method: signing in with a passkey skips the 2SV code, so a passkey does not replace the authenticator app <Cite id="pre-roblox-add-2-step-verification-to-your-account" />. An authenticator app is a phone app that shows a fresh six-digit code every 30 seconds. Any standard one works.
+
+You need a verified email address first <Cite id="pre-roblox-add-2-step-verification-to-your-account" />.
+
+If you are under 13, Roblox may remove the email address and phone number from your account after a facial age estimate places you in the 5 to 8 or 9 to 12 group <Cite id="pre-roblox-understanding-age-checks" />. In that case, sit down with a parent or guardian: they can help you add an email address they control and set up the authenticator app on their phone.
+
+<Analogy id="wristband" stage="use" />
+
+<Shot id="roblox-2sv" src="/media/pre-accounts/roblox-2sv.webp" app="Web browser: roblox.com Settings" hotspots="/media/pre-accounts/roblox-2sv.hotspots.json" alt="The Authenticator App option in Roblox Security settings lists apps that generate sign-in codes.">
+In Settings, open Security and look for Authenticator App under Two-step verification.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="Account Info shows your email as verified.">
+
+Open Roblox **Settings** (the gear icon), go to **Account Info**, add an email address you control, and click the link in the verification email.
+
+</Do>
+
+<Do expect="The Authenticator App toggle is on, and signing in on another browser asks for a six-digit code.">
+
+Go to the **Security** tab, turn on **Authenticator App**, and scan the QR code with your authenticator app.
+
+</Do>
+
+<Do expect="Your backup codes are written on paper or saved in a password manager, not in a screenshot on the same phone.">
+
+Save the backup codes Roblox shows you somewhere that does not depend on your phone.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="cookie-break" title="Where the wristband idea breaks">
+
+A real wristband has one useful property: if someone takes it, it is gone from your wrist and you notice.
+
+A cookie does not work like that. Someone who copies it gets a perfect duplicate while yours stays put. Both work. And because the wristband is checked *after* the gate, a copied cookie can let someone in without your password or your 2SV code.
+
+<Analogy id="wristband" stage="break" />
+
+<Ask id="acc-cookie-break" kind="mcq" skills={["account-security"]} data={{
+  prompt: "You have 2SV turned on. A stranger gets a copy of your .ROBLOSECURITY cookie. What is the right response?",
+  options: ["Nothing; 2SV stops them","Change your password and use 'log out of all other sessions' in the Security tab, then review what changed","Delete your browser","Post the cookie publicly so Roblox notices"],
+  answer: 1,
+  why: [
+    "Two-step verification protects a new sign-in, but a copied session cookie can represent a session that already signed in.",
+    "Changing the password and logging out other sessions closes off access while you check what happened.",
+    "Removing your browser leaves the copied session active until you end it in Roblox.",
+    "An account cookie is a credential, so keep it private and end the other sessions in Settings."
+  ],
+  hint: "2-step verification only guards the sign-in. What would end every session that already exists?",
+  explain: "2SV guards the gate, and a copied cookie can skip it. Logging out of every other session ends the copied session, and changing the password stops whoever has it from signing back in. The Security tab's 'Where you're logged in' list does this."
+}} />
+
+Roblox's Security tab lists every signed-in session and can log out all of them except the one you are using <Cite id="pre-roblox-session-management" />. Look at that list now and then.
+
+</Step>
+
+<Step id="scams" title="Scams aimed at developers">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["I have a Roblox account and know which features need an age check","2-step verification is on for my Roblox account","I can explain why a copied session cookie is dangerous"]} />
+
+Scams aimed at new developers look different from "free Robux" ones. They are built to seem technical and urgent. Common patterns:
+
+- **"Paste this into your browser console to fix Studio."** The code reads your cookie and sends it to the scammer. No real fix asks you to paste code into a browser's developer console.
+- **A "commission" or "job" that starts with a download.** A stranger offers to pay you to test their game, and you only need to run their program or install their plugin first.
+- **Fake staff.** A message claiming to be from Roblox, a moderator or a DevForum admin asks for your login to "verify" you or to stop a ban.
+- **Free models and plugins with hidden scripts.** Some items in the Toolbox contain code that gives a stranger control of your game. A later lesson teaches how to inspect them.
+- **Log-in forms inside an experience.** Only enter your login on `roblox.com` or the official apps <Cite id="pre-roblox-keep-your-account-safe" />.
+
+<Ask id="acc-red-flags" kind="multi" skills={["account-security"]} data={{"prompt":"Which messages are red flags?","options":["'I'll pay 5,000 Robux for a build. Install my plugin first so you can see the map.'","'Your account is flagged. Send your 2SV backup codes to Roblox Support (me) to keep it.'","A DevForum reply linking to an official create.roblox.com docs page","'Open Chrome DevTools and paste this to unlock Studio beta features.'","Studio asking you to sign in when it starts"],"answer":[0,1,3],"hint":"Look for anything that asks for a code, a console paste or an install from someone you do not know.","explain":"Anything that asks for codes, a console paste or an install from a stranger is a scam pattern. A link to official docs and Studio's own sign-in screen are normal."}} />
+
+</Step>
+
+<Step id="email-hygiene" title="Email and password hygiene">
+
+Your email address is the master key to both accounts, because a password reset goes there. Some practical rules:
+
+- Use an address **you control and will keep for years**. A school address may stop working when you leave.
+- The only email on your Roblox account should be **your own or a parent's**. Whoever controls that inbox can reset your password <Cite id="pre-roblox-keep-your-account-safe" />.
+- Give every account a **different password**. A password manager makes this painless.
+- Turn on 2-step verification for the **email account itself**, because it protects everything else.
+- **Sign out on shared computers**, such as school or library machines.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="Your email provider's security settings show 2-step verification as on.">
+
+Open your email account's security settings and turn on 2-step verification there too.
+
+</Do>
+
+<Do expect="Roblox, GitHub and your email each have a password you have not used anywhere else.">
+
+If any of the three shares a password with another site, change it now.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="younger" title="For younger learners and their parents">
+
+If you are under 13, building with this course is absolutely possible. A parent or guardian should set it up with you.
+
+Roblox's parental controls work through a **parent account** linked to the child's account. From the child's **Settings**, choose **Parental Controls**, then **Add parent**, and follow the on-screen steps for the parent to verify their own age (with an ID or credit card) and agree to link the accounts <Cite id="pre-roblox-parental-controls" />. A linked parent can turn chat on or off, manage Trusted Friend requests, set screen time and spending limits, and grant the Team Create permission from the previous step.
+
+GitHub is different: its terms require every user to be at least 13 <Cite id="pre-github-terms-of-service-definitions" />. If you are under 13, you can still learn Git on your own computer in the Git lesson and skip the GitHub parts until you are old enough.
+
+<Pro>
+
+Parents: the course never asks a learner to chat with strangers, join a Discord server or share personal details. If anyone claiming to be from the course asks for those, it is not us.
+
+</Pro>
+
+<Ask id="acc-under13-github" kind="mcq" skills={["accounts"]} data={{
+  prompt: "A 12-year-old is taking the course with a parent. What is the honest plan for GitHub?",
+  options: ["Enter an older birthday","Have the parent create a GitHub account in the child's name","Learn Git locally now, and create a GitHub account at 13","GitHub is required, so stop the course"],
+  answer: 2,
+  why: [
+    "An older birthday would misrepresent your age, and you can learn Git locally in the meantime.",
+    "The account would still be in the name of someone below GitHub's minimum age.",
+    "Git works on your computer without GitHub, so you can practise now and sign up when you turn 13.",
+    "The local Git exercises work without a GitHub account."
+  ],
+  hint: "Git itself needs no account. Which part of the pair has an age minimum?",
+  explain: "GitHub's terms set 13 as the minimum. Git itself runs on your own computer with no account, so the Git lesson still works."
+}} />
+
+</Step>
+
+<Step id="github-account" title="Create a GitHub account and turn on 2FA">
+
+GitHub is where Beacon Yard's code lives. Sign up at `github.com` with your email, a password and a username <Cite id="pre-github-docs-creating-an-account-on-github" />.
+
+Choose the username with care. It appears on every change you share, and future employers will read it. Something close to your Roblox creator name is a good choice; your full legal name is not necessary.
+
+Then turn on two-factor authentication (GitHub's name for 2SV). GitHub began requiring it for people who contribute code in March 2023, and you set it up with an **authenticator app** (a TOTP app) first, which GitHub strongly recommends over text messages. Once that works, you can add security keys as backups <Cite id="pre-github-docs-configuring-two-factor" />.
+
+<Shot id="github-2fa" src="/media/pre-accounts/github-2fa.webp" app="Web browser: github.com Settings" hotspots="/media/pre-accounts/github-2fa.hotspots.json" alt="GitHub Settings, Password and authentication page, with the sidebar entry, the Enabled two-factor status and the configured Authenticator app highlighted.">
+GitHub Settings, Password and authentication: two-factor authentication shows as Enabled, with an authenticator app configured.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="You can sign in to github.com and see your profile picture menu in the top-right corner.">
+
+Create your GitHub account and verify the email GitHub sends you.
+
+</Do>
+
+<Do expect="Settings, Password and authentication shows two-factor authentication as enabled, and your recovery codes are saved offline.">
+
+Open **Settings**, then **Password and authentication**, and enable two-factor authentication with your authenticator app. Save the recovery codes.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="challenge" title="Challenge: a security audit">
+
+<Challenge id="acc-ch-audit" level={1} start="Your Roblox and GitHub accounts as they are now." criteria={["2-step verification is on for Roblox, your email address, and GitHub (skip GitHub if you are under 13).","Backup or recovery codes for each account are stored somewhere that does not depend on your phone.","You opened Roblox's 'Where you're logged in' list and logged out of any session you do not recognise.","Your Roblox, email and GitHub passwords are all different."]} hints={["The Roblox list is on the Security tab of Settings.","GitHub's equivalent is Settings, Sessions."]}>
+
+Check your own accounts against everything this lesson covered. Do it now, while the steps are fresh.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="wristband" stage="retire" />
+
+<Recap points={["You need a free Roblox account and a free GitHub account. Under-18s create the Roblox account with a parent; GitHub requires age 13.","Age checks gate chat, Team Create collaboration with others and early testing, not solo building. Team Create pairs age groups unless you are Trusted Friends or, under 16, have a parent's permission.","Turn on 2-step verification everywhere, and never share your password, cookies, 2SV or backup codes: a copied .ROBLOSECURITY cookie can skip 2SV."]} analogies={["wristband"]} review={["acc-needs-check","acc-tc-predict","acc-cookie-break","acc-red-flags"]} next="m-1-before-you-start/pre-terminal" />
+
+</Step>

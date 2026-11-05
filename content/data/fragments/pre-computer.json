@@ -1,0 +1,135 @@
+{
+  "glossary": [
+    {
+      "id": "file",
+      "term": "File",
+      "short": "A named bundle of data stored on a drive.",
+      "thinkOfItAs": "A labelled box of bytes; the name finds it and the program that opens it decides what the bytes mean.",
+      "body": "Every photo, song, script and place file is a file. The computer stores them all as a run of bytes, and the file name and extension tell programs how to read them.",
+      "related": [
+        "folder",
+        "extension",
+        "path"
+      ]
+    },
+    {
+      "id": "folder",
+      "term": "Folder",
+      "short": "A container that holds files and other folders; also called a directory.",
+      "thinkOfItAs": "A drawer that can hold files and smaller drawers.",
+      "body": "Folders inside folders make a tree. A project is usually one folder, and every file in it has a path that walks down the tree from the top.",
+      "related": [
+        "file",
+        "path",
+        "home-folder"
+      ]
+    },
+    {
+      "id": "extension",
+      "term": "File extension",
+      "short": "The part of a file name after the last dot, which says what kind of file it is.",
+      "thinkOfItAs": "A label on the box that tells the computer which program to try.",
+      "body": "Config.luau has the extension .luau, README.md has .md and RobloxStudio.exe has .exe. Renaming a file changes which program opens it, not the bytes inside. Windows hides extensions by default, so turn them on early.",
+      "related": [
+        "file"
+      ]
+    },
+    {
+      "id": "path",
+      "term": "Path",
+      "short": "The address of a file: every folder you pass through, in order, ending with the file name.",
+      "thinkOfItAs": "A postal address for a file.",
+      "analogy": "street-address",
+      "body": "Windows paths start at a drive letter and use backslashes, such as C:\\Users\\you\\Code. macOS and Linux paths start at / and use forward slashes. A path is either absolute (from the top) or relative (from where you are).",
+      "related": [
+        "absolute-path",
+        "relative-path",
+        "home-folder"
+      ]
+    },
+    {
+      "id": "absolute-path",
+      "term": "Absolute path",
+      "short": "A path that starts at the very top of the disk, so it works from anywhere.",
+      "thinkOfItAs": "A full postal address, country first.",
+      "analogy": "street-address",
+      "body": "On Windows it begins with a drive letter, such as C:\\Users\\you\\Code. On macOS and Linux it begins with /. Because it names every folder from the top, it means the same thing wherever you stand.",
+      "related": [
+        "path",
+        "relative-path"
+      ]
+    },
+    {
+      "id": "relative-path",
+      "term": "Relative path",
+      "short": "A path that starts from the folder you are in, using .. to go up a level.",
+      "thinkOfItAs": "Directions such as 'two doors down, then left'.",
+      "analogy": "street-address",
+      "body": "../Downloads/report.pdf means: go up one folder, then into Downloads. It only makes sense if you know your starting folder, which is why the terminal always has a current directory.",
+      "related": [
+        "path",
+        "absolute-path",
+        "working-directory"
+      ]
+    },
+    {
+      "id": "home-folder",
+      "term": "Home folder",
+      "short": "The folder that holds everything that belongs to your user account.",
+      "thinkOfItAs": "Your own front door in a building of user folders.",
+      "body": "C:\\Users\\you on Windows and /Users/you on macOS. The terminal writes it as ~ for short, and it is a good place to keep a Code folder for projects.",
+      "related": [
+        "folder",
+        "path"
+      ]
+    },
+    {
+      "id": "archive",
+      "term": "Archive (zip)",
+      "short": "Many files and folders packed into one file, usually compressed.",
+      "thinkOfItAs": "A suitcase you pack files into for travel.",
+      "body": "A .zip file is the common kind. You must extract it into a real folder before working on the files inside; editing from inside the zip window changes a temporary copy.",
+      "related": [
+        "file",
+        "folder"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-roblox-computer-hardware-and-operating-system",
+      "title": "Roblox: Computer hardware and operating system requirements",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/203312800-Computer-Hardware-Operating-System-Requirements",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-microsoft-find-information-about-your-windows",
+      "title": "Microsoft: Find information about your Windows device",
+      "publisher": "Microsoft",
+      "url": "https://support.microsoft.com/en-us/windows/which-version-of-windows-operating-system-am-i-running-628bec99-476a-2c13-5296-9dd081cdd808",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-apple-find-out-which-macos-your-mac-is-using",
+      "title": "Apple: Find out which macOS your Mac is using",
+      "publisher": "Apple",
+      "url": "https://support.apple.com/en-us/109033",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-microsoft-common-file-name-extensions-in-windows",
+      "title": "Microsoft: Common file name extensions in Windows",
+      "publisher": "Microsoft",
+      "url": "https://support.microsoft.com/en-us/windows/common-file-name-extensions-in-windows-da4a4430-8e76-89c5-59f7-1cdbbc75cb01",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-requirements-for-visual-studio-code",
+      "title": "Requirements for Visual Studio Code",
+      "publisher": "Microsoft, Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs/supporting/requirements",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

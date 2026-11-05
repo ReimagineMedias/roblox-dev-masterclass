@@ -1,0 +1,405 @@
+---
+title: "Your computer: requirements, files, folders and paths"
+module: m-1-before-you-start
+order: 1
+kind: concept
+minutes: 30
+prereqs: []
+objectives:
+  - Check your computer against Roblox Studio's minimum and recommended requirements.
+  - Explain what a file, a folder, an extension and a path are, and read an absolute and a relative path.
+  - Find where your tools install and plan the disk space the course toolchain needs.
+summary: "Check whether your computer can run Roblox Studio and learn files, folders, extensions and paths from zero before you build Beacon Yard."
+---
+
+<Narration>
+
+Before you build a Roblox game, it helps to know the machine you build it on. This lesson is about your computer, and it takes no experience at all.
+
+First, find out what you have. Open your system's About page and write down your operating system, its version and your memory. Roblox Studio runs on Windows and on recent versions of macOS. Phones, tablets and Chromebooks can play Roblox, but they cannot run Studio, so we will talk about honest plans if one of those is all you have.
+
+Then we meet files and folders. A file is a named bundle of data. A folder holds files and other folders, and folders inside folders make a tree. Every file lives at the end of a path, which is its address. Think of a path as a postal address: the drive is the country, the folders are the streets, and the file name is the house. Sometimes you give directions instead, starting from where you stand. Those are relative paths.
+
+Watch out for one thing. The post office forgives capital letters, but some computers do not. Windows and macOS usually do, and the Linux machines that check your code online do not. Copy file names exactly.
+
+By the end you will have a Code folder in your home folder, file extensions switched on, and the confidence to read a path out loud. Everything else in this module builds on that. Take the break point in the middle if you need one. Your progress is saved.
+
+</Narration>
+
+<Step id="the-machine" title="One file, somewhere on your computer">
+
+By the end of this module there will be a file on your computer called `Config.luau`. Inside it is a line that reads `COIN_VALUE = 5`. Change that 5 to a 10, press Play in Roblox Studio, and every coin pad in Beacon Yard pays double.
+
+To get there you need two things this lesson gives you: a computer that can run Roblox Studio, and enough comfort with files and folders that "open `src/shared/Config.luau`" sounds like a clear instruction rather than a riddle.
+
+Start with the computer. Roblox Studio, the free editor every Roblox game is built in, runs on two operating systems only: Windows and macOS <Cite id="studio-setup" />. Playing Roblox and building for Roblox are different things. Many devices can play. Far fewer can build.
+
+<Ask id="pc-which-devices" kind="multi" skills={["system-requirements"]} data={{"prompt":"Which of these can run Roblox Studio?","options":["A Windows 11 laptop","A MacBook running a recent macOS","An iPad","An Android phone","A Chromebook running ChromeOS","A desktop running Ubuntu Linux"],"answer":[0,1],"hint":"The Studio setup page names exactly two operating systems.","explain":"Studio is a desktop app for Windows and macOS. Phones and tablets can play Roblox but cannot run Studio. ChromeOS can install the Roblox player from the Play Store, and Roblox says it does not support Linux at all."}} />
+
+</Step>
+
+<Step id="requirements" title="The official requirements">
+
+Roblox publishes a short table for Studio. It was checked for this lesson on 13 November 2026 <Cite id="studio-setup" />.
+
+| | Minimum | Recommended |
+|---|---|---|
+| Operating system | Windows 10 or macOS 10.14 | Windows 11 or macOS 14 or later |
+| Memory (RAM) | 3 GB | 8 GB |
+| Screen resolution | not listed | 1600×900 or higher |
+
+"Minimum" means Studio will start. "Recommended" means you can keep Studio, a browser with this course, and a code editor open together without everything slowing to a crawl. Beacon Yard builds its whole yard from code when the server starts, so a playtest briefly works the machine harder than an empty place does.
+
+Roblox lists no graphics card or disk numbers for Studio. For the Roblox player it asks for DirectX 10 support on Windows and at least 300 MB of free storage <Cite id="pre-roblox-computer-hardware-and-operating-system" />. Treat those as a floor. Later in this lesson you will budget for the full toolchain.
+
+<Ask id="pc-ram-recommended" kind="number" skills={["system-requirements"]} data={{"prompt":"How many gigabytes of RAM does Roblox recommend for Studio?","answer":8,"tolerance":0,"unit":"GB","hint":"There are two numbers on the requirements page: a minimum and a recommendation. Which one is asked for?","explain":"The minimum is 3 GB and the recommendation is 8 GB. With 4 GB, Studio runs, but close other apps while you playtest."}} />
+
+</Step>
+
+<Step id="check-yours" title="Check your own machine">
+
+You need two facts about your computer: the operating system version and the amount of RAM. Both live in one settings screen.
+
+**Windows 10 and 11.** Open **Start**, type `About`, and choose **About your PC**. The **Device specifications** section shows **Installed RAM**. Scroll to **Windows specifications** for the **Edition** and **Version** <Cite id="pre-microsoft-find-information-about-your-windows" />.
+
+<Shot id="about-windows" src="/media/pre-computer/about-windows.webp" app="Windows Settings" hotspots="/media/pre-computer/about-windows.hotspots.json" alt="Windows 11 Settings, System, About page with Installed RAM and the Windows edition and version highlighted">
+Settings > System > About shows your RAM and your Windows version on one page.
+</Shot>
+
+**macOS.** Open the **Apple menu** in the top-left corner and choose **About This Mac**. The window shows the macOS name and version number and the **Memory** <Cite id="pre-apple-find-out-which-macos-your-mac-is-using" />.
+
+<Shot id="about-mac" src="/media/pre-computer/about-mac.webp" app="macOS About This Mac" hotspots="/media/pre-computer/about-mac.hotspots.json" alt="Illustration of macOS: About This Mac window with the macOS version and Memory rows highlighted.">
+About This Mac shows the macOS version and the memory. Illustration of macOS.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="You can say your OS version and RAM out loud, for example: Windows 11, 16 GB.">
+
+Write down your operating system, its version and your installed RAM.
+
+</Do>
+
+<Do expect="Each of the two lines reads either 'meets recommended', 'meets minimum' or 'below minimum'.">
+
+Compare both numbers with the table in the previous step.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="no-studio-here" title="Linux, Chromebooks, phones and tablets">
+
+Being honest early saves you a frustrating evening later.
+
+- **Linux.** Roblox states plainly that it is not supported on Linux <Cite id="pre-roblox-computer-hardware-and-operating-system" />. Community projects run Studio through compatibility layers, but Roblox does not support them and an update can break them overnight. This course does not teach them.
+- **Chromebooks.** ChromeOS can install the Roblox *player* from the Google Play Store (same source). That is the app for playing, not Studio, and the Studio setup page offers no ChromeOS download.
+- **Phones and tablets.** They play Roblox well and cannot run Studio at all.
+
+If one of these is your only computer, you can still do a lot of this module: the terminal sandbox, Git's commit graph and the Luau lessons all run in the browser. For Studio itself, the usual routes are a school or library computer, a family member's machine with your own user account, or a second-hand Windows laptop that meets the minimum.
+
+<Ask id="pc-chromebook-plan" kind="mcq" skills={["system-requirements"]} data={{
+  prompt: "Your only computer is a Chromebook. Which plan is honest and safe?",
+  options: ["Install Roblox from the Play Store; that is Studio","Do the browser-based lessons now, and arrange time on a Windows or Mac computer for Studio","Switch the Chromebook to Linux mode and install Studio there","Studio runs in the browser at create.roblox.com"],
+  answer: 1,
+  why: [
+    "The Play Store app plays Roblox games, while the Studio editor is a separate app.",
+    "The browser lessons work now, and you can use a Windows or Mac computer for Studio later.",
+    "Linux mode does not give the Chromebook a supported version of Studio.",
+    "Creator Hub runs in a browser, while building in Studio needs the desktop app."
+  ],
+  hint: "Which option lets you keep learning now without pretending a browser can run Studio?",
+  explain: "The Play Store app is the player. Linux is unsupported, and the Creator Hub website is not Studio. The browser lessons in this module do not need Studio, so start there."
+}} />
+
+</Step>
+
+<Step id="what-is-a-file" title="A file is a name and some contents">
+
+Now the second half: files.
+
+A <Term id="file">file</Term> is a named bundle of data stored on a drive. `Config.luau` is a file. Its *contents* are a few dozen lines of text. Its *name* is how you and every program find it. A photo, a song, a Roblox place and this course's lesson text are all files. The computer stores them all the same way, as a long run of bytes; what the bytes mean depends on the program that reads them.
+
+A <Term id="folder">folder</Term> (also called a *directory*) holds files and other folders. Folders inside folders make a tree. Beacon Yard's code is a tree like this:
+
+<Diagram id="pc-tree" title="The beacon-yard folder tree" desc="beacon-yard contains src and README.md. src contains server with CoinService.luau and shared with Config.luau." width={480} height={176} caption="Folders hold files and other folders. The gold box holds the file this module works towards.">
+<Node id="yard" x={12} y={78} w={126} h={44} label="beacon-yard/" />
+<Node id="src" x={182} y={40} w={108} h={44} label="src/" />
+<Node id="readme" x={182} y={116} w={108} h={44} label="README.md" />
+<Node id="server" x={336} y={14} w={132} h={44} label="server/" sub="CoinService.luau" />
+<Node id="shared" x={336} y={76} w={132} h={44} side="data" label="shared/" sub="Config.luau" />
+<Edge from="yard" to="src" />
+<Edge from="yard" to="readme" />
+<Edge from="src" to="server" />
+<Edge from="src" to="shared" side="data" />
+</Diagram>
+
+<Ask id="pc-config-folder" kind="mcq" skills={["files-paths"]} data={{
+  prompt: "In the tree above, which folder directly contains Config.luau?",
+  options: ["beacon-yard","src","server","shared"],
+  answer: 3,
+  why: [
+    "beacon-yard is the top folder, with Config.luau two folders deeper.",
+    "src contains shared, and shared directly contains Config.luau.",
+    "server is another folder next to shared and does not contain Config.luau.",
+    "Config.luau is directly inside shared, under src."
+  ],
+  hint: "Follow the branches of the tree. The folder that sits one level above the file holds it directly.",
+  explain: "Config.luau sits in shared, which sits in src, which sits in beacon-yard. 'Directly contains' means the innermost folder."
+}} />
+
+</Step>
+
+<Step id="extensions" title="Extensions: the end of the name">
+
+The part of a file name after the last dot is its <Term id="extension">extension</Term>. `Config.luau` has the extension `.luau`, which says "Luau source code". `README.md` is Markdown text, `BeaconYard.rbxlx` is a Roblox place saved as text, `RobloxStudio.exe` is a Windows program and `RobloxStudio.dmg` is a macOS disk image <Cite id="pre-microsoft-common-file-name-extensions-in-windows" />.
+
+Your operating system uses the extension to decide which app opens a file when you double-click it. That is all it does. The extension does not change the bytes inside.
+
+Windows and macOS both hide extensions by default, which is a problem for a developer. `Config.luau` and `Config.luau.txt` look identical when extensions are hidden, and only one of them is the file Beacon Yard reads. Turn them on now.
+
+**Windows 11.** Open **File Explorer**, choose **View** in the toolbar, then **Show**, and tick **File name extensions**. On Windows 10 the same checkbox is on the **View** tab of the ribbon.
+
+<Shot id="explorer-extensions" src="/media/pre-computer/explorer-extensions.webp" app="File Explorer" hotspots="/media/pre-computer/explorer-extensions.hotspots.json" alt="Windows 11 File Explorer with the View menu open, Show submenu expanded and File name extensions ticked">
+View, Show, File name extensions. After this, Config.luau shows its .luau ending.
+</Shot>
+
+**macOS.** Open **Finder**, then choose **Finder**, **Settings** in the menu bar. On the **Advanced** tab, tick **Show all filename extensions**.
+
+<Shot id="finder-extensions" src="/media/pre-computer/finder-extensions.webp" app="Finder" hotspots="/media/pre-computer/finder-extensions.hotspots.json" alt="Illustration of macOS: Finder Settings window on the Advanced tab with Show all filename extensions ticked.">
+Finder, Settings, Advanced, Show all filename extensions. Illustration of macOS.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="Files in your Downloads folder now show endings such as .pdf, .zip or .exe.">
+
+Turn on file name extensions, then open your Downloads folder and look at three file names.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="extension-quiz" title="What the extension promises">
+
+Here is a quick check that the idea has landed.
+
+<Ask id="pc-rename-extension" kind="mcq" skills={["extensions"]} data={{
+  prompt: "You rename notes.txt to notes.png. What happens when you double-click it?",
+  options: ["It becomes a picture of your notes","Your image viewer opens it and reports that the file is damaged or unsupported","Windows refuses to rename it","Nothing changes, because extensions are only decoration"],
+  answer: 1,
+  why: [
+    "Renaming the extension leaves the text bytes intact, so they do not become image data.",
+    "With the default image association, Windows opens the file as a PNG and the viewer cannot decode the text.",
+    "Windows can change the extension, although it may ask you to confirm first.",
+    "The extension can change which app opens the file, even though the contents stay the same."
+  ],
+  hint: "The name changed. Did the contents?",
+  explain: "The extension chose the app (an image viewer), but the bytes are still plain text, so the viewer cannot read them. Rename it back and it opens in a text editor again."
+}} />
+
+</Step>
+
+<Step id="addresses" title="A path is an address">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["I know what Studio needs and whether my computer meets it","I can tell a file from a folder and read a file extension","File name extensions are visible on my computer"]} />
+
+<Analogy id="street-address" stage="introduce" />
+
+<Concept analogy="street-address">
+
+A <Term id="path">path</Term> is the full address of a file: every folder you pass through, in order, ending with the file name. Think of it as a postal address. The drive is the country, each folder is a smaller area, and the file name is the house.
+
+Here is the same file on each system, for a user called `you` who keeps code in a folder named `Code`:
+
+```text
+Windows:  C:\Users\you\Code\beacon-yard\src\shared\Config.luau
+macOS:    /Users/you/Code/beacon-yard/src/shared/Config.luau
+```
+
+Three differences matter. Windows starts at a drive letter (`C:`) and separates folders with a backslash `\`. macOS starts at `/`, the root of the whole disk, and uses a forward slash `/`. Each user has a <Term id="home-folder">home folder</Term>: `C:\Users\you` on Windows and `/Users/you` on macOS. The terminal writes your home folder as `~` for short.
+
+A path that starts from the very top (a drive letter or `/`) is <Term id="absolute-path">absolute</Term>. It works from anywhere, like a full postal address.
+
+</Concept>
+
+<Ask id="pc-match-path-parts" kind="match" skills={["files-paths"]} data={{"prompt":"Match each part of /Users/you/Code/beacon-yard/src/shared/Config.luau to what it is.","pairs":[["/","The root of the disk"],["/Users/you","Your home folder"],["beacon-yard","The project folder"],["Config.luau","The file name, with its extension"]],"hint":"Read the path from left to right: the disk first, then you, then the project, then the file.","explain":"Read a path from left to right: start at the root, walk into your home folder, into the project, down to the file."}} />
+
+</Step>
+
+<Step id="relative" title="Directions from where you stand">
+
+Full addresses are long. Often you give *directions* instead: "two doors down, then left". That is a <Term id="relative-path">relative path</Term>. It only makes sense if you know where the person is standing.
+
+Two special names make directions possible:
+
+- `.` means "the folder I am in".
+- `..` means "the folder one level up".
+
+Standing in `beacon-yard/src/server`, the path `../shared/Config.luau` means: go up one level to `src`, into `shared`, and pick `Config.luau`. Windows accepts forward slashes in most places too, and Git and Roblox tooling always print them, so this course writes relative paths with `/`.
+
+<Analogy id="street-address" stage="use" />
+
+<Ask id="pc-relative-predict" kind="mcq" skills={["files-paths"]} data={{
+  prompt: "You are standing in beacon-yard/src/shared. Which file does ../../README.md point to?",
+  options: ["beacon-yard/src/README.md","beacon-yard/README.md","Code/README.md","There is no such path"],
+  answer: 1,
+  why: [
+    "That location is one level up from shared, while two dots used twice take you two levels up.",
+    "The first .. reaches src and the second reaches beacon-yard, which contains README.md.",
+    "Code is three levels up from shared, and the path climbs only two.",
+    "The two parent steps reach beacon-yard, where README.md exists in the tree."
+  ],
+  hint: "Count the .. steps one at a time.",
+  explain: "Each .. climbs one level: shared to src, then src to beacon-yard. README.md sits directly inside beacon-yard."
+}} />
+
+</Step>
+
+<Step id="case-matters" title="Where the address idea breaks">
+
+The post office forgives capital letters. `12 Dock Road` and `12 dock road` reach the same house. Windows and macOS, as set up by default, also treat `Config.luau` and `config.luau` as the same name.
+
+Linux does not. On Linux they are two different files. That matters for you even though Studio does not run on Linux, because the automatic checks that test Beacon Yard on GitHub run on Linux machines. You will meet them in the GitHub lesson.
+
+<Analogy id="street-address" stage="break" />
+
+<Ask id="pc-case-break" kind="mcq" skills={["files-paths"]} data={{
+  prompt: "Your code loads shared/config.luau, but the file is named Config.luau. It works on your Windows PC. What happens in the Linux check on GitHub?",
+  options: ["It also works, because paths ignore case everywhere","It fails, because on Linux config.luau and Config.luau are different names","Git renames the file automatically","GitHub converts all names to lowercase"],
+  answer: 1,
+  why: [
+    "The match on Windows does not carry over to the case-sensitive Linux checkout.",
+    "Linux treats the lowercase and capitalized names as distinct, so the import misses Config.luau.",
+    "A lookup with the wrong capitalization does not rename the file tracked by Git.",
+    "The checkout keeps the tracked capitalization, so the mismatch remains."
+  ],
+  hint: "Windows and macOS ignore capital letters in file names by default. Does Linux?",
+  explain: "Windows and macOS forgive the mismatch by default; Linux does not, so the check cannot find the file. Copy names exactly, capitals included, and the problem never appears."
+}} />
+
+</Step>
+
+<Step id="where-installs" title="Where programs install">
+
+Programs are files too, and they live in predictable places.
+
+| | Windows | macOS |
+|---|---|---|
+| Apps for every user | `C:\Program Files` | `/Applications` |
+| Apps for one user | `C:\Users\you\AppData\Local` (often `...\Local\Programs`) | `~/Applications`, or inside `~/Library` |
+| Settings and caches | `C:\Users\you\AppData` | `~/Library` |
+
+Roblox Studio on Windows installs per user, under `AppData\Local\Roblox`, so it does not need an administrator password. On macOS you open `RobloxStudio.dmg` and the app goes to Applications <Cite id="studio-setup" />. VS Code's default Windows installer is also per user. Git for Windows installs into Program Files.
+
+`AppData` on Windows and `Library` on macOS are hidden by default, because changing files there can break apps. You will rarely need them. When a later lesson does, you will know they exist and why you cannot see them.
+
+**Windows.** On Windows 11, open File Explorer and choose **View**, **Show**, **Hidden items**. On Windows 10, tick **Hidden items** directly on the **View** tab of the ribbon. You can also paste `%LOCALAPPDATA%` into the address bar and press Enter to jump straight to `AppData\Local`.
+
+**macOS.** In a Finder window press **Command + Shift + .** (full stop) to show or hide hidden files. To open your Library, hold **Option** while clicking the **Go** menu.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="You see a folder named AppData (Windows) or Library (macOS) inside your home folder.">
+
+Open your home folder, show hidden items, and find AppData or Library. Then hide them again.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="zips" title="Zip files are parcels">
+
+A file ending in `.zip` is an <Term id="archive">archive</Term>: many files and folders packed into one, usually compressed. GitHub offers every project as a zip, and Beacon Yard's milestone releases will too.
+
+Windows lets you peek inside a zip by double-clicking it, which is not unpacking. A program that expects real files and folders cannot work from inside the parcel, so always extract first.
+
+- **Windows:** right-click the zip, choose **Extract All**, and pick a destination.
+- **macOS:** double-click the zip. Archive Utility extracts it into a real folder next to the original.
+
+<Ask id="pc-zip-predict" kind="mcq" skills={["files-paths"]} data={{
+  prompt: "You double-click beacon-yard.zip in Windows and then open README.md from the window that appears. You edit and save it. Where did the change go?",
+  options: ["Into the zip, safely","Usually into a temporary copy that Windows may delete, not into your project","Into your Code folder","Nowhere, because zips are read-only and the save fails without a message"],
+  answer: 1,
+  why: [
+    "Opening a file from a ZIP can use a temporary extraction, so saving there does not reliably update the archive.",
+    "The app usually saves to the temporary extracted copy, which can disappear later.",
+    "The file lands in your Code folder only if you extract or save a copy there yourself.",
+    "The editor may save successfully to a temporary copy even when the archive stays unchanged."
+  ],
+  hint: "A zip file is a closed box. Where does an app put the files when you open one from inside it?",
+  explain: "Opening a file from inside a zip makes the app work on a temporary extracted copy. Extract the zip into a real folder first, then open files from there."
+}} />
+
+</Step>
+
+<Step id="disk-budget" title="How much disk space the course needs">
+
+Roblox gives no disk figure for Studio, so the numbers below combine official figures with measurements from a Windows 11 PC in November 2026. Your numbers will differ a little.
+
+| Tool | Needed for | Size on disk |
+|---|---|---|
+| Roblox Studio | everything | about 1.2 GB (measured; updates replace the old version) |
+| VS Code | editing code | under 500 MB (official) <Cite id="pre-requirements-for-visual-studio-code" /> |
+| Git for Windows | version control | about 430 MB (measured; macOS uses Apple's command line tools) |
+| Blender | the art module | about 0.9 GB (measured) |
+| Node.js | optional extras only | about 110 MB (measured) |
+| Rojo and its helper tools | syncing code into Studio | under 100 MB (measured) |
+
+That is about 3 GB of tools. Add room for the project, Studio's caches, and updates that download a new version before deleting the old one. **Keep at least 10 GB free** for this course.
+
+<Ask id="pc-disk-total" kind="number" skills={["system-requirements"]} data={{"prompt":"Add up Studio (1.2 GB), VS Code (0.5 GB), Git (0.4 GB) and Blender (0.9 GB). Roughly how many GB is that?","answer":3,"tolerance":0.1,"unit":"GB","hint":"Add the four sizes and round to the nearest whole gigabyte.","explain":"1.2 + 0.5 + 0.4 + 0.9 = 3.0 GB. The 10 GB recommendation leaves room for projects, caches and updates."}} />
+
+</Step>
+
+<Step id="code-folder" title="Make a home for your code">
+
+Pick one folder for all your code projects and stick with it. A short path with no spaces saves trouble later, because some tools treat a space as the end of a name.
+
+If your Windows user folder has a space in its name (for example `C:\Users\Jane Doe`), make the folder at `C:\Code` instead, and use that path wherever the course says `Code` or `~/Code`.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="A new empty folder named Code sits directly in your home folder.">
+
+Open your home folder (`C:\Users\you` or `/Users/you`) and create a new folder named `Code`.
+
+</Do>
+
+<Do expect={"You have its absolute path written down, for example C:\\Users\\you\\Code or /Users/you/Code."}>
+
+Copy the folder's full path. On Windows, click the File Explorer address bar and press **Ctrl + C** (or select the folder in Windows 11 and press **Ctrl + Shift + C**). On macOS, select the folder and press **Option + Command + C**.
+
+</Do>
+
+</BuildAlong>
+
+<Checkpoint id="pc-ready" items={["I know my OS version and RAM, and how they compare with Studio's table","File name extensions are visible on my computer","I can read an absolute path and a relative path with ..","I have a Code folder in my home folder and know its full path","I have at least 10 GB of free disk space, or a plan to free it"]} />
+
+</Step>
+
+<Step id="challenge" title="Challenge: give directions">
+
+<Challenge id="pc-ch-directions" level={1} start="Your home folder, with Code and Downloads inside it." criteria={["Write the absolute path of any file in your Downloads folder.","Write a relative path from your Code folder to that same file.","Both paths use your system's style: backslashes and a drive letter on Windows, forward slashes on macOS."]} hints={["Start the relative path from inside Code. The first move is up one level.","On Windows the relative path is ..\\Downloads\\file-name; on macOS it is ../Downloads/file-name."]} solution={"Absolute (Windows): C:\\\\Users\\\\you\\\\Downloads\\\\report.pdf. Relative from Code: ..\\\\Downloads\\\\report.pdf. Absolute (macOS): /Users/you/Downloads/report.pdf. Relative from Code: ../Downloads/report.pdf."}>
+
+Give directions to a file two ways, the way a computer needs them: from the very top of the disk, and from where you are standing.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="street-address" stage="retire" />
+
+<Recap points={["Studio runs on Windows 10+ or macOS 10.14+; 8 GB RAM and Windows 11 or macOS 14+ are recommended. Linux, ChromeOS, phones and tablets cannot run it.","A path is a file's address. Absolute paths start at a drive or /; relative paths are directions using . and ..","Extensions choose the app, not the contents. Keep them visible, copy names exactly including capitals, and extract zips before using them."]} analogies={["street-address"]} review={["pc-which-devices","pc-relative-predict","pc-case-break","pc-rename-extension"]} next="m-1-before-you-start/pre-accounts" />
+
+</Step>

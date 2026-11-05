@@ -1,0 +1,468 @@
+---
+title: "The terminal from zero (PowerShell and macOS Terminal)"
+module: m-1-before-you-start
+order: 3
+kind: tool
+minutes: 60
+prereqs:
+  - m-1-before-you-start/pre-computer
+objectives:
+  - Open a terminal on Windows or macOS and read its prompt to know where you are.
+  - Move around and create folders with cd, ls or dir, and mkdir, using tab completion and history.
+  - Run a program, explain PATH, read an exit code, and stop a running program with Ctrl+C.
+summary: "Learn the terminal from zero in PowerShell and macOS Terminal side by side: the prompt, cd, ls, mkdir, paths, PATH, exit codes and Ctrl+C."
+---
+
+<Narration>
+
+Later in this course you will type two words, rojo serve, and your code will flow into Studio. There is no button for that. It happens in a terminal, and this lesson makes the terminal feel friendly.
+
+A terminal is a window where you type a command, press Enter, and read the reply. Picture the tool counter at the back of a workshop. The clerk does exactly what you ask, as long as you ask in the clerk's words. The prompt is the clerk saying next. The command is your order, the arguments are its details, and the exit code is the receipt that says whether it worked.
+
+You will learn five moves. Use pwd to see where you are standing. Use ls to look around. Use cd to walk into a folder, and cd dot dot to climb out. Use mkdir to make a folder. And press Tab, to let the shell finish names for you.
+
+You will also meet PATH, the list of places the shell searches for programs, and why you must open a new terminal after installing something.
+
+One warning. The real clerk would ask are you sure. The terminal will not. A delete has no recycle bin and no undo, so slow down before you press Enter on anything with rm in it. Practise in the sandbox first, then do the same moves for real.
+
+</Narration>
+
+<Step id="the-window" title="A window that takes orders">
+
+Later in this course you will start Beacon Yard's code syncing into Studio by typing two words, `rojo serve`, and pressing Enter. You will push your work to GitHub with `git push`. Neither of these has a button. Both happen in a <Term id="terminal">terminal</Term>: a window where you type a command, press Enter, and read the reply.
+
+The terminal looks old-fashioned, and that is part of its strength. Typed commands can be copied, pasted, written down and repeated exactly. Every professional tool you meet later works from it.
+
+First, open one.
+
+**Windows 11.** Right-click the **Start** button and choose **Terminal**. Windows Terminal opens with a **PowerShell** tab <Cite id="pre-microsoft-learn-windows-terminal-overview" />. On Windows 10, open Start, type `PowerShell` and choose **Windows PowerShell**.
+
+<Shot id="powershell-first" src="/media/pre-terminal/powershell-first.webp" app="Windows Terminal" hotspots="/media/pre-terminal/powershell-first.hotspots.json" alt={"Windows Terminal with one PowerShell tab showing the prompt PS C:\\Users\\you>"}>
+Windows Terminal, PowerShell tab. The prompt shows the folder you are in.
+</Shot>
+
+**macOS.** Press **Command + Space**, type `Terminal` and press Return. The Terminal app lives in Applications, in the Utilities folder <Cite id="pre-apple-open-or-quit-terminal-on-mac" />.
+
+<Shot id="mac-terminal-first" src="/media/pre-terminal/mac-terminal-first.webp" app="macOS Terminal" hotspots="/media/pre-terminal/mac-terminal-first.hotspots.json" alt="Illustration of macOS: Terminal window showing the title bar and a zsh prompt ending in a percent sign.">
+macOS Terminal running zsh. The % ends the prompt. Illustration of macOS.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="A window with a blinking cursor after a line ending in > (Windows) or % (macOS).">
+
+Open a terminal using the steps for your system and leave it open for this lesson.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="the-prompt" title="Read the prompt">
+
+The text before the cursor is the <Term id="prompt">prompt</Term>. It means "ready for your next command", and it tells you where you are standing:
+
+```text
+PowerShell:  PS C:\Users\you>
+macOS zsh:   you@mac ~ %
+```
+
+PowerShell prints the full path of the current folder, then `>`. The macOS shell, zsh, prints your user name, the computer's name, the current folder's short name, then `%`. The `~` is your home folder.
+
+The folder you are standing in is the <Term id="working-directory">current directory</Term>, or *working directory*. Every relative path you type starts from there, exactly like the directions in the previous lesson.
+
+<Ask id="term-prompt-where" kind="mcq" skills={["terminal-basics"]} data={{
+  prompt: "Your prompt reads PS C:\\Users\\you\\Code\\beacon-yard>. Where are you?",
+  options: ["In your home folder","In the beacon-yard folder inside Code inside your home folder","In the C drive's root","In a file called beacon-yard"],
+  answer: 1,
+  why: [
+    "Your home folder is part of the path, but the prompt continues through Code to beacon-yard.",
+    "The path ends at the beacon-yard directory inside Code in your home folder.",
+    "The drive root is C:\\, and the prompt shows several directories underneath it.",
+    "The shell prompt names the current directory, so beacon-yard here is a folder."
+  ],
+  hint: "PowerShell prints the current folder's full path before the greater-than sign.",
+  explain: "PowerShell prints the full path of the current directory before the >. Here that is the beacon-yard folder."
+}} />
+
+</Step>
+
+<Step id="counter" title="Ordering at the tool counter">
+
+<Analogy id="tool-counter" stage="introduce" />
+
+<Concept analogy="tool-counter">
+
+Picture the tool counter at the back of the yard's workshop. The clerk behind it does exactly what you ask, as long as you ask in the clerk's words.
+
+- The prompt is the clerk saying "Next!".
+- A <Term id="command">command</Term> is the name of what you want: `ls`, `cd`, `git`.
+- <Term id="argument">Arguments</Term> are the details of your order, separated by spaces: in `cd src`, the argument is `src`. Arguments that start with `-` are called *options* or *flags*, such as `--version`.
+- Where you stand at the counter is the current directory.
+- When the job is done, the clerk hands you a receipt that says whether it worked. You will read that receipt later in this lesson.
+
+</Concept>
+
+<Ask id="term-parts" kind="match" skills={["terminal-basics"]} data={{"prompt":"Take the command git commit -m \"Add coin pad\". Match each piece to its role.","pairs":[["git","The program to run"],["commit","An argument: which Git job"],["-m","An option (flag)"],["\"Add coin pad\"","An argument with spaces, kept together by quotes"]],"hint":"The shell splits the line at spaces. The first word is the program.","explain":"The shell splits the line at spaces, except inside quotes. The first word is the program; the rest are its arguments."}} />
+
+</Step>
+
+<Step id="pwd-ls" title="Where am I, and what is here?">
+
+Two commands answer the two questions you will ask most:
+
+| Question | PowerShell | macOS zsh |
+|---|---|---|
+| Where am I? | `pwd` (short for `Get-Location`) | `pwd` |
+| What is here? | `ls` or `dir` (short for `Get-ChildItem`) | `ls` |
+
+PowerShell accepts the short Unix-style names as *aliases* of its own longer commands, so most of this lesson types the same thing on both systems <Cite id="pre-microsoft-learn-powershell-101-getting-started" />. What comes back looks different: PowerShell prints a table with a `Mode` column, where `d` marks a folder; macOS prints the names alone.
+
+Try it in the sandbox first. It is a pretend computer, so nothing you type there can harm yours.
+
+<Sim name="terminal-sandbox" preset="home#pwd-ls" goal="Run pwd, then ls, in your home folder." poster="/media/pre-terminal/terminal-sandbox-poster.png" />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="pwd prints the full path of your home folder, and ls lists what is in it, including your Code folder.">
+
+Optional, for real: Run `pwd` (or `Get-Location`), then `ls`, in your real terminal, starting from your home folder. If you are somewhere else, run `cd ~` first.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="cd" title="Move with cd">
+
+`cd` means *change directory*. Give it a path, absolute or relative:
+
+```text
+cd Code            go into the Code folder (relative)
+cd ..              go up one level
+cd ~               go to your home folder
+cd C:\Users\you    absolute, Windows
+cd /Users/you      absolute, macOS
+```
+
+The prompt changes after each `cd`, which is your confirmation that it worked. If the folder does not exist, you get an error and you stay where you were.
+
+<Sim name="terminal-sandbox" preset="beacon-yard#find-config" goal="Starting in your home folder, reach Code/beacon-yard/src/shared, then run ls and find Config.luau." poster="/media/pre-terminal/terminal-sandbox-poster.png" />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="After the first cd, pwd ends in Code. After cd .., pwd is your home folder again.">
+
+Optional, for real: From your home folder, run `cd Code`, then `pwd`. Then run `cd ..` and `pwd` again.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="tab-history" title="Let the shell type for you">
+
+Typing whole paths is slow and error-prone. Two keys fix that.
+
+**Tab** completes names. Type `cd sr` and press Tab: if only one name in the folder starts with `sr`, the shell finishes it to `src` (PowerShell writes `.\src\`). If several match, PowerShell cycles through them each time you press Tab, and zsh lists them.
+
+The **Up arrow** brings back your previous commands, one press at a time. Edit the line with the Left and Right arrows, then press Enter to run it again.
+
+Professionals rarely type a full file name. Tab completion also prevents typos, because it can only complete names that really exist.
+
+<Ask id="term-tab" kind="mcq" skills={["terminal-basics"]} data={{
+  prompt: "You type cd Con and press Tab, but nothing happens. What is the most likely reason?",
+  options: ["Tab only works on macOS","No name in the current folder starts with Con, or you are in the wrong folder","The folder name is too long","You must type the extension first"],
+  answer: 1,
+  why: [
+    "Tab completion also works in PowerShell, using names that match your current path.",
+    "Tab needs a matching name, so check the current directory and its contents.",
+    "Completion can fill a long name from a short matching prefix.",
+    "For a directory name, Tab needs a matching prefix and does not require a file extension."
+  ],
+  hint: "Tab completes names that exist where you are standing right now.",
+  explain: "Tab completes names that exist where you are standing. Silence means nothing there matches, so check where you are with pwd and what is there with ls."
+}} />
+
+</Step>
+
+<Step id="mkdir" title="Make folders with mkdir">
+
+`mkdir` makes a directory. It works on both systems, with one difference that catches people out:
+
+```text
+mkdir notes                    both: makes notes in the current folder
+mkdir src/client               PowerShell: makes any missing folders on the way
+mkdir -p src/client            macOS: needs -p to do the same
+```
+
+Names with spaces need quotes, because a space separates arguments: `mkdir "my notes"` makes one folder on both systems. Without quotes, `mkdir my notes` does something unexpected on both: macOS makes two separate folders (`my` and `notes`), while PowerShell prints an error (`A positional parameter cannot be found that accepts argument 'notes'`) and makes nothing (to make two sibling folders in PowerShell, separate them with a comma: `mkdir my, notes`). This is why the last lesson suggested names without spaces.
+
+<Sim name="terminal-sandbox" preset="home#mkdir-nested" goal="Inside Code, create practice/one/two with a single command, then cd into two." poster="/media/pre-terminal/terminal-sandbox-poster.png" />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="pwd ends in Code/scratch/one/two (with backslashes on Windows).">
+
+Optional, for real: Inside your Code folder, create `scratch/one/two` with a single command (add `-p` on macOS), then `cd` into `two` and run `pwd`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="files" title="Peek inside a file">
+
+You can print a text file's contents without opening an editor:
+
+```text
+cat README.md          macOS
+cat README.md          PowerShell (an alias of Get-Content)
+```
+
+To make an empty file, macOS uses `touch notes.txt` and PowerShell uses `New-Item notes.txt`. You will rarely need either, because your editor creates files for you. Reading a file with `cat` is handy for small files like `.gitignore`.
+
+On macOS and Linux, names that start with a dot, such as `.gitignore`, are hidden until you run `ls -a`. On Windows, a leading dot does not hide a file on its own, so plain `ls` in PowerShell already shows `.gitignore`; only items marked with the Windows Hidden attribute (such as Git's `.git` folder) require `ls -Force`.
+
+<Ask id="term-hidden" kind="mcq" skills={["terminal-basics"]} data={{
+  prompt: "On macOS, inside the beacon-yard folder, ls shows README.md and src, but you know there is a .gitignore. Why is it missing?",
+  options: ["It was deleted","On macOS and Linux, names starting with a dot are hidden until you run ls -a","ls only lists folders","It is inside src"],
+  answer: 1,
+  why: [
+    "A dotfile can be present even when the default listing leaves it out.",
+    "On macOS and Linux, ls -a includes names that start with a dot.",
+    "README.md in the listing already shows that ls lists files too.",
+    "The missing entry can be in the current folder because plain ls hides dotfiles."
+  ],
+  hint: "On macOS and Linux, a leading dot marks a file as hidden.",
+  explain: "A leading dot hides a file on macOS and Linux until you pass -a. On Windows PowerShell, plain ls already shows .gitignore, while Hidden-attribute items such as .git need ls -Force."
+}} />
+
+</Step>
+
+<Step id="run-program" title="Run a program by name">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["I can read my prompt to know which folder I am in","I can move with cd and look with ls and pwd","I can make folders with mkdir"]} />
+
+Every command so far was built into the shell. Most of the time you will run *programs*: `git`, `rojo`, `code`. You type a program the same way, by its name and arguments.
+
+Try one now. Git may not be installed yet, and that is fine, because an error is useful information.
+
+```text
+git --version
+```
+
+There are three possible results:
+
+- `git version 2.x.y` means Git is installed and the shell found it.
+- On Windows, *"The term 'git' is not recognized as the name of a cmdlet, function, script file, or operable program"* means the shell could not find a program called `git`.
+- On macOS, a window may offer to install Apple's **command line tools**, which include Git <Cite id="pre-git-install-for-macos" />. Accepting is safe; the Git lesson relies on it.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="You see a version number, a 'not recognized' or 'command not found' error, or the macOS install prompt. All three are fine for now.">
+
+Run `git --version` in your real terminal and note which of the three results you got.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="path" title="PATH: where the shell looks">
+
+How does the shell find `git` when you never said which folder it is in? It checks a list of folders, in order, and runs the first file whose name matches. That list is an <Term id="environment-variable">environment variable</Term> called <Term id="path-variable">PATH</Term> <Cite id="pre-microsoft-learn-about-environment-variables" />.
+
+```text
+PowerShell:  $env:Path -split ';'
+macOS zsh:   echo $PATH | tr ':' '\n'
+```
+
+Each command prints the folders one per line. Windows separates them with `;` and macOS with `:`.
+
+Two rules follow from this, and they explain most "it says not found but I just installed it" moments:
+
+1. An installer that adds a tool to PATH changes it for **new** terminals. A terminal that was already open keeps its old copy. Close it and open a fresh one.
+2. If a tool is installed but not on PATH, you can still run it by typing its full path.
+
+In the counter picture, PATH is the list of stockrooms the clerk searches, in order.
+
+<Ask id="term-path-new-window" kind="mcq" skills={["path-variable"]} data={{
+  prompt: "You install Git, go back to the terminal you already had open, and git --version still says 'not recognized'. What do you try first?",
+  options: ["Reinstall Git","Restart the computer","Open a new terminal window and try again","Edit PATH by hand"],
+  answer: 2,
+  why: [
+    "The existing terminal may still have the old PATH, so reinstalling is premature.",
+    "A new terminal can read the PATH that the installer updated.",
+    "A fresh terminal is the smaller first step and can pick up the updated PATH without rebooting.",
+    "Try a fresh terminal first because the installer may already have added Git to PATH."
+  ],
+  hint: "An open terminal copied PATH when it started. What gets a fresh copy?",
+  explain: "The open terminal copied PATH when it started, before the installer changed it. A new terminal reads the updated PATH."
+}} />
+
+</Step>
+
+<Step id="exit-codes" title="The receipt: exit codes">
+
+Every program ends by handing back a number, its <Term id="exit-code">exit code</Term>. `0` means success. Anything else means something went wrong; the exact number is the program's choice.
+
+| | PowerShell | macOS zsh |
+|---|---|---|
+| Last program's exit code | `$LASTEXITCODE` | `echo $?` |
+| Did the last command succeed? | `$?` (True or False) | (same `$?`, 0 is success) |
+
+In PowerShell, `$LASTEXITCODE` holds the exit code of the last native program you ran, such as `git` <Cite id="pre-microsoft-learn-about-automatic-variables" />.
+
+You will rarely type these yourself. They matter because automation reads them. When GitHub tests Beacon Yard, each check is a command, and a non-zero exit code is what turns the check red.
+
+<Analogy id="tool-counter" stage="use" />
+
+<Sim name="terminal-sandbox" preset="beacon-yard#exit-codes" goal="Run cd nowhere, then show the exit code. Then run cd src and show it again." poster="/media/pre-terminal/terminal-sandbox-poster.png" />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The first cd prints an error and the code is not 0 (False in PowerShell). After the cd that works, the code is 0 (True in PowerShell).">
+
+Optional, for real: Run `cd nowhere`, then show the exit code (`echo $?` on macOS, `$?` in PowerShell). Then run `cd Code` and show it again.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="ctrl-c" title="Stop, copy and paste">
+
+Some programs keep running until you stop them. `rojo serve` is one: it keeps syncing until you tell it to quit. Press **Ctrl + C** to stop the running program, on Windows and on macOS. The shell prints `^C` and the prompt comes back.
+
+That collides with copy and paste, so learn the terminal versions:
+
+| | Windows (Windows Terminal or the PowerShell window) | macOS Terminal |
+|---|---|---|
+| Stop the running program | Ctrl + C (with no text selected) | Control + C |
+| Copy | select text, then Ctrl + C or Ctrl + Shift + C | Command + C |
+| Paste | Ctrl + V or right-click | Command + V |
+
+Paste one command at a time and read it before pressing Enter. Windows Terminal warns you before pasting several lines at once, because each line runs as soon as it lands. The older Windows PowerShell window on Windows 10 does not warn you, so be extra careful there.
+
+<Ask id="term-stop" kind="mcq" skills={["terminal-basics"]} data={{
+  prompt: "rojo serve is running and printing messages. You want your prompt back. What do you press?",
+  options: ["Ctrl + Z","Ctrl + C","Escape","Close the window and reopen it"],
+  answer: 1,
+  why: [
+    "Ctrl + Z is not the interrupt shortcut that stops the foreground command.",
+    "Ctrl + C interrupts rojo serve and returns you to the prompt in the same terminal.",
+    "Escape does not send the interrupt that stops rojo serve.",
+    "Closing the window can end the process, but Ctrl + C gets the prompt back without closing the terminal."
+  ],
+  hint: "One key combination asks the running program to stop.",
+  explain: "Ctrl + C asks the running program to stop. Closing the window works too, but it throws away your history and current folder."
+}} />
+
+</Step>
+
+<Step id="no-undo" title="Where the counter idea breaks">
+
+A good clerk asks "are you sure?" before doing something drastic, and keeps returns in a back room for a week.
+
+The terminal does neither. `rm notes.txt` on macOS and `Remove-Item notes.txt` in PowerShell (also spelled `rm`) delete the file **immediately**. They do not move it to the Recycle Bin or the Trash, and they do not ask first. Add `-r` or `-Recurse` and they delete whole folders the same way.
+
+<Analogy id="tool-counter" stage="break" />
+
+<Ask id="term-break" kind="mcq" skills={["terminal-basics"]} data={{
+  prompt: "You run rm -r src by mistake inside beacon-yard. How do you get the folder back?",
+  options: ["Open the Recycle Bin or Trash and restore it","Press Ctrl + Z in the terminal","From a copy that exists somewhere else, such as Git or a backup; the terminal itself cannot undo it","Run rm -r src again to toggle it back"],
+  answer: 2,
+  why: [
+    "rm bypasses the usual desktop Trash or Recycle Bin, so look for a saved copy.",
+    "Shell deletion has no undo shortcut for restoring the removed directory.",
+    "Git can restore committed files and a backup can restore what it contains.",
+    "Running rm again only tries another deletion and cannot restore anything."
+  ],
+  hint: "Terminal deletes skip the Recycle Bin. Where could a copy still exist?",
+  explain: "Terminal deletes skip the Recycle Bin and have no undo. This is one reason the Git lesson matters: committed work can be restored even after a bad delete."
+}} />
+
+</Step>
+
+<Step id="which-shell" title="Which terminal, which shell?">
+
+Two words get mixed up. The <Term id="terminal">terminal</Term> is the *window*. The <Term id="shell">shell</Term> is the *program inside it* that reads your commands. Windows Terminal can host several shells in tabs, and macOS Terminal runs zsh by default on macOS 10.15 and later <Cite id="pre-apple-use-zsh-as-the-default-shell-on-mac" />. Studio still runs on macOS 10.14, whose default shell is bash: if your prompt ends in `$` instead of `%`, type `zsh` and press Enter first, and every macOS command in this course works as written.
+
+<Alternatives title="Shells you will meet" items={[{"name":"PowerShell","what":"The shell that comes with Windows. Its own commands have long names like Get-ChildItem, with Unix-style aliases. All Windows commands in this course are written for it (the Windows default).","when":"Any Windows machine, with nothing extra to install.","tradeoffs":"Tutorials written for macOS or Linux need translating.","link":"https://learn.microsoft.com/en-us/powershell/scripting/learn/ps101/01-getting-started"},{"name":"zsh","what":"The macOS default shell. It uses the Unix commands (ls, mkdir -p, rm) that Linux and most online tutorials also use (the macOS default).","when":"Any Mac, with nothing extra to install.","tradeoffs":"Its commands differ from PowerShell's, so follow the macOS column of this course on a Mac.","link":"https://support.apple.com/en-us/102360"},{"name":"Git Bash","what":"A Unix-style shell installed with Git for Windows. Paths look like /c/Users/you.","when":"You prefer Unix commands on Windows, or follow tutorials written for macOS and Linux.","tradeoffs":"You translate this course's Windows commands as you go."},{"name":"Command Prompt (cmd)","what":"The old Windows shell.","when":"Mostly legacy scripts.","tradeoffs":"It still works but uses different commands (dir, cd /d, no ls). Avoid it for this course."}]} />
+
+<Ask id="term-shell-or-terminal" kind="mcq" skills={["terminal-basics"]} data={{
+  prompt: "Windows Terminal is open with a Git Bash tab. Which commands apply?",
+  options: ["PowerShell commands, because it is Windows Terminal","Unix-style commands like ls and mkdir -p, because the shell is Bash","Only cmd commands","None; Git Bash only runs git"],
+  answer: 1,
+  why: [
+    "Windows Terminal hosts the tab, while Git Bash interprets the commands in it.",
+    "Bash is the shell in the tab, so Bash commands such as ls and mkdir -p apply.",
+    "cmd's command syntax belongs to a cmd tab, whereas this one runs Bash.",
+    "Git Bash also provides common Bash commands such as ls and mkdir."
+  ],
+  hint: "The window does not decide the commands. The shell inside it does.",
+  explain: "The window does not decide the commands; the shell does. A Bash tab speaks Bash even inside Windows Terminal."
+}} />
+
+</Step>
+
+<Step id="reference" title="Cheat sheet">
+
+Keep this nearby until the commands feel familiar.
+
+<Reference id="term-cheatsheet" title="Terminal cheat sheet: PowerShell and zsh">
+
+| Task | PowerShell | macOS zsh |
+|---|---|---|
+| Where am I | `pwd` | `pwd` |
+| List | `ls`, `ls -Force` for hidden | `ls`, `ls -a` for hidden |
+| Move | `cd folder`, `cd ..`, `cd ~` | same |
+| Make folders | `mkdir a\b\c` | `mkdir -p a/b/c` |
+| Make an empty file | `New-Item f.txt` | `touch f.txt` |
+| Print a file | `cat f.txt` | `cat f.txt` |
+| Delete (no undo) | `Remove-Item f.txt`, `-Recurse` for folders | `rm f.txt`, `rm -r` for folders |
+| Show PATH | `$env:Path -split ';'` | `echo $PATH \| tr ':' '\n'` |
+| Last exit code | `$LASTEXITCODE` (programs) or `$?` (PowerShell commands) | `echo $?` |
+| Stop a program | Ctrl + C | Control + C |
+| Clear the screen | `clear` or `cls` | `clear` |
+
+</Reference>
+
+<Ask id="term-cheat-order" kind="order" skills={["terminal-basics"]} data={{"prompt":"Put these in order to create a folder called notes inside your Code folder and check it worked, starting from anywhere.","items":["cd ~","cd Code","mkdir notes","ls"],"hint":"Go to a known place first, so the relative path is predictable.","explain":"Go home first so the relative path is predictable, step into Code, make the folder, then list to confirm."}} />
+
+</Step>
+
+<Step id="challenge" title="Challenges">
+
+<Challenge id="term-ch-skeleton" level={2} start="The terminal sandbox, preset home, in either flavour." criteria={["Code/beacon-yard/src/server, src/shared and src/client all exist.","An empty file README.md exists in Code/beacon-yard.","You used tab completion at least once (the Sim checks history for a completed path).","Your current directory at the end is Code/beacon-yard."]} hints={["On zsh, mkdir needs -p to create nested folders in one go.","Create the three folders from inside src to keep the paths short.","Use cd .. to climb back to beacon-yard."]} solution={"zsh: cd ~/Code; mkdir -p beacon-yard/src; cd beacon-yard/src; mkdir server shared client; cd ..; touch README.md. PowerShell: cd ~\\\\Code; mkdir beacon-yard\\\\src; cd beacon-yard\\\\src; mkdir server, shared, client; cd ..; New-Item README.md"}>
+
+Build the skeleton of Beacon Yard's folder tree using only the terminal, starting from your home folder. Use the sandbox below, so nothing touches your real `beacon-yard` later.
+
+</Challenge>
+
+<Sim name="terminal-sandbox" preset="home#skeleton" goal="Build the skeleton: server, shared and client under Code/beacon-yard/src, an empty README.md in Code/beacon-yard, using Tab completion at least once, and end in Code/beacon-yard." poster="/media/pre-terminal/terminal-sandbox-poster.png" />
+
+<Challenge id="term-ch-real" level={1} start="Your real terminal, in your home folder." criteria={["You created Code/practice in your real Code folder using the terminal.","You listed Code and saw practice in the output.","You printed the exit code of your last command and it was 0 (or True for $? in PowerShell)."]} hints={["mkdir accepts a relative path: mkdir Code/practice works from your home folder on both systems."]}>
+
+Repeat the idea in your real terminal, with no sandbox: make a folder, look at it and read the exit code.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="tool-counter" stage="retire" />
+
+<Recap points={["The prompt shows where you stand. pwd, ls and cd answer where am I, what is here, and go there; Tab and the Up arrow do most of the typing.","Programs are found through PATH, a list of folders. A terminal opened before an install does not see the new PATH, so open a fresh one.","Exit code 0 means success and anything else means failure, which is what CI reads. Ctrl + C stops a running program, and terminal deletes have no undo."]} analogies={["tool-counter"]} review={["term-prompt-where","term-path-new-window","term-break","term-shell-or-terminal"]} next="m-1-before-you-start/pre-editor" />
+
+</Step>

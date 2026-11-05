@@ -1,0 +1,124 @@
+{
+  "glossary": [
+    {
+      "id": "age-check",
+      "term": "Age check",
+      "short": "A Roblox step that confirms how old you are before unlocking some features.",
+      "thinkOfItAs": "The ID check at the festival gate before certain rides.",
+      "body": "Roblox requires one to chat and to collaborate with others in Team Create, among other features. Solo building in Studio needs none. The details change, so the lesson links to Roblox's own pages.",
+      "related": [
+        "team-create"
+      ],
+      "docs": "https://en.help.roblox.com/hc/en-us/articles/39143693116052-Understanding-Age-Checks-on-Roblox"
+    },
+    {
+      "id": "team-create",
+      "term": "Team Create",
+      "short": "Roblox Studio's way for several people to edit one place at the same time.",
+      "thinkOfItAs": "A shared workshop table that several people use at once.",
+      "body": "It has age-based rules for who may collaborate with whom, and an age check is needed to invite others. Beacon Yard's code lives in Git instead, and Team Create is one of the alternatives you will compare later.",
+      "related": [
+        "age-check"
+      ],
+      "docs": "https://create.roblox.com/docs/projects/collaboration"
+    },
+    {
+      "id": "session-cookie",
+      "term": "Session cookie",
+      "short": "A long random string your browser sends to prove you already signed in.",
+      "thinkOfItAs": "The wristband you wear after the gate check, which the site trusts all evening.",
+      "analogy": "wristband",
+      "body": "On Roblox it is called .ROBLOSECURITY. Anyone who copies it can act as you without your password or 2-step code, so never paste it anywhere. Logging out of all other sessions makes copied cookies useless.",
+      "related": [
+        "age-check"
+      ],
+      "docs": "https://en.help.roblox.com/hc/en-us/articles/14482664311060-Session-Management"
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-roblox-what-are-roblox-kids-and-roblox-select",
+      "title": "Roblox: What are Roblox Kids and Roblox Select?",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/48163847200532-What-are-Roblox-Kids-and-Roblox-Select",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-newsroom-7-january-2026-facial-age",
+      "title": "Roblox newsroom, 7 January 2026: Facial age checks now required to chat",
+      "publisher": "Roblox",
+      "url": "https://about.roblox.com/newsroom/2026/01/roblox-age-checks-required-to-chat",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-newsroom-19-november-2025-age-checks-and",
+      "title": "Roblox newsroom, 19 November 2025: age checks and Team Create",
+      "publisher": "Roblox",
+      "url": "https://about.roblox.com/newsroom/2025/11/roblox-requires-age-checks-limits-minor-and-adult-chat",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-age-guidelines-for-collaborating-in",
+      "title": "Roblox: Age guidelines for collaborating in Studio",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/45500519296532-Age-Guidelines-for-Collaborating-in-Roblox-Studio",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-keep-your-account-safe",
+      "title": "Roblox: Keep your account safe",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/203313380-Keep-Your-Account-Safe",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-add-2-step-verification-to-your-account",
+      "title": "Roblox: Add 2-step verification to your account",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/212459863-Add-2-Step-Verification-to-Your-Account",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-understanding-age-checks",
+      "title": "Roblox: Understanding age checks on Roblox",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/39143693116052-Understanding-Age-Checks-on-Roblox",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "pre-roblox-session-management",
+      "title": "Roblox: Session management",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/14482664311060-Session-Management",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-roblox-parental-controls",
+      "title": "Roblox: Parental controls",
+      "publisher": "Roblox",
+      "url": "https://about.roblox.com/parental-controls",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-terms-of-service-definitions",
+      "title": "GitHub Terms of Service: definitions",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-creating-an-account-on-github",
+      "title": "GitHub Docs: Creating an account on GitHub",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/get-started/start-your-journey/creating-an-account-on-github",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-configuring-two-factor",
+      "title": "GitHub Docs: Configuring two-factor authentication",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

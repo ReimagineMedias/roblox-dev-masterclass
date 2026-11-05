@@ -1,0 +1,444 @@
+---
+title: "GitHub: fork, clone, push, pull requests, CI checks"
+module: m-1-before-you-start
+order: 6
+kind: tool
+minutes: 55
+prereqs:
+  - m-1-before-you-start/pre-accounts
+  - m-1-before-you-start/pre-git
+objectives:
+  - Fork the Beacon Yard repository, clone your fork, and sign Git in to GitHub.
+  - Push a branch, open a pull request in your fork, and read its CI checks, including a failing one.
+  - Keep your fork up to date, and ask for help with a well-written issue.
+summary: "Learn GitHub from zero by forking the Beacon Yard Roblox game repository: clone, push, open a pull request, read CI checks, and file a useful issue."
+---
+
+<Narration>
+
+Your practice repository lives on one computer. If that computer breaks, so does your history, and nobody else can see your work. GitHub fixes that.
+
+GitHub hosts Git repositories online. A copy of your repository there is called a remote. You push commits up to it, and pull commits down from it. GitHub also adds pull requests, issues, and automatic checks.
+
+In this lesson you fork the Beacon Yard game repository. A fork is your own copy on GitHub, under your account, which you can change freely. Then you clone your fork, which copies it onto your computer, linked to where it came from. Your fork is called origin. The game repository is called upstream. You can write to origin, and you only read from upstream.
+
+You sign in once, so pushing works. Then you make a small change on a branch, push it, and open a pull request inside your own fork, never in the course repository.
+
+The interesting part is the checks. They are programs GitHub runs on a fresh machine for every push. Green means every command finished with exit code zero. Red means a log is waiting to tell you why, and it reads like a diff. Remember, a green tick proves only what the checks test. A neat change that sets a coin to five thousand still goes green.
+
+You finish by filing a useful issue.
+
+</Narration>
+
+<Step id="why-github" title="From one laptop to everywhere">
+
+Your `practice` repository from the last lesson lives in one folder on one computer. If that computer breaks, the history goes with it. Nobody else can see your work, review it or build on it.
+
+<Term id="github">GitHub</Term> hosts Git repositories online. A copy of your repository on GitHub is a <Term id="remote">remote</Term>: another place the same history lives. You **push** commits up to it and **pull** commits down from it. GitHub adds what Git lacks on its own: pull requests for discussing changes, issues for tracking problems, and automatic checks that test every change.
+
+Beacon Yard itself lives on GitHub. In this lesson you get your own copy of the whole game.
+
+<Ask id="gh-remote" kind="mcq" skills={["github-basics"]} data={{
+  prompt: "What is a remote?",
+  options: ["A program that controls Studio","Another copy of the same repository, somewhere else, that you can push to and pull from","A GitHub account","A branch called remote"],
+  answer: 1,
+  why: [
+    "A remote tells Git where another copy of the repository lives, without controlling Studio.",
+    "A remote points to another copy of the repository you can fetch from and, with access, push to.",
+    "One GitHub account can own many repositories, while the remote points to a specific one.",
+    "Branches are named lines of work, while a remote identifies a repository location."
+  ],
+  hint: "A remote is not a special kind of repository. It is just a copy somewhere else.",
+  explain: "A remote is just another place the repository lives. GitHub is the most common one."
+}} />
+
+</Step>
+
+<Step id="the-map" title="Fork, clone, push, pull request">
+
+Four words describe the whole journey:
+
+<Shot id="gh-map" src="/media/pre-github/gh-map.png" alt="Fork, clone, push and pull request. On GitHub, the course repository is forked into your fork. Your fork is cloned to your computer. Your computer pushes branches back to your fork. A pull request asks to merge a branch, inside your fork or into the course repository." app="Diagram" hotspots={[]}>
+Fork once on GitHub, clone once to your computer, then push as often as you like.
+</Shot>
+
+- A <Term id="fork">fork</Term> is your own copy of someone else's repository, on GitHub, under your account. You can change it freely.
+- A <Term id="clone">clone</Term> is a copy of a repository on your computer, already linked to the remote it came from.
+- To **push** is to send your new commits from your computer to the remote.
+- A <Term id="pull-request">pull request</Term> (PR) asks for a branch to be merged, with a page for discussion and checks.
+
+<Ask id="gh-map-match" kind="match" skills={["github-basics"]} data={{"prompt":"Match each word to where it happens.","pairs":[["Fork","github.com: copies a repository into your account"],["Clone","Your computer: downloads a repository with its history"],["Push","Your computer to GitHub: uploads your commits"],["Pull request","github.com: asks for a branch to be merged"]],"hint":"Fork and pull requests happen on the website. Clone, push and pull are commands on your computer.","explain":"Fork and pull requests happen on the website. Clone, push and pull are Git commands you run on your computer."}} />
+
+</Step>
+
+<Step id="fork" title="Fork Beacon Yard">
+
+Sign in to GitHub and open the Beacon Yard game repository, `https://github.com/ReimagineMedias/beacon-yard`. Click **Fork** near the top right. On the next page keep your account as the owner and the name `beacon-yard`, then click **Create fork** <Cite id="pre-github-docs-fork-a-repository" />.
+
+A few seconds later you are looking at `YOUR-NAME/beacon-yard`, with a line under the name: *forked from ReimagineMedias/beacon-yard*. That repository is yours.
+
+<Shot id="fork-form" src="/media/pre-github/fork-form.png" app="Web browser: github.com" hotspots="/media/pre-github/fork-form.hotspots.json" alt="GitHub's Create a new fork page with owner, repository name and the Create fork button highlighted">
+Fork: your own copy of Beacon Yard, under your account.
+</Shot>
+
+**Turn on Actions in your fork now.** GitHub leaves automatic checks switched off on a new fork, so nothing would run later. Open the **Actions** tab of your fork and click **I understand my workflows, go ahead and enable them**. The checks are the game's own, and they only ever run in your fork.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="Your browser shows YOUR-NAME/beacon-yard with 'forked from ReimagineMedias/beacon-yard' under the title.">
+
+Fork the course repository into your account.
+
+</Do>
+
+<Do expect="The Actions tab of your fork lists a workflow called ci in its left sidebar, and no banner says workflows are not running.">
+
+Open your fork's **Actions** tab and enable workflows.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="clone" title="Clone your fork">
+
+On your fork's page, click the green **Code** button, choose the **HTTPS** tab and copy the URL. Then, in a terminal:
+
+```text
+cd ~/Code
+git clone https://github.com/YOUR-NAME/beacon-yard.git
+cd beacon-yard
+```
+
+Git downloads every file and the entire history into a new `beacon-yard` folder <Cite id="pre-github-docs-cloning-a-repository" />. Open that folder in VS Code. Inside is `src/shared/Config.luau`, the real version of the file you have been practising on.
+
+<Clip id="fork-clone" src="/media/pre-github/fork-clone.mp4" poster="/media/pre-github/fork-clone-poster.png" transcript="/media/pre-github/fork-clone.vtt" title="Fork the game repository and clone your fork" beats={[{"t":3,"do":"Fork, then Create fork"},{"t":14,"do":"Code, HTTPS, copy"},{"t":22,"do":"cd ~/Code, then git clone and paste"},{"t":40,"do":"File, Open Folder: Code/beacon-yard"}]}>
+Forking the game repository, copying the clone address and cloning it into Code. The transcript below lists every action.
+</Clip>
+
+<BuildAlong from="m00-baseplate" files={["Code/beacon-yard"]}>
+
+<Do expect="VS Code's Explorer shows the beacon-yard folder with src, tests, default.project.json and README.md, and git log --oneline in its terminal lists the game's commits.">
+
+Clone your fork into `Code`, open it in VS Code, and run `git log --oneline` in the integrated terminal.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="sign-in" title="Let Git sign in to GitHub">
+
+Cloning a public repository needs no sign-in, but pushing does. GitHub does not accept your account password for Git <Cite id="pre-github-docs-about-authentication-to-github" />. Instead, a helper signs you in through the browser once and remembers it <Cite id="pre-github-docs-caching-your-github-credentials-in" />.
+
+**Windows: Git Credential Manager.** Already installed with Git for Windows. The first time you push, a browser window asks you to sign in to GitHub and authorise Git. After that, pushes just work.
+
+**macOS: GitHub CLI.** Install the GitHub CLI from `cli.github.com` <Cite id="pre-github-cli" />, then run `gh auth login`. Choose **GitHub.com**, then **HTTPS**, and answer **Y** when asked whether to authenticate Git with your GitHub credentials. Finish in the browser.
+
+**GitHub Desktop.** Sign in inside the app, and it handles Git's credentials for itself <Cite id="pre-github-docs-github-desktop" />.
+
+<Ask id="gh-password" kind="mcq" skills={["github-basics"]} data={{
+  prompt: "git push asks for a username and password, and your GitHub password is rejected. Why?",
+  options: ["You typed it wrong","GitHub no longer accepts account passwords for Git; sign in through a credential helper or the GitHub CLI instead","Your fork is private","Pushing needs GitHub Pro"],
+  answer: 1,
+  why: [
+    "Even the correct account password is rejected because Git over HTTPS uses a different sign-in method.",
+    "GitHub requires token-based Git authentication, which a credential helper or the GitHub CLI can set up.",
+    "Private visibility does not change the fact that Git rejects account passwords.",
+    "Pushing to your own fork does not require a Pro plan, but it does require supported authentication."
+  ],
+  hint: "Password sign-in for Git was removed. What signs you in now?",
+  explain: "Password authentication for Git was removed. Git Credential Manager (Windows) or gh auth login (macOS) signs in through the browser and stores a token for you."
+}} />
+
+</Step>
+
+<Step id="remotes" title="origin and upstream">
+
+A clone remembers where it came from. Ask it:
+
+```text
+git remote -v
+```
+
+```text
+origin  https://github.com/YOUR-NAME/beacon-yard.git (fetch)
+origin  https://github.com/YOUR-NAME/beacon-yard.git (push)
+```
+
+`origin` is the conventional name for the remote you cloned from: your fork. It helps to add the course repository too, under the conventional name `upstream`, so you can fetch new lessons' changes later:
+
+```text
+git remote add upstream https://github.com/ReimagineMedias/beacon-yard.git
+```
+
+You push to `origin`. You only ever *pull* from `upstream`.
+
+<Ask id="gh-origin-upstream" kind="mcq" skills={["github-basics"]} data={{
+  prompt: "Which remote do you push your branches to?",
+  options: ["upstream, the course repository","origin, your fork","Both at once","Neither; GitHub pulls them automatically"],
+  answer: 1,
+  why: [
+    "upstream is the shared course repository, and your work goes to your writable fork.",
+    "origin points to your fork, where you can push your own branches.",
+    "The normal workflow pushes your changes to your fork and uses upstream to fetch course updates.",
+    "GitHub needs a push to receive commits made on your computer."
+  ],
+  hint: "You can only write to a repository you own. Which remote is that?",
+  explain: "You can write to your own fork, origin. The course repository is upstream; you read from it, and you could only change it through a pull request the maintainers accept."
+}} />
+
+</Step>
+
+<Step id="push" title="Push a branch">
+
+Make a small, real change on a branch. Open `src/shared/Config.luau`, change `COIN_RESPAWN_SECONDS` from 4 to 3, save, and in the terminal:
+
+```text
+git switch -c faster-coins
+git commit -am "chore: respawn coins after 3 seconds"
+git push -u origin faster-coins
+```
+
+Look at the message. Beacon Yard's checks read every commit message in a pull request, and a message must look like `type: lowercase description`, for example `fix: stop coins respawning twice`. This style is called Conventional Commits. The type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`. The part after the colon starts with a lowercase letter and has no full stop at the end. `chore` fits a small tweak like this one. Practise your commit messages in this shape from now on.
+
+`-u` tells Git to remember that your local `faster-coins` goes with `origin`'s `faster-coins`, so next time a plain `git push` is enough. GitHub's reply includes a line starting `remote: Create a pull request for 'faster-coins' on GitHub by visiting:`, followed by a link.
+
+<BuildAlong from="m00-baseplate" files={["src/shared/Config.luau"]}>
+
+<Do expect="The push finishes, and your fork's page on GitHub shows a yellow banner: faster-coins had recent pushes.">
+
+Make the change, commit it on a new branch with the message above and push it to origin.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="pull-request" title="Open a pull request in your fork">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["I have forked the course repository and cloned my fork","I am signed in, so git push to my fork works","I can say what origin and upstream are"]} />
+
+A pull request is where a change gets reviewed before it reaches `main`. Professional teams merge almost nothing without one, even their own work.
+
+Click **Compare & pull request** on the banner. **Check the base before anything else.** For a fork, GitHub suggests the *course* repository as the base. For practice, change **base repository** to `YOUR-NAME/beacon-yard` and **base** to `main`, so the pull request stays inside your fork <Cite id="pre-github-docs-creating-a-pull-request-from-a-fork" />.
+
+Give it a title, and describe what changed and why in the box below. Then click **Create pull request**.
+
+<Shot id="pr-compare" src="/media/pre-github/pr-compare.png" app="Web browser: github.com" hotspots="/media/pre-github/pr-compare.hotspots.json" alt="GitHub's Open a pull request page with base repository set to the learner's fork, base main, compare faster-coins">
+For practice, point the pull request at your own fork.
+</Shot>
+
+<Ask id="gh-pr-base" kind="mcq" skills={["github-prs"]} data={{
+  prompt: "You are practising, and the pull request page shows base repository: ReimagineMedias/beacon-yard. What do you do?",
+  options: ["Create it anyway; the maintainers will merge it","Change base repository to your fork, so the practice pull request stays in your own repository","Delete your fork","Change compare to main"],
+  answer: 1,
+  why: [
+    "Opening it against the course repository sends the maintainers a request for an exercise.",
+    "Choosing your fork as the base keeps the practice pull request in your own repository.",
+    "You need the fork as the destination for your practice pull request.",
+    "Changing the compare branch leaves the base repository pointed at the course."
+  ],
+  hint: "A practice pull request should land in a repository you own.",
+  explain: "Practice pull requests belong in your fork. A pull request to the course repository asks its maintainers to accept the change for every learner."
+}} />
+
+</Step>
+
+<Step id="checks" title="The inspector at the door">
+
+A few seconds after you open the pull request, a box near the bottom says **Some checks haven't completed yet**. These are Beacon Yard's <Term id="ci">continuous integration</Term> (CI) checks: programs GitHub runs on a fresh Linux machine for every push.
+
+<Analogy id="ci" stage="introduce" />
+
+<Concept analogy="ci">
+
+Think of an inspector standing at the workshop door. Nothing reaches `main` without passing them. They run the same list of checks every time, without getting tired or skipping one, and they write down exactly what failed.
+
+</Concept>
+
+Beacon Yard's list lives in a file in the repository:
+
+<Source file="game/.github/workflows/ci.yml" at="m14-ship" start="jobs:" end="run: selene src tests" />
+
+Each *job* is one check: **commit subjects** (pull requests only) checks that every commit message in the pull request has the `type: lowercase description` shape, **format** runs StyLua to confirm the house style, **lint** runs Selene on `src`, `tests` and `unit`, **type check** runs `luau-lsp` to verify Luau types, **id guard** fails if a real Roblox id has slipped into a file, **challenge index** checks that every challenge test and solution stays in sync, **build** checks that Rojo can build the game and test places, **every milestone tag** repeats checks across each tagged version, and **actions pinned** verifies the workflow's own dependencies. That makes nine jobs. A green tick means the command exited with 0; a red cross means it did not <Cite id="pre-github-docs-status-checks" />.
+
+If nothing appears, open your fork's **Actions** tab. If it says workflows are not running on this fork, you missed the enable step after forking: click the button to enable them, then push again.
+
+<Ask id="gh-check-meaning" kind="mcq" skills={["github-ci"]} data={{
+  prompt: "What does a green tick next to 'format' tell you?",
+  options: ["The game is fun","The format command finished with exit code 0 on GitHub's machine for this commit","A maintainer approved the pull request","Your code has no bugs"],
+  answer: 1,
+  why: [
+    "The formatter checks code layout without evaluating what it feels like to play.",
+    "The green tick means the format command exited successfully for that commit.",
+    "A successful format check comes from automation, and approval comes from a reviewer.",
+    "Formatting success covers the rules the formatter checked, leaving other bugs possible."
+  ],
+  hint: "A check is a command. What does a green tick tell you about how it ended?",
+  explain: "A check is a command, and green means it exited with 0. It says nothing about anything the command did not test."
+}} />
+
+</Step>
+
+<Step id="read-failure" title="Read a failing check">
+
+Sooner or later a check fails. Clicking **Details** next to it opens the job's log, with every step listed; the failing one is expanded <Cite id="pre-github-docs-using-workflow-run-logs" />. Here is a real StyLua 2.1.0 failure, as the format check prints it:
+
+```text
+Diff in src/shared/Config.luau:
+1   1    | local Config = {
+2   2    | 	ROUND_SECONDS = 40,
+3        |-	COIN_VALUE=10,
+    3    |+	COIN_VALUE = 10,
+4   4    | }
+```
+
+It is a diff, just like `git diff`. The `-` line is what you wrote and the `+` line is what StyLua wants: spaces around `=`. Nothing is wrong with the game. The house style is simply enforced.
+
+The job you are most likely to meet first is **commit subjects**. If a commit message in the pull request breaks the rule, its log lists each offending commit, for example:
+
+```text
+Invalid commit subject: "Respawn coins after 3 seconds"
+the subject must use type(scope)?: lowercase description.
+Example: ci: check that every commit follows conventional commits
+```
+
+The fix is a better message, not different code. Reword the commit (`git commit --amend -m "chore: respawn coins after 3 seconds"` for the latest one) and push again; if you amended a commit you had already pushed, Git asks for `git push --force-with-lease`, which is fine on your own practice branch. Read a log from the **first** red line, not the last. Later errors are often knock-on effects of the first one.
+
+<Analogy id="ci" stage="use" />
+
+<Shot id="checks-failing" src="/media/pre-github/checks-failing.png" app="Web browser: github.com Actions" hotspots="/media/pre-github/checks-failing.hotspots.json" alt="A GitHub Actions job log with the failing stylua --check step expanded, showing the diff and 'Process completed with exit code 1'">
+Details opens the log. Start reading at the first red line.
+</Shot>
+
+<Ask id="gh-fix-format" kind="fix" skills={["github-ci","reading-errors"]} data={{"prompt":"The format check shows the diff above. Fix the line so the check passes.","lines":["local Config = {","\tROUND_SECONDS = 40,","\tCOIN_VALUE=10,","}","print(Config.COIN_VALUE)"],"answer":2,"fixed":"COIN_VALUE = 10,","hint":"Compare spacing around the equals sign with the lines that already pass.","explain":"Match the + line exactly. Even better, run stylua on your computer before pushing; the setup lesson installs it."}} />
+
+</Step>
+
+<Step id="ci-break" title="Where the inspector idea breaks">
+
+A real inspector might notice something odd that is not on the list. CI never does. It runs exactly the commands in `ci.yml` and nothing else.
+
+<Analogy id="ci" stage="break" />
+
+<Ask id="gh-ci-break" kind="mcq" skills={["github-ci"]} data={{
+  prompt: "You set COIN_VALUE = 5000, neatly formatted. Every check goes green. What does that prove?",
+  options: ["The economy is balanced","Only that the files pass the automated checks (format, lint, types, id guard and build); no check tests whether 5000 coins is sensible","CI tested the coin pads in a real game","A maintainer reviewed it"],
+  answer: 1,
+  why: [
+    "The checks can accept a valid number without knowing how it will affect the economy.",
+    "Green means the listed checks passed, and none measures whether a 5,000-coin payout is balanced.",
+    "These checks build or inspect the files without playing the coin pads in Studio.",
+    "Automated checks can finish before anyone reviews the change."
+  ],
+  hint: "A check only tests what someone wrote it to test.",
+  explain: "CI checks only what someone wrote an automated check for. Later modules add unit tests for game rules (and Studio playtests for live gameplay), and even then a human still reviews the change."
+}} />
+
+</Step>
+
+<Step id="merge-pull" title="Merge, then pull">
+
+When the checks are green, click **Merge pull request** and then **Confirm merge**. `main` in your fork on GitHub now has your commit, but `main` on your computer does not know yet. Bring it down:
+
+```text
+git switch main
+git pull
+```
+
+`git pull` fetches new commits from the remote and merges them into your current branch. Your local `main` now matches GitHub, with `COIN_RESPAWN_SECONDS = 3`.
+
+<BuildAlong from="m00-baseplate" files={["src/shared/Config.luau"]}>
+
+<Do expect="git log --oneline on main shows 'chore: respawn coins after 3 seconds' near the top.">
+
+Merge your pull request on GitHub, then switch to main and pull on your computer.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="sync" title="Keep your fork up to date">
+
+The course repository will gain fixes and new milestones over time. Your fork does not update itself. There are two ways to catch up:
+
+- On your fork's GitHub page, click **Sync fork**, then **Update branch**, and afterwards `git pull` on your computer <Cite id="pre-github-docs-syncing-a-fork" />.
+- From the terminal, with `main` checked out: `git pull upstream main`, then `git push` to update your fork on GitHub.
+
+If you changed the same lines the course changed, you will get a merge conflict, and you already know how to resolve one.
+
+<Ask id="gh-sync" kind="order" skills={["github-basics"]} data={{"prompt":"Order the terminal route for catching up with the course repository.","items":["git switch main","git pull upstream main","Resolve any conflicts and commit","git push"],"hint":"Stand on main, bring in the course's changes, settle conflicts, then update your fork.","explain":"Stand on main, bring in the course's commits, settle any conflicts, then update your fork on GitHub."}} />
+
+</Step>
+
+<Step id="issues" title="Issues, and asking the course for help">
+
+An <Term id="issue">issue</Term> is a GitHub page for one problem, question or idea, with a discussion under it <Cite id="pre-github-docs-about-issues" />. Every step of this course has a **this confused me** link. It opens a new issue on the course repository with the lesson and step already filled in, using GitHub's ability to prefill an issue from a link <Cite id="pre-github-docs-creating-an-issue-from-a-url-query" />.
+
+Those issues make the course better for everyone, so write them well:
+
+1. **Search first.** Someone may have asked already; add a comment there instead.
+2. **Say what you expected** and **what actually happened**, in a sentence each.
+3. **Show what you tried**, including commands and the exact error text, pasted as text in a code block, not as a photo.
+4. **Say your system**: Windows or macOS, and the version.
+5. **Leave out anything personal**: your real name, school, location, passwords, cookies and Roblox user ids.
+
+<Shot id="confused-issue" src="/media/pre-github/confused-issue.png" app="Web browser: github.com Issues" hotspots="/media/pre-github/confused-issue.hotspots.json" alt="A prefilled 'this confused me' issue form on GitHub with the lesson and step id in the title and template headings in the body">
+The link fills in the lesson and step. You add what you expected, what happened and what you tried.
+</Shot>
+
+<Ask id="gh-good-issue" kind="multi" skills={["asking-for-help"]} data={{"prompt":"Which belong in a good 'this confused me' issue?","options":["The step, what you expected, and what happened","The exact error text pasted in a code block","A photo of your screen taken with your phone","Your operating system and version","Your Roblox password so someone can check your account"],"answer":[0,1,3],"hint":"Helpers need text they can search and copy, and never your secrets.","explain":"Text can be searched and copied, and a phone photo cannot. Never share passwords, cookies or codes: no helper needs them."}} />
+
+</Step>
+
+<Step id="alternatives" title="Other ways to do the same things">
+
+<Alternatives title="Clone, push and open pull requests with..." items={[{"name":"git and the website","what":"Git in the terminal for clone, commit and push; the website for forks, pull requests, checks and issues (what this lesson showed).","when":"The default for learning, because every step is visible.","tradeoffs":"You switch between two places."},{"name":"GitHub CLI (gh)","what":"A command that forks, clones, opens pull requests and shows CI results without leaving the terminal: gh repo fork ReimagineMedias/beacon-yard --clone, gh pr create, gh pr checks.","when":"You live in the terminal and want fewer browser trips.","tradeoffs":"One more tool to install and sign in to.","link":"https://cli.github.com/"},{"name":"GitHub Desktop","what":"Clone, branch, commit, push and Create Pull Request with buttons; its pull request button opens the browser for the final step.","when":"You prefer buttons to commands.","tradeoffs":"The same trade-offs as for plain Git: fewer commands, and you cannot paste one from a tutorial.","link":"https://docs.github.com/en/desktop"},{"name":"VS Code","what":"The Source Control view can push, pull and publish branches; GitHub's own extension adds pull requests inside the editor.","when":"You want pull requests next to the code you are editing.","tradeoffs":"Needs the GitHub extension, and the website is still where checks and issues are easiest to read."}]} />
+
+Sources: <Cite id="pre-github-cli" /> <Cite id="pre-github-docs-github-desktop" />
+
+<Ask id="gh-tools-same" kind="mcq" skills={["github-basics"]} data={{
+  prompt: "You push with GitHub Desktop, and your teammate opens the pull request with gh pr create. Does that cause a problem?",
+  options: ["Yes; Desktop and the CLI keep separate histories","No; they are different front ends to the same Git repository and the same GitHub pull requests","Only if you are on Windows","Only for private repositories"],
+  answer: 1,
+  why: [
+    "Desktop pushes regular Git commits that the CLI can use from the same repository.",
+    "Both tools work with the same Git history and GitHub pull requests.",
+    "The tools can work together on different operating systems because they share the same Git format.",
+    "Private visibility controls access, while GitHub Desktop and gh can still share the repository when both have access."
+  ],
+  hint: "Different tools, same repository. Does the tool change the history?",
+  explain: "Every tool talks to the same repository and the same GitHub API. Choose by comfort."
+}} />
+
+</Step>
+
+<Step id="challenge" title="Challenges">
+
+<Challenge id="gh-ch-green" level={2} start="Your fork and clone, with main up to date." criteria={["A pull request inside your fork changes one value in Config.luau.","Its commit message follows type: lowercase description, such as chore: respawn coins after 3 seconds.","Its description says what changed and why in at least two sentences.","Every CI check on it is green, including commit subjects, and it is merged into your fork's main."]} hints={["If nothing runs, check your fork's Actions tab.","Keep the change small: one value, one commit.","If commit subjects is red, reword the commit as type: lowercase description."]}>
+
+Send a small change through your fork the way a team would, and wait for the checks.
+
+</Challenge>
+
+<Challenge id="gh-ch-red" level={2} start="A new branch in your clone." criteria={["You push a commit that makes the format check fail on purpose (for example, remove the spaces around one =), with a message like test: break the format check.","You open the failing job's log and find the diff that explains the failure.","You push a fix with a message like fix: restore spaces around the equals sign, and the same pull request turns green without being closed and reopened."]} hints={["Pushing more commits to a branch updates its open pull request automatically.","The log's + line is what StyLua expects.","Both commit messages need the type: lowercase description shape, because commit subjects checks every commit in the pull request."]}>
+
+Break the format check on purpose, then read the log to find out why it failed and fix it.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Recap points={["Fork once on GitHub, clone your fork once, then branch, commit and git push -u origin to send work up. origin is your fork; upstream is the course, which you only pull from.","Open practice pull requests inside your fork: check the base repository first. CI checks are commands; green means exit code 0, and a failing log is read from its first red line.","Keep your fork current with Sync fork or git pull upstream main. Ask for help with a searchable issue: expected, actual, what you tried, your system, nothing personal."]} analogies={["ci"]} review={["gh-map-match","gh-pr-base","gh-check-meaning","gh-ci-break"]} next="m-1-before-you-start/pre-programming-1" />
+
+</Step>

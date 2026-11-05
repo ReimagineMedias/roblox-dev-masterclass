@@ -1,0 +1,361 @@
+---
+title: "A code editor from zero: VS Code and Cursor"
+module: m-1-before-you-start
+order: 4
+kind: tool
+minutes: 35
+prereqs:
+  - m-1-before-you-start/pre-computer
+  - m-1-before-you-start/pre-terminal
+objectives:
+  - Install VS Code, open a folder, and find any file or line with Quick Open and search.
+  - Use the integrated terminal, install an extension, and read the Problems panel.
+  - Install the Luau Language Server and compare VS Code with Cursor and Studio's script editor.
+summary: "Learn VS Code from zero for Roblox development: open a folder, search, use the integrated terminal, install the Luau Language Server, read Problems, and compare Cursor."
+---
+
+<Narration>
+
+Now that you can use a terminal, let's get a proper place to write code. This lesson installs Visual Studio Code, and shows you why it earns the name code editor.
+
+A plain text editor shows letters. A code editor colours your code so you can read its structure, numbers every line so an error's line number means something, finds a name across hundreds of files in a second, and warns you about mistakes before you press Play.
+
+Think of it as your bench in the workshop. When you open a folder, you lay out one project on the bench. Search looks only inside that folder, and the terminal starts in it. So always open the project folder, never a single file.
+
+You will learn three shortcuts that cover most of what you need. Control P finds a file by name. Control Shift F searches every file. Control Shift P runs any command by name, so you never have to remember a menu.
+
+Then you install your first extension, the Luau Language Server, and watch the Problems panel point at a mistake you made on purpose. Notice that the error points just after the real mistake. That happens a lot.
+
+One trap. On a real bench, once a part is filed down, it is filed. In the editor, nothing reaches the disk until you save. A dot on the tab means unsaved. Turn on Auto Save, and the dot stops being a problem.
+
+</Narration>
+
+<Step id="why" title="Why not just Notepad?">
+
+Here is part of Beacon Yard's `Config.luau`, the file that owns every gameplay number:
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="local Config = {" end="WALK_SPEED = 16," />
+
+You *could* edit that in Notepad or TextEdit. A <Term id="code-editor">code editor</Term> earns its place by doing four things a plain text editor cannot: it colours the code so you can read its structure, numbers every line so an error's line number means something, finds any name across hundreds of files in a second, and warns you about mistakes *before* you press Play.
+
+Roblox Studio has its own Script Editor, and it is good for quick changes inside a place <Cite id="pre-roblox-docs-script-editor" />. Beacon Yard's code, though, lives as ordinary files in a folder, so that Git can track it and a tool called Rojo can copy it into Studio. Those files need an editor that works on folders. This course uses **VS Code**.
+
+<Ask id="ed-why" kind="mcq" skills={["editor-basics"]} data={{
+  prompt: "Why does this course edit Beacon Yard's code in VS Code rather than only in Studio's Script Editor?",
+  options: ["Studio's editor cannot edit Luau","The code lives as files in a folder, tracked by Git and synced into Studio by Rojo, so it needs a folder-based editor","VS Code runs the game faster","Studio charges for its editor"],
+  answer: 1,
+  why: [
+    "Studio can edit Luau in a place, while this workflow keeps the source in files on disk.",
+    "A folder-based editor works on the files that Git records and Rojo sends into Studio.",
+    "The editor changes how you work with the source, while Roblox still runs the game.",
+    "The workflow depends on file-based editing, and Studio's Script Editor is available without an extra charge."
+  ],
+  hint: "Look at where Beacon Yard's code lives, and what has to track it and copy it into Studio.",
+  explain: "Studio's editor is fine for scripts inside a place. Beacon Yard keeps its source as files, which Git tracks and Rojo syncs into Studio."
+}} />
+
+</Step>
+
+<Step id="install" title="Install VS Code">
+
+VS Code is free, under 200 MB to download and under 500 MB on disk, and it supports current Windows and recent macOS versions <Cite id="pre-requirements-for-visual-studio-code" />.
+
+**Windows.** Download the **User Installer** from `code.visualstudio.com` and run it. On the **Select Additional Tasks** page, keep **Add to PATH** ticked; also tick both **Add "Open with Code" action** boxes, so you can right-click any folder and open it.
+
+**macOS.** Download the macOS build from `code.visualstudio.com`, open the downloaded file, and drag **Visual Studio Code** into **Applications**. Then open VS Code, press **Command + Shift + P**, type `shell command` and choose **Shell Command: Install 'code' and optionally 'copilot' commands in PATH** (older versions call it **Install 'code' command in PATH**). Close the terminal window you were using and open a new one afterwards, so it picks up the change.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="A new terminal prints a version number (1.x.y), then a commit id and your processor type.">
+
+Open a **new** terminal (PATH changed, remember) and run `code --version`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="bench" title="Your bench in the workshop">
+
+<Analogy id="workbench" stage="introduce" />
+
+<Concept analogy="workbench">
+
+Think of VS Code as your bench in the yard's workshop. When you **open a folder**, you clear the bench and lay out one project. Everything you do afterwards applies to that project: search looks only inside it, and the terminal starts in it.
+
+- The **Explorer** on the left is the parts tray: every file and folder in the project.
+- **Tabs** along the top are the parts in your hands right now.
+- **Extensions** are tools you add to the drawers.
+- The **Problems** panel is where the inspector pins notes about mistakes.
+- The **integrated terminal** is the tool counter from the last lesson, built into the bench.
+
+</Concept>
+
+Always open the *project folder*, not a single file. A single file on its own is a part with no bench: search, the terminal and the Luau checks all work less well.
+
+<Ask id="ed-open-what" kind="mcq" skills={["editor-basics"]} data={{
+  prompt: "You want to work on Beacon Yard. What should you open in VS Code?",
+  options: ["Just Config.luau","The beacon-yard folder","Your whole home folder","The Roblox Studio app folder"],
+  answer: 1,
+  why: [
+    "Opening only one file leaves out the other files and tools that belong to the project.",
+    "Opening the beacon-yard folder gives VS Code the project structure and settings.",
+    "Opening your whole home folder puts unrelated files into project searches.",
+    "The Studio app folder contains the editor, while your source is in beacon-yard."
+  ],
+  hint: "A project is a folder. Which choice gives search and checks the whole project and nothing else?",
+  explain: "Open the project folder. A single file loses project-wide search and checks, and your whole home folder makes every search crawl through thousands of unrelated files."
+}} />
+
+</Step>
+
+<Step id="open-folder" title="Open a folder and make a file">
+
+You will get the real Beacon Yard code in the GitHub lesson. For now, make a practice copy of its config file.
+
+<Clip id="open-edit-save" src="/media/pre-editor/open-edit-save.mp4" poster="/media/pre-editor/open-edit-save-poster.jpg" transcript="/media/pre-editor/open-edit-save.vtt" title="Open a folder from the terminal, make a file and save it" beats={[{"t":1,"do":"In a terminal in the practice folder, run code ."},{"t":4,"do":"Answer the trust prompt with Yes, I trust the authors"},{"t":11,"do":"New File in the Explorer, name it Config.luau"},{"t":15,"do":"Paste, then save with Ctrl+S or Cmd+S and watch the dot vanish"}]}>
+Opening the practice folder with `code .`, creating Config.luau and saving it. The transcript below lists every action.
+</Clip>
+
+<BuildAlong from="m00-baseplate" files={["Code/practice/Config.luau"]}>
+
+<Do expect="VS Code's title bar and Explorer both show practice.">
+
+Open a terminal in `Code/practice` (make the folder if the terminal challenge did not) and run `code .`, which opens the current folder in VS Code. When VS Code asks whether you trust the authors, choose **Yes**: it is your own folder.
+
+</Do>
+
+<Do expect="The Explorer lists Config.luau, the tab shows the code, and there is no dot on the tab after saving.">
+
+Click **New File** in the Explorer, name it `Config.luau`, paste the code below, and save with **Ctrl + S** (Windows) or **Command + S** (macOS).
+
+</Do>
+
+</BuildAlong>
+
+```luau
+local Config = {
+	ROUND_SECONDS = 40,
+	COOLDOWN_SECONDS = 8,
+	COIN_VALUE = 5,
+	COIN_RESPAWN_SECONDS = 4,
+	WRENCH_DAMAGE = 34,
+	WRENCH_RANGE = 14,
+	WALK_SPEED = 16,
+}
+
+return Config
+```
+
+</Step>
+
+<Step id="find-things" title="Find anything: Quick Open, search, the Command Palette">
+
+Three shortcuts cover nearly every "where is it?" moment. On macOS, use Command wherever Windows uses Ctrl <Cite id="pre-vs-code-docs-basic-editing" />.
+
+| Shortcut | Opens | Use it to |
+|---|---|---|
+| Ctrl + P | Quick Open | jump to a file by typing part of its name |
+| Ctrl + Shift + F | Search | find a word in every file of the folder |
+| Ctrl + Shift + P | Command Palette | run any VS Code command by name |
+| Ctrl + F | Find | find a word in the current file only |
+
+The Command Palette is the one to remember. If you forget a shortcut or a menu, press Ctrl + Shift + P and type what you want, such as `format` or `terminal`.
+
+<Shot id="vscode-search" src="/media/pre-editor/vscode-search.webp" app="VS Code" hotspots="/media/pre-editor/vscode-search.hotspots.json" alt="VS Code with the Search view open, searching COIN_VALUE, showing one result in Config.luau">
+Ctrl+Shift+F searches every file in the folder.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The Search view lists Config.luau with the line COIN_VALUE = 5; clicking it puts the cursor on that line.">
+
+Press **Ctrl + Shift + F**, search for `COIN_VALUE`, and click the result.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="terminal" title="The terminal inside the editor">
+
+Press **Ctrl + `** (the backtick key, usually left of 1) to open the <Term id="integrated-terminal">integrated terminal</Term>. On macOS the shortcut is also Control + `. It is the same PowerShell or zsh you used in the last lesson, already standing in your project folder <Cite id="pre-vs-code-docs-terminal-basics" />.
+
+That last part saves a lot of `cd`. Whatever folder you opened is where the terminal starts. Later lessons run `rojo serve` and `git` from exactly here.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The terminal's prompt ends in practice, and cat prints the Config table.">
+
+Open the integrated terminal and run `cat Config.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="extensions" title="Extensions: tools in the drawers">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["VS Code is installed and I can open a project folder","I can find a file with Ctrl + P and a word with Ctrl + Shift + F","I can open the integrated terminal and see which folder it starts in"]} />
+
+VS Code does a lot on its own, and <Term id="extension-vscode">extensions</Term> add the rest: support for languages, linters, themes. Open the **Extensions** view with **Ctrl + Shift + X** <Cite id="pre-vs-code-docs-extension-marketplace" />.
+
+An extension is a program that runs with your permissions, so install with care:
+
+- Check the **publisher** and the **install count**, and look for a link to the source code.
+- Install only what you need. This course will name every extension it uses.
+
+The first one is the **Luau Language Server** by JohnnyMorganz, extension id `JohnnyMorganz.luau-lsp` <Cite id="pre-visual-studio-marketplace-luau-language-server" />. It is open source and is the standard Luau extension in the Roblox community <Cite id="gh-luau-lsp" />.
+
+<Analogy id="workbench" stage="use" />
+
+<Shot id="vscode-extensions-luau" src="/media/pre-editor/vscode-extensions-luau.webp" app="VS Code" hotspots="/media/pre-editor/vscode-extensions-luau.hotspots.json" alt="VS Code Extensions view with luau-lsp searched and the Luau Language Server by JohnnyMorganz selected, showing its Install button">
+Check the publisher before you install.
+</Shot>
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The extension page shows Uninstall and Disable instead of Install, and the status bar briefly shows the language server starting when you open Config.luau.">
+
+Search the Extensions view for `luau-lsp`, check that the publisher is JohnnyMorganz, and click **Install**.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="problems" title="The Problems panel">
+
+Now make a mistake on purpose. In `Config.luau`, delete the comma after `COIN_VALUE = 5`. A red squiggle appears under the next line almost at once.
+
+Open the **Problems** panel with **Ctrl + Shift + M**. It lists every error and warning in your open files, with the file name and line number. Click an entry to jump straight to it. For the missing comma, the Luau Language Server reports:
+
+```text
+Expected ',' after table constructor element
+```
+
+That error points at line 5, `COIN_RESPAWN_SECONDS = 4,`, rather than line 4 where the comma is missing. The parser only realised something was missing when the next item began. Errors often point just *after* the real mistake, and the errors lesson comes back to this.
+
+<Shot id="vscode-problems" src="/media/pre-editor/vscode-problems.webp" app="VS Code" hotspots="/media/pre-editor/vscode-problems.hotspots.json" alt="VS Code with a red squiggle in Config.luau and the Problems panel listing the missing-comma error">
+The error names line 5. The missing comma is at the end of line 4.
+</Shot>
+
+<Ask id="ed-problems-line" kind="fix" skills={["editor-basics","reading-errors"]} data={{"prompt":"Problems says: Expected ',' after table constructor element, on the COIN_RESPAWN_SECONDS line. Fix the code.","lines":["local Config = {","\tCOIN_VALUE = 5","\tCOIN_RESPAWN_SECONDS = 4,","}","print(Config.COIN_VALUE)"],"answer":1,"fixed":"COIN_VALUE = 5,","hint":"The editor names the line where it noticed the problem. Look at the line just before it.","explain":"The missing comma is at the end of the line before the one the error names. Put it back and the file parses again."}} />
+
+</Step>
+
+<Step id="luau-lsp" title="What the Luau Language Server gives you">
+
+With the extension installed, VS Code understands Luau and Roblox:
+
+- **Autocomplete.** Type `game:Get` and it suggests `GetService`.
+- **Hover documentation.** Point at a Roblox API name to read its docs without leaving the editor. The latest Roblox type definitions are loaded by default <Cite id="gh-luau-lsp" />.
+- **Errors before Play.** Syntax errors, unknown names, and (in files that turn on stricter checking, which module 2 teaches) mismatches such as adding text to a number, all in the Problems panel.
+
+One piece is missing for now. The extension does not know which Roblox objects your *place* contains until a tool called Rojo describes the project to it. That arrives in the setup lesson, along with the companion settings. Until then, plain Luau files work fully and Roblox-specific paths are partly checked.
+
+<Ask id="ed-lsp-what" kind="multi" skills={["editor-basics"]} data={{"prompt":"What does the Luau Language Server add to VS Code?","options":["Autocomplete for Luau and Roblox APIs","Documentation on hover","Errors in the Problems panel before you press Play","It runs your game inside VS Code","It uploads your code to Roblox"],"answer":[0,1,2],"hint":"A language server reads and reports on your code. Does it run the game or upload anything?","explain":"It is a language server: it reads your code and reports on it. Running the game happens in Studio, and getting code into Studio is Rojo's job."}} />
+
+</Step>
+
+<Step id="unsaved" title="Where the bench idea breaks">
+
+On a real workbench, once you have filed a part down, it *is* filed. Anyone who picks it up gets the new shape.
+
+In an editor, your changes live in the editor's memory until you save. The file on disk, which Git, Rojo and Studio all read, keeps its old contents. A tab with unsaved changes shows a **dot** instead of a close button, and the Explorer shows a count of unsaved files.
+
+You can make the dot a non-issue. Open the **File** menu and click **Auto Save**; a tick appears next to it, and VS Code now saves a file shortly after you stop typing.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The File menu shows a tick next to Auto Save, and a file you edit loses its unsaved dot a moment after you stop typing.">
+
+Turn on **File**, **Auto Save**, then edit any file and watch the dot.
+
+</Do>
+
+</BuildAlong>
+
+<Analogy id="workbench" stage="break" />
+
+<Ask id="ed-unsaved-break" kind="mcq" skills={["editor-basics"]} data={{
+  prompt: "You change COIN_VALUE to 10 in VS Code. The tab shows a dot. Rojo is syncing and you press Play. How much does a coin pay?",
+  options: ["10, because you changed it","5, because the change is not saved, so the file on disk still says 5","0, because the file is broken","It depends on Rojo's mood"],
+  answer: 1,
+  why: [
+    "The tab's dot means the new value is still in the editor and Rojo has the old file.",
+    "The file on disk still says 5, so that is the value Studio runs.",
+    "An unsaved change leaves the previous file intact, so the coin still pays 5.",
+    "Rojo uses the file on disk, so saving is what determines when the value changes."
+  ],
+  hint: "Rojo copies the file on disk. Is a tab with a dot on disk yet?",
+  explain: "Rojo copies the file on disk into Studio, and the disk still says 5. Save first. To make this automatic, turn on File, Auto Save."
+}} />
+
+</Step>
+
+<Step id="sync" title="Settings Sync">
+
+Once you have VS Code the way you like it, **Settings Sync** keeps your settings, keyboard shortcuts and extensions the same on every computer you use. Turn it on from the **Accounts** menu (the person icon at the bottom of the Activity Bar) with **Backup and Sync Settings**, and sign in with a GitHub or Microsoft account <Cite id="pre-vs-code-docs-settings-sync" />.
+
+It is optional, and handy if you switch between a school computer and a home one. Settings Sync never syncs your project files. Those travel through Git and GitHub, in the next two lessons.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The Accounts menu shows Settings Sync is On, or you have decided to skip it for now.">
+
+Optional: turn on Settings Sync with your GitHub account.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="alternatives" title="Cursor and other editors">
+
+VS Code is not the only choice. Here are the common ones, honestly compared.
+
+<Alternatives title="Which editor?" items={[{"name":"VS Code","what":"A free editor from Microsoft, and the one this course shows in every screenshot (the course default).","when":"Most Roblox teams that keep game code in files and sync it with Rojo; the Luau Language Server is built for it first.","tradeoffs":"Extensions run with your permissions, so install only what you need.","link":"https://code.visualstudio.com"},{"name":"Cursor","what":"An AI-native editor built on VS Code's open-source base, so it looks and works almost the same. It imports your VS Code extensions, themes and settings in one click.","when":"You already use it, or you want AI help inside the editor. Everything in this course works in it.","tradeoffs":"The free plan has limited AI usage. Its extensions come from the Open VSX registry, where the Luau Language Server is also published. Use its AI as a tutor that explains, not one that writes your work.","link":"https://cursor.com"},{"name":"Studio's Script Editor","what":"The editor built into Roblox Studio.","when":"Small edits to scripts that live only inside a place.","tradeoffs":"Changes made there never reach the files Git tracks, so in Beacon Yard you edit files instead.","link":"https://create.roblox.com/docs/studio/script-editor"},{"name":"Other editors (Neovim, Zed, JetBrains)","what":"Editors that speak the language server protocol, so the Luau Language Server can run in them.","when":"Only if you already use one and like it.","tradeoffs":"This course will not cover their setup; the language server's repository links a guide for editor clients.","link":"https://github.com/JohnnyMorganz/luau-lsp"}]} />
+
+Sources: <Cite id="pre-cursor-docs-vs-code-migration" /> <Cite id="pre-open-vsx-luau-language-server" /> <Cite id="pre-cursor-pricing" /> <Cite id="gh-luau-lsp" />
+
+<Ask id="ed-choose" kind="mcq" skills={["editor-basics"]} data={{
+  prompt: "You already use Cursor. What do you need to change to follow this course?",
+  options: ["Switch to VS Code; Cursor cannot run luau-lsp","Nothing important: install the Luau Language Server from Cursor's extension view and map the VS Code shortcuts as you go","Install VS Code alongside and edit in both","Use only Studio's Script Editor"],
+  answer: 1,
+  why: [
+    "Cursor can run the Luau Language Server extension, so switching editors is optional.",
+    "Install the Luau extension in Cursor and use the equivalent shortcuts as needed.",
+    "One folder-based editor with Luau support is enough.",
+    "Studio's editor works inside the place, but you can keep using Cursor to edit the source files."
+  ],
+  hint: "Cursor shares VS Code's base. What would you really have to adjust?",
+  explain: "Cursor is built on VS Code's base and its extension registry carries luau-lsp. Shortcuts and menus are almost the same."
+}} />
+
+</Step>
+
+<Step id="challenge" title="Challenge: find and change">
+
+<Challenge id="ed-ch-find" level={1} start="VS Code with Code/practice open and Config.luau saved." criteria={["Using Search (not scrolling), you found WRENCH_RANGE and changed it from 14 to 16.","The tab shows no dot: the change is saved.","In the integrated terminal, cat Config.luau shows WRENCH_RANGE = 16.","The Problems panel shows zero errors."]} hints={["Ctrl + Shift + F, or Command + Shift + F on macOS, opens Search.","If Problems shows an error, check the commas at the ends of lines."]}>
+
+Find a value in the practice project the way a developer does, change it, and check your work three ways.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="workbench" stage="retire" />
+
+<Recap points={["Open the project folder, not a file. Ctrl + P finds files, Ctrl + Shift + F searches every file, and Ctrl + Shift + P runs any command.","The integrated terminal (Ctrl + `) starts in your project. Extensions run with your permissions; the Luau Language Server adds autocomplete, hover docs and errors in the Problems panel.","Nothing reaches the disk, Git or Studio until you save: a dot on the tab means unsaved. Cursor works the same way, with the same extension."]} analogies={["workbench"]} review={["ed-open-what","ed-problems-line","ed-unsaved-break","ed-choose"]} next="m-1-before-you-start/pre-git" />
+
+</Step>

@@ -1,0 +1,108 @@
+{
+  "glossary": [
+    {
+      "id": "code-editor",
+      "term": "Code editor",
+      "short": "A text editor for code: it colours syntax, numbers lines, searches whole folders and flags mistakes.",
+      "thinkOfItAs": "Your bench in the workshop, with the project laid out on it.",
+      "analogy": "workbench",
+      "body": "VS Code and Cursor are the editors this course uses. An editor works on folders, so Git, Rojo and the terminal all see the same files. Nothing reaches disk until you save.",
+      "related": [
+        "extension-vscode",
+        "integrated-terminal"
+      ],
+      "docs": "https://code.visualstudio.com/docs"
+    },
+    {
+      "id": "extension-vscode",
+      "term": "VS Code extension",
+      "short": "An add-on that gives VS Code a new language, tool or theme.",
+      "thinkOfItAs": "A tool added to the drawers of your bench.",
+      "analogy": "workbench",
+      "body": "An extension is a program that runs with your permissions, so check the publisher and install count and add only what you need. The Luau Language Server is the first one this course installs.",
+      "related": [
+        "code-editor"
+      ],
+      "docs": "https://code.visualstudio.com/docs/configure/extensions/extension-marketplace"
+    },
+    {
+      "id": "integrated-terminal",
+      "term": "Integrated terminal",
+      "short": "A terminal panel inside VS Code, already standing in your project folder.",
+      "thinkOfItAs": "The tool counter built into the bench.",
+      "analogy": "workbench",
+      "body": "Open it with Ctrl + backtick. It runs the same shell you use elsewhere, so git, rojo and every other command work in it, and it starts in the folder you opened.",
+      "related": [
+        "terminal",
+        "code-editor",
+        "working-directory"
+      ],
+      "docs": "https://code.visualstudio.com/docs/terminal/basics"
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-roblox-docs-script-editor",
+      "title": "Roblox docs: Script Editor",
+      "publisher": "Roblox Creator Hub",
+      "url": "https://create.roblox.com/docs/studio/script-editor",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-vs-code-docs-basic-editing",
+      "title": "VS Code docs: Basic editing",
+      "publisher": "Microsoft, Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs/editor/codebasics",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-vs-code-docs-terminal-basics",
+      "title": "VS Code docs: Terminal basics",
+      "publisher": "Microsoft, Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs/terminal/basics",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-vs-code-docs-extension-marketplace",
+      "title": "VS Code docs: Extension Marketplace",
+      "publisher": "Microsoft, Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs/configure/extensions/extension-marketplace",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-visual-studio-marketplace-luau-language-server",
+      "title": "Visual Studio Marketplace: Luau Language Server",
+      "publisher": "Microsoft, Visual Studio Marketplace",
+      "url": "https://marketplace.visualstudio.com/items?itemName=JohnnyMorganz.luau-lsp",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-vs-code-docs-settings-sync",
+      "title": "VS Code docs: Settings Sync",
+      "publisher": "Microsoft, Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs/configure/settings-sync",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-cursor-docs-vs-code-migration",
+      "title": "Cursor Docs: VS Code migration",
+      "publisher": "Anysphere, Cursor",
+      "url": "https://cursor.com/docs/configuration/migrations/vscode",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-open-vsx-luau-language-server",
+      "title": "Open VSX: Luau Language Server",
+      "publisher": "Eclipse Foundation, Open VSX",
+      "url": "https://open-vsx.org/extension/JohnnyMorganz/luau-lsp",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-cursor-pricing",
+      "title": "Cursor pricing",
+      "publisher": "Anysphere, Cursor",
+      "url": "https://cursor.com/pricing",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

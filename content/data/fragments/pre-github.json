@@ -1,0 +1,175 @@
+{
+  "glossary": [
+    {
+      "id": "github",
+      "term": "GitHub",
+      "short": "A website that hosts Git repositories and adds pull requests, issues and automatic checks.",
+      "thinkOfItAs": "A shared warehouse for save folders, with a notice board and a quality inspector.",
+      "body": "GitHub is the most common remote for Git, but Git does not need it. It adds collaboration on top: forks, pull requests, issues and GitHub Actions. Creating an account needs you to be at least 13.",
+      "related": [
+        "remote",
+        "fork",
+        "pull-request",
+        "issue",
+        "ci"
+      ],
+      "docs": "https://docs.github.com"
+    },
+    {
+      "id": "remote",
+      "term": "Remote",
+      "short": "Another copy of a repository somewhere else, which you can push to and pull from.",
+      "thinkOfItAs": "A copy of the save folder kept in the shared warehouse.",
+      "analogy": "git-commit-branch",
+      "body": "Your clone points at its remote by the name origin. A fork of the course repository adds a second remote, usually called upstream, which you read from but cannot write to.",
+      "related": [
+        "github",
+        "clone",
+        "fork"
+      ]
+    },
+    {
+      "id": "clone",
+      "term": "Clone",
+      "short": "A copy of a repository on your computer, already linked to the remote it came from.",
+      "thinkOfItAs": "Photocopying the whole save folder, history and all.",
+      "body": "git clone downloads every commit and sets up origin for you. Clone to your own computer; fork on the website when you want a copy under your own account.",
+      "related": [
+        "remote",
+        "fork",
+        "repository"
+      ],
+      "docs": "https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository"
+    },
+    {
+      "id": "fork",
+      "term": "Fork",
+      "short": "Your own copy of someone else's repository, on GitHub, under your account.",
+      "thinkOfItAs": "Your own photocopy of the master plans that you may mark up freely.",
+      "body": "You cannot push to the course repository, but you can push to your fork and open a pull request from it. A fork happens on the website; a clone happens on your computer.",
+      "related": [
+        "clone",
+        "pull-request",
+        "remote"
+      ],
+      "docs": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo"
+    },
+    {
+      "id": "pull-request",
+      "term": "Pull request",
+      "short": "A request to merge one branch into another, with a page for discussion and checks.",
+      "thinkOfItAs": "A handover note stapled to your branch: please review and merge.",
+      "body": "Shortened to PR. It lists the changes, collects comments and shows the results of automatic checks. Pushing more commits to the branch updates the open pull request. Practise inside your own fork so you never ask the course maintainers to accept a practice change.",
+      "related": [
+        "branch",
+        "fork",
+        "ci"
+      ],
+      "docs": "https://docs.github.com/en/pull-requests"
+    },
+    {
+      "id": "issue",
+      "term": "Issue",
+      "short": "A GitHub page for one problem, question or idea, with a discussion under it.",
+      "thinkOfItAs": "A numbered ticket on the notice board.",
+      "body": "Every step of this course has a 'This confused me' link that opens an issue with the lesson and step already filled in. A good issue says the step, what you expected, what happened, and includes error text as text, never a secret.",
+      "related": [
+        "github",
+        "minimal-reproduction"
+      ],
+      "docs": "https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issues"
+    },
+    {
+      "id": "ci",
+      "term": "Continuous integration (CI)",
+      "short": "Programs a server runs on every push to check the project still passes its tests.",
+      "thinkOfItAs": "An inspector who runs the same checklist on every delivery.",
+      "analogy": "ci",
+      "body": "On GitHub the checks are GitHub Actions jobs on a fresh machine. A green tick means every command exited with 0, and it proves only what the checks test. Beacon Yard's checks format, lint and build the project.",
+      "related": [
+        "exit-code",
+        "pull-request"
+      ],
+      "docs": "https://docs.github.com/en/actions"
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-github-docs-fork-a-repository",
+      "title": "GitHub Docs: Fork a repository",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-cloning-a-repository",
+      "title": "GitHub Docs: Cloning a repository",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-about-authentication-to-github",
+      "title": "GitHub Docs: About authentication to GitHub",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-caching-your-github-credentials-in",
+      "title": "GitHub Docs: Caching your GitHub credentials in Git",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-cli",
+      "title": "GitHub CLI",
+      "publisher": "GitHub",
+      "url": "https://cli.github.com/",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-creating-a-pull-request-from-a-fork",
+      "title": "GitHub Docs: Creating a pull request from a fork",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-status-checks",
+      "title": "GitHub Docs: Status checks",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/about-status-checks",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-using-workflow-run-logs",
+      "title": "GitHub Docs: Using workflow run logs",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-syncing-a-fork",
+      "title": "GitHub Docs: Syncing a fork",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-about-issues",
+      "title": "GitHub Docs: About issues",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issues",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-creating-an-issue-from-a-url-query",
+      "title": "GitHub Docs: Creating an issue from a URL query",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

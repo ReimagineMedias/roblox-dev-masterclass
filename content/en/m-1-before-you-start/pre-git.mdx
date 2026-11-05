@@ -1,0 +1,552 @@
+---
+title: "Git from zero: commits, diffs, branches, undo"
+module: m-1-before-you-start
+order: 5
+kind: tool
+minutes: 55
+prereqs:
+  - m-1-before-you-start/pre-terminal
+  - m-1-before-you-start/pre-editor
+objectives:
+  - Turn a folder into a Git repository and record commits with status, add, commit, log and diff.
+  - Use branches to try a change safely, then merge it or throw it away.
+  - Keep files out of Git with .gitignore and undo mistakes with restore and revert without losing work.
+summary: "Learn Git from zero with a Roblox config file: init, status, add, commit, log, diff, branches, merges, .gitignore, and how to undo mistakes safely."
+---
+
+<Narration>
+
+Imagine you changed a number on Monday, and by Wednesday your game feels wrong, and you cannot remember what you changed. Git is the tool that fixes that, and every professional Roblox studio uses it or something close.
+
+Think of Git as save points. Before a hard boss in a video game, you save. If it goes badly, you load. Git does that for your files, and you choose when to save. A save point is called a commit, and it carries a label that says what changed. All your commits live in a repository, a project folder Git is watching.
+
+In this lesson you make a repository, ask it what it sees with git status, and make your first commit in two steps: add, then commit. You look at git diff to see exactly which lines changed, with minus for removed and plus for added. And you read git log to see the list of saves, newest first.
+
+Then you try a risky idea safely, on a branch, which is a parallel save file. If it works, you merge it back. If two branches changed the same line, you get a conflict, and a person has to decide.
+
+Two warnings. Git cannot merge binary files, like a Roblox place file. And some files, like build outputs, belong in dot gitignore. You finish by learning to undo mistakes without losing work.
+
+</Narration>
+
+<Step id="what-changed" title="What did I change?">
+
+On Monday you set `WRENCH_RANGE = 30` to test something in Beacon Yard. On Wednesday the drone fights feel wrong: you can hit drones from across the yard. You have touched six files since Monday and you cannot remember which numbers you changed or what they used to be.
+
+Every developer has lived this. The fix is a tool that remembers every version of every file you choose to save, tells you exactly what changed between any two of them, and lets you go back. That tool is <Term id="git">Git</Term>, and every professional Roblox studio uses it or something very like it.
+
+<Ask id="git-why" kind="mcq" skills={["git-basics"]} data={{
+  prompt: "Which problem is Git built to solve?",
+  options: ["Making your game run faster","Remembering versions of your files, showing what changed, and getting old versions back","Uploading your game to Roblox","Checking your code for errors"],
+  answer: 1,
+  why: [
+    "Git records source changes while game performance depends on the code Roblox runs.",
+    "Git gives you a history of saved versions you can compare and restore.",
+    "Git can share the source repository, while a separate publish step uploads the game to Roblox.",
+    "Git records the files, while lint tools and tests check the code."
+  ],
+  hint: "Think of what you want when a change goes wrong: old versions and a record of what changed.",
+  explain: "Git is version control: a history of your files that you add to on purpose. Uploading happens elsewhere, and error checks come from the editor and tests."
+}} />
+
+</Step>
+
+<Step id="install" title="Install Git and introduce yourself">
+
+**Windows.** Download **Git for Windows** from the official site and run the installer <Cite id="pre-git-install-for-windows" />. The defaults are fine, with one change: on the page that asks for Git's default editor, choose **Visual Studio Code**. The installer also adds Git Bash and the Git Credential Manager, which the GitHub lesson uses.
+
+**macOS.** Run `xcode-select --install` in Terminal, or accept the prompt that appeared when you typed `git` in the terminal lesson. Apple's command line tools include Git <Cite id="pre-git-install-for-macos" />. Homebrew users can run `brew install git` instead.
+
+Git stamps every save point with a name and an email. Tell it yours once, in a **new** terminal:
+
+```text
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+These become public when you share your work on GitHub. If you would rather keep your email private, GitHub gives you a `noreply` address you can use here instead <Cite id="pre-github-docs-setting-your-commit-email-address" />.
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="git --version prints git version 2.x, and git config --global user.name prints the name you set.">
+
+Install Git, open a new terminal, set your name and email, then run `git --version` and `git config --global user.name`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="save-points" title="Save points">
+
+<Analogy id="git-commit-branch" stage="introduce" />
+
+<Concept analogy="git-commit-branch">
+
+You already know how this works from video games. Before a hard boss you **save**. If the fight goes badly you **load** the save and try again. A good game keeps a list of saves with the time and place of each, so you can go back further than the last one.
+
+Git gives your project save points:
+
+- A <Term id="repository">repository</Term> (or *repo*) is a project folder that Git is watching, together with its list of saves.
+- A <Term id="commit">commit</Term> is one save point: a snapshot of the files you chose, a message saying what changed, your name and the time, and a short id like `5b92ddb`.
+- The <Term id="log">log</Term> is the list of saves, newest first.
+
+Unlike most games, Git never saves automatically. You decide when a moment is worth keeping, and you write the label yourself.
+
+</Concept>
+
+<Ask id="git-map" kind="match" skills={["git-basics"]} data={{"prompt":"Match each Git word to its video game equivalent.","pairs":[["Repository","The game's save folder, with every save in it"],["Commit","One save point"],["Commit message","The label you type on a save"],["git log","The list of saves, newest first"]],"hint":"In a video game, a save point is made on purpose and has a label. Match each Git word to one of those ideas.","explain":"A commit is a save point you create on purpose, with a label. The repository holds all of them."}} />
+
+</Step>
+
+<Step id="init" title="Start a repository">
+
+Use the `practice` folder from the editor lesson, with its `Config.luau`. Open it in VS Code and open the integrated terminal (Ctrl + `). Then run:
+
+```text
+git init -b main
+```
+
+Git replies `Initialized empty Git repository in .../practice/.git/`. It has created a hidden folder called `.git`, and that folder *is* the repository: every save point lives inside it. The `-b main` names the first <Term id="branch">branch</Term> `main`; branches come later in this lesson.
+
+Never edit files inside `.git` by hand. Deleting that folder deletes the whole history.
+
+<BuildAlong from="m00-baseplate" files={["Code/practice/.git"]}>
+
+<Do expect="ls -a (macOS) or ls -Force (PowerShell) lists .git next to Config.luau.">
+
+Run `git init -b main` in `Code/practice`, then list hidden files to see `.git`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="status" title="Ask Git what it sees">
+
+`git status` is the command you will type most. It never changes anything; it just reports. Right now it says:
+
+```text
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	Config.luau
+
+nothing added to commit but untracked files present (use "git add" to track)
+```
+
+*Untracked* means Git sees the file but has never saved it. Git is polite: the lines in brackets tell you which command to run next.
+
+Git thinks in three places, and status tells you what is in each:
+
+<Shot id="git-areas" src="/media/pre-git/git-areas.png" alt="Git's three places. Files move from the working folder to the staging area with git add, and from the staging area into a commit in the repository with git commit." app="Diagram" hotspots={[]}>
+Edit in the working folder, choose what goes in the next save with add, and save it with commit.
+</Shot>
+
+<Ask id="git-untracked" kind="mcq" skills={["git-basics"]} data={{
+  prompt: "git status lists Config.luau under 'Untracked files'. What does that mean?",
+  options: ["The file is broken","Git can see the file but has never saved it in a commit","The file is ignored forever","The file was deleted"],
+  answer: 1,
+  why: [
+    "Git is reporting that it has no tracking record for the file, regardless of whether the code works.",
+    "The file exists in your working folder and Git has yet to start tracking it.",
+    "Git is showing the file as untracked, so you can still choose to add it.",
+    "An untracked file is present on disk, while a reported deletion concerns a tracked path."
+  ],
+  hint: "Untracked means Git can see the file but has no record of it yet.",
+  explain: "Untracked files exist in the working folder but are not in any commit yet. git add starts tracking them."
+}} />
+
+</Step>
+
+<Step id="first-commit" title="Your first commit">
+
+Two commands make a save point. `git add` puts a file into the staging area, and `git commit` saves everything staged:
+
+```text
+git add Config.luau
+git commit -m "Add Beacon Yard config"
+```
+
+Git answers:
+
+```text
+[main (root-commit) 5b92ddb] Add Beacon Yard config
+ 1 file changed, 11 insertions(+)
+ create mode 100644 Config.luau
+```
+
+`5b92ddb` is the start of the commit's id; yours will be different, because the id is computed from the contents, your name and the time. `-m` gives the message on the command line. Without `-m`, Git opens your editor for the message.
+
+On Windows you may also see *"LF will be replaced by CRLF the next time Git touches it"*. That is Git handling Windows line endings for you, and it is harmless.
+
+<BuildAlong from="m00-baseplate" files={["Code/practice/Config.luau"]}>
+
+<Do expect="Git prints a line starting [main (root-commit) followed by an id and your message, and git status then says 'nothing to commit, working tree clean'.">
+
+Run the two commands, then `git status` again.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="diff" title="See exactly what changed">
+
+Now change something. In VS Code set `COIN_VALUE = 10` and save. Then run `git diff`:
+
+```diff
+diff --git a/Config.luau b/Config.luau
+index 6a22632..9bc0493 100644
+--- a/Config.luau
++++ b/Config.luau
+@@ -1,7 +1,7 @@
+ local Config = {
+ 	ROUND_SECONDS = 40,
+ 	COOLDOWN_SECONDS = 8,
+-	COIN_VALUE = 5,
++	COIN_VALUE = 10,
+ 	COIN_RESPAWN_SECONDS = 4,
+ 	WRENCH_DAMAGE = 34,
+ 	WRENCH_RANGE = 14,
+```
+
+A <Term id="diff">diff</Term> shows what changed. Lines starting with `-` were removed and lines starting with `+` were added, so a changed line appears as one of each. Unchanged lines around them give context. The `@@` line says where in the file this is.
+
+This is the answer to Wednesday's mystery: `git diff` shows every number you have changed since your last commit and not yet staged, in every tracked file. Once you `git add` a change, plain `git diff` stops showing it (`git diff --staged` does), and a brand-new file never appears until you add it.
+
+VS Code shows the same thing graphically. Open the **Source Control** view (the branching icon, or **Ctrl + Shift + G** on Windows and **Control + Shift + G** on macOS, not Command) and click the file.
+
+<Shot id="vscode-diff" src="/media/pre-git/vscode-diff.webp" app="VS Code" hotspots="/media/pre-git/vscode-diff.hotspots.json" alt="VS Code Source Control view with Config.luau modified, and the side-by-side diff showing COIN_VALUE 5 in red and 10 in green">
+Source Control shows the same diff as git diff, side by side.
+</Shot>
+
+<Ask id="git-diff-read" kind="mcq" skills={["git-basics"]} data={{
+  prompt: "A diff shows '-\tWRENCH_RANGE = 14,' followed by '+\tWRENCH_RANGE = 30,'. What happened?",
+  options: ["A new line was added and nothing was removed","WRENCH_RANGE was changed from 14 to 30","WRENCH_RANGE was changed from 30 to 14","The file was deleted"],
+  answer: 1,
+  why: [
+    "The minus line shows that Git also removed the previous assignment.",
+    "The minus line shows 14 before the change and the plus line shows 30 after it.",
+    "That reverses the old and new lines, since minus is the previous value.",
+    "The replacement line shows that the assignment changed inside the file."
+  ],
+  hint: "A minus line is the old text and a plus line is the new text.",
+  explain: "Minus is the old version and plus is the new one. Together they show one line changed from 14 to 30."
+}} />
+
+</Step>
+
+<Step id="log" title="The list of saves">
+
+Commit the change, then look at the history:
+
+```text
+git commit -am "Double the coin value for testing"
+git log --oneline
+```
+
+```text
+09fc183 (HEAD -> main) Double the coin value for testing
+5b92ddb Add Beacon Yard config
+```
+
+The `(HEAD -> main)` label shows which branch you are standing on and where it points. Every other branch would appear in the same brackets, on its own latest commit.
+
+`-a` adds every already-tracked file that changed, so `commit -am` stages and commits in one go. It never picks up brand-new files; those always need `git add` first.
+
+Plain `git log`, without `--oneline`, also shows the author and date of each commit. Press `q` to leave it when it fills the screen.
+
+The sandbox below draws the same history as a graph. Make three commits there and watch the line of save points grow.
+
+<Sim name="git-graph" preset="empty#first-commits" goal="Make three commits, each with a different change to Config.luau and a clear message. Then run git log --oneline." poster="/media/pre-git/git-graph-poster.png" />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="git log --oneline lists your commits, newest first, with your three messages at the top.">
+
+Optional, for real: In your `practice` repository, change a different value in `Config.luau` and commit it, three times, each with a clear message. Then run `git log --oneline`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="messages" title="Write messages your future self can use">
+
+A message is the label on a save point. In three months, "stuff" and "fix" tell you nothing. A good message says **what changed, in the imperative mood**, as if finishing the sentence "This commit will...":
+
+- `Double the coin value for testing`
+- `Make rounds 60 seconds`
+- `Stop the drone hitting players through walls`
+
+Keep the first line under about 60 characters. Make one commit per idea: if your message needs "and", it is often two commits.
+
+<Ask id="git-message" kind="mcq" skills={["git-basics"]} data={{
+  prompt: "Which commit message is most useful?",
+  options: ["changes","Fixed it","Reduce wrench range from 30 to 14 studs","WIP WIP WIP"],
+  answer: 2,
+  why: [
+    "This label leaves the reader to open the diff to find out what changed.",
+    "The label says there was a fix without naming the wrench or what changed.",
+    "The message names the wrench range and gives both the old and new values.",
+    "A work-in-progress label gives no clue which behaviour changed."
+  ],
+  hint: "Which message would you understand in six months, when searching the log for it?",
+  explain: "It says what changed and could be found again by searching the log for 'wrench'. The others need you to read the diff to understand them."
+}} />
+
+</Step>
+
+<Step id="branches" title="A parallel save file">
+
+**Good place for a break.** Your answers and progress are saved in this browser, so you can stop here and come back to this step. Tick what you can do now; if something is shaky, go back one step first.
+
+<Checkpoint id="break-1" items={["I have a practice repository with at least one commit","I can read a diff, with - for removed lines and + for added lines","I can write a commit message that says what changed"]} />
+
+What if you want to try longer rounds without risking the version that works? In a game you would copy your save into a **new save slot** and play on from there. If it goes badly, you go back to the original slot, untouched.
+
+That is a branch. `main` is the slot you have been using. Make a new one and switch to it:
+
+```text
+git switch -c longer-rounds
+```
+
+`-c` means *create*. Change `ROUND_SECONDS` to 60, save, and commit. Then switch back:
+
+```text
+git switch main
+```
+
+Look at `Config.luau` in VS Code: `ROUND_SECONDS` is back to 40. Git swapped the files in your folder to match the slot you switched to. Your 60-second commit is safe on `longer-rounds`.
+
+<Analogy id="git-commit-branch" stage="use" />
+
+<Sim name="git-graph" preset="three-commits#branch-and-back" goal="Create a branch called longer-rounds, commit ROUND_SECONDS = 60 on it, and switch back to main. Check that main still says 40." poster="/media/pre-git/git-graph-poster.png" />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="Config.luau on main says ROUND_SECONDS = 40 again, and git branch lists both main and longer-rounds.">
+
+Optional, for real: In your `practice` repository, create `longer-rounds`, change `ROUND_SECONDS` to 60 and commit it, then switch back to main and open `Config.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="merge" title="Bring a branch back">
+
+The longer rounds felt good. To bring that work into `main`, stand on `main` and **merge** the branch:
+
+```text
+git switch main
+git merge longer-rounds
+```
+
+```text
+Updating 09fc183..d91ed16
+Fast-forward
+ Config.luau | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+*Fast-forward* means `main` had not moved since the branch started, so Git simply slid `main` forward to the branch's latest commit. When both branches have new commits, Git makes a **merge commit** that joins the two lines of history.
+
+If the experiment had failed, you would just stay on `main` and delete the branch with `git branch -D longer-rounds`. Nothing on `main` would ever have changed. Use the capital `-D` here: a lowercase `-d` refuses to delete a branch that was never merged, which is what a failed experiment is. The capital letter means "delete it anyway", so the commits that only lived on that branch are thrown away. Check the branch name before you press Enter.
+
+<Ask id="git-merge-where" kind="mcq" skills={["git-branches"]} data={{
+  prompt: "You want the work from longer-rounds in main. Which is right?",
+  options: ["On longer-rounds, run git merge main","On main, run git merge longer-rounds","On either branch, run git commit -m merge","Delete main and rename longer-rounds"],
+  answer: 1,
+  why: [
+    "Running that on longer-rounds brings main into your feature branch.",
+    "From main, merging longer-rounds brings the feature work into the branch you want to update.",
+    "A commit records staged changes and does not merge another branch by itself.",
+    "You can keep both branch histories by merging longer-rounds into main."
+  ],
+  hint: "Merge brings the named branch into the branch you are standing on.",
+  explain: "Merge pulls the named branch into the one you are standing on. To change main, stand on main."
+}} />
+
+</Step>
+
+<Step id="conflict" title="Where save points break: conflicts">
+
+Here the video game picture stops working. Games never ask you to *combine* two save files. Git does it all the time, and usually Git combines them on its own. The exception is when both branches changed **the same line** in different ways. Git cannot know which you meant, so it stops and asks:
+
+```text
+Auto-merging Config.luau
+CONFLICT (content): Merge conflict in Config.luau
+Automatic merge failed; fix conflicts and then commit the result.
+```
+
+Inside the file, Git marks both versions:
+
+```text
+<<<<<<< HEAD
+	WRENCH_RANGE = 10,
+=======
+	WRENCH_RANGE = 20,
+>>>>>>> long-wrench
+```
+
+The top half is the branch you are on (`HEAD`), and the bottom half is the branch you are merging in. To resolve it, edit the file so it holds the line you want, delete all three marker lines, save, then `git add Config.luau` and `git commit`. To back out completely, run `git merge --abort`.
+
+<Analogy id="git-commit-branch" stage="break" />
+
+<Ask id="git-conflict-fix" kind="predict" skills={["git-branches"]} data={{
+  prompt: "You and a teammate settle on 14 studs, the original value. Which text should replace the whole conflicted block when you save?",
+  code: "<<<<<<< HEAD\n\tWRENCH_RANGE = 10,\n=======\n\tWRENCH_RANGE = 20,\n>>>>>>> long-wrench",
+  lang: "text",
+  options: ["\tWRENCH_RANGE = 14,","\tWRENCH_RANGE = 14,\n=======\n\tWRENCH_RANGE = 14,","<<<<<<< HEAD\n\tWRENCH_RANGE = 14,\n>>>>>>> long-wrench","\tWRENCH_RANGE = 10,\n\tWRENCH_RANGE = 20,"],
+  answer: 0,
+  why: [
+    "One assignment records the agreed value after you remove all three conflict markers.",
+    "The separator is still a conflict marker, and the resolved block needs only one assignment.",
+    "Keep the 14-stud assignment and remove the two remaining conflict markers.",
+    "Keeping both assignments leaves the two rejected values in place of the agreed 14."
+  ],
+  hint: "All three marker lines have to go, and one real line stays.",
+  explain: "All three marker lines go, and exactly one WRENCH_RANGE line stays. A resolution can be either side, both or neither: here it is neither. Then git add and git commit."
+}} />
+
+</Step>
+
+<Step id="binary" title="Where save points break again: place files">
+
+The second break matters a lot for Roblox. Git's diffs and merges work line by line on **text**. A Roblox place saved as `.rbxl` is a *binary* file: bytes that only Studio understands. Git can store it, but `git diff` can only say "binary files differ", and two people's changes to one `.rbxl` can never be merged. One version wins and the other is lost.
+
+That is why Beacon Yard keeps its code as `.luau` text files in Git, has its yard built by code when the server starts, and treats the place file as something tools generate, never something to commit by hand. Rojo, which you meet in the setup lesson, builds the place from the text files.
+
+<Ask id="git-binary-break" kind="mcq" skills={["git-basics"]} data={{
+  prompt: "Two people each change BeaconYard.rbxl on their own branches and merge. What happens?",
+  options: ["Git merges both changes line by line","Git cannot merge a binary file, so one version must be chosen and the other's changes are lost","Studio merges it automatically","Git converts it to text first"],
+  answer: 1,
+  why: [
+    "Git's line-by-line merge applies to text, while the .rbxl file is binary.",
+    "Git needs you to choose a complete version of the binary file when both sides change it.",
+    "An ordinary Git merge does not ask Studio to combine the two place files.",
+    "Git keeps the file as binary and asks you to resolve the conflict."
+  ],
+  hint: "Merging works line by line. Does a binary file have lines?",
+  explain: "Line-by-line merging needs text. This is why Beacon Yard keeps its source as .luau files and builds the place from them."
+}} />
+
+</Step>
+
+<Step id="gitignore" title="Files Git should ignore">
+
+Some files should never be committed: built outputs that tools regenerate, files your editor or operating system leaves around, and anything private. A file called <Term id="gitignore">.gitignore</Term> in the repository lists name patterns for Git to ignore <Cite id="pre-git-documentation-gitignore" />. Here is the start of Beacon Yard's:
+
+<Source file="game/.gitignore" at="m14-ship" start="build/" end="sourcemap.json" />
+
+Read it as a list of patterns. `build/` ignores the whole `build` folder. `*.rbxl` ignores every file ending in `.rbxl`, because `*` matches any name. Ignored files do not show up in `git status` at all.
+
+Later in the course you will create `Ids.local.luau` for your own Roblox asset ids. It is git-ignored too, so your ids never end up in a public repository.
+
+<Ask id="git-ignore-which" kind="multi" skills={["git-basics"]} data={{"prompt":"Using the patterns above, which files would Git ignore?","options":["build/BeaconYard.rbxlx","src/shared/Config.luau","test-place.rbxl","sourcemap.json","README.md"],"answer":[0,2,3],"hint":"Check each file name against the patterns: a folder pattern, a wildcard and an exact name.","explain":"build/ covers everything in build, *.rbxl matches test-place.rbxl, and sourcemap.json is listed by name. Source files and the README are tracked."}} />
+
+</Step>
+
+<Step id="undo" title="Undo things safely">
+
+Most of Git's power is getting things back. Pick the command for the situation:
+
+| Situation | Command | Safe? |
+|---|---|---|
+| I edited a file and want the last committed version back | `git restore Config.luau` | Throws away those uncommitted edits for good |
+| I staged a file by mistake | `git restore --staged Config.luau` | Yes: the edits stay in your folder |
+| My last commit's message is wrong, and I have not shared it | `git commit --amend -m "Better message"` | Yes, before you push |
+| A commit was a mistake, and it is already shared | `git revert 09fc183` | Yes: it adds a *new* commit that undoes the old one |
+
+`git revert` is the safest undo once others have your history, because it never rewrites the past <Cite id="pre-git-documentation-git-revert" />. `git restore` is for work that was never committed <Cite id="pre-git-documentation-git-restore" />.
+
+Be careful with two commands you will see recommended online: `git reset --hard` and `git push --force`. Both can permanently destroy work. If a tutorial or an AI suggests one, stop and make sure you understand what it will throw away first.
+
+<Ask id="git-undo-pick" kind="match" skills={["git-undo"]} data={{"prompt":"Match each situation to the right command.","pairs":[["Throw away unsaved-to-Git edits in one file","git restore Config.luau"],["Unstage a file but keep the edits","git restore --staged Config.luau"],["Undo a commit that is already on GitHub","git revert <id>"],["Fix the message of the last, unshared commit","git commit --amend"]],"hint":"Restore works on edits not yet committed. Revert adds a new commit. Amend rewrites the latest one.","explain":"Restore works on uncommitted changes. Revert adds a new commit that undoes an old one. Amend rewrites only the last commit, so use it before pushing."}} />
+
+</Step>
+
+<Step id="tools" title="Command line, VS Code or GitHub Desktop?">
+
+Everything in this lesson can also be done by clicking.
+
+<Alternatives title="Ways to use Git" items={[{"name":"The command line","what":"Git itself, typed in the terminal (what this course shows first).","when":"Always available. Error messages and online help are written in terms of these commands, and CI runs them too.","tradeoffs":"You have to remember the commands, and the output can look dense at first."},{"name":"VS Code Source Control","what":"A panel built into VS Code (Ctrl + Shift + G on Windows, Control + Shift + G on macOS) that stages, commits, shows diffs side by side and switches branches from the status bar.","when":"Reviewing a diff before you commit, and everyday commits without leaving the editor.","tradeoffs":"It hides the commands, so you still need the terminal when something goes wrong.","link":"https://code.visualstudio.com/docs/sourcecontrol/overview"},{"name":"GitHub Desktop","what":"A free app from GitHub for Windows and macOS that does the everyday commands with buttons and handles signing in to GitHub for you.","when":"The terminal still feels uncomfortable.","tradeoffs":"Fewer commands are available, and you cannot copy a command from a tutorial into it.","link":"https://docs.github.com/en/desktop"}]} />
+
+Sources: <Cite id="pre-vs-code-docs-source-control" /> <Cite id="pre-github-docs-github-desktop" />
+
+Use whichever you like day to day, but know the commands. When something goes wrong, the fix will be described in commands.
+
+<Ask id="git-tool-truth" kind="mcq" skills={["git-basics"]} data={{
+  prompt: "You commit with GitHub Desktop. A friend runs git log on the same repository. What do they see?",
+  options: ["Nothing; Desktop keeps its own history","Your commit, like any other; Desktop uses Git underneath","A copy of your commit marked 'Desktop'","Only commits made on the command line"],
+  answer: 1,
+  why: [
+    "GitHub Desktop writes its commits into the same Git history that git log reads.",
+    "The commit appears in git log because Desktop records a normal Git commit.",
+    "GitHub Desktop does not need a special history marker for commits it creates.",
+    "The commit format is the same whether you saved it with a GUI or a command."
+  ],
+  hint: "Every Git tool reads and writes the same hidden folder.",
+  explain: "Every Git tool reads and writes the same .git folder. The tool you use does not change the history."
+}} />
+
+</Step>
+
+<Step id="reference" title="Cheat sheet">
+
+<Reference id="git-cheatsheet" title="Git cheat sheet">
+
+| Task | Command |
+|---|---|
+| Start a repository | `git init -b main` |
+| What is going on? | `git status` |
+| Stage a file / everything | `git add Config.luau` / `git add .` |
+| Save a commit | `git commit -m "Message"` |
+| Stage tracked changes and commit | `git commit -am "Message"` |
+| History | `git log --oneline` (`--graph --all` to see branches) |
+| Unstaged / staged changes | `git diff` / `git diff --staged` |
+| New branch and switch to it | `git switch -c name` |
+| Switch branch | `git switch name` |
+| Merge a branch into the current one | `git merge name` |
+| Abandon a conflicted merge | `git merge --abort` |
+| Discard uncommitted edits to a file | `git restore file` |
+| Undo a shared commit | `git revert id` |
+
+</Reference>
+
+<Ask id="git-order" kind="order" skills={["git-basics"]} data={{"prompt":"Put the everyday loop in order.","items":["Edit and save a file","git status and git diff to check","git add the files for this change","git commit -m with a clear message"],"hint":"Edit, look at what changed, choose what belongs together, then save it.","explain":"Edit, check what changed, stage what belongs together, then commit. git status between any two steps never hurts."}} />
+
+</Step>
+
+<Step id="challenge" title="Challenges">
+
+<Challenge id="git-ch-graph" level={2} start="The git-graph sandbox, preset two-branches." criteria={["main contains the work from long-wrench.","The conflict is resolved with WRENCH_RANGE = 14 and no marker lines remain.","The merge is committed, and git log --oneline --graph shows two lines of history joining."]} hints={["Stand on main before you merge.","After editing the file, git add it before git commit."]} solution="git switch main; git merge long-wrench; edit Config.luau to keep WRENCH_RANGE = 14 and delete the three marker lines; git add Config.luau; git commit -m 'Merge long-wrench, keep 14 studs'">
+
+Merge two branches that disagree, and settle the conflict yourself.
+
+</Challenge>
+
+<Sim name="git-graph" preset="two-branches#resolved" goal="Merge long-wrench into main, settle the conflict with WRENCH_RANGE = 14, and commit the merge." poster="/media/pre-git/git-graph-poster.png" />
+
+<Challenge id="git-ch-real" level={1} start="Your real Code/practice repository with two commits." criteria={["You made a branch, committed one change on it, and merged it into main.","git log --oneline shows at least four commits with clear imperative messages.","git status says the working tree is clean."]} hints={["git switch -c, edit, commit -am, switch main, merge."]}>
+
+Do the whole branch-and-merge loop in a real repository of your own.
+
+</Challenge>
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Recap points={["A commit is a save point you make on purpose: git add chooses what goes in, git commit saves it, and git log and git diff show history and changes.","A branch is a parallel save slot. Try changes there and merge them into main from main. Conflicts happen when both sides changed the same line, and you resolve them by editing.","Git merges text, not binary place files, so Beacon Yard keeps code as .luau and ignores builds. Undo with restore for uncommitted work and revert for shared commits; be wary of reset --hard and push --force."]} analogies={["git-commit-branch"]} review={["git-untracked","git-diff-read","git-merge-where","git-undo-pick"]} next="m-1-before-you-start/pre-github" />
+
+</Step>

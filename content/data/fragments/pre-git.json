@@ -1,0 +1,128 @@
+{
+  "glossary": [
+    {
+      "id": "repository",
+      "term": "Repository",
+      "short": "A project folder that Git is watching, together with its history.",
+      "thinkOfItAs": "The game's save folder, with every save inside it.",
+      "analogy": "git-commit-branch",
+      "body": "The history lives in a hidden .git folder inside the project. Delete it and the folder is just a folder again. Repository is often shortened to repo.",
+      "related": [
+        "commit",
+        "branch",
+        "remote"
+      ]
+    },
+    {
+      "id": "commit",
+      "term": "Commit",
+      "short": "One save point in Git: a snapshot of chosen files with a message, an author and a time.",
+      "thinkOfItAs": "A save point you create on purpose, with a label.",
+      "analogy": "git-commit-branch",
+      "body": "Each commit has a short id such as 5b92ddb and points at its parent. You stage the files you want with git add, then git commit saves them with git commit -m followed by a clear message.",
+      "related": [
+        "repository",
+        "log",
+        "diff"
+      ]
+    },
+    {
+      "id": "log",
+      "term": "Log",
+      "short": "The list of commits in a repository, newest first.",
+      "thinkOfItAs": "The list of saves in your game's load screen.",
+      "analogy": "git-commit-branch",
+      "body": "git log --oneline shows one line per commit, and --graph draws where branches split and join.",
+      "related": [
+        "commit",
+        "branch"
+      ]
+    },
+    {
+      "id": "diff",
+      "term": "Diff",
+      "short": "A view of what changed between two versions of a file.",
+      "thinkOfItAs": "A marked-up page: red lines were removed, green lines were added.",
+      "body": "Lines starting with - were removed and lines starting with + were added, so a changed line shows as one of each. Unchanged lines around them give context, and an @@ line says where in the file you are.",
+      "related": [
+        "commit",
+        "repository"
+      ]
+    },
+    {
+      "id": "branch",
+      "term": "Branch",
+      "short": "A named line of commits that you can work on without touching main.",
+      "thinkOfItAs": "A second save file where you try something risky.",
+      "analogy": "git-commit-branch",
+      "body": "git switch -c name makes one and moves you onto it. When the work is good you merge the branch back; when it is not, you delete it. Main is just the branch the project treats as the official one.",
+      "related": [
+        "commit",
+        "repository",
+        "pull-request"
+      ]
+    },
+    {
+      "id": "gitignore",
+      "term": ".gitignore",
+      "short": "A file that lists name patterns for Git to leave out of commits.",
+      "thinkOfItAs": "A 'do not pack' list for your save folder.",
+      "body": "Built outputs, editor leftovers and anything private go in it. Beacon Yard's lists the generated place files and the sourcemap. A pattern such as *.rbxl matches any file with that ending, and build/ matches a whole folder.",
+      "related": [
+        "repository"
+      ],
+      "docs": "https://git-scm.com/docs/gitignore"
+    }
+  ],
+  "citations": [
+    {
+      "id": "pre-git-install-for-windows",
+      "title": "Git: Install for Windows",
+      "publisher": "Git project",
+      "url": "https://git-scm.com/install/windows",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-setting-your-commit-email-address",
+      "title": "GitHub Docs: Setting your commit email address",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-git-documentation-gitignore",
+      "title": "Git documentation: gitignore",
+      "publisher": "Git project",
+      "url": "https://git-scm.com/docs/gitignore",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-git-documentation-git-revert",
+      "title": "Git documentation: git-revert",
+      "publisher": "Git project",
+      "url": "https://git-scm.com/docs/git-revert",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-git-documentation-git-restore",
+      "title": "Git documentation: git-restore",
+      "publisher": "Git project",
+      "url": "https://git-scm.com/docs/git-restore",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-vs-code-docs-source-control",
+      "title": "VS Code docs: Source control",
+      "publisher": "Microsoft, Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs/sourcecontrol/overview",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "pre-github-docs-github-desktop",
+      "title": "GitHub Docs: GitHub Desktop",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/desktop",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

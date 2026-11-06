@@ -1,0 +1,528 @@
+---
+title: "Set up your machine, part 3: connect, play, and the optional extras"
+module: m0-orientation
+order: 5
+kind: tool
+minutes: 85
+prereqs:
+  - m0-orientation/setup-2
+objectives:
+  - Build the place from the repository, connect Rojo, and see a saved file change Studio
+  - Press Play on the full game and read which warnings are expected
+  - Install Node.js and Blender only when a later lesson needs them, and remove any tool cleanly
+summary: "Build Beacon Yard's place with Rojo, connect the Studio plugin, sync a change from VS Code into Studio, press Play, and optionally add Node.js and Blender, with an uninstall checklist for every tool."
+milestone: m00-baseplate
+---
+
+<Step id="two-windows" title="One file, two windows">
+
+Keep your editor and Studio open together. Add a comment to `src/shared/Config.luau`, save, and look at Studio: the same comment is in `ReplicatedStorage.Shared.Config` before your hand is off the keyboard. This lesson wires that up and then proves the whole game runs.
+
+<Clip src="/media/setup-3/connect-and-play.mp4" poster="/media/setup-3/connect-and-play-poster.jpg" transcript="/media/setup-3/connect-and-play.vtt" title="Build, serve, connect, play" beats={[
+  { t: 1, do: "Run wally install and rojo build in your clone." },
+  { t: 8.5, do: "Open the file it writes in Studio, then start rojo serve." },
+  { t: 16, do: "Press Connect in the Rojo panel and accept the first sync." },
+  { t: 30, do: "Save a comment in Config.luau and find it in Studio, then press Play." }
+]}>
+The whole loop in under a minute: build the place, serve, connect, edit, play.
+</Clip>
+
+<Ask id="loop-order" kind="order" skills={["setup", "rojo"]} data={{
+  prompt: "Put the first session in order.",
+  items: [
+    "wally install",
+    "rojo build -o beacon-yard.rbxlx",
+    "Open beacon-yard.rbxlx in Studio",
+    "rojo serve",
+    "Press Connect in the Rojo plugin"
+  ],
+  hint: "Wally fetches the Packages folders before Rojo can build the place, and Studio needs the place open before connecting.",
+  explain: "Fetch packages with wally install, build the place from the files, open it in Studio, start rojo serve, and connect the plugin."
+}} />
+
+</Step>
+
+<Step id="build" title="Build the place">
+
+From inside the clone, fetch the Wally packages first (if you have not already run `wally install` in part 2), then build the place file:
+
+```sh
+wally install
+rojo build -o beacon-yard.rbxlx
+```
+
+`default.project.json` maps the git-ignored `Packages/` and `ServerPackages/` folders into the place, so `rojo build` fails until `wally install` creates them. Once packages are on disk, Rojo reads `default.project.json` and writes a complete place file. In Studio, **File**, **Open from File**, and pick `beacon-yard.rbxlx`. Starting from the built file, rather than a Baseplate template, keeps the template's own floor and spawn out of the yard.
+
+The built file is ignored by Git. If you ever change `default.project.json` itself, build again and reopen: some project-file changes, such as properties on services, only arrive cleanly in a fresh build.
+
+<Ask id="why-build" kind="mcq" skills={["setup", "rojo"]} data={{
+  prompt: "Why open the place Rojo built instead of a new Baseplate?",
+  options: [
+    "The built place contains exactly what the project file describes, and nothing from a template",
+    "Studio cannot connect Rojo to a Baseplate",
+    "A Baseplate cannot run scripts",
+    "The built place is already published"
+  ],
+  answer: 0,
+  why: [
+    "The Rojo build uses the project file, so you start with the exact objects the repository maps.",
+    "Rojo can connect to an open place, but the template can include extra objects you did not map.",
+    "A Baseplate can run scripts, and the concern here is the extra template objects.",
+    "Building a local place file does not publish it."
+  ],
+  hint: "What does a Baseplate template already contain?",
+  explain: "A template brings its own baseplate part and spawn. The built place is the project file and nothing else, so what you see is what the repository says."
+}} />
+
+</Step>
+
+<Step id="serve" title="Serve and connect">
+
+```sh
+rojo serve
+```
+
+The terminal reports that Rojo is listening on port 34872 and keeps running. Leave that window open; closing it or pressing Ctrl+C stops the sync. In Studio, **Plugins**, **Rojo**, then **Connect**. The widget turns to Connected and names the project, `beacon-yard`.
+
+Now test the loop. In VS Code, add `-- hello from disk` as the second line of `src/shared/Config.luau` and save. In Studio's Explorer, open `ReplicatedStorage`, `Shared`, `Config`: the comment is there. Delete it in VS Code, save, and it disappears from Studio too.
+
+<Shot id="rojo-connected" src="/media/setup-3/rojo-connected.webp" app="studio" hotspots="/media/setup-3/rojo-connected.hotspots.json" alt="Studio with the Rojo plugin widget showing Connected to the beacon-yard project on localhost port 34872, and Explorer expanded to ReplicatedStorage, Shared, Config.">
+Connected. From here on, saving in VS Code updates Studio.
+</Shot>
+
+<Analogy id="rojo-photocopier" stage="use" />
+
+<Ask id="serve-closed" kind="predict" skills={["setup", "rojo"]} data={{
+  prompt: "You close the terminal running rojo serve, then save another change to Config.luau. What happens in Studio?",
+  code: "-- terminal: rojo serve (closed)\n-- VS Code: save src/shared/Config.luau",
+  options: [
+    "Nothing; the plugin loses the connection and the change does not arrive",
+    "The change arrives as usual",
+    "Studio crashes",
+    "Studio reverts Config to an empty script"
+  ],
+  answer: 0,
+  why: [
+    "The Studio plugin loses its connection to the Rojo process, so the new save stays on disk until you reconnect.",
+    "Rojo needs a running serve process to send the new file contents to Studio.",
+    "Closing the Rojo process drops the live sync connection and leaves Studio open.",
+    "The plugin stops receiving updates and the script keeps the last synced contents."
+  ],
+  hint: "Which program watches the files?",
+  explain: "rojo serve watches the folder and sends changes to the plugin. With it closed, nothing is watching. Start it again and reconnect, and Rojo brings Studio up to date."
+}} />
+
+</Step>
+
+<Step id="photocopier-breaks" title="The copy only goes one way">
+
+Try the opposite direction once, on purpose. With Rojo connected, open `Config` in Studio and type a comment into it there. Then make any change to `Config.luau` in VS Code and save.
+
+<Analogy id="rojo-photocopier" stage="break" />
+
+<Ask id="studio-edit-lost" kind="mcq" skills={["rojo"]} data={{
+  prompt: "Where should a code change to Beacon Yard be made, so it is kept?",
+  options: [
+    "In the .luau file in the repository, then committed with Git",
+    "In the script inside Studio, then saved with Ctrl+S",
+    "In the built beacon-yard.rbxlx file",
+    "In the Studio command bar"
+  ],
+  answer: 0,
+  why: [
+    "Changing the repository file makes the fix part of the source that Rojo syncs and Git records.",
+    "A Studio-only save can be overwritten by the next sync from the repository.",
+    "The generated place can be rebuilt, which would discard a fix made only there.",
+    "The command bar runs commands without editing the repository source."
+  ],
+  hint: "Which copy does Rojo treat as the original?",
+  explain: "The repository is the source. Rojo copies files into Studio and overwrites Studio-only edits; the built place file is ignored by Git and rebuilt from the files."
+}} />
+
+</Step>
+
+<Step id="play" title="Press Play">
+
+Press **Play** (F5). The yard appears around you: walls, six gold pads, the beacon, the drone's spawn, the shop. You are on the main branch, the newest milestone.
+
+Output will show a few warnings, and that is expected:
+
+- Lines starting with `[Ids]` say that a feature is switched off because its Roblox id is 0. The repository ships with every account id at 0 until you create your own, in the publishing lessons.
+- A DataStore warning says the place is not published. Saving needs a published place; the game keeps your coins in memory for the session instead.
+
+Red errors are not expected. If you see one, read its first line before changing anything.
+
+Then run the game's own test suite. Switch the command bar to the server view (the Client/Server toggle at the top), paste this and press **Ctrl+Enter** (**Cmd+Enter** on a Mac), or click **Run**. You call the `RunGameTests` bindable instead of requiring the test module straight from the command bar because the command bar has its own `require` cache (<XRef to="m1-studio/playtesting" /> explains why).
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke()
+```
+
+Output fills with `TEST PASS` lines. Press **Stop** (Shift+F5) when you are done.
+
+<BuildAlong from="m14-ship" files={["default.project.json", "src/shared/Config.luau"]}>
+
+<Do expect="The terminal says Rojo is listening on port 34872.">
+
+In the clone, run `wally install`, then `rojo build -o beacon-yard.rbxlx`, open that file in Studio, and run `rojo serve`.
+
+</Do>
+
+<Do expect="The Rojo widget shows Connected and the project name beacon-yard.">
+
+In Studio, open the Plugins tab and press Rojo, then Connect.
+
+</Do>
+
+<Do expect="The comment appears in ReplicatedStorage.Shared.Config in Studio, then disappears after you delete it on disk.">
+
+Add `-- hello from disk` to `Config.luau`, save, check Studio, then remove it and save again.
+
+</Do>
+
+<Do expect="The yard appears, Output shows only [Ids] and DataStore warnings, and the server command prints TEST PASS lines.">
+
+Press Play, wait for the yard, and run the test suite from the server command bar. Press Stop when it finishes.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="studio-errors" title="Reading errors in Studio's Output">
+
+In <XRef to="m-1-before-you-start/pre-errors" /> you read errors in the browser runner, which printed a single `main:2:` line. Now that Studio is open, meet Studio's **Output** window (**Window** menu or the **Script** tab): it prints every `print`, `warn` (amber) and error (red) from both server and client scripts.
+
+When a script throws an error during Play, Studio adds the full script path and the stack trace right below the red line:
+
+```text
+ServerScriptService.ErrorDemo:2: attempt to perform arithmetic (mul) on nil and number
+Stack Begin
+Script 'ServerScriptService.ErrorDemo', Line 2 - function award
+Script 'ServerScriptService.ErrorDemo', Line 5 - function onPadTouched
+Script 'ServerScriptService.ErrorDemo', Line 7
+Stack End
+```
+
+Clicking any line in that trace opens the script in Studio at that exact line. Remember Rojo's one-way rule from the step above: use the click to **read** where the bug landed, then make the real fix in your `.luau` file in VS Code so the next sync does not wipe it out.
+
+<Ask id="studio-output-jump" kind="mcq" skills={["setup", "reading-errors"]} data={{
+  prompt: "During Play, Studio's Output prints an error in ServerScriptService.Server.CoinService, Line 48. You click the line to inspect it. Where should you edit the code to fix the bug?",
+  options: [
+    "In src/server/CoinService.luau in VS Code, so Rojo syncs the fix and Git tracks it",
+    "Directly inside the script tab Studio just opened, then press Stop",
+    "In the Output window itself",
+    "Inside beacon-yard.rbxlx with a text editor"
+  ],
+  answer: 0,
+  why: [
+    "Edit the mapped CoinService source on disk so the fix survives Stop and the next sync.",
+    "Studio opens the script so you can inspect it, while the lasting edit belongs in the source file.",
+    "Output reports errors and links to code, but it is not where that code is stored.",
+    "The .rbxlx is a build product, so a source fix belongs in the .luau file that produces it."
+  ],
+  hint: "Studio's click-to-jump is great for reading, but which copy does Rojo treat as the source of truth?",
+  explain: "Clicking an Output error jumps straight to the line so you can inspect it. Make the real edit in src/server/CoinService.luau in VS Code so Rojo syncs it and Git keeps it."
+}} />
+
+</Step>
+
+<Step id="optional" title="Optional: Node.js and Blender">
+
+Install these only when a lesson asks for them. Both are large and neither is needed to write or play the game.
+
+**Node.js** runs the small helper scripts in the repository's `scripts/` folder: the id guard (`node scripts/check-ids.mjs`) that CI runs, and the generator that fills mesh and texture templates with your own asset ids. The publishing and art lessons use them. Node 18 is the oldest version the scripts accept, but it no longer gets security fixes, so install the current LTS.
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e
+```
+
+```sh
+brew install node
+```
+
+Check `node --version` against the [Node.js release table](https://nodejs.org/en/about/previous-releases). If it is outside Active LTS or Maintenance LTS, install the LTS build from the [Node.js downloads page](https://nodejs.org/en/download). About 110 MB. Remove with `winget uninstall --id OpenJS.NodeJS.LTS` or `brew uninstall node`.
+
+**Blender** is the free 3D tool the art module uses for meshes, rigging and textures.
+
+```powershell
+winget install --id BlenderFoundation.Blender -e
+```
+
+```sh
+brew install --cask blender
+```
+
+Verify by opening it once; the splash screen shows the version. About 1 GB. Remove with `winget uninstall --id BlenderFoundation.Blender` or `brew uninstall --cask blender`.
+
+<Ask id="need-node" kind="mcq" skills={["setup"]} data={{
+  prompt: "Which job in Beacon Yard needs Node.js?",
+  options: [
+    "Running scripts/check-ids.mjs, the guard that stops real ids being committed",
+    "Syncing Luau files into Studio",
+    "Running the game's test suite",
+    "Formatting Luau code"
+  ],
+  answer: 0,
+  why: [
+    "Node runs the repository's JavaScript ID guard.",
+    "Rojo handles syncing .luau files into Studio.",
+    "The game suite runs in Studio against the running game.",
+    "StyLua formats the Luau files using its own command."
+  ],
+  hint: "Rojo, the test bindable and StyLua are not Node programs.",
+  explain: "Node runs the helper scripts in scripts/, such as the id guard and the asset generator. Syncing is Rojo, the tests run inside Studio and formatting is StyLua."
+}} />
+
+</Step>
+
+<Step id="inventory" title="Everything you installed">
+
+<Reference id="setup-inventory" title="Install, verify, size and removal" api={[
+  { name: "Roblox Studio", signature: "about 1.2 GB", summary: "Verify: opens a Baseplate signed in. Remove: Settings, Apps on Windows; move to the Bin on macOS." },
+  { name: "VS Code", signature: "about 500 MB", summary: "Verify: code --version. Remove: winget uninstall --id Microsoft.VisualStudioCode, or brew uninstall --cask visual-studio-code." },
+  { name: "Git", signature: "about 430 MB on Windows", summary: "Verify: git --version. Remove: winget uninstall --id Git.Git, or brew uninstall git." },
+  { name: "Rokit", signature: "about 100 MB with its tools", summary: "Verify: rokit --version in a new terminal. Remove: delete the .rokit folder and its PATH entry." },
+  { name: "Rojo, StyLua, Selene, Wally, luau-lsp", signature: "8 to 25 MB each", summary: "Verify: rokit list inside the clone. Remove: they live in .rokit, so removing Rokit removes them." },
+  { name: "Rojo plugin", signature: "under 1 MB", summary: "Verify: Rojo button on the Plugins tab. Remove: delete it from the Plugins Folder, then restart Studio." },
+  { name: "Luau Language Server", signature: "about 25 MB", summary: "Verify: hover types in Config.luau. Remove: code --uninstall-extension JohnnyMorganz.luau-lsp." },
+  { name: "Node.js (optional)", signature: "about 110 MB", summary: "Verify: node --version. Remove: winget uninstall --id OpenJS.NodeJS.LTS, or brew uninstall node." },
+  { name: "Blender (optional)", signature: "about 1 GB", summary: "Verify: opens with a version on the splash screen. Remove: winget uninstall --id BlenderFoundation.Blender, or brew uninstall --cask blender." }
+]}>
+
+Sizes are approximate and grow with updates. Removing the clone itself is deleting the `beacon-yard` folder; push your work to GitHub first.
+
+</Reference>
+
+<Pro>
+
+Teams write this table into the repository's README and keep it current, because the person who needs it is the next new hire. CI is the other half: it installs the same pins with Rokit on a clean machine for every push, so "works on my machine" is checked automatically.
+
+</Pro>
+
+<Ask id="rokit-removal" kind="mcq" skills={["setup", "toolchain"]} data={{
+  prompt: "You remove Rokit by deleting its .rokit folder. What happens to rojo, stylua, selene, wally and luau-lsp?",
+  options: [
+    "They are gone too, because Rokit kept them inside .rokit",
+    "They keep working from the clone's folder",
+    "They move into the Rojo plugin",
+    "Studio reinstalls them the next time it starts"
+  ],
+  answer: 0,
+  why: [
+    "The shims and binaries live in .rokit, so deleting it removes the managed tools.",
+    "The clone contains the version manifest, while Rokit stores the binaries elsewhere.",
+    "The Studio plugin is separate from the CLI binaries that were removed.",
+    "Studio does not reinstall tools managed by Rokit."
+  ],
+  hint: "Where did rokit install put them?",
+  explain: "Rokit stores the tools and their shims in .rokit. Deleting the folder removes all of them; rokit install brings them back."
+}} />
+
+</Step>
+
+<Step id="start-a-challenge" title="How to start any Studio challenge">
+
+Earlier lessons read code from earlier tags (`m00-baseplate` through `m13-art-pass`), while Studio-graded challenges run through the Course Runner on `m14-ship`. Rather than editing `main` directly or trying to carry edits across tags, start every Studio challenge on a clean branch or worktree based on `m14-ship`:
+
+1. **Create a clean workspace from `m14-ship`.** Pick either a new branch in your current clone or a separate worktree folder so your main checkout stays untouched. The examples are for the `setup` challenge, so the branch is `try/setup`; for another challenge, swap `setup` for that challenge's id (for example `try/platform`). Type the name as plain text, with no angle brackets:
+
+<Platforms>
+
+<Platform os="windows">
+
+```powershell
+# Option A: a fresh branch in this clone
+git switch -c try/setup m14-ship
+wally install
+rojo build -o beacon-yard.rbxlx
+rojo serve
+
+# Option B: a separate worktree folder beside your clone
+git worktree add -b try/setup ..\beacon-yard-try m14-ship
+Set-Location ..\beacon-yard-try
+wally install
+rojo build -o beacon-yard.rbxlx
+rojo serve
+```
+
+</Platform>
+
+<Platform os="macos">
+
+```sh
+# Option A: a fresh branch in this clone
+git switch -c try/setup m14-ship
+wally install
+rojo build -o beacon-yard.rbxlx
+rojo serve
+
+# Option B: a separate worktree folder beside your clone
+git worktree add -b try/setup ../beacon-yard-try m14-ship
+cd ../beacon-yard-try
+wally install
+rojo build -o beacon-yard.rbxlx
+rojo serve
+```
+
+</Platform>
+
+</Platforms>
+
+2. **Open and sync.** Open the built `beacon-yard.rbxlx` in Studio and press **Connect** in the Rojo plugin, then make the challenge edits in VS Code.
+3. **Grade in Play.** Press **Play**, open the command bar from the **Script** tab (or **Window** menu), switch to the server or client side named in the challenge card, and run the Course Runner command it gives you (for example `game.ServerScriptService.RunGameTests:Invoke("setup")`).
+4. **Paste the `BY-` code.** When every check prints `TEST PASS`, Output prints `PASS CODE: BY-...`. Paste that code into the challenge card, then return to your normal branch (`git switch main`) or remove the worktree (`git worktree remove`).
+
+<Ask id="challenge-branch" kind="mcq" skills={["setup", "git", "rojo"]} data={{
+  prompt: "A module 3 lesson reads code at m04-two-sides, and its Level 3 challenge uses the Studio Course Runner. What is the cleanest way to run and grade the challenge?",
+  options: [
+    "Create a fresh branch or worktree from m14-ship, sync with Rojo, make the edit, run the Course Runner command and paste the BY- code",
+    "Edit the files directly on the detached m04-two-sides tag",
+    "Paste the whole solution into the Studio command bar",
+    "Copy the tests folder into main and overwrite the tag"
+  ],
+  answer: 0,
+  why: [
+    "A branch or worktree from m14-ship has the Course Runner and keeps your edits in a writable checkout.",
+    "The early tag has the lesson source, while the Course Runner is available at m14-ship.",
+    "The command bar runs the check after the source change has synced.",
+    "A new branch from the runner milestone gives you the files you need without changing other history."
+  ],
+  hint: "Which tag includes the Course Runner, and how does Git keep practice edits separate?",
+  explain: "m14-ship includes the Course Runner, and a fresh branch or worktree from m14-ship lets you sync with Rojo, grade cleanly and discard or keep your work without tangling main."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="setup-3-connected" level={1} start="Parts 1 and 2 done" criteria={[
+  "Studio has beacon-yard.rbxlx open and the Rojo widget says Connected",
+  "A comment saved on disk appears in Studio and is removed again"
+]} hints={[
+  "rojo serve has to keep running in its own terminal.",
+  "If Connect fails, check that the port in the plugin is 34872."
+]}>
+
+Connect Rojo and prove one change travels from disk to Studio.
+
+</Challenge>
+
+<Ask id="ids-warning" kind="mcq" skills={["setup"]} data={{
+  prompt: "Play prints a warning starting with [Ids] about the Coin Pack. What does it mean?",
+  options: [
+    "The Coin Pack's product id is 0, so that feature is switched off until you add your own id",
+    "Your Roblox account is banned from selling products",
+    "Rojo failed to sync Ids.luau",
+    "The game must be reinstalled"
+  ],
+  answer: 0,
+  why: [
+    "The Coin Pack feature is off because its product ID is still zero.",
+    "The warning is about a local configuration value, not an account ban.",
+    "The warning can appear precisely because the synced code read its zero default.",
+    "Setting the correct local product ID enables the feature without reinstalling the game."
+  ],
+  hint: "Read the comment at the top of src/shared/Ids.luau.",
+  explain: "Every account-bound id in the repository is 0. At 0 a feature switches itself off and prints one [Ids] warning. You add your own ids later, in a file Git ignores."
+}} />
+
+<Challenge id="setup" level={3} start="m14-ship" test="setup" criteria={[
+  "src/shared/SetupCheck.luau exists on disk and returns synced = true",
+  "Its tools list names all five pinned tools: rojo, stylua, selene, wally and luau-lsp",
+  "Self-check, not graded: StyLua and Selene are quiet on the new file"
+]} hints={[
+  "src/shared becomes ReplicatedStorage.Shared, so the module appears there once Rojo syncs.",
+  "Return a table: { synced = true, tools = { ... } }."
+]} solution={`--!strict
+
+return {
+\tsynced = true,
+\ttools = { "rojo", "stylua", "selene", "wally", "luau-lsp" },
+}`}>
+
+Prove the whole chain with a test. Create `src/shared/SetupCheck.luau` on disk, let Rojo sync it, press Play, and run the check from the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("setup")
+```
+
+It prints `TEST PASS setup_synced`, `TEST PASS setup_tools`, and your `BY-` pass code. Delete `SetupCheck.luau` afterwards; it is a probe.
+
+</Challenge>
+
+<Ask id="what-fails-stock" kind="mcq" skills={["platform", "rojo"]} data={{
+  prompt: "Before you start the project-file challenge below, you run its check on the stock game. What does it print?",
+  options: [
+    "TEST FAIL for both zoom limits, because the engine defaults are not 12 and 80",
+    "TEST PASS for both, because the defaults happen to be 12 and 80",
+    "Nothing; the check needs the yard to exist first",
+    "An error, because StarterPlayer is not in the project file"
+  ],
+  answer: 0,
+  why: [
+    "Neither stock zoom limit equals the requested 12 and 80, so both checks fail.",
+    "The exercise exists because the stock camera limits differ from 12 and 80.",
+    "The check reads the camera limits independently of the built yard.",
+    "StarterPlayer exists as a service, and the check reads its stock properties before you configure them."
+  ],
+  hint: "A level 3 test fails on the stock game until you make the change.",
+  explain: "Every graded challenge fails on the stock game. The camera limits start at the engine defaults, so both checks fail until default.project.json sets them."
+}} />
+
+<Challenge id="platform" level={3} start="m14-ship" test="platform" criteria={[
+  "default.project.json sets StarterPlayer.CameraMinZoomDistance to 12",
+  "default.project.json sets StarterPlayer.CameraMaxZoomDistance to 80",
+  "Self-check, not graded: StarterPlayerScripts.Client still maps to src/client"
+]} hints={[
+  "Lighting already stores ClockTime under $properties in default.project.json. Do the same for StarterPlayer.",
+  "StarterPlayer needs \"$className\": \"StarterPlayer\" once it has $properties."
+]} solution={`"StarterPlayer": {
+\t"$className": "StarterPlayer",
+\t"$properties": {
+\t\t"CameraMinZoomDistance": 12,
+\t\t"CameraMaxZoomDistance": 80
+\t},
+\t"StarterPlayerScripts": {
+\t\t"Client": { "$path": "src/client" }
+\t}
+}`} solutionLang="json">
+
+Camera limits are place data that every player receives. Set them in `default.project.json`, not from a script, rebuild or sync, then press Play and run the check from the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("platform")
+```
+
+It prints `TEST PASS platform_zoom_min`, `TEST PASS platform_zoom_max`, and your `BY-` pass code. Restore `default.project.json` afterwards with `git restore default.project.json`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Run wally install, build the place with rojo build, open it, run rojo serve and press Connect; from then on every save reaches Studio.",
+  "Rojo copies one way: edits made only inside Studio are overwritten, so read errors in Output and fix code in VS Code.",
+  "On Play, [Ids] and unpublished-DataStore warnings are expected; red errors are not. Node.js and Blender wait until a lesson needs them."
+]} analogies={["rojo-photocopier"]} review={["loop-order", "serve-closed", "studio-edit-lost", "studio-output-jump"]} next="m0-orientation/industry" />
+
+<Narration>
+
+Open the game's code in VS Code. Type a comment into the game's Config file, press save, then switch to Studio and see it there a moment later. This lesson wires that up.
+
+First, run wally install so the packages folders exist, then rojo build turns the repository into a place file. Open that file in Studio. Then run rojo serve and leave its window open. In Studio, press the Rojo button and Connect. Now every file you save is copied into Studio.
+
+Then try the other direction, once, on purpose. Type a comment into the script inside Studio, then save a change on disk. Your Studio comment is gone. That is where the photocopier picture breaks: Rojo copies from the folder to Studio, never back. The files are the original.
+
+Press Play and the whole yard appears. You will see a few warnings. Lines that start with Ids mean a feature is switched off until you add your own Roblox ids. A DataStore warning means the place is not published yet. Both are expected. A red error is not. Studio's Output window prints the script path and stack trace so you can click to inspect it, then fix the file on disk.
+
+Run the game's tests through the RunGameTests bindable from the server command bar, and watch the passes roll in.
+
+Node and Blender are optional. Install them when a lesson asks. And keep the table at the end of this lesson: every tool, how to check it, how big it is, and how to remove it.
+
+</Narration>
+
+</Step>

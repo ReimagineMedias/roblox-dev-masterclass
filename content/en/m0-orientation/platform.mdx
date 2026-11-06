@@ -1,0 +1,414 @@
+---
+title: "What Roblox is: experiences, places, Creator Hub and the economy"
+module: m0-orientation
+order: 2
+kind: concept
+minutes: 65
+prereqs:
+  - m0-orientation/roadmap
+objectives:
+  - Tell apart an experience, a place, a place file, Studio, Creator Hub and the Roblox app
+  - Explain why Play in Studio is one local server and one client, while a published game runs many servers
+  - Describe how Robux flow from a purchase to a developer, including DevEx and its thresholds
+summary: "Learn what Roblox actually is to a developer, from experiences, places and place files to servers, Creator Hub, Robux and DevEx, using Beacon Yard as the example."
+---
+
+<Step id="wrong-copy" title="Four things with one name">
+
+Open Beacon Yard in Studio before you press Play and the viewport is empty sky. No walls, no pads, no beacon. Press Play and the whole yard appears. Press Stop and it is gone again.
+
+Nothing is broken. You just met four different things that beginners all call "the game": the files in the game's repository, the place Studio has open, the copy that runs when you press Play, and the published game players join. Most early confusion comes from editing one of them and looking for the change in another.
+
+Here are the names this course uses:
+
+- **The repository** is the folder of Luau files and the project file. It is the source. You edit it.
+- **Roblox Studio** is the editor that opens a place, runs it and publishes it.
+- **Creator Hub** (create.roblox.com) is the website where you manage what you published: settings, products, analytics, payouts.
+- **The Roblox app** is what players install to join a published game. You do not test this course with it.
+
+<Shot id="hub-home" src="/media/platform/hub-home.png" app="browser" hotspots="/media/platform/hub-home.hotspots.json" alt="Creator Hub in a browser, showing the Creations list with one private experience marked for playtesters only.">
+Creator Hub's Creations page. Each card is one experience you own. This one is private, so players cannot find or join it.
+</Shot>
+
+<Ask id="name-the-four" kind="match" skills={["platform"]} data={{
+  prompt: "Match each thing to what it is for.",
+  pairs: [
+    ["The game repository", "The source files you edit and commit"],
+    ["Roblox Studio", "The editor that opens, runs and publishes a place"],
+    ["Creator Hub", "The website where you manage published games"],
+    ["The Roblox app", "What players install to join a released game"]
+  ],
+  hint: "One of them is a website, one is a folder, and two are programs.",
+  explain: "The repository is the source, Studio is the editor, Creator Hub is the management website and the Roblox app is for players."
+}} />
+
+</Step>
+
+<Step id="experience-and-place" title="Experiences and places">
+
+An <Term id="experience">experience</Term> is the game players find: one icon, one name, one page. Inside it are one or more <Term id="place">places</Term>. Roblox's own docs compare places to scenes in Unity or maps in Unreal: each place holds its own world, parts, scripts and interface<Cite id="rbx-projects" />. A lobby and an arena are two places in one experience. Older engine APIs call the experience a *universe*, so you will see `UniverseId` next to `PlaceId`.
+
+Beacon Yard is one experience with one place until module 6 (<XRef to="m6-data-multiplayer/lobby-and-teleport" />), where it gains a lobby place.
+
+<Analogy id="experience-campus" stage="introduce" />
+
+<Concept analogy="experience-campus">
+
+An experience is a campus. Each place is a building on it, with its own rooms and its own rules. Players arrive at the start place, the main gate, and can be sent to other buildings.
+
+</Concept>
+
+A place is saved as a <Term id="place-file">place file</Term>. `.rbxl` is binary and compact. `.rbxlx` is XML: bigger, but readable as text. Roblox accepts places up to 100 MB (104,857,600 bytes)<Cite id="rbx-place-files" />. Beacon Yard's place file is tiny, because almost nothing is stored in it: a script builds the yard every time the server starts.
+
+<Ask id="place-vs-experience" kind="mcq" skills={["platform"]} data={{
+  prompt: "Beacon Yard later adds a lobby where players queue before a round. How does that change its structure?",
+  options: [
+    "The experience gains a second place",
+    "Roblox creates a second experience for the lobby",
+    "The lobby becomes a folder inside the yard's place file",
+    "Nothing; a lobby is just a part with a script"
+  ],
+  answer: 0,
+  why: [
+    "The lobby becomes a second place within the Beacon Yard experience.",
+    "One experience can hold both the lobby and yard, so the lobby needs no separate experience.",
+    "A separate place has its own data model, while a folder would remain in the yard's model.",
+    "A scripted part can act as a lobby in some designs, but this course adds a separate place."
+  ],
+  hint: "Places are the scenes inside one experience.",
+  explain: "One experience can hold many places. The lobby is a second place in the same experience, and players move between them with a teleport."
+}} />
+
+</Step>
+
+<Step id="servers" title="Who runs the game">
+
+Roblox games are multiplayer from the first line. When players join a published experience, Roblox starts a <Term id="server">server</Term> for them in its data centres, copies the place onto it, and every player's device runs a <Term id="client">client</Term> that receives a copy from that server<Cite id="roblox-client-server" />. Your computer is not the host.
+
+When a server fills up, Roblox starts another one. Each server runs its own copy of the place. Players on server A do not share coins, a drone or a round with players on server B.
+
+Studio's Play button imitates this on your machine: it starts one server and one client, side by side, and throws both away when you press Stop. That is why the yard appears at Play. `MapBuilder.build()` runs on the server when it starts, and builds `Workspace.Yard` in that running copy. The saved place never contained it.
+
+<Source file="game/src/server/init.server.luau" at="m06-drone-wrench" start="Remotes.init()" end="CoinService.start(map.pads)" />
+
+<Clip src="/media/platform/play-then-stop.mp4" poster="/media/platform/play-then-stop-poster.jpg" transcript="/media/platform/play-then-stop.vtt" title="Play builds the yard, Stop throws it away" beats={[
+  { t: 2, do: "Look at Explorer before Play: Workspace has no Yard folder." },
+  { t: 20, do: "Pause here and name what built Workspace.Yard." }
+]}>
+Edit mode, then Play, then Stop. The source files are the same at the end as at the start.
+</Clip>
+
+<Analogy id="experience-campus" stage="use" />
+
+<Ask id="stop-keeps" kind="multi" skills={["platform"]} data={{
+  prompt: "You press Play, walk around the yard, collect coins, then press Stop. What is still there in Studio afterwards?",
+  options: [
+    "The scripts in ServerScriptService",
+    "A part you inserted before pressing Play",
+    "Workspace.Yard",
+    "The coins your character collected during that session"
+  ],
+  answer: [0, 1],
+  hint: "Stop restores the place to how it was before Play.",
+  explain: "Stop throws away the running copy, including the yard MapBuilder built and anything the session changed. What was in the place before Play, scripts and parts you inserted by hand, is still there."
+}} />
+
+</Step>
+
+<Step id="campus-breaks" title="Where the campus picture breaks">
+
+A campus has one copy of each building. Hold that picture against what you just learned about servers, and try to say where it stops being true before you open the breakdown.
+
+<Analogy id="experience-campus" stage="break" />
+
+<Ask id="two-servers" kind="predict" skills={["platform", "client-server"]} data={{
+  prompt: "Beacon Yard is published and busy. Ana is on server 1 and Ben is on server 2. Ana starts the drill at the beacon. What does Ben see?",
+  code: "-- RoundService, on Ana's server\nworkspace:SetAttribute(\"RoundPhase\", \"Active\")",
+  options: [
+    "Nothing changes for Ben; his server has its own round",
+    "Ben's round turns Active a moment later",
+    "Ben sees Ana's drill, but cannot join it",
+    "Both servers merge into one round"
+  ],
+  answer: 0,
+  why: [
+    "Ana changes the attribute on her server's Workspace, and Ben's server keeps its own round state.",
+    "Ben would need a cross-server message because waiting leaves his server's attribute unchanged.",
+    "Ben's client receives the world from his own server, so he never sees Ana's drill start.",
+    "Starting a drill changes the round attribute inside one server and leaves both servers running separately."
+  ],
+  hint: "Each server is a separate copy of the place.",
+  explain: "Every server runs its own copy of the place, with its own round state. Sharing anything between servers needs a cross-server service, which module 6 teaches."
+}} />
+
+</Step>
+
+<Step id="where-files-land" title="Where the repository lands in Studio">
+
+The repository is plain files. A tool called <Term id="rojo">Rojo</Term> reads `default.project.json` and builds the place from them: `src/server` becomes a Script named `Server` in ServerScriptService, `src/client` becomes a LocalScript under StarterPlayerScripts, and `src/shared` becomes a folder in ReplicatedStorage that both sides can read. The setup lessons install Rojo; the data model lesson explains every one of those containers.
+
+That split is also why a professional never "fixes it in Studio" for code. A change typed into the synced script inside Studio is overwritten the next time Rojo syncs from disk. The files are the truth.
+
+<Alternatives title="Two ways teams share one game" items={[
+  { name: "Team Create", what: "Several people edit one cloud-hosted place in Studio at the same time; Roblox keeps the version history.", when: "Builders and designers shaping a map together, and teams who keep everything in Studio.", tradeoffs: "The place is a binary blob to Git, so code review and automated tests need extra tools.", link: "https://create.roblox.com/docs/projects/collaboration" },
+  { name: "Git with Rojo", what: "Code and the project file live in a repository; Rojo copies them into Studio.", when: "Scripters, open-source games and any team that wants code review and CI.", tradeoffs: "Hand-built parts and terrain still live in the place file, outside Git.", link: "https://rojo.space" },
+  { name: "Team Create with Script Sync", what: "Studio's built-in sync writes scripts to files on disk, both ways, inside a Team Create place.", when: "Studio-first teams that want Git for scripts without changing how the place is stored.", tradeoffs: "Syncs scripts and folders only; models, terrain and properties stay in the place.", link: "https://create.roblox.com/docs/scripting/sync" }
+]} />
+
+<Ask id="edit-in-studio" kind="mcq" skills={["platform", "rojo"]} data={{
+  prompt: "Rojo is connected. You fix a typo directly inside ServerScriptService.Server.CoinService in Studio, then later save a different change to src/server/CoinService.luau. What happens to your typo fix?",
+  options: [
+    "It is overwritten by the file on disk",
+    "Rojo copies it back into the file",
+    "Studio keeps both versions side by side",
+    "The sync stops with a conflict warning and waits"
+  ],
+  answer: 0,
+  why: [
+    "Rojo syncs the disk file back into the mapped Script and overwrites the Studio-only edit.",
+    "This sync goes from disk to Studio, so Rojo does not copy the typo fix back.",
+    "Rojo updates the existing mapped Script from the source file.",
+    "Rojo sync is one-way here, so it applies the disk change without resolving a merge."
+  ],
+  hint: "Which way does Rojo copy, by default?",
+  explain: "Rojo writes the files on disk over the matching instances in Studio. An edit made only inside Studio is lost on the next sync. Make the change in the file."
+}} />
+
+</Step>
+
+<Step id="robux" title="How money moves">
+
+Players buy <Term id="robux">Robux</Term> with real money and spend them inside experiences. A developer sells three main things:
+
+- A **pass** is bought once and belongs to that player for good, such as a speed boost.
+- A **developer product** can be bought again and again, such as a pack of coins.
+- **Subscriptions, private servers and paid access** are monthly or one-off fees for an experience<Cite id="rbx-monetization" />.
+
+Beacon Yard sells one developer product, the Coin Pack, worth `COIN_PACK_COINS = 50`. At `m14-ship`, the server handler adds the coins and records the purchase ID in the same profile update. It tells Roblox the purchase is granted after that update saves successfully. If Roblox delivers the same receipt again, the handler finds the record and grants nothing. The product id lives in `Ids.luau` and is 0 in the repository, which switches the Coin Pack off until you create your own product. Studio simulates purchase prompts, so testing never spends Robux.
+
+<Run id="receipt-once" expect={"PurchaseGranted\nPurchaseGranted (already done)\nPurchaseGranted\ncoins: 100"}>
+
+```luau
+-- A tiny copy of the rule MonetizationService follows:
+-- grant once per purchase id, even if the receipt arrives twice.
+local granted = {}
+local coins = 0
+
+local function processReceipt(purchaseId)
+	if granted[purchaseId] then
+		return "PurchaseGranted (already done)"
+	end
+	coins += 50
+	granted[purchaseId] = true
+	return "PurchaseGranted"
+end
+
+print(processReceipt("p-1"))
+print(processReceipt("p-1")) -- Roblox retried the same receipt
+print(processReceipt("p-2"))
+print("coins:", coins)
+```
+
+</Run>
+
+<Ask id="receipt-twice" kind="number" skills={["platform", "monetization"]} data={{
+  prompt: "A player buys the Coin Pack twice. Roblox delivers the first receipt three times because of a network hiccup, and the second receipt once. How many coins does the player gain?",
+  answer: 100,
+  unit: "coins",
+  hint: "Count purchase ids, not deliveries.",
+  explain: "Two purchase ids, 50 coins each. The two repeated deliveries of the first receipt find the record and grant nothing."
+}} />
+
+</Step>
+
+<Step id="devex" title="From Robux to real money">
+
+Robux a player spends in your experience become *Earned Robux* in your account or group, after Roblox's share. To turn them into money you use the Developer Exchange, <Term id="devex">DevEx</Term><Cite id="rbx-devex" />. As of November 2026:
+
+- Among other requirements, you must be at least 13, hold at least 30,000 Earned Robux, have a verified email address, have a DevEx portal account and have a tax form (W-9 or W-8) on file, and follow the Terms of Use and Community Standards. The full list is on the DevEx page<Cite id="rbx-devex" />.
+- The standard rate is 0.0038 US dollars per Earned Robux: 30,000 Earned Robux is $114.
+- Some purchases from US players who verified they are 18 or older earn a higher rate of 0.0054 in eligible games.
+- Roblox cashes out eligible US 18+ earnings first, then earnings from before September 5, 2025 at 10 a.m. Pacific at the old rate of 0.0035, then standard-rate earnings.
+
+Rates and rules change. Read the DevEx page before you plan a budget around them.
+
+Selling tools to other developers is a separate market. Models and plugins on the Creator Store can be sold for US dollars, with Roblox deducting only taxes and payment fees<Cite id="rbx-creator-store" />.
+
+<Pro>
+
+Studios plan in Earned Robux and DevEx dollars, not in the price tag. Save the grant and purchase ID together, then acknowledge the purchase. Otherwise a retry can pay twice or leave a player who spent Robux without their coins.
+
+</Pro>
+
+<Ask id="devex-math" kind="number" skills={["platform", "monetization"]} data={{
+  prompt: "At the standard DevEx rate of 0.0038 USD per Earned Robux, how many US dollars is 50,000 Earned Robux?",
+  answer: 190,
+  unit: "USD",
+  hint: "Multiply the Earned Robux by the rate.",
+  explain: "50,000 × 0.0038 = 190 US dollars."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="platform-name-four" level={1} start="No Studio needed" criteria={[
+  "You can say what the repository, Studio, Creator Hub and the Roblox app are each for",
+  "You can say why the yard is missing before Play"
+]} hints={[
+  "One is a folder, one is an editor, one is a website and one is the players' app.",
+  "Which script runs when the server starts?"
+]}>
+
+Explain, out loud or in writing, the four things people call "the game", and why Studio shows sky until you press Play.
+
+</Challenge>
+
+<Challenge id="platform-two-servers" level={2} runId="platform-two-servers-run" start="The code cell below, right in your browser (no Studio needed)" criteria={[
+  "makeServer() returns a fresh server table starting in Idle with 0 coins",
+  "Starting a round on serverA leaves serverB in Idle",
+  "Awarding coins on serverA does not change serverB's coins"
+]} hints={[
+  "Create and return a brand-new table inside makeServer() each time it is called.",
+  "Do not store the state in a shared outer table that both servers reference."
+]} solution={`local function makeServer()
+\treturn { phase = "Idle", coins = 0 }
+end
+
+local function startRound(server)
+\tserver.phase = "Active"
+end`}>
+
+Model how Roblox isolates servers: finish `makeServer` and `startRound` so each server keeps its own state, then press **Run**.
+
+</Challenge>
+
+<Run id="platform-two-servers-run">
+
+```luau
+-- Each call to makeServer() must return a separate server copy
+-- starting with phase = "Idle" and coins = 0.
+local function makeServer()
+end
+
+-- Switch only the given server's phase to "Active".
+local function startRound(server)
+end
+```
+
+```luau tests
+local serverA = makeServer()
+local serverB = makeServer()
+assert(serverA ~= serverB, "each server must be its own table")
+assert(serverA.phase == "Idle" and serverB.phase == "Idle", "both servers start Idle")
+startRound(serverA)
+serverA.coins += 5
+assert(serverA.phase == "Active", "serverA should be Active")
+assert(serverB.phase == "Idle", "serverB must stay Idle when serverA starts")
+assert(serverB.coins == 0, "serverB must keep 0 coins when serverA awards coins")
+```
+
+</Run>
+
+<Ask id="devex-threshold" kind="mcq" skills={["platform", "monetization"]} data={{
+  prompt: "Your experience has earned 24,000 Earned Robux so far. Can you cash out through DevEx today?",
+  options: [
+    "No; DevEx requires at least 30,000 Earned Robux",
+    "Yes; any amount over 10,000 can cash out",
+    "Yes, at half the standard rate",
+    "Only if you publish a second place first"
+  ],
+  answer: 0,
+  why: [
+    "24,000 Earned Robux falls below the 30,000 minimum for a cash-out request.",
+    "The minimum is 30,000 Earned Robux, so crossing 10,000 does not qualify.",
+    "Eligibility uses a minimum balance, with no half-rate exception for this amount.",
+    "A second place would leave the current Earned Robux balance below the threshold."
+  ],
+  hint: "Check the minimum Earned Robux threshold from the DevEx step.",
+  explain: "DevEx requires at least 30,000 Earned Robux (along with meeting the age and compliance rules). Below 30,000, the payout is 0."
+}} />
+
+<Challenge id="platform-receipt-guard" level={3} runId="platform-receipt-guard-run" start="The code cell below, right in your browser (no Studio needed)" criteria={[
+  "grantPack grants 50 coins only the first time a purchaseId arrives",
+  "A repeated purchaseId returns 'PurchaseGranted' without adding coins a second time",
+  "For a standard-rate balance, devExUsd returns 0 below 30,000 Earned Robux and earnedRobux * 0.0038 at or above 30,000"
+]} hints={[
+  "Check if granted[purchaseId] is already true before adding 50 coins.",
+  "For devExUsd, check earnedRobux < 30000 first and return 0."
+]} solution={`local function grantPack(state, purchaseId)
+\tif state.granted[purchaseId] then
+\t\treturn "PurchaseGranted"
+\tend
+\tstate.coins += 50
+\tstate.granted[purchaseId] = true
+\treturn "PurchaseGranted"
+end
+
+local function devExUsd(earnedRobux)
+\tif earnedRobux < 30000 then
+\t\treturn 0
+\tend
+\treturn earnedRobux * 0.0038
+end`}>
+
+Combine the two economy rules from this lesson in plain Luau: guard a developer-product receipt so retries never double-pay, and compute a DevEx payout with the 30,000 minimum. Assume the entire balance earns the standard rate and the creator meets the other DevEx conditions. (The Studio project-file challenge waits until <XRef to="m0-orientation/setup-3" />, once Rojo is installed.)
+
+</Challenge>
+
+<Run id="platform-receipt-guard-run">
+
+```luau
+-- state is { coins = 0, granted = {} }.
+-- Add 50 coins once per purchaseId, mark it granted, and return "PurchaseGranted".
+local function grantPack(state, purchaseId)
+end
+
+-- Assume all Earned Robux are at the standard rate and other DevEx conditions are met.
+-- Return 0 below 30000, otherwise return earnedRobux * 0.0038.
+local function devExUsd(earnedRobux)
+end
+```
+
+```luau tests
+local state = { coins = 0, granted = {} }
+assert(grantPack(state, "p-1") == "PurchaseGranted", "first grant returns PurchaseGranted")
+assert(state.coins == 50, "first grant adds 50 coins")
+assert(grantPack(state, "p-1") == "PurchaseGranted", "duplicate receipt still returns PurchaseGranted")
+assert(state.coins == 50, "duplicate receipt must not add coins again")
+assert(grantPack(state, "p-2") == "PurchaseGranted", "second distinct receipt returns PurchaseGranted")
+assert(state.coins == 100, "second distinct receipt adds 50 coins")
+assert(devExUsd(29999) == 0, "below 30,000 Earned Robux cannot cash out")
+assert(math.abs(devExUsd(30000) - 114) < 0.001, "30,000 Earned Robux at the standard rate is $114")
+assert(math.abs(devExUsd(50000) - 190) < 0.001, "50,000 Earned Robux at the standard rate is $190")
+```
+
+</Run>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "An experience holds one or more places; each place is a data model saved as a place file, and the repository is the source you edit.",
+  "Play in Studio is one local server and one client; a published game runs many servers that do not share state.",
+  "Save a developer product grant and its purchase ID together, then acknowledge the receipt. DevEx turns at least 30,000 Earned Robux into money at a published rate."
+]} analogies={["experience-campus"]} review={["place-vs-experience", "stop-keeps", "two-servers", "receipt-twice"]} next="m0-orientation/setup-1" />
+
+<Narration>
+
+Open Beacon Yard in Studio and you see sky. Press Play, and a whole yard appears: walls, coin pads, a beacon. Press Stop, and it is gone.
+
+That is your first lesson about what Roblox really is. There is the repository, the folder of code you edit. There is Studio, the editor. There is Creator Hub, the website where you manage what you publish. And there is the Roblox app that players use.
+
+A game on Roblox is called an experience. Inside it are places, like buildings on a campus. When players join, Roblox starts a server in its data centre and copies the place onto it. Every player's device runs a client that gets its copy from that server.
+
+When you press Play in Studio, you get one server and one client on your own machine. Beacon Yard's server script builds the yard as it starts, and Stop throws that running copy away.
+
+Here is where the campus picture breaks. A real campus has one of each building. Roblox runs many copies of the same place at once, one per server, and they do not share anything.
+
+Money works through Robux. Beacon Yard sells a coin pack, and the server grants it once per purchase, even if the receipt arrives twice. Developers turn earned Robux into money through DevEx, starting at thirty thousand Earned Robux.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,385 @@
+---
+title: "Set up your machine, part 2: Rokit, Rojo, Wally, StyLua, Selene and luau-lsp"
+module: m0-orientation
+order: 4
+kind: tool
+minutes: 40
+prereqs:
+  - m0-orientation/setup-1
+objectives:
+  - Install Rokit and use it, including the trust step, to install the five exact tool versions the game pins
+  - Run wally install so packages are ready, install the Rojo plugin for Studio, and verify the Luau language server
+  - Say what Rojo, Wally, StyLua, Selene and luau-lsp each do, and which alternatives teams use instead
+summary: "Install Rokit on Windows or macOS, trust and install Rojo, Wally, StyLua, Selene and luau-lsp at the versions Beacon Yard pins, run wally install, add the Rojo Studio plugin, and verify the Luau language server."
+milestone: m00-baseplate
+---
+
+<Step id="four-pins" title="Five tools, five exact versions">
+
+Open `rokit.toml` in the clone from part 1. It pins five tools, and it is the reason two developers on different machines get identical results:
+
+<Source file="game/rokit.toml" at="m14-ship" start="[tools]" end="luau-lsp =" />
+
+<Analogy id="rokit-shopping-list" stage="introduce" />
+
+<Concept analogy="rokit-shopping-list">
+
+Each line names a tool, the GitHub repository it comes from, and an exact version. `rojo = "rojo-rbx/rojo@7.5.1"` means "Rojo, version 7.5.1, from the rojo-rbx/rojo repository". Nobody on the team runs "whatever is newest". When the team decides to upgrade, someone changes this file in a reviewed commit, and everyone gets the new version together.
+
+</Concept>
+
+The program that reads this file and installs the tools is <Term id="rokit">Rokit</Term><Cite id="gh-rokit" />, a community toolchain manager maintained under the same GitHub organisation as Rojo.
+
+<Ask id="why-pin" kind="mcq" skills={["setup", "toolchain"]} data={{
+  prompt: "A teammate formats a file with StyLua 2.2 and you check it with StyLua 2.1. CI uses 2.1. What is the most likely result?",
+  options: [
+    "Small formatting differences make the format check fail on files nobody meant to change",
+    "Nothing; formatters never change between versions",
+    "Studio refuses to open the place",
+    "Rojo stops syncing the formatted files"
+  ],
+  answer: 0,
+  why: [
+    "The file can follow one StyLua version's rules and still fail the check with another version.",
+    "Formatters can change their rules, so teammates and CI need the same pinned version.",
+    "A style check failure can come from formatting differences without preventing the place from opening.",
+    "Rojo syncs the file as source, while StyLua version differences affect the format check."
+  ],
+  hint: "Formatters change their rules a little between releases.",
+  explain: "Different formatter versions can disagree about spacing or line breaks. Pinning one version in rokit.toml means every machine and CI format the same way."
+}} />
+
+</Step>
+
+<Step id="rokit" title="Install Rokit">
+
+```powershell
+# Windows, in PowerShell
+Invoke-RestMethod https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.ps1 | Invoke-Expression
+```
+
+```sh
+# macOS (and Linux), in Terminal
+curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+```
+
+Both scripts download the latest release and run `rokit self-install`, which creates a `.rokit` folder in your home folder and adds `.rokit/bin` to your PATH. If you would rather not pipe a script from the internet into your shell, download the zip for your system from the Rokit releases page, unzip it, and run `rokit self-install` from that folder yourself. Reading a script before you run it is a good habit.
+
+**Verify.** Open a **new** terminal and run `rokit --version`. A terminal that was already open still has the old PATH and says Rokit is not found.
+
+**Size.** Rokit and the five pinned tools together take about 100 MB in `.rokit`.
+
+**Remove.** Rokit has no uninstall command. Delete the `.rokit` folder in your home folder, then remove its `bin` entry from PATH: on Windows, Start, "Edit environment variables for your account", Path; on macOS, the line mentioning `.rokit` in your shell profile (`~/.zshenv`, `~/.zshrc` or `~/.profile`).
+
+<Ask id="rokit-not-found" kind="mcq" skills={["setup", "terminal"]} data={{
+  prompt: "The Rokit installer finished without errors, but rokit --version in the same window says the command is not found. What do you do?",
+  options: [
+    "Open a new terminal window and try again",
+    "Run the installer a second time",
+    "Restart the computer and reinstall Studio",
+    "Copy rokit.exe into the beacon-yard folder"
+  ],
+  answer: 0,
+  why: [
+    "A new terminal picks up the PATH changes made by the installer.",
+    "Reinstalling is premature because the open shell may simply have the old PATH.",
+    "Rokit is independent of Studio, and a fresh terminal checks the likely PATH issue first.",
+    "Moving the executable is unnecessary if a new shell can find Rokit's installed command."
+  ],
+  hint: "Same pattern as VS Code in part 1.",
+  explain: "self-install changed PATH for new terminals. The window that ran it started before the change."
+}} />
+
+</Step>
+
+<Step id="trust" title="Trust, then install">
+
+Rokit downloads programs from GitHub and runs them on your machine, so it asks before it trusts a tool it has not seen. Inside the clone:
+
+```sh
+cd ~/Code/beacon-yard
+rokit install
+```
+
+In a normal terminal, Rokit lists each tool and asks whether to trust it. Answer yes for all five in `rokit.toml`. Some terminals cannot show a question (an editor's task runner, a script, CI). There the install fails with a line such as `ERROR The following tool has not been marked as trusted: Kampfkarren/selene`, and nothing changes. Mark all five trusted explicitly, then install again:
+
+```sh
+rokit trust rojo-rbx/rojo JohnnyMorganz/StyLua Kampfkarren/selene UpliftGames/wally JohnnyMorganz/luau-lsp
+rokit install
+```
+
+**Verify.** `rokit list` shows all five pins, and each tool answers from inside the clone:
+
+```sh
+rokit list
+rojo --version      # Rojo 7.5.1
+stylua --version    # stylua 2.1.0
+selene --version    # selene 0.32.0
+wally --version     # wally 0.3.2
+luau-lsp --version  # 1.70.1
+```
+
+Rokit's shims look for a `rokit.toml` in the current folder or above it. Run these from inside `beacon-yard`; from your home folder the tools may not be found, or a different version may answer.
+
+<Analogy id="rokit-shopping-list" stage="use" />
+
+<Shot id="rokit-list" src="/media/setup-2/rokit-list.webp" app="terminal" hotspots="/media/setup-2/rokit-list.hotspots.json" alt="A terminal inside the beacon-yard folder after rokit list, showing luau-lsp 1.70.1, rojo 7.5.1, selene 0.32.0, stylua 2.1.0 and wally 0.3.2.">
+`rokit list` inside the clone. Five tools, five exact versions.
+</Shot>
+
+<Ask id="trust-error" kind="mcq" skills={["setup", "toolchain"]} data={{
+  prompt: "You run rokit install from a script or editor task runner and it stops with: ERROR The following tool has not been marked as trusted: Kampfkarren/selene. What is the fix?",
+  options: [
+    "Run rokit trust for all five repositories in rokit.toml, then run rokit install again",
+    "Delete rokit.toml so Rokit skips the trust check",
+    "Install Selene into Roblox Studio's plugins folder instead",
+    "Run rokit self-install a second time"
+  ],
+  answer: 0,
+  why: [
+    "Explicitly trusting the project's tool repositories lets the noninteractive installer proceed.",
+    "Removing the manifest also removes the list of versions Rokit is supposed to install.",
+    "Selene is installed as a command-line tool, so adding a Studio plugin cannot resolve Rokit's trust check.",
+    "Reinstalling Rokit does not tell it to trust the Selene repository."
+  ],
+  hint: "A non-interactive shell cannot answer Rokit's yes/no prompt.",
+  explain: "Without an interactive terminal to ask in, Rokit refuses untrusted tools. Running rokit trust with all five repositories first lets rokit install run cleanly."
+}} />
+
+</Step>
+
+<Step id="what-each-does" title="What you just installed">
+
+- **<Term id="rojo">Rojo</Term>** turns the repository into a place. `rojo build` writes a place file; `rojo serve` runs a small local server that the Studio plugin connects to, and keeps Studio in step with your files.
+- **<Term id="wally">Wally</Term>** is a package manager. `wally.toml` lists the libraries Beacon Yard depends on (`React`, `ReactRoblox`, `ProfileStore`, `Jest` and `JestGlobals`), and `wally install` downloads them into `Packages/`, `ServerPackages/` and `DevPackages/`. Run `wally install` before building so `default.project.json` can mount `Packages/` and `ServerPackages/`. The Jest test project, `test.project.json`, uses `DevPackages/`.
+- **<Term id="stylua">StyLua</Term>** formats Luau the same way for everyone. `stylua --check .` reports files that would change without changing them.
+- **<Term id="selene">Selene</Term>** is a linter: it reads code and warns about likely mistakes, such as a variable you never use. `selene src tests` checks the game.
+- **<Term id="luau-lsp">luau-lsp</Term>** (the command-line binary) type-checks your Luau files from the terminal and in CI.
+
+CI runs the same commands on every push, so a file that passes on your machine passes there.
+
+<Analogy id="rojo-photocopier" stage="introduce" />
+
+<Concept analogy="rojo-photocopier">
+
+Rojo is a photocopier pointed from your folder at Studio. Change a page in the folder and a fresh copy lands in Studio. The original stays in the folder.
+
+</Concept>
+
+<Ask id="match-tools" kind="match" skills={["toolchain"]} data={{
+  prompt: "Match each command to what it does.",
+  pairs: [
+    ["rojo serve", "Keeps Studio in step with the files while the plugin is connected"],
+    ["wally install", "Downloads the libraries listed in wally.toml into Packages"],
+    ["stylua --check .", "Reports files whose formatting differs from the rules"],
+    ["selene src tests", "Warns about likely mistakes in the code"]
+  ],
+  hint: "One syncs, one downloads, one formats, one lints.",
+  explain: "Rojo syncs, Wally fetches packages, StyLua checks formatting and Selene lints."
+}} />
+
+</Step>
+
+<Step id="plugin" title="The Rojo plugin for Studio">
+
+`rojo serve` is only half of the connection. The other half is a Studio plugin. Rojo can install the plugin that matches its own version:
+
+```sh
+rojo plugin install
+```
+
+That writes the plugin into Studio's local plugins folder. Studio loads plugins when it starts, so **close and reopen Studio**. The **Plugins** tab now has a Rojo button. You can also install the Rojo plugin from the Creator Store, or download it from Rojo's GitHub releases<Cite id="rojo-install" />; whichever you use, keep its major version the same as the command-line tool.
+
+**Remove.** In Studio, Plugins tab, **Plugins Folder** opens the folder; delete the Rojo file there and restart Studio. A Creator Store copy is removed from **Manage Plugins**.
+
+<Alternatives title="Getting files into Studio" items={[
+  { name: "Rojo", what: "Community tool: a project file maps folders to the data model, rojo serve syncs files into Studio, rojo build makes place files.", when: "Most professional and open-source Roblox codebases; anything that wants the whole project, not only scripts, in Git and CI.", tradeoffs: "One-way by default, a plugin to keep connected, and a project file to learn.", link: "https://rojo.space" },
+  { name: "Argon", what: "Community tool with a CLI, a VS Code extension and a Studio plugin; syncs code and other instances both ways.", when: "Developers who want two-way sync and a friendlier first run, and who accept a smaller community.", tradeoffs: "Fewer teams and tutorials use it than Rojo; check its project format before you mix it into a Rojo repository.", link: "https://argon.wiki" },
+  { name: "Studio Script Sync", what: "Built into Studio and fully released in 2026: syncs scripts and folders to files on disk, both ways, and works in Team Create.", when: "Studio-first teams who want Git and an external editor for scripts without a third-party tool.", tradeoffs: "Scripts and folders only. Models, terrain and properties stay in the place, so CI cannot rebuild the place from files.", link: "https://create.roblox.com/docs/scripting/sync" }
+]} />
+
+Beacon Yard uses Rojo because its project file also sets lighting, gravity and material variants, and CI builds the whole place from the repository. Roblox's own docs draw the same line: Script Sync for scripts in a Studio-native workflow, third-party tools such as Rojo when the file system is the source of truth for the project<Cite id="rbx-script-sync" />.
+
+<Ask id="plugin-missing" kind="mcq" skills={["setup", "rojo"]} data={{
+  prompt: "You ran rojo plugin install while Studio was open. The Plugins tab has no Rojo button. What is the fix?",
+  options: [
+    "Close Studio and open it again, so it loads plugins at startup",
+    "Run rokit install again",
+    "Reinstall Studio",
+    "Run rojo serve with a different port"
+  ],
+  answer: 0,
+  why: [
+    "Reopening Studio lets it load the local Rojo plugin that was installed while it was open.",
+    "Installing the command-line tools again does not make the already-open Studio load a new plugin.",
+    "The plugin can be loaded by restarting Studio, so the app installation need not change.",
+    "The port affects the connection after the plugin has loaded, while the button is still missing."
+  ],
+  hint: "When does Studio read its plugins folder?",
+  explain: "Studio loads local plugins when it starts. The file is in place; a restart picks it up."
+}} />
+
+</Step>
+
+<Step id="lsp" title="Connect the Luau language server to the project">
+
+You already installed the **Luau Language Server** VS Code extension (`JohnnyMorganz.luau-lsp`) in <XRef to="m-1-before-you-start/pre-editor" /> <Cite id="gh-luau-lsp" />. (If you skipped module -1, install it once with `code --install-extension JohnnyMorganz.luau-lsp`.)
+
+Inside Beacon Yard, `.vscode/settings.json` adds the piece that was missing back in your practice folder: a *sourcemap*. The extension asks Rojo to describe the tree in `default.project.json`, so `require(script.Remotes)` resolves to the exact module Studio will run. That needs Rojo 7.3 or newer; the pin is 7.5.1.
+
+**Verify.** Open `beacon-yard` in VS Code and open `src/shared/Config.luau`. Its first line is `--!strict`. Hover over `ROUND_SECONDS` and a tooltip shows its type. Add a line `local check: number = "forty"` under the first line and a red underline appears at once, before Studio is even open. Delete the line.
+
+**Size.** About 25 MB. **Remove.** `code --uninstall-extension JohnnyMorganz.luau-lsp`.
+
+<Ask id="lsp-not-sync" kind="mcq" skills={["setup", "toolchain"]} data={{
+  prompt: "luau-lsp is installed and shows no errors, but your change does not appear in Studio. Which tool is missing?",
+  options: [
+    "Rojo, connected through the Studio plugin",
+    "luau-lsp itself; it should copy files to Studio",
+    "StyLua",
+    "Wally"
+  ],
+  answer: 0,
+  why: [
+    "Rojo sends the file changes to Studio through its connected plugin.",
+    "luau-lsp can check code locally and still leave Studio's copy unchanged.",
+    "StyLua formats the source and has no role in syncing it to Studio.",
+    "Wally installs dependencies, while Rojo sends the project into Studio."
+  ],
+  hint: "The language server reads the project file, but who copies files into Studio?",
+  explain: "luau-lsp only checks code in the editor. Rojo, with the plugin connected, is what copies files into Studio."
+}} />
+
+</Step>
+
+<Step id="photocopier-breaks" title="Where the shopping-list picture breaks">
+
+<Analogy id="rokit-shopping-list" stage="break" />
+
+<Ask id="rokit-outside-folder" kind="mcq" skills={["toolchain"]} data={{
+  prompt: "You installed Rojo with Rokit inside beacon-yard, then open a new terminal in your home folder and run rojo --version. Why does Rokit refuse to run it?",
+  options: [
+    "Rokit resolves pinned versions by walking upward from the current folder for rokit.toml, and your home folder has none",
+    "Rokit uninstalls every tool when you close the terminal",
+    "Rojo only runs while Roblox Studio is open",
+    "Rokit requires you to run rokit trust in every new terminal"
+  ],
+  answer: 0,
+  why: [
+    "Rokit looks up the directory tree for a manifest, so this shell is outside the project's pinned configuration.",
+    "Closing a terminal leaves the installed binaries on disk.",
+    "Rojo's command-line tools run independently of whether Studio is open.",
+    "Repository trust persists across terminals, while the relevant manifest depends on the directory."
+  ],
+  hint: "Where does a Rokit shim look for the shopping list?",
+  explain: "Rokit keeps versioned binaries in ~/.rokit and walks upward from the current working directory to find rokit.toml. Outside a project with rokit.toml (or before you trust its repositories), the shim has no pinned version to run."
+}} />
+
+<Pro>
+
+A professional checks the toolchain the way CI does before calling a machine ready, from inside `beacon-yard`: `rokit list`, `wally install`, `stylua --check .`, `selene src tests`, create the git-ignored `build` folder (`mkdir build` in PowerShell or `mkdir -p build` on macOS), and `rojo build -o build/check.rbxlx`. Quiet commands mean the machine matches everyone else's.
+
+</Pro>
+
+<BuildAlong from="m14-ship" files={["rokit.toml", "wally.toml", ".vscode/settings.json"]}>
+
+<Do expect="rokit list shows luau-lsp 1.70.1, rojo 7.5.1, selene 0.32.0, stylua 2.1.0 and wally 0.3.2.">
+
+Inside the clone, trust and install the five tools, then run `rokit list`.
+
+</Do>
+
+<Do expect="Packages, ServerPackages and DevPackages appear in the clone, and stylua and selene end with 0 errors.">
+
+Run `wally install`, then `stylua --check .` and `selene src tests`.
+
+</Do>
+
+<Do expect="A Rojo button appears on Studio's Plugins tab.">
+
+Run `rojo plugin install`, then close and reopen Studio.
+
+</Do>
+
+<Do expect="Hovering ROUND_SECONDS in src/shared/Config.luau shows a type tooltip.">
+
+Open `beacon-yard` in VS Code and check `src/shared/Config.luau` to confirm the Luau Language Server sees the project.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="setup-2-pins" level={1} start="Rokit installed, inside the beacon-yard clone" criteria={[
+  "rokit list shows all five pinned versions",
+  "rojo --version prints Rojo 7.5.1 and luau-lsp --version prints 1.70.1 from inside the clone",
+  "wally install succeeds and populates Packages and ServerPackages"
+]} hints={[
+  "If a tool is not trusted, run rokit trust with all five repositories, then rokit install.",
+  "Open a new terminal if rokit itself is not found."
+]}>
+
+Install the five pinned tools, fetch the Wally packages, and confirm each version.
+
+</Challenge>
+
+<Ask id="pin-change" kind="mcq" skills={["toolchain"]} data={{
+  prompt: "A toast in Studio says a newer Rojo is available. The repository pins 7.5.1. What do you do?",
+  options: [
+    "Keep 7.5.1; upgrading is a team decision made by changing rokit.toml in a reviewed commit",
+    "Upgrade only the Studio plugin and leave the CLI",
+    "Install the newest Rojo globally so every project uses it",
+    "Delete rokit.toml so Rokit picks the newest version"
+  ],
+  answer: 0,
+  why: [
+    "Keep the pinned CLI so the project and CI match until the team reviews an update.",
+    "Updating just the plugin leaves the project's pinned CLI version as it was.",
+    "A global upgrade does not keep the whole team on the same version.",
+    "Removing the manifest loses the version the whole team agreed to run."
+  ],
+  hint: "Who else uses this repository?",
+  explain: "The pin keeps every machine and CI on the same version. An upgrade is a change to rokit.toml that the whole team reviews and adopts together."
+}} />
+
+<Challenge id="setup-2-format" level={2} start="The five tools installed" criteria={[
+  "stylua --check . reports a file you deliberately misformatted",
+  "stylua on that file fixes it",
+  "git status shows no changes when you are done"
+]} hints={[
+  "Add a few extra spaces inside a line of src/shared/Config.luau.",
+  "git diff shows what StyLua changed; git restore src/shared/Config.luau restores the original."
+]}>
+
+Break the formatting of one line in `Config.luau`, watch `stylua --check .` catch it, let `stylua` fix it, and leave the repository clean.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="rokit-shopping-list" stage="retire" />
+
+<Recap points={[
+  "rokit.toml pins five exact tool versions (Rojo, StyLua, Selene, Wally and luau-lsp); Rokit installs them after you trust each repository, and the shims only work inside a folder with a rokit.toml above it.",
+  "Run wally install before rojo build so Packages and ServerPackages exist on disk; Rojo needs both the CLI and a matching Studio plugin.",
+  "StyLua formats, Selene lints, Wally fetches packages and luau-lsp checks types; only Rojo copies files into Studio."
+]} analogies={["rokit-shopping-list", "rojo-photocopier"]} review={["why-pin", "trust-error", "match-tools", "plugin-missing"]} next="m0-orientation/setup-3" />
+
+<Narration>
+
+Open the file called rokit dot toml in the game's folder. It pins five tools with exact versions: Rojo, StyLua, Selene, Wally and luau-lsp. That shared shopping list is why two developers on different computers get the same results.
+
+Rokit is the program that reads it. You install Rokit with one command, open a new terminal, and run rokit install inside the game's folder. Rokit asks before it trusts a tool from GitHub. If your terminal cannot show that question, run rokit trust with all five repositories first. Remember where the shopping-list picture breaks: Rokit's shims only work inside a folder with rokit dot toml above it.
+
+Each tool has one job. Rojo copies your files into Studio. Wally downloads the libraries listed in wally dot toml, so run wally install before building a place. StyLua formats code, Selene lints it, and luau-lsp checks types.
+
+Rojo has two halves: the command line tool from Rokit, and a matching Studio plugin installed with rojo plugin install. Restart Studio so it loads the plugin, then confirm the Luau Language Server extension you installed earlier reads the project sourcemap. Part three connects Rojo and tests the photocopier picture for real.
+
+</Narration>
+
+</Step>

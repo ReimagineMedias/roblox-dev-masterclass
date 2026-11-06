@@ -1,0 +1,393 @@
+---
+title: How to use this course
+module: m0-orientation
+order: 1
+kind: concept
+minutes: 25
+prereqs: []
+objectives:
+  - Move through a lesson step by step and switch to the manual when you want to look something up
+  - Read the colour code every diagram uses for the server, the client and stored data
+  - Answer each kind of question, run a Luau cell and record a challenge pass
+  - Export your progress and import it in another browser
+summary: A short tour of Beacon Yard, the open course for Roblox development. You try every kind of step once, and learn the colour code and the picture the whole course uses for servers and clients.
+milestone: m00-baseplate
+---
+
+<Narration>
+
+Welcome to Beacon Yard. Over this course you build one Roblox game, from an empty baseplate to a release that real players can join. The main build covers fifteen snapshots, from m00-baseplate to m14-ship. Three advanced snapshots continue through m17-live-season. You can download and run the tagged snapshots at any point.
+
+A lesson shows one step at a time. Read the step, then do what it asks: answer a question, run some code, or try something in Studio. The bar at the bottom checks your answer and moves you on. If you would rather read the whole thing at once, switch to the manual. It is the same lesson with numbered sections, and it is the best way to look something up later.
+
+Watch the colours. Copper is the server, the machine Roblox runs for each copy of your game. Cyan is the client, each player's own device. Gold is data that is saved. Most bugs in Roblox games come from mixing those two places up, so every diagram paints them the same way.
+
+The code cells run real Luau, the language of Roblox, right in your browser. Change the code and run it again; you cannot break anything. When a cell has a goal, passing it earns experience points.
+
+Your progress stays in this browser. There are no accounts. Export it from the home page if you want to move to another computer. Let's start.
+
+</Narration>
+
+<Step id="what-you-build" title="One game, built in the open">
+
+By the shipping module you will have shipped Beacon Yard: a small Roblox game where players collect coins from pads, defend a beacon from a drone, and spend what they earn in a shop. The main build covers 15 tagged snapshots from `m00-baseplate` through `m14-ship`. Three advanced snapshots continue through `m17-live-season`. You can download and run the tagged snapshots. This is the whole server script at the third milestone, `m02-the-pad`: one pad that reports every touch.
+
+<Source file="game/src/server/init.server.luau" at="m02-the-pad" start="local yard = workspace" end="end)" />
+
+<Concept title="The yard is the course">
+
+The course map, your progress and the game are the same object. When you finish a module, its plot in the yard fills in. Open the [course map](/map/) at any time to see where a lesson sits.
+
+</Concept>
+
+<Ask id="what-you-build" kind="mcq" skills={["orientation"]} data={{
+  prompt: "What do the lessons in Beacon Yard build?",
+  options: [
+    "One game that grows from an empty baseplate to a shipped release",
+    "A new small game in every lesson",
+    "Only scripts; the building happens in another course",
+    "A website about Roblox"
+  ],
+  answer: 0,
+  why: [
+    "Each module adds to the same Beacon Yard game, from the baseplate to shipping.",
+    "The lessons build on earlier milestones in one game.",
+    "The course builds the world and other parts of the game alongside its code.",
+    "The website hosts the lessons, and the project you build is a Roblox game."
+  ],
+  hint: "Think about what happens to the yard on the course map as you finish modules.",
+  explain: "The main build ships one game in 15 snapshots. Three advanced snapshots extend it after shipping."
+}} />
+
+</Step>
+
+<Step id="one-step" title="One step at a time">
+
+A lesson shows one step at a time. The bar at the bottom of the screen moves you on: **Check** marks the question in front of you, **Continue** takes you to the next step, and **Skip** moves on without answering. On a wide screen the outline on the right lists every step, and you can jump to any of them.
+
+<Shot id="lesson-ui" src="lesson-ui.png" app="site" hotspots="lesson-ui.hotspots.json" tour alt="A Beacon Yard lesson in the browser, showing one step with a question, the step outline on the right and the Check bar at the bottom.">
+The lesson view. Select a pin, or press Tour the pins, to read what each part does.
+</Shot>
+
+<Ask id="match-controls" kind="match" skills={["orientation"]} data={{
+  prompt: "Match each control to what it does.",
+  pairs: [
+    ["Check", "Marks the question in this step"],
+    ["Continue", "Opens the next step"],
+    ["Skip", "Moves on without answering"],
+    ["This confused me", "Opens an issue that names this step"]
+  ],
+  hint: "Skip and Continue both move you on. Only one of them is offered while a question is unanswered.",
+  explain: "Check grades, Continue moves on once every question is settled, Skip moves on anyway, and This confused me tells the authors which step needs work."
+}} />
+
+</Step>
+
+<Step id="two-modes" title="Lesson or manual">
+
+Every lesson also exists as a manual: the same text with numbered sections and figures, every question shown as a question and answer, and the reference sections open. Use the lesson to learn and the manual to look things up later. The toggle under the title switches between them and the site remembers your choice. The lesson view in <XRef to="fig:lesson-ui" /> is the stepped one.
+
+<Clip src="stepper.mp4" poster="stepper-poster.jpg" transcript="stepper.vtt" title="Moving through a lesson" beats={[
+  { t: 3, do: "Pick an answer in the question on this page, then press Check." },
+  { t: 7, do: "Press Continue, or the right arrow key, to open the next step." }
+]}>
+A lesson in use: answering, checking and moving on. The transcript below has every action.
+</Clip>
+
+<Ask id="manual-true" kind="multi" skills={["orientation"]} data={{
+  prompt: "Which of these are true of the manual view?",
+  options: [
+    "Sections and figures are numbered",
+    "Questions appear with their answers behind a toggle",
+    "Reference sections start open",
+    "It has different content from the lesson"
+  ],
+  answer: [0, 1, 2],
+  hint: "The manual and the lesson are built from the same file.",
+  explain: "The manual is the same lesson laid out for looking things up: numbered, with answers and references at hand. Its content is identical."
+}} />
+
+</Step>
+
+<Step id="colour-code" title="The colour code">
+
+Roblox games run in two places at once. The <Term id="server">server</Term> is a machine Roblox runs for each copy of your game, and every player's device is a <Term id="client">client</Term>. Mixing the two up causes many bugs, and cheating mostly comes from a server that trusts what a client says<Cite id="roblox-client-server" /><Cite id="rbx-security-tactics" />, so every diagram in this course paints them the same way: copper for the server, cyan for the client, and gold for data that is saved.
+
+<Analogy id="server-referee" stage="introduce" />
+
+<Concept analogy="server-referee">
+
+Picture a sports arena. The server is the arena and the referee holding the only real scoreboard. Each player's client watches a live broadcast at home while holding a controller: it shows a copy of that truth and sends requests, and it never changes the server's values directly.
+
+</Concept>
+
+Changes made by the referee travel out to every screen on the live broadcast:
+
+<Analogy id="replication-broadcast" stage="introduce" />
+
+<Sim name="broadcast" poster="broadcast-poster.png" share>
+Add coins on the server, change a client's copy, and watch which changes travel.
+</Sim>
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the picture breaks">
+
+<Analogy id="replication-broadcast" stage="use" />
+
+A picture helps until it misleads you. Every analogy in this course is broken on purpose once it has done its job, because the place it fails is exactly where the real rule lives. Try to answer before you open it.
+
+<Analogy id="replication-broadcast" stage="break" />
+
+<Ask id="what-travels" kind="mcq" skills={["replication"]} data={{
+  prompt: "A LocalScript sets a Part's colour to red on one player's device. What does the server see?",
+  options: [
+    "The old colour; the change stays on that client",
+    "Red, after a short delay",
+    "Red, but only for that player's character",
+    "An error, because clients cannot change parts"
+  ],
+  answer: 0,
+  why: [
+    "Only the client's copy changes colour, so the server keeps its original value.",
+    "The server never receives this local property change, even after a delay.",
+    "The change is visible on the device that made it, while the server uses one unchanged part.",
+    "The LocalScript can change its own copy of the part without changing the server's copy."
+  ],
+  hint: "Which way does the broadcast flow?",
+  explain: "Replication runs from the server down. A client can change its own copy of a part, but the server and every other player keep the old colour."
+}} />
+
+</Step>
+
+<Step id="first-code" title="Try a runnable Luau cell">
+
+Roblox code is written in <Term id="luau" />, a fast, typed descendant of Lua that Roblox publishes under the MIT licence<Cite id="luau-license" />. If you finished the `Before you start` module, you already know these cells; if you started here, this is your first taste of Luau in the browser. Change the numbers and press **Run**, or Ctrl+Enter. A cell with a goal checks your output and records a pass.
+
+<Run id="hello" code={`local coins = 5
+coins += 2
+print("Coins:", coins)`} expect="Coins: 7" />
+
+<Ask id="predict-coins" kind="predict" skills={["luau-basics"]} data={{
+  prompt: "What does this print?",
+  code: "local coins = 10\nlocal price = 3\ncoins -= price * 2\nprint(coins)",
+  options: ["4", "14", "-4", "7"],
+  answer: 0,
+  why: [
+    "The two purchases cost 6 together, so subtracting them from 10 leaves 4.",
+    "Adding to the balance would take +=, while this line subtracts both purchases.",
+    "The balance starts at 10, and only the cost of 6 is subtracted.",
+    "Subtracting one price gives 7, but the multiplication charges the price twice."
+  ],
+  hint: "Multiplication happens before the subtraction is applied.",
+  explain: "price * 2 is 6, and coins -= 6 leaves 4."
+}} />
+
+Some cells are graded by tests that run after your code. This one fails until `spend` refuses a purchase the player cannot afford. Run it, read which test failed, then fix the function.
+
+<Run id="spend" exercise>
+
+```luau
+local function spend(balance, cost)
+	-- Return the new balance. If cost is more than balance, refuse:
+	-- return the balance unchanged.
+	return balance - cost
+end
+
+print(spend(10, 4))
+```
+
+```luau tests
+assert(spend(10, 4) == 6, "spend(10, 4) should return 6")
+assert(spend(3, 5) == 3, "spend(3, 5) should refuse and return 3")
+```
+
+</Run>
+
+</Step>
+
+<Step id="how-pros-work" title="How working studios set up">
+
+Studio's built-in editor is enough for your first scripts. Professional teams usually keep game code in files instead, edited in an external editor and synced into Studio with <Term id="rojo" />, so they can use version control, code review and automated tests. This course moves you to that setup in <XRef to="m0-orientation/setup-1" />, and each topic shows the main alternatives.
+
+<Alternatives items={[
+  { name: "Studio script editor", what: "The editor inside Roblox Studio.", when: "Solo work, quick fixes and live edits in a running session.", tradeoffs: "Code lives in the place file, so Git cannot diff it and linters cannot run on it." },
+  { name: "VS Code with Rojo", what: "An external editor plus file sync into Studio.", when: "Teams, open-source games and anything with code review or CI.", tradeoffs: "Two windows and a sync tool to keep connected.", link: "https://rojo.space" },
+  { name: "Studio Script Sync", what: "Roblox's built-in two-way file sync.", when: "Script-only projects that want files without extra tools.", tradeoffs: "Scripts only, no project file for models or assets.", link: "https://create.roblox.com/docs/scripting/sync" }
+]} />
+
+<Pro>
+
+Studios treat the place file as a build output. Code, project structure and even material variants live in the repository, and a CI job builds the place and runs the tests on every change.
+
+</Pro>
+
+<Ask id="find-the-bug" kind="fix" skills={["luau-basics"]} data={{
+  prompt: "This script should give a player 5 coins. Which line is wrong?",
+  lines: [
+    "local function giveCoins(player, amount)",
+    "    local coins = player.leaderstats.Coins",
+    "    coins.Value = amount",
+    "end",
+    "giveCoins(player, 5)"
+  ],
+  answer: 2,
+  fixed: "coins.Value += amount",
+  hint: "Run it twice. How many coins does the player have?",
+  explain: "Line 3 replaces the balance instead of adding to it. coins.Value += amount keeps what the player already had."
+}} />
+
+</Step>
+
+<Step id="your-progress" title="Your progress is yours">
+
+There are no accounts. Your answers, XP and position in each lesson are saved in this browser's local storage, and the home page can export them to a file and import them elsewhere. This is the function that saves every change, read straight from the site's source:
+
+<Source file="site/src/lib/progress.ts" start="export function updateProgress" end="  emit();" />
+
+Lessons are checked by a content linter before they are published. The output of its last run on this lesson is kept as evidence:
+
+<Evidence file="content/evidence/m0-orientation/lint-content.log" start="Linting" end="problems" />
+
+<Checkpoint id="ready" items={[
+  "I can move between steps with the bar or the arrow keys",
+  "I know which colour means server, client and saved data",
+  "I know where to switch to the manual"
+]} />
+
+<BuildAlong from="m00-baseplate" files={[]}>
+
+<Do expect="The question's border turns green and +10 XP appears in its corner.">
+
+Answer any question in this lesson correctly on the first try.
+
+</Do>
+
+<Do expect="The page shows numbered sections, and Manual is selected in the toggle under the title.">
+
+Press **Manual** under the lesson title, then come back with **Lesson**.
+
+</Do>
+
+<Do expect="A file named beacon-yard-progress followed by today's date is downloaded.">
+
+On the [home page](/), press **Export progress**.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges and pass codes">
+
+Each challenge tells you how to check your work. A graded Run cell records completion when it passes. For a Studio test, start a clean branch or worktree from `m14-ship` (see <XRef to="m0-orientation/setup-3#start-a-challenge" />), run the command shown in the challenge, then paste the `BY-` code from Output. The first challenge uses the standalone script below. If a Level 1 or 2 challenge has no test, compare your work with the "Done means" list, then choose **I did this** to record self-reported XP. Pass codes are a way to track practice, not proof of who did the work.
+
+<Challenge id="studio-hello" level={1} start="Roblox Studio installed, with a new Baseplate open (skip ahead and return after setup part 1 if Studio is not installed yet)" criteria={[
+  "Studio opens a Baseplate place",
+  "The command bar runs the check above",
+  "The Output window shows a pass code you paste here"
+]} hints={[
+  "Install Studio in setup part 1 and sign in with your Roblox account.",
+  "Open the command bar from the Script tab (or the Window menu). It sits at the bottom of the window.",
+  "Open Output from the Window menu or the Script tab too, or the printed code has nowhere to appear."
+]} solution={`-- Script tab > Command Bar (with Window > Output or Script tab > Output open), paste, then press Ctrl+Enter (Cmd+Enter on a Mac) or click Run.
+-- Prints: Beacon Yard check passed: BY-5WWC-8N27
+local A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+local function fnv(s)
+\tlocal h = 2166136261
+\tfor i = 1, #s do
+\t\th = bit32.bxor(h, string.byte(s, i))
+\t\th = (h * 403 + bit32.lshift(h, 24)) % 4294967296
+\tend
+\treturn h
+end
+local function code(n)
+\tlocal out = ""
+\tfor i = 3, 0, -1 do
+\t\tlocal k = bit32.band(bit32.rshift(n, i * 5), 31) + 1
+\t\tout ..= string.sub(A, k, k)
+\tend
+\treturn out
+end
+local id = "studio-hello"
+local h1 = fnv("beacon-yard:pass:" .. id)
+local h2 = fnv(tostring(h1) .. ":" .. id)
+print("Beacon Yard check passed: BY-" .. code(h1) .. "-" .. code(h2))`}>
+
+Prove that Studio runs Luau on your computer. Open a new Baseplate, show the command bar and the Output window, paste this check into the command bar and press **Ctrl+Enter** (**Cmd+Enter** on a Mac) or click **Run**.
+
+```luau
+local A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+local function fnv(s)
+	local h = 2166136261
+	for i = 1, #s do
+		h = bit32.bxor(h, string.byte(s, i))
+		h = (h * 403 + bit32.lshift(h, 24)) % 4294967296
+	end
+	return h
+end
+local function code(n)
+	local out = ""
+	for i = 3, 0, -1 do
+		local k = bit32.band(bit32.rshift(n, i * 5), 31) + 1
+		out ..= string.sub(A, k, k)
+	end
+	return out
+end
+local id = "studio-hello"
+local h1 = fnv("beacon-yard:pass:" .. id)
+local h2 = fnv(tostring(h1) .. ":" .. id)
+print("Beacon Yard check passed: BY-" .. code(h1) .. "-" .. code(h2))
+```
+
+</Challenge>
+
+<Ask id="challenge-xp" kind="number" skills={["orientation"]} data={{
+  prompt: "A level 1 challenge is worth 25 XP, and each level adds 25 more. How much XP is a level 3 challenge worth?",
+  answer: 75,
+  unit: "XP",
+  hint: "Levels 1, 2 and 3 go up in equal steps.",
+  explain: "25 for level 1, 50 for level 2 and 75 for level 3."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="How every lesson ends">
+
+<Reference id="keys" title="Keyboard shortcuts" api={[
+  { name: "Right arrow", signature: "→", summary: "Check the open question, or continue to the next step." },
+  { name: "Left arrow", signature: "←", summary: "Go back one step." },
+  { name: "Number keys", signature: "1 to 9", summary: "Pick an option in the focused question." },
+  { name: "Run a cell", signature: "Ctrl + Enter", summary: "Run the Luau cell you are typing in." }
+]}>
+
+Shortcuts work when the focus is not in a text field.
+
+</Reference>
+
+<Deeper title="Why steps end in an action">
+
+Reading an explanation feels like learning, but recalling and using the idea is what makes it stick. That is why at least three in four steps end with something you do: a question, a cell, a simulation or a build step.
+
+</Deeper>
+
+<Ask id="lesson-order" kind="order" skills={["orientation"]} data={{
+  prompt: "Put the parts of a typical step in order.",
+  items: [
+    "Something concrete to look at",
+    "The idea, named",
+    "An action that uses it",
+    "Feedback on what you did"
+  ],
+  hint: "The course opens with something concrete before it names the concept.",
+  explain: "Each step starts concrete, names the idea, asks you to use it, then tells you how it went."
+}} />
+
+<Recap points={[
+  "A lesson is one step at a time; the manual is the same lesson for looking things up.",
+  "Copper is the server, cyan is the client and gold is saved data, in every diagram.",
+  "Progress, XP and challenge passes stay in your browser; export them to move."
+]} analogies={["server-referee", "replication-broadcast"]} review={["what-travels", "predict-coins", "find-the-bug"]} next="m0-orientation/platform" />
+
+</Step>

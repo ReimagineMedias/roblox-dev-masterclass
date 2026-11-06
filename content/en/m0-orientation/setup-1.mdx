@@ -1,0 +1,362 @@
+---
+title: "Set up your machine, part 1: Studio, an editor and Git"
+module: m0-orientation
+order: 3
+kind: tool
+minutes: 35
+prereqs:
+  - m0-orientation/platform
+  - m-1-before-you-start/pre-terminal
+objectives:
+  - Install Roblox Studio on Windows or macOS and confirm it opens a Baseplate signed in
+  - Verify your VS Code and Git installs from Before you start (or install them if you skipped module -1)
+  - Make sure your local Beacon Yard repository is ready with the 15 core milestone tags from m00-baseplate through m14-ship
+summary: "Install Roblox Studio, verify Visual Studio Code and Git from Before you start, and prepare your local Beacon Yard game repository."
+milestone: m00-baseplate
+---
+
+<Step id="the-goal" title="Where these three lessons end">
+
+By the end of part 3 you will save a file in your editor and watch Studio change less than a second later. Professional Roblox teams work this way: code lives in files, Git tracks every change, and a sync tool copies the files into Studio.
+
+The setup is split into three parts of about 25 minutes each:
+
+1. **This part:** install Roblox Studio, check the editor and Git you set up in Before you start, then make sure you have a copy of the game.
+2. **Part 2:** Rokit, which installs the command-line tools the game pins, then Rojo and its Studio plugin, Wally, StyLua, Selene and the Luau language server.
+3. **Part 3:** connect everything, press Play, and prove the loop works. Blender and Node.js are optional extras there.
+
+Every tool gets the same four things: the command to install it on Windows and on macOS, a command that proves it worked, its approximate size on disk, and how to remove it. Sizes are rough. They change with every release.
+
+Commands for Windows run in **PowerShell** (Start menu, type PowerShell). Commands for macOS run in **Terminal** (Spotlight, type Terminal). If those words are new, do the terminal lesson in Before you start first.
+
+<Ask id="three-parts" kind="order" skills={["setup"]} data={{
+  prompt: "Put the setup in the order these lessons use.",
+  items: [
+    "Install Studio, an editor and Git",
+    "Clone the game repository",
+    "Install Rokit and the tools it pins",
+    "Connect Rojo to Studio and press Play"
+  ],
+  hint: "Rokit reads a file that lives inside the repository.",
+  explain: "You need Git before you can clone, and the clone before Rokit can read rokit.toml. Rojo can only connect once the tools are installed."
+}} />
+
+</Step>
+
+<Step id="studio" title="Roblox Studio">
+
+Studio is free and runs on Windows and macOS. Roblox lists Windows 10 or macOS 10.14 and 3 GB of memory as the minimum, and Windows 11 or macOS 14 with 8 GB as recommended<Cite id="studio-setup" />. Take the recommendation seriously: a playtest runs a server and a client inside Studio at once, so it uses more memory than editing.
+
+Those are Studio requirements. On a Mac, check the [VS Code requirements](https://code.visualstudio.com/docs/supporting/requirements) and [Homebrew requirements](https://docs.brew.sh/Installation) before following the toolchain steps. If your Mac meets Studio's requirements but falls outside Homebrew support, use the direct installer below for Studio-only work.
+
+**Install.** Go to create.roblox.com, sign in, and choose to start creating; the page offers **Download Studio**. Run `RobloxStudio.exe` on Windows or open `RobloxStudio.dmg` on macOS, then sign in with your Roblox account. If you prefer a package manager and your system meets its requirements:
+
+```powershell
+# Windows (winget's community package)
+winget install --id Roblox.RobloxStudio -e
+```
+
+```sh
+# macOS (Homebrew)
+brew install --cask robloxstudio
+```
+
+**Verify.** Studio opens, you are signed in, and **New**, then **Baseplate**, opens a grey floor in the viewport.
+
+**Size.** About 1.2 GB on disk. Studio updates itself: when an **Update** button appears in the top-right corner, it saves, closes and restarts. Every game runs on the latest engine, so stay current.
+
+**Remove.** Windows: Settings, Apps, Installed apps, Roblox Studio, Uninstall. macOS: quit Studio and move it from Applications to the Bin.
+
+<Shot id="studio-first-open" src="/media/setup-1/studio-first-open.webp" app="studio" hotspots="/media/setup-1/studio-first-open.hotspots.json" alt="Roblox Studio just after install, with a new Baseplate open: a dark grid floor and a spawn pad in the viewport, Explorer above Properties on the right and the Play button at the top left.">
+A fresh Baseplate. If you see this, Studio works.
+</Shot>
+
+<Ask id="studio-memory" kind="mcq" skills={["setup"]} data={{
+  prompt: "Your laptop has 4 GB of memory. Studio opens and edits fine, but it slows to a crawl when you press Play. Why?",
+  options: [
+    "Play runs a server and a client inside Studio, which needs more memory than editing",
+    "Play downloads the whole place again from Roblox",
+    "Your Roblox account is not verified",
+    "Play needs a faster internet connection than editing"
+  ],
+  answer: 0,
+  why: [
+    "A solo test runs separate server and client simulations, which add work beyond editing.",
+    "The extra load comes from simulating both sides of the local test.",
+    "Account verification does not change the memory needed for a local simulation.",
+    "A solo test adds local server and client work even when the connection is fast."
+  ],
+  hint: "How many copies of the game does Play start?",
+  explain: "A solo Play starts a server simulation and a client simulation in the same app. 4 GB is above the 3 GB minimum but well below the recommended 8 GB."
+}} />
+
+</Step>
+
+<Step id="editor" title="Verify your code editor">
+
+If you finished <XRef to="m-1-before-you-start/pre-editor" />, VS Code (or Cursor) and the Luau Language Server extension are already installed. Do not reinstall them; run this checklist to confirm your terminal can reach the editor:
+
+- Open a **new** terminal window and run `code --version`. It should print a version number such as `1.x.y`.
+- On macOS, if `code` is not found, open VS Code, press Cmd+Shift+P and run **Shell Command: Install 'code' command in PATH**.
+
+<Deeper title="Skipped module -1? Install VS Code here">
+
+Download VS Code from code.visualstudio.com, or install it from the terminal:
+
+```powershell
+# Windows
+winget install --id Microsoft.VisualStudioCode -e
+```
+
+```sh
+# macOS
+brew install --cask visual-studio-code
+```
+
+Then open a **new** terminal and check `code --version`.
+
+</Deeper>
+
+**Size.** About 500 MB, plus extensions. **Remove.** Windows: `winget uninstall --id Microsoft.VisualStudioCode`. macOS: `brew uninstall --cask visual-studio-code`, or move the app to the Bin. Your settings stay in VS Code's user folder (`%APPDATA%\Code\User` on Windows, `~/Library/Application Support/Code/User` on macOS) until you delete it, and your extensions stay in `.vscode` in your home folder.
+
+<Alternatives title="Editors for Roblox code" items={[
+  { name: "VS Code", what: "Microsoft's free editor with extensions such as Luau Language Server and Rojo.", when: "The default in most Rojo teams and open-source Roblox projects.", tradeoffs: "Microsoft's build sends telemetry unless you turn it off.", link: "https://code.visualstudio.com" },
+  { name: "Cursor", what: "A fork of VS Code with AI features built in. VS Code extensions install the same way.", when: "Developers who want AI help inside the editor.", tradeoffs: "Paid tiers for heavy AI use; your code is sent to an AI service when you use those features.", link: "https://cursor.com" },
+  { name: "Studio's script editor", what: "The editor inside Studio, with autocomplete, type checking and live collaborative editing.", when: "Quick fixes, Team Create places without file sync, and learning your first lines.", tradeoffs: "Code lives in the place file, so Git and external linters need Script Sync or Rojo first.", link: "https://create.roblox.com/docs/studio/script-editor" }
+]} />
+
+<Ask id="code-not-found" kind="mcq" skills={["setup", "terminal"]} data={{
+  prompt: "You just installed VS Code with winget, then ran code --version in the same PowerShell window and saw 'The term code is not recognized'. Why?",
+  options: [
+    "That PowerShell window read PATH before the install; a new terminal window will find code",
+    "winget forgot to install the code command",
+    "code --version only works on macOS",
+    "You must reboot Windows before any CLI tool works"
+  ],
+  answer: 0,
+  why: [
+    "PowerShell may still have its pre-install PATH, so a fresh terminal can find the command.",
+    "The installer can have added the command while the old shell still has an outdated PATH.",
+    "The code command also works on Windows once PowerShell can find it.",
+    "Try a fresh terminal first because it can pick up the updated PATH without a reboot."
+  ],
+  hint: "When does a terminal read the list of folders it searches for programs?",
+  explain: "A terminal copies PATH when it starts. The installer updated PATH for future windows, so opening a new terminal fixes it."
+}} />
+
+</Step>
+
+<Step id="git" title="Verify Git">
+
+If you finished <XRef to="m-1-before-you-start/pre-git" />, <Term id="git">Git</Term> and your name and email are already configured. Confirm both in a terminal:
+
+```sh
+git --version
+git config --global user.name
+git config --global user.email
+```
+
+Each line should print a value (for example `git version 2.x`, your name and your email or GitHub `noreply` address).
+
+<Deeper title="Skipped module -1? Install Git here">
+
+```powershell
+# Windows: Git for Windows, which also brings Git Bash
+winget install --id Git.Git -e
+```
+
+```sh
+# macOS: Apple's Command Line Tools include Git
+xcode-select --install
+# or, with Homebrew, a newer Git
+brew install git
+```
+
+Then open a new terminal and set your identity once:
+
+```sh
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+</Deeper>
+
+**Size.** Git for Windows is about 430 MB. On macOS, the Command Line Tools are larger than Git alone, because they include compilers too.
+
+**Remove.** Windows: `winget uninstall --id Git.Git`. macOS: `brew uninstall git`; the Command Line Tools live in `/Library/Developer/CommandLineTools` and can be deleted with `sudo rm -rf` on that folder, which you should only do if no other tool needs them.
+
+<Analogy id="git-commit-branch" stage="use" />
+
+<Ask id="git-why" kind="multi" skills={["setup", "git"]} data={{
+  prompt: "Which of these does Git give a Roblox team that saving the place file does not?",
+  options: [
+    "A line-by-line diff of every code change",
+    "A way to return the code to any earlier milestone",
+    "Automatic merging of two people's terrain edits",
+    "Review of a change before it joins the main branch"
+  ],
+  answer: [0, 1, 3],
+  hint: "Git understands text. What is terrain stored as?",
+  explain: "Git diffs, restores and reviews text such as Luau files. Terrain and hand-built parts are binary data inside the place file, which Git cannot merge."
+}} />
+
+</Step>
+
+<Step id="clone" title="Check or clone the game">
+
+If you forked and cloned `beacon-yard` in <XRef to="m-1-before-you-start/pre-github" />, your copy already lives at `~/Code/beacon-yard` and points `origin` at your fork. Do not run `mkdir Code` or `git clone` again; open that folder and check its tags:
+
+```sh
+cd ~/Code/beacon-yard
+git fetch --tags upstream
+git tag --list 'm*'
+```
+
+If you skipped module -1 (or skipped GitHub because you are under 13), pick a short local folder such as `Code` in your home folder, avoid cloud-synced folders, and clone Beacon Yard now:
+
+```sh
+cd ~
+mkdir Code
+cd Code
+git clone https://github.com/ReimagineMedias/beacon-yard.git
+cd beacon-yard
+git tag --list 'm*'
+```
+
+`git tag --list 'm*'` lists matching tags. Look for the 15 core milestones from `m00-baseplate` through `m14-ship`. You can also see the advanced tags through `m17-live-season`. Each tag is a snapshot of the game. The `main` branch is the newest.
+
+The file that matters for part 2 sits at the top of the clone. It names the exact version of every command-line tool the game uses:
+
+<Source file="game/rokit.toml" at="m14-ship" start="[tools]" end="luau-lsp =" />
+
+<BuildAlong from="m00-baseplate" files={["rokit.toml"]}>
+
+<Do expect="A version number prints for each: Git, then VS Code.">
+
+Open a new terminal and run `git --version`, then `code --version`.
+
+</Do>
+
+<Do expect="Inside Code/beacon-yard, git tag --list 'm*' includes all 15 core milestones from m00-baseplate through m14-ship.">
+
+Either open your existing `~/Code/beacon-yard` fork clone and fetch tags from `upstream`, or clone `beacon-yard` into `~/Code`, then run `git tag --list 'm*'`.
+
+</Do>
+
+<Do expect="VS Code opens the beacon-yard folder; the Explorer on the left shows src, tests, default.project.json and rokit.toml.">
+
+From inside the clone, run `code .` (the dot means "this folder").
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="git-breaks" title="What Git cannot do for a place">
+
+<Analogy id="git-commit-branch" stage="break" />
+
+That is why Beacon Yard keeps code and the project file in Git and treats the place file as something you build. Git ignores `*.rbxl` and `*.rbxlx` in this repository: you will create the place from the files in part 3.
+
+<Pro>
+
+Studios keep one folder per project under a short path, never inside a cloud-synced Documents folder, and they set up Git identity once per machine. A new hire's first day is usually exactly this lesson plus the next two, from a written checklist in the repository's README.
+
+</Pro>
+
+<Ask id="place-in-git" kind="mcq" skills={["git"]} data={{
+  prompt: "Two people each hand-build a different corner of the same place and both commit the .rbxl file. What does Git do when the second person merges?",
+  options: [
+    "Reports a conflict it cannot resolve line by line, because the file is binary",
+    "Combines both corners into one place automatically",
+    "Keeps the larger of the two files",
+    "Ignores the change, because place files are always ignored"
+  ],
+  answer: 0,
+  why: [
+    "Both branches changed a binary file, so Git reports a conflict instead of merging the two corners.",
+    "Git has no line-by-line merge for the binary place, even when the edits are in separate corners.",
+    "Git cannot judge which place edits to take from the file sizes.",
+    "The file is already tracked in this scenario, so Git tries to merge the conflicting changes."
+  ],
+  hint: "Git merges text line by line.",
+  explain: "A binary place file has no lines to merge. One person's version has to win. That is why teams keep code in Git and use Team Create or Packages for shared building."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="setup-1-versions" level={1} start="A computer running Windows 10 or later, or macOS 10.14 or later" criteria={[
+  "Studio opens a Baseplate while signed in",
+  "git --version and code --version both print a version in a new terminal",
+  "The beacon-yard folder exists and git tag --list 'm*' includes the 15 core milestones from m00-baseplate through m14-ship"
+]} hints={[
+  "If a command is not found, close the terminal and open a new one.",
+  "On macOS without Homebrew, install the code command from VS Code's command palette."
+]}>
+
+Install Studio, confirm VS Code and Git answer cleanly, and check that your `beacon-yard` clone has the core milestone tags from `m00-baseplate` through `m14-ship`.
+
+</Challenge>
+
+<Ask id="clone-where" kind="mcq" skills={["setup"]} data={{
+  prompt: "Where is the best place to clone Beacon Yard?",
+  options: [
+    "A short folder such as Code in your home folder",
+    "Inside a cloud-synced Documents or Desktop folder, so it is backed up",
+    "Inside Studio's installation folder",
+    "On a USB stick you carry between computers"
+  ],
+  answer: 0,
+  why: [
+    "A short local Code path avoids long paths and interference from a cloud sync tool.",
+    "Cloud sync can lock or duplicate files while Git or Rojo works on them.",
+    "Studio's install directory is for the app, while the source belongs in your own working folder.",
+    "A local folder gives tools a stable path without depending on an attached drive."
+  ],
+  hint: "Git is already your backup once you push to GitHub.",
+  explain: "A short, local path avoids path-length and file-locking problems. Cloud sync tools can lock or duplicate files while Rojo and Git are writing them."
+}} />
+
+<Challenge id="setup-1-checkout" level={2} start="The beacon-yard clone" criteria={[
+  "A worktree of m01-first-parts exists next to your clone",
+  "Your main clone is still on main",
+  "You can name one file that differs between m00-baseplate and m01-first-parts"
+]} hints={[
+  "git worktree add ../yard-m01 m01-first-parts",
+  "git diff --stat m00-baseplate m01-first-parts"
+]}>
+
+A **Git worktree** checks out a second folder linked to the same repository, so you can inspect an older milestone without disturbing your `main` folder. Add a worktree for `m01-first-parts` beside the clone (`git worktree add ../yard-m01 m01-first-parts`), list what changed since `m00-baseplate`, then remove the extra folder cleanly with `git worktree remove ../yard-m01`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Check the requirements for Studio, VS Code and Homebrew separately on macOS. Use the direct Studio installer for Studio-only work if Homebrew is unsupported. Check Git and VS Code in a new terminal.",
+  "A terminal opened before an install does not see the new program; open a new one.",
+  "Git tracks text such as code and the project file; the place file is built from them, not committed."
+]} analogies={["git-commit-branch"]} review={["studio-memory", "code-not-found", "git-why", "place-in-git"]} next="m0-orientation/setup-2" />
+
+<Narration>
+
+By the end of these three setup lessons, you will save a file in your editor and see Studio change a second later. That is how professional Roblox teams work.
+
+This first part installs one thing and checks two. Roblox Studio is the editor that runs your game. It needs about one point two gigabytes of disk, and eight gigabytes of memory is the comfortable amount, because pressing Play runs a server and a client at the same time.
+
+Visual Studio Code is where you will write code, and Git records every change to the game's files. You installed both in Before you start, so here you only confirm they answer.
+
+For each tool you get one command for Windows and one for Mac, a way to check it worked, roughly how much space it takes, and how to remove it. One rule saves a lot of confusion: after you install a command-line tool, open a new terminal window. An old window does not know the new program exists.
+
+Then you clone Beacon Yard. The tags inside it are the milestones of the game, from an empty baseplate to the full loop.
+
+Git is like save points in a video game, with branches as parallel save files. Here is where that picture breaks. Git understands text, line by line. A place file is binary, so Git cannot merge two people's building work. That is why the code lives in Git, and the place is something you build from it.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,41 @@
+{
+  "glossary": [
+    {
+      "id": "git",
+      "term": "Git",
+      "short": "A version control tool that records every change to a folder of files.",
+      "thinkOfItAs": "Save points, with branches as parallel save files.",
+      "analogy": "git-commit-branch",
+      "body": "Git stores snapshots called commits, shows the difference between any two of them, and lets several people work on branches and merge them. It understands text line by line, so it suits code and project files. Binary files such as place files cannot be merged.",
+      "related": [
+        "rojo",
+        "place-file"
+      ],
+      "docs": "https://git-scm.com/doc"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "git-commit-branch",
+      "concept": "Git commits and branches",
+      "says": "Save points and a parallel save file",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "A save point",
+          "real": "A commit: a snapshot of every tracked file"
+        },
+        {
+          "analogy": "Loading an old save",
+          "real": "Checking out an earlier commit or milestone tag"
+        },
+        {
+          "analogy": "A second save file",
+          "real": "A branch where you try something without touching main"
+        }
+      ],
+      "breaksWhen": "Two save files can never be combined in a game, but Git merges branches line by line; and when the file is binary, such as a place file, Git cannot merge it at all and one version must win",
+      "trueModel": "Git tracks text files as a history of commits. Branches diverge and merge; conflicting lines need a person to decide. Binary files have no lines, so teams keep code and the project file in Git and build the place from them."
+    }
+  ]
+}

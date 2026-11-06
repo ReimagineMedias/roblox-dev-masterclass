@@ -1,0 +1,74 @@
+{
+  "glossary": [
+    {
+      "id": "experience",
+      "term": "Experience",
+      "short": "A game on Roblox as players see it: one name, one page, one or more places inside.",
+      "thinkOfItAs": "A campus with one or more buildings.",
+      "analogy": "experience-campus",
+      "body": "An experience is what players find and join. It holds one or more places, plus settings, products and analytics. Older engine APIs call it a universe, which is why you see UniverseId next to PlaceId.",
+      "related": ["place", "place-file", "server"],
+      "docs": "https://create.roblox.com/docs/projects"
+    },
+    {
+      "id": "place",
+      "term": "Place",
+      "short": "One world inside an experience, with its own parts, scripts and interface.",
+      "thinkOfItAs": "One building on the campus.",
+      "analogy": "experience-campus",
+      "body": "Each place is a data model: a tree of instances that the engine simulates. A lobby and an arena are two places in one experience, and players move between them with a teleport. Every running server holds one copy of one place.",
+      "related": ["experience", "place-file", "instance"],
+      "docs": "https://create.roblox.com/docs/projects"
+    },
+    {
+      "id": "place-file",
+      "term": "Place file",
+      "short": "A place saved to disk: .rbxl is binary, .rbxlx is XML.",
+      "thinkOfItAs": "A snapshot of one building's contents.",
+      "body": "Studio saves and opens place files. Roblox accepts places up to 100 MB. In a Rojo project the place file is a build output: it is generated from the repository with rojo build, and Git ignores it.",
+      "related": ["place", "rojo"],
+      "docs": "https://create.roblox.com/docs/projects/place-files"
+    },
+    {
+      "id": "robux",
+      "term": "Robux",
+      "short": "Roblox's virtual currency, bought by players and spent inside experiences.",
+      "thinkOfItAs": "Tokens bought at the campus gate and spent in its shops.",
+      "body": "Players spend Robux on passes, developer products, subscriptions, private servers and paid access. What reaches the developer becomes Earned Robux, which DevEx can exchange for money.",
+      "related": ["devex"],
+      "docs": "https://create.roblox.com/docs/production/monetization"
+    },
+    {
+      "id": "devex",
+      "term": "DevEx",
+      "short": "The Developer Exchange: Roblox's program for exchanging Earned Robux for real money.",
+      "thinkOfItAs": "The counter where tokens become cash, open only above a minimum.",
+      "body": "To cash out you must be at least 13, hold at least 30,000 Earned Robux and follow the Terms of Use. As of November 2026 the standard rate is 0.0038 US dollars per Earned Robux, with a higher rate for some purchases by verified 18+ players in the US. Rates change; check the official page.",
+      "related": ["robux"],
+      "docs": "https://create.roblox.com/docs/production/monetization/developer-exchange"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "experience-campus",
+      "concept": "Experiences and places",
+      "says": "A campus of buildings",
+      "side": "server",
+      "maps": [
+        { "analogy": "The campus", "real": "The experience players find and join" },
+        { "analogy": "A building", "real": "A place: one world with its own parts and scripts" },
+        { "analogy": "The main gate", "real": "The start place, where players arrive" },
+        { "analogy": "Walking to another building", "real": "A teleport to another place" }
+      ],
+      "breaksWhen": "A campus has one copy of each building, but Roblox runs many copies of the same place at once, one per server, and those copies know nothing about each other",
+      "trueModel": "An experience holds places. Every server runs its own copy of one place for the players on it. Servers share nothing unless the game uses a cross-server service such as DataStores or MessagingService."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-projects", "title": "Projects", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects", "accessed": "2026-11-13" },
+    { "id": "rbx-place-files", "title": "Place files", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/place-files", "accessed": "2026-11-13" },
+    { "id": "rbx-monetization", "title": "Monetization", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/monetization", "accessed": "2026-11-13" },
+    { "id": "rbx-devex", "title": "Roblox Developer Exchange Program", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/monetization/developer-exchange", "accessed": "2026-11-13" },
+    { "id": "rbx-creator-store", "title": "Creator Store", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/creator-store", "accessed": "2026-11-13" }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "glossary": [
+    {
+      "id": "rokit",
+      "term": "Rokit",
+      "short": "A toolchain manager that installs the exact command-line tool versions a project pins in rokit.toml.",
+      "thinkOfItAs": "A shared shopping list that every machine fills the same way.",
+      "body": "Rokit reads rokit.toml, downloads each tool from its GitHub releases after you trust it, and puts small shims on PATH that pick the pinned version inside the project folder. It replaces the older Aftman and Foreman.",
+      "related": [
+        "rojo",
+        "wally",
+        "stylua",
+        "selene"
+      ],
+      "docs": "https://github.com/rojo-rbx/rokit"
+    },
+    {
+      "id": "wally",
+      "term": "Wally",
+      "short": "A package manager for Roblox: wally.toml lists libraries, wally install downloads them into Packages.",
+      "thinkOfItAs": "npm or pip for Luau libraries.",
+      "body": "Wally resolves the versions in wally.toml, writes a lockfile and installs the packages into a Packages folder that Rojo maps into the place. pesde is a newer alternative with its own registry.",
+      "related": [
+        "rokit",
+        "rojo"
+      ],
+      "docs": "https://github.com/UpliftGames/wally"
+    },
+    {
+      "id": "stylua",
+      "term": "StyLua",
+      "short": "A code formatter for Lua and Luau.",
+      "thinkOfItAs": "A house style applied by machine.",
+      "body": "StyLua rewrites code to one consistent layout set in stylua.toml. stylua --check reports files that would change without touching them, which is what CI runs.",
+      "related": [
+        "selene",
+        "rokit"
+      ],
+      "docs": "https://github.com/JohnnyMorganz/StyLua"
+    },
+    {
+      "id": "selene",
+      "term": "Selene",
+      "short": "A linter for Lua and Luau that warns about likely mistakes.",
+      "thinkOfItAs": "A proofreader for code.",
+      "body": "Selene reads code without running it and reports problems such as unused variables, shadowed names and suspicious comparisons. selene.toml chooses the rules; std = roblox teaches it the Roblox globals.",
+      "related": [
+        "stylua",
+        "rokit"
+      ],
+      "docs": "https://github.com/Kampfkarren/selene"
+    },
+    {
+      "id": "luau-lsp",
+      "term": "luau-lsp",
+      "short": "The Luau language server: autocomplete, hover docs and type errors in an external editor.",
+      "thinkOfItAs": "Studio's script editor smarts, inside VS Code.",
+      "body": "The Luau Language Server extension type-checks Luau as you type. With a Rojo sourcemap it knows the data model tree, so require(script.X) resolves to the module Studio will run.",
+      "related": [
+        "luau",
+        "rojo"
+      ],
+      "docs": "https://github.com/JohnnyMorganz/luau-lsp"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "rokit-shopping-list",
+      "concept": "A toolchain file (rokit.toml)",
+      "says": "A shared shopping list with exact brand and version numbers",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The shopping list",
+          "real": "rokit.toml, committed to Git"
+        },
+        {
+          "analogy": "The shopper who fetches exact versions",
+          "real": "rokit install"
+        },
+        {
+          "analogy": "Signing off on each supplier",
+          "real": "rokit trust for each GitHub repository"
+        }
+      ],
+      "breaksWhen": "Rokit's shims only read rokit.toml inside the project folder or below it; run a tool from your home folder, or skip trusting a repository, and the tool refuses to run",
+      "trueModel": "Rokit installs versioned binaries into ~/.rokit and resolves which version to run by walking upward from the current working directory to find rokit.toml."
+    },
+    {
+      "id": "rojo-photocopier",
+      "concept": "Rojo",
+      "says": "A photocopier from folder to Studio",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The original pages",
+          "real": "The .luau files and project file in the repository"
+        },
+        {
+          "analogy": "The photocopier",
+          "real": "rojo serve plus the Studio plugin"
+        },
+        {
+          "analogy": "The copies",
+          "real": "The scripts and instances in the open place"
+        }
+      ],
+      "breaksWhen": "A photocopier never touches the original, and Rojo by default never copies back either: an edit typed only into Studio is overwritten by the next sync from disk",
+      "trueModel": "Rojo serve watches the repository and pushes changes into the place through the Studio plugin. The files are the source of truth. Hand-built parts and terrain that are not in the project file stay only in the place file."
+    }
+  ],
+  "citations": [
+    {
+      "id": "gh-rokit",
+      "title": "rojo-rbx/rokit",
+      "publisher": "GitHub",
+      "url": "https://github.com/rojo-rbx/rokit",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rojo-install",
+      "title": "Rojo installation",
+      "publisher": "Rojo documentation",
+      "url": "https://rojo.space/docs/v7/getting-started/installation/",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "gh-luau-lsp",
+      "title": "JohnnyMorganz/luau-lsp",
+      "publisher": "GitHub",
+      "url": "https://github.com/JohnnyMorganz/luau-lsp",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-script-sync",
+      "title": "Script Sync",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/sync",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

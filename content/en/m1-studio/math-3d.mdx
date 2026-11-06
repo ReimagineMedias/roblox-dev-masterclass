@@ -1,0 +1,476 @@
+---
+title: "3D math you actually need: vectors, distance, CFrame"
+module: m1-studio
+order: 3
+kind: concept
+minutes: 70
+prereqs:
+  - m1-studio/parts-and-world
+objectives:
+  - Subtract positions to get an offset, and use Magnitude and Unit for distance and direction
+  - Use a dot product to tell whether something is in front, beside or behind
+  - Read and build a CFrame, apply it to an offset, and blend between points with lerp
+summary: "The 3D math behind Roblox games, practised in runnable cells and through Beacon Yard's numbers: Vector3 offsets, distance with Magnitude, direction with Unit, dot products for facing checks, CFrame position and rotation, and lerp."
+milestone: m01-first-parts
+---
+
+<Step id="twelve" title="Twelve studs">
+
+Later in Beacon Yard, one line inside `CoinService` decides whether you get paid. A touch event says your foot brushed the coin. The server does not trust that, so it measures:
+
+<Source at="m06-drone-wrench" file="game/src/server/CoinService.luau" start="-- A touch is only a hint" end="Magnitude > 12 then" />
+
+`rootPart.Position - coin.Position` is a **vector**: an arrow from the coin to your character. `.Magnitude` is that arrow's length in studs. More than 12, no coins. That one line uses most of the math in this lesson. You will practise every piece right here in runnable `Vector3` and `CFrame` cells, without needing to know Studio scripting yet.
+
+<Ask id="what-is-12" kind="mcq" skills={["math-3d"]} data={{
+  prompt: "What does the number 12 in CoinService's check measure?",
+  options: [
+    "The straight-line distance in studs between the character's root part and the coin",
+    "How many times Touched fired",
+    "The coin's value",
+    "The X distance only"
+  ],
+  answer: 0,
+  why: [
+    "Magnitude measures the straight-line distance from the character's root part to the coin.",
+    "Touch events trigger the check, but 12 is the allowed distance in studs.",
+    "The coin value is set separately, while 12 limits the pickup distance.",
+    "Magnitude includes X, Y and Z, so the check uses more than the horizontal X gap."
+  ],
+  hint: "Magnitude is the length of the arrow between two positions.",
+  explain: "Subtracting positions gives the offset between them; Magnitude is its length. A touch from more than 12 studs away is refused."
+}} />
+
+</Step>
+
+<Step id="vectors" title="A Vector3 is a walk">
+
+A <Term id="vector3">Vector3</Term> is three numbers: X, Y and Z. Y is up. In the yard, X runs east and west, Z runs north and south. `Vector3.new(3, 0, 4)` can mean "walk 3 studs along X and 4 along Z". It can also mean a place: "the point 3 along X and 4 along Z from the origin".
+
+<Analogy id="vector3-walk" stage="introduce" />
+
+<Concept analogy="vector3-walk">
+
+A Vector3 is a set of walking directions: so many studs along X, up and along Z. Add two and you follow one, then the other. Subtract a start from an end and you get the directions from the start to the end.
+
+</Concept>
+
+The rule you use most is subtraction. `target - origin` is the walk from origin to target. Order matters: `origin - target` is the same walk backwards.
+
+<Run id="offset" env="roblox-lite" expect={`spawn to pad1: 52, -3, 0
+pad1 to spawn: -52, 3, 0
+check: 22, 0, 0`}>
+
+```luau
+local pad1 = Vector3.new(22, 0, 0)   -- the east coin pad
+local spawn = Vector3.new(-30, 3, 0) -- the SpawnLocation from m01
+
+local walk = pad1 - spawn
+print("spawn to pad1:", walk)
+print("pad1 to spawn:", spawn - pad1)
+print("check:", spawn + walk)        -- start + walk = end
+```
+
+</Run>
+
+<Analogy id="vector3-walk" stage="use" />
+
+<Ask id="offset-predict" kind="predict" skills={["math-3d"]} data={{
+  prompt: "The shop is at (28, 3, 28) and the beacon at (0, 1.5, 0). What does this print?",
+  code: "local shop = Vector3.new(28, 3, 28)\nlocal beacon = Vector3.new(0, 1.5, 0)\nprint(beacon - shop)",
+  options: ["-28, -1.5, -28", "28, 1.5, 28", "28, 4.5, 28", "0, 0, 0"],
+  answer: 0,
+  why: [
+    "Subtracting each shop coordinate from the matching beacon coordinate gives -28, -1.5, -28.",
+    "Those signs give the trip from the beacon to the shop, which is the subtraction in reverse.",
+    "Adding the coordinates would give 28, 4.5, 28, while the code subtracts them.",
+    "The shop and beacon are at different positions, so their displacement has nonzero components."
+  ],
+  hint: "end minus start: the walk from the shop to the beacon.",
+  explain: "beacon - shop is the walk from the shop to the beacon: 28 studs back along X and Z and 1.5 down."
+}} />
+
+</Step>
+
+<Step id="distance" title="Distance is Magnitude">
+
+The length of a walk is its <Term id="magnitude">Magnitude</Term>: the square root of X² + Y² + Z², which is Pythagoras in three dimensions<Cite id="rbx-vector3" />. A walk of (3, 0, 4) is 5 studs long, not 7. That is why checking X and Z separately is a bug: a player 9 studs along X and 9 along Z passes both "under 12" checks, but is 12.7 studs away.
+
+<Run id="magnitude" env="roblox-lite" expect={`10.031949043273926 true
+12.75303840637207 false`}>
+
+```luau
+local coin = Vector3.new(22, 2.2, 0)   -- Pad1's coin, 2.2 above the pad
+
+local function canCollect(root)
+	return (root - coin).Magnitude <= 12
+end
+
+local near = Vector3.new(14, 3, 6)
+local corner = Vector3.new(31, 3, 9)
+print((near - coin).Magnitude, canCollect(near))
+print((corner - coin).Magnitude, canCollect(corner))
+```
+
+</Run>
+
+<Alternatives title='Ways to ask "is it close enough?"' items={[
+  { name: "Magnitude check", what: "(a - b).Magnitude <= range, one subtraction and a square root.", when: "A handful of checks: one coin, one drone, one prompt. What Beacon Yard does.", tradeoffs: "Checking every player against every object each frame grows fast." },
+  { name: "Squared distance", what: "Compare the squared length with range * range and skip the square root.", when: "Tight loops over many objects, in code that runs every frame.", tradeoffs: "A small speed-up that makes the code harder to read; measure before you bother." },
+  { name: "Spatial query", what: "workspace:GetPartBoundsInRadius(point, radius, params) asks the engine for parts near a point.", when: "Many objects, or you do not know in advance which ones to test.", tradeoffs: "Returns parts, not players; filter the results, and it costs more per call than one subtraction." },
+  { name: "Touched", what: "Let physics report contact.", when: "Cheap hints that something arrived, such as stepping on a pad.", tradeoffs: "Fires many times, not from scripted movement, and a client can fake its own contacts; always confirm on the server." }
+]} />
+
+<Ask id="diagonal" kind="number" skills={["math-3d"]} data={{
+  prompt: "A player stands 9 studs along X and 9 studs along Z from a coin, at the same height. How far away is the player, to one decimal place?",
+  answer: 12.7,
+  tolerance: 0.05,
+  unit: "studs",
+  hint: "The square root of 9² + 9².",
+  explain: "√(81 + 81) = √162 ≈ 12.7 studs. Outside the coin's 12-stud range, even though each axis alone is under 12."
+}} />
+
+</Step>
+
+<Step id="direction" title="Direction is Unit">
+
+Sometimes you want the way to go, not how far. `.Unit` keeps a vector's direction and makes its length exactly 1. Multiply a unit vector by a number and you get a walk of that many studs in that direction. When you build the wrench's raycast later in <XRef to="m4-gameplay/wrench" />, `direction.Unit * 14` uses this exact trick to cap the reach at 14 studs.
+
+The drone at `m06-drone-wrench` uses `.Unit` every frame too. It flattens the offset to the nearest player onto the ground (Y = 0, so it never dives), takes the unit direction, and moves `DRONE_SPEED * dt` studs along it, never closer than `STOP_DISTANCE`:
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local function moveDrone" end="drone.model:PivotTo(CFrame.new(pos) * rotation)" />
+
+One trap: a zero vector has no direction. `.Unit` of `(0, 0, 0)` divides by zero and gives `NaN`, "not a number", which then spreads into every position it touches. The drone avoids it because it only moves when the distance is greater than 3.
+
+<Sim name="vector-playground" preset="chase" poster="/media/math-3d/vector-playground-poster.png" goal="Put the player exactly 12.00 studs from the coin on a diagonal, then step the drone until it stops 3 studs short.">
+Drag the player, the coin and the drone. The readout shows the offset, its Magnitude, its Unit vector and the dot product with the player's facing.
+</Sim>
+
+</Step>
+
+<Step id="dot" title="In front or behind: the dot product">
+
+The <Term id="dot-product">dot product</Term> of two unit vectors is one number between −1 and 1 that says how much they point the same way: 1 means the same direction, 0 means at right angles, −1 means opposite. It is the cosine of the angle between them.
+
+That makes a cheap facing check. Take where a player is looking (`LookVector`, a unit vector), the unit direction to a target, and dot them. Above 0.5, the target is within 60° of straight ahead.
+
+<Run id="facing" env="roblox-lite" expect={`ahead  1
+aside  0
+behind -1
+ahead, far 1`}>
+
+```luau
+local look = Vector3.new(0, 0, -1)       -- facing -Z, like a fresh CFrame
+local me = Vector3.new(0, 0, 0)
+
+local function facing(target)
+	return look:Dot((target - me).Unit)
+end
+
+print("ahead ", facing(Vector3.new(0, 0, -10)))
+print("aside ", facing(Vector3.new(10, 0, 0)))
+print("behind", facing(Vector3.new(0, 0, 10)))
+print("ahead, far", facing(Vector3.new(0, 0, -200)))
+```
+
+</Run>
+
+<Ask id="dot-sign" kind="mcq" skills={["math-3d"]} data={{
+  prompt: "A facing check computes look:Dot((drone - player).Unit) and gets −0.9. What does that tell you?",
+  options: [
+    "The drone is almost directly behind the player",
+    "The drone is 0.9 studs away",
+    "The drone is directly in front",
+    "The player is standing still"
+  ],
+  answer: 0,
+  why: [
+    "A dot product near -1 means the drone is nearly opposite the player's facing direction.",
+    "The target direction is normalized before the dot product, so the result describes alignment rather than distance.",
+    "A drone directly ahead would give a positive dot product near 1.",
+    "The dot product compares two directions without measuring the player's speed."
+  ],
+  hint: "Negative dot products mean the vectors point apart.",
+  explain: "−0.9 is close to −1: the direction to the drone is nearly opposite to where the player is looking."
+}} />
+
+</Step>
+
+<Step id="cframe" title="CFrame: a position and a rotation">
+
+A part's position is a Vector3, but where it *faces* needs more. A <Term id="cframe">CFrame</Term> ("coordinate frame") holds a position and a rotation together<Cite id="rbx-cframes" />:
+
+- `CFrame.new(x, y, z)` is a position with no rotation.
+- `CFrame.Angles(rx, ry, rz)` is a rotation, in radians. `math.rad(90)` turns degrees into radians.
+- `CFrame.lookAt(from, to)` sits at `from` and faces `to`.
+- `cf.Position` and `cf.LookVector` read it back. A CFrame with no rotation looks along −Z.
+- `cf * offset` turns an offset in the CFrame's own frame into a world position. "2 studs in front of the drone" is `droneCFrame * Vector3.new(0, 0, -2)`.
+
+The beacon's pedestal is a cylinder. Cylinders lie along X, so MapBuilder rolls it 90° on Z to stand it up: `CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90))`. The drone turns to face where it is going with `CFrame.lookAt(Vector3.zero, direction)`.
+
+<Analogy id="cframe-map-pin" stage="introduce" />
+
+<Concept analogy="cframe-map-pin">
+
+A CFrame is a map pin with an arrow on it: the pin says where, the arrow says which way. Multiplying by an offset means "from this pin, walk this far relative to the arrow".
+
+</Concept>
+
+<Run id="cframe-offset" env="roblox-lite" expect={`drone faces: -0.8574929, 0, -0.5144958
+2 studs ahead: -1.7149858, 4, 16.971008
+after a 90 degree turn it faces: -1, -0, -6.123234e-17`}>
+
+```luau
+local drone = CFrame.lookAt(Vector3.new(0, 4, 18), Vector3.new(-30, 4, 0))
+print("drone faces:", drone.LookVector)
+
+local ahead = drone * Vector3.new(0, 0, -2)   -- 2 studs in front, in the drone's own frame
+print("2 studs ahead:", ahead)
+
+local spun = CFrame.new(0, 4, 18) * CFrame.Angles(0, math.rad(90), 0)
+print("after a 90 degree turn it faces:", spun.LookVector)
+```
+
+</Run>
+
+<Analogy id="cframe-map-pin" stage="use" />
+
+<Ask id="cframe-read" kind="mcq" skills={["math-3d"]} data={{
+  prompt: "Which direction does CFrame.new(0, 5, -45).LookVector point?",
+  options: [
+    "Along −Z, because CFrame.new with only a position has no rotation",
+    "Toward the origin (0, 0, 0)",
+    "Straight up along +Y",
+    "It is zero until you call CFrame.Angles"
+  ],
+  answer: 0,
+  why: [
+    "A position-only CFrame keeps the default forward direction along negative Z.",
+    "The position sets the origin of the frame without aiming it at the world origin.",
+    "Moving the frame up to Y = 5 changes its position while its forward direction stays along negative Z.",
+    "A CFrame has a forward direction even before you apply an explicit rotation."
+  ],
+  hint: "What does a fresh CFrame with no rotation face?",
+  explain: "An unrotated CFrame always has LookVector (0, 0, -1), pointing along −Z, regardless of its position."
+}} />
+
+</Step>
+
+<Step id="breaks" title="Where the pictures break">
+
+Both pictures in this lesson are useful and both have edges.
+
+<Analogy id="vector3-walk" stage="break" />
+
+<Ask id="point-or-offset" kind="mcq" skills={["math-3d"]} data={{
+  prompt: "Pad1 sits at Position Vector3.new(22, 0, 0). Is that a point or a move of 22 studs from wherever the pad was?",
+  options: ["A point 22 studs along world X from the origin", "A move of 22 studs from the pad's previous position"],
+  answer: 0,
+  why: [
+    "Setting Position assigns world coordinates, so the pad ends up at X = 22 from the origin.",
+    "An offset would add this Vector3 to the old Position, while the assignment replaces it."
+  ],
+  hint: "Does the assignment read the pad's old position?",
+  explain: "Position is a point in the world. Adding the same Vector3 to the old position would use those three numbers as an offset instead."
+}} />
+
+<Analogy id="cframe-map-pin" stage="break" />
+
+<Ask id="order-matters" kind="mcq" skills={["math-3d"]} data={{
+  prompt: "Which line puts a part 5 studs in front of the drone, wherever the drone faces?",
+  options: [
+    "drone * CFrame.new(0, 0, -5)",
+    "CFrame.new(0, 0, -5) * drone",
+    "drone + Vector3.new(0, 0, 5)",
+    "drone.Position + Vector3.new(0, 0, -5)"
+  ],
+  answer: 0,
+  why: [
+    "Multiplying by the offset on the right moves 5 studs along the drone's own forward axis.",
+    "Putting the translation on the left applies it in world space, regardless of the drone's rotation.",
+    "Adding that Vector3 moves along world positive Z instead of following the drone.",
+    "Adding to drone.Position uses world negative Z, which matches the drone only when it faces that way."
+  ],
+  hint: "The offset has to be measured relative to the drone's arrow.",
+  explain: "cf * offset applies the offset in the drone's own frame. Putting the offset first, or adding a world Vector3, moves along the world's -Z regardless of where the drone faces."
+}} />
+
+</Step>
+
+<Step id="lerp" title="Lerp: part of the way there">
+
+<Term id="lerp">Lerp</Term>, short for linear interpolation, finds the point a fraction `t` of the way from `a` to `b`: `a + (b - a) * t`. At `t = 0` you are at `a`, at 1 at `b`, at 0.5 exactly halfway. In Studio, `a:Lerp(b, t)` does it for Vector3 and `cf:Lerp(other, t)` for CFrames, which also blends the rotation.
+
+Lerp and the drone's chase look similar but feel different. The drone moves a fixed 12 studs per second, so it arrives at a steady speed. Lerping a fixed fraction of the remaining distance every frame slows down as it gets close, which feels smooth for cameras and UI.
+
+<Run id="lerp-vs-chase" env="roblox-lite" expect={`1 5 2
+2 7.5 4
+3 8.75 6
+4 9.375 8
+5 9.6875 10
+halfway: 5, 0, 0`}>
+
+```luau
+local function lerp(a, b, t)
+	return a + (b - a) * t
+end
+
+local target = Vector3.new(10, 0, 0)
+local smooth = Vector3.zero
+local steady = Vector3.zero
+for frame = 1, 5 do
+	smooth = lerp(smooth, target, 0.5)            -- half the remaining way
+	local gap = target - steady
+	steady += gap.Unit * math.min(2, gap.Magnitude) -- 2 studs per frame
+	print(frame, smooth.X, steady.X)
+end
+print("halfway:", lerp(Vector3.zero, target, 0.5))
+```
+
+</Run>
+
+<Pro>
+
+Professionals do this math on the server whenever it decides something that matters (a hit, a payout, a range) and treat every vector from a client as a suggestion: check it is finite, take `.Unit` before trusting a direction, and clamp lengths to their own numbers. They also keep magic numbers like 12 and 14 in one config module.
+
+</Pro>
+
+<Ask id="lerp-half" kind="predict" skills={["math-3d"]} data={{
+  prompt: "What does this print?",
+  code: "local a = Vector3.new(0, 4, 18)\nlocal b = Vector3.new(-30, 4, 0)\nprint(a + (b - a) * 0.5)",
+  options: ["-15, 4, 9", "-30, 4, 0", "-15, 8, 9", "15, 4, 9"],
+  answer: 0,
+  why: [
+    "Adding half of the displacement to a lands at (-15, 4, 9).",
+    "Those are b's coordinates, reached when you add the entire displacement to a.",
+    "Both endpoints have Y = 4, so there is no vertical displacement to add.",
+    "The path moves toward b's negative X, putting the midpoint at -15."
+  ],
+  hint: "Halfway between each pair of numbers.",
+  explain: "Halfway from (0, 4, 18) to (−30, 4, 0) is (−15, 4, 9): the midpoint between the drone's spawn and the player spawn."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="math-3d-by-hand" level={1} start="Paper, or the Run cells above" criteria={[
+  "You computed the distance from Spawn (−30, 3, 0) to each of Pad1 (22, 0, 0) and Pad4 (−22, 0, 0)",
+  "You said which pads are within 12 studs of the spawn"
+]} hints={[
+  "Subtract, then take the length: √(X² + Y² + Z²).",
+  "Pad4 is the pad on the spawn's side of the yard."
+]}>
+
+Without Studio, work out how far the spawn is from pad 1 and pad 4, and whether a player standing on the spawn could collect either coin.
+
+</Challenge>
+
+<Challenge id="math-3d-cframe" level={2} runId="math-3d-practice" start="The Run cell below" criteria={[
+  "inRange returns true when a and b are at most range studs apart",
+  "pointAhead uses cf * Vector3.new(0, 0, -distance) to place a point in front of cf",
+  "midpoint returns the point halfway between a and b"
+]} hints={[
+  "Subtract b - a and check .Magnitude <= range.",
+  "A CFrame looks along -Z, so distance studs ahead is Vector3.new(0, 0, -distance)."
+]} solution={`local function inRange(a, b, range)
+\treturn (a - b).Magnitude <= range
+end
+
+local function pointAhead(cf, distance)
+\treturn cf * Vector3.new(0, 0, -distance)
+end
+
+local function midpoint(a, b)
+\treturn a + (b - a) * 0.5
+end`}>
+
+Practice `Vector3` and `CFrame` directly in the browser runner below. When every assertion passes, the cell completes this challenge.
+
+</Challenge>
+
+<Run id="math-3d-practice" env="roblox-lite">
+
+```luau
+-- Complete the three helpers using Vector3 and CFrame math.
+local function inRange(a, b, range)
+	return false
+end
+
+local function pointAhead(cf, distance)
+	return cf.Position
+end
+
+local function midpoint(a, b)
+	return a
+end
+```
+
+```luau tests
+assert(inRange(Vector3.new(0, 0, 0), Vector3.new(3, 0, 4), 5) == true, "3-4-5 triangle is 5 studs")
+assert(inRange(Vector3.new(0, 0, 0), Vector3.new(9, 0, 9), 12) == false, "diagonal 9,9 is over 12 studs")
+local spun = CFrame.new(0, 4, 0) * CFrame.Angles(0, math.rad(90), 0)
+local ahead = pointAhead(spun, 5)
+assert((ahead - Vector3.new(-5, 4, 0)).Magnitude < 0.01, "5 studs ahead after 90 deg Y turn is (-5, 4, 0)")
+local mid = midpoint(Vector3.new(0, 4, 18), Vector3.new(-30, 4, 0))
+assert((mid - Vector3.new(-15, 4, 9)).Magnitude < 0.01, "midpoint of (0,4,18) and (-30,4,0) is (-15,4,9)")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="math-3d" level={3} start="m14-ship" test="math-3d" criteria={[
+  "inRange, flatDirection, isFacing, chaseStep and lerp in challenges/work/math_3d.luau return the right values",
+  "flatDirection returns nil for points on top of each other instead of NaN",
+  "chaseStep stops 3 studs short and keeps the drone's own height"
+]} hints={[
+  "inRange is CoinService's check with <= instead of >; chaseStep is moveDrone without the PivotTo.",
+  "Guard before .Unit: if the flat offset's Magnitude is tiny, return nil (or stay put)."
+]} solution={`function Math3D.chaseStep(pos: Vector3, target: Vector3, speed: number, dt: number, stopDistance: number): Vector3
+\tlocal flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
+\tlocal distance = flat.Magnitude
+\tif distance <= stopDistance then
+\t\treturn pos
+\tend
+\treturn pos + flat.Unit * math.min(speed * dt, distance - stopDistance)
+end`}>
+
+Optional Studio stretch challenge: start from `m14-ship` and fill in the five functions in `challenges/work/math_3d.luau`. The `: Vector3` and `: number` labels in that file are type annotations taught at the end of Module 2. The check is pure math. Press Play to start the Course Runner, then run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("math-3d")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="vector3-walk" stage="retire" />
+
+<Analogy id="cframe-map-pin" stage="retire" />
+
+<Recap points={[
+  "target - origin is the offset between two points; .Magnitude is its length in studs and .Unit its direction, never of a zero vector.",
+  "The dot product of two unit vectors runs from 1 (same way) through 0 (sideways) to −1 (opposite): a cheap facing check.",
+  "A CFrame is a position plus a rotation; cf * offset is relative to the CFrame and the order of multiplication matters. Lerp blends a + (b - a) * t."
+]} analogies={["vector3-walk", "cframe-map-pin"]} review={["offset-predict", "diagonal", "dot-sign", "lerp-half", "order-matters"]} next="m1-studio/building-in-studio" />
+
+<Narration>
+
+Inside Beacon Yard's coin code is one line that decides whether you get paid. It subtracts the coin's position from your character's position, takes the length, and refuses if that is more than twelve studs. That line is most of the math you need.
+
+A Vector3 is three numbers, X, Y and Z, like walking directions. Subtract a start from an end and you get the walk between them. Its Magnitude is how long that walk is, by Pythagoras. Nine studs one way and nine the other is not under twelve. It is about twelve point seven.
+
+Unit keeps only the direction, with length one. The drone uses it every frame to steer toward you. Never take the Unit of zero; it is not a number.
+
+The dot product of two directions says how much they agree: one is the same way, zero is sideways, minus one is behind. That makes a cheap check for whether something is in front of you.
+
+A CFrame is a map pin with an arrow: a place and a facing. And here is where that picture breaks. A pin on paper has one arrow, but a CFrame turns in all three dimensions, and the order you multiply in changes the answer.
+
+Last, lerp: part of the way from one point to another. Halfway is point five.
+
+</Narration>
+
+</Step>

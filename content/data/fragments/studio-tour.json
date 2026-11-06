@@ -1,0 +1,113 @@
+{
+  "citations": [
+    {
+      "id": "rbx-studio-overview",
+      "title": "Studio interface",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/overview",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-explorer",
+      "title": "Explorer",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/explorer",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-properties",
+      "title": "Properties",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/properties",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "m1-review-colour-code",
+      "lesson": "m0-orientation/roadmap",
+      "kind": "mcq",
+      "skills": ["orientation", "client-server"],
+      "data": {
+        "prompt": "In every Beacon Yard diagram, what do copper, cyan and gold stand for?",
+        "options": [
+          "Copper is the server, cyan is the client, and gold is saved data",
+          "Copper is the client, cyan is the server, and gold is audio",
+          "Copper is Studio, cyan is VS Code, and gold is Git",
+          "Copper is workspace parts, cyan is UI, and gold is coins only"
+        ],
+        "answer": 0,
+        "hint": "Recall the three colour roles from the orientation lesson.",
+        "explain": "Every diagram uses copper for the server, cyan for the client and gold for stored data so ownership is obvious at a glance."
+      }
+    },
+    {
+      "id": "m1-review-rojo-direction",
+      "lesson": "m0-orientation/setup-3",
+      "kind": "mcq",
+      "skills": ["rojo", "setup"],
+      "data": {
+        "prompt": "With rojo serve connected, you type a comment into Config inside Studio, then save src/shared/Config.luau in VS Code. What happens to your Studio comment?",
+        "options": [
+          "Rojo overwrites it, because sync copies one way from disk into Studio",
+          "Rojo merges both comments together into Config.luau",
+          "Studio locks the file and blocks VS Code from saving",
+          "Git commits the Studio comment automatically"
+        ],
+        "answer": 0,
+        "hint": "Which copy does Rojo treat as the original?",
+        "explain": "Rojo is a one-way photocopier from your repository files to Studio. Always edit .luau files in VS Code so changes stay in Git."
+      }
+    },
+    {
+      "id": "m1-review-ids-zero",
+      "lesson": "m0-orientation/setup-3",
+      "kind": "mcq",
+      "skills": ["setup"],
+      "data": {
+        "prompt": "When you press Play on a fresh clone of Beacon Yard, Output prints warnings starting with [Ids]. Why?",
+        "options": [
+          "Account-bound ids ship as 0, so those features switch off until you add your own ids",
+          "Rojo failed to sync src/shared/Ids.luau",
+          "Studio is missing the Luau runtime",
+          "Your Roblox account has no permission to open the place"
+        ],
+        "answer": 0,
+        "hint": "The repository never ships another creator's private asset or product ids.",
+        "explain": "Every account-bound id in Ids.luau defaults to 0 so a fresh clone runs cleanly without private ids, printing one [Ids] warning per disabled feature."
+      }
+    },
+    {
+      "id": "m1-review-luau-predict",
+      "lesson": "m-1-before-you-start/pre-programming-1",
+      "kind": "predict",
+      "skills": ["luau-basics"],
+      "data": {
+        "prompt": "What does this Luau snippet print?",
+        "code": "local coins = 5\ncoins += 10\nprint(coins)",
+        "options": ["15", "5", "10", "510"],
+        "answer": 0,
+        "hint": "The += operator adds to the existing number.",
+        "explain": "coins starts at 5, coins += 10 adds 10 to make 15, and print outputs 15."
+      }
+    },
+    {
+      "id": "m1-review-git-branch",
+      "lesson": "m-1-before-you-start/pre-git",
+      "kind": "mcq",
+      "skills": ["git", "setup"],
+      "data": {
+        "prompt": "Why start a Studio challenge on a fresh branch or worktree from m14-ship instead of editing main directly?",
+        "options": [
+          "It keeps each challenge attempt isolated so main stays clean and easy to return to",
+          "Rojo refuses to connect to a branch named main",
+          "Git cannot diff files on main",
+          "Studio only runs tests on branches named try/*"
+        ],
+        "answer": 0,
+        "hint": "Think about what happens when you finish one challenge and want to start the next.",
+        "explain": "A branch or worktree based on m14-ship gives you the Course Runner in an isolated workspace you can switch away from or remove afterwards."
+      }
+    }
+  ]
+}

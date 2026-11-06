@@ -1,0 +1,352 @@
+---
+title: "Parts, models, materials and pivots"
+module: m1-studio
+order: 2
+kind: project
+minutes: 70
+prereqs:
+  - m1-studio/studio-tour
+objectives:
+  - Set Anchored, CanCollide and CanTouch on purpose, and predict what each one changes
+  - Read a part's size, position and material in studs, and place parts by numbers
+  - Group parts into a Model and explain what PrimaryPart and PivotTo do
+summary: "Learn Roblox parts by building Beacon Yard's walls, gates and spawn by hand in Studio, then read how MapBuilder places the coin pads, beacon and drone with Anchored, CanTouch, materials, Models and pivots."
+milestone: m00-baseplate
+---
+
+<Step id="falling-floor" title="A floor that falls">
+
+Insert a part in an empty Baseplate, lift it, and press Play. It drops and bounces. Now imagine the whole floor of Beacon Yard doing that on the first frame of a game: every player falls into the void before they see anything.
+
+That floor is a **Part**, Roblox's basic building block: a box (or ball, cylinder or wedge) with a size, a position, a colour and a material. Everything in the yard you can stand on starts as one. Whether it falls is one switch.
+
+<Ask id="first-fall" kind="mcq" skills={["parts"]} data={{
+  prompt: "Which property stops gravity and other forces from ever moving a part?",
+  options: ["Anchored", "CanCollide", "CanTouch", "Massless"],
+  answer: 0,
+  why: [
+    "Anchored holds the part in place against gravity and other simulated forces.",
+    "CanCollide controls physical collisions, and a non-colliding part can still fall.",
+    "CanTouch controls contact events while physics can still move the part.",
+    "Massless affects an assembly's mass calculation, while Anchored is the property that holds it still."
+  ],
+  hint: "Think of a ship's anchor.",
+  explain: "Anchored true means physics never moves the part. CanCollide decides whether things bump into it, and CanTouch whether touch events fire."
+}} />
+
+</Step>
+
+<Step id="three-switches" title="Three separate switches">
+
+A part has three physics switches, and beginners mix them up<Cite id="rbx-parts" />:
+
+- **Anchored**: true means gravity and collisions never move it. Most of a built world should be anchored.
+- **CanCollide**: true means it is solid; characters and other parts bump into it.
+- **CanTouch**: true means it fires the `Touched` and `TouchEnded` events when something touches it. Those events fire even when CanCollide is false; with CanTouch false, neither fires<Cite id="rbx-collisions" />. Both parts need CanTouch on, and at least one of the two must be unanchored. That is why an anchored coin only notices avatars: the character is unanchored and touchable.
+
+They combine freely. Beacon Yard's coin is anchored, not solid and touchable: you walk through it and the touch is noticed. The drone's invisible spawn marker at (0, 4, 18) is anchored with all three of CanCollide, CanTouch and CanQuery off: it is only a position.
+
+<Analogy id="touched-bump-sensor" stage="introduce" />
+
+<Concept analogy="touched-bump-sensor">
+
+`Touched` is a bump sensor. When a moving body part bumps a part, the sensor fires, once per bump, for every body part that bumps it.
+
+</Concept>
+
+<Ask id="coin-switches" kind="multi" skills={["parts"]} data={{
+  prompt: "Beacon Yard's coin must hover in place, let players walk through it, and notice when they do. Which settings does CoinService give it?",
+  options: [
+    "Anchored = true",
+    "CanCollide = false",
+    "CanTouch = true",
+    "CanCollide = true"
+  ],
+  answer: [0, 1, 2],
+  hint: "Hover, pass through, notice: one switch each.",
+  explain: "Anchored keeps it hovering, CanCollide false lets you walk through, and CanTouch true fires Touched so the server can pay you."
+}} />
+
+</Step>
+
+<Step id="sensor-breaks" title="When the bump sensor stays quiet">
+
+The drone in Beacon Yard is anchored and moved by script every frame with `PivotTo`. It flies straight into players. Will its parts fire `Touched`?
+
+<Analogy id="touched-bump-sensor" stage="use" />
+
+<Analogy id="touched-bump-sensor" stage="break" />
+
+`Touched` only fires from physical simulation, not when a script sets a position or CFrame<Cite id="rbx-collisions" />. That is why the drone hurts players with a distance check on the server instead of a touch. A real bump sensor would not care how the robot moved. Roblox's does.
+
+<Ask id="drone-touch" kind="mcq" skills={["parts", "physics"]} data={{
+  prompt: "Why does DroneService measure the distance to each player every frame instead of using the drone's Touched event?",
+  options: [
+    "Moving the anchored drone with PivotTo does not fire Touched just by creating an overlap",
+    "Touched only works on the client",
+    "Distance checks are faster to write",
+    "The drone has CanCollide turned on"
+  ],
+  answer: 0,
+  why: [
+    "Moving an anchored drone with PivotTo does not generate a physics touch just by placing it in contact.",
+    "A normal physics touch can be observed on the server, and this movement itself does not generate one.",
+    "The distance check is used because it can detect the drone's scripted overlap.",
+    "CanCollide is not the deciding factor, since Touched can fire on non-colliding parts during physics contact."
+  ],
+  hint: "How does the drone move?",
+  explain: "Touched fires from physics. The drone is anchored and moved by PivotTo, which is not physics, so the server measures distance instead. That is also harder for a cheating client to fake."
+}} />
+
+</Step>
+
+<Step id="studs" title="Sizes and places in studs">
+
+Roblox measures length in **studs**. The docs equate one stud with 28 cm, and default gravity is 196.2 studs per second squared<Cite id="rbx-units" />. Beacon Yard's place uses exactly that gravity.
+
+Every part has a **Size** (X, Y, Z) and a **Position**, the centre of the part. A part's top is its centre Y plus half its height. The yard's numbers:
+
+- The base is 96 × 1 × 96 studs, centred at Y = −0.5, so its top is exactly Y = 0.
+- The walls are 10 studs tall and 2 thick. Their centres sit at Y = 5 and 45 studs out, so their inner faces are 44 studs from the middle.
+- The spawn is a SpawnLocation at (−30, 3, 0), on the west side. It is a raised pad: 1 stud thick and centred at Y = 3, so its top is at 3.5, not 0.
+- The shop (added in a later milestone) is a 6-stud cube at (28, 3, 28): its bottom is at Y = 0.
+
+<Shot id="pad-ring" src="/media/parts-and-world/pad-ring.png" app="studio" hotspots="/media/parts-and-world/pad-ring.hotspots.json" alt="Top-down Play view of Beacon Yard: six gold pads in a ring around the cyan beacon at the centre, on a dark asphalt base, with the idle HUD in the corner.">
+Six pads, 22 studs from the centre, around the beacon, in the finished yard.
+</Shot>
+
+<Ask id="wall-top" kind="number" skills={["parts"]} data={{
+  prompt: "A wall is 10 studs tall and its Position.Y is 5. At what Y is its top face?",
+  answer: 10,
+  unit: "studs",
+  hint: "Position is the centre. Add half the height.",
+  explain: "5 + 10 / 2 = 10. The bottom is at 0, on the base's top face."
+}} />
+
+</Step>
+
+<Step id="by-hand" title="Build the walls by hand in Studio">
+
+At `m00-baseplate`, `Workspace.Yard` holds only `Base`. Milestone `m01-first-parts` adds seven wall and gate parts plus a `SpawnLocation` named `Spawn`, each placed with exact numbers. You will build all eight by hand in Studio using Properties (later, <XRef to="m9-pro-workflow/rojo-and-git" /> shows how teams write these same parts in a Rojo project file under Git).
+
+Every wall and gate is a `Part` inside `Workspace.Yard` with `Anchored = true`, `Orientation = 0, 0, 0`, `Color = 62, 66, 74`, `Material = DiamondPlate`, `TopSurface = Smooth` and `BottomSurface = Smooth`:
+
+| Name | Class | Size (X, Y, Z) | Position (X, Y, Z) | Extra properties |
+|---|---|---|---|---|
+| `WallSouth` | Part | `92, 10, 2` | `0, 5, -45` | Anchored, DiamondPlate, Color `62, 66, 74`, Smooth top/bottom |
+| `WallEast` | Part | `2, 10, 92` | `45, 5, 0` | Same as `WallSouth` |
+| `WallWest` | Part | `2, 10, 92` | `-45, 5, 0` | Same as `WallSouth` |
+| `WallNorthLeft` | Part | `38, 10, 2` | `-27, 5, 45` | Same as `WallSouth` |
+| `WallNorthRight` | Part | `38, 10, 2` | `27, 5, 45` | Same as `WallSouth` |
+| `GateLeft` | Part | `8, 10, 2` | `-4, 5, 45` | Same as `WallSouth` |
+| `GateRight` | Part | `8, 10, 2` | `4, 5, 45` | Same as `WallSouth` |
+| `Spawn` | SpawnLocation | `6, 1, 6` | `-30, 3, 0` | `Anchored = true`, `Neutral = true`, `Duration = 0`, `Color = 186, 168, 120`, `Material = SmoothPlastic`, Smooth top/bottom |
+
+<BuildAlong from="m00-baseplate" to="m01-first-parts" files={[]}>
+
+<Do expect="Studio shows a 92-stud diamond-plate wall named WallSouth along the south edge of the base, its top at Y = 10.">
+
+Open the `m00-baseplate` place in Studio. Right-click `Workspace.Yard` in Explorer, insert a `Part`, rename it `WallSouth`, and set its properties from the table: `Anchored = true`, `Size = 92, 10, 2`, `Position = 0, 5, -45`, `Orientation = 0, 0, 0`, `Color = 62, 66, 74`, `Material = DiamondPlate`, `TopSurface = Smooth` and `BottomSurface = Smooth`.
+
+</Do>
+
+<Do expect="Four walls enclose the base with a 16-stud gap in the north wall.">
+
+Duplicate `WallSouth` with **Ctrl+D** (**Cmd+D** on a Mac) four times to make `WallEast`, `WallWest`, `WallNorthLeft` and `WallNorthRight`. Because you duplicated `WallSouth`, Anchored, colour, material and smooth surfaces are already set; update each part's `Name`, `Size` and `Position` to match the table.
+
+</Do>
+
+<Do expect="Two 8-stud gates fill the north gap, and Spawn sits on the west side with no force field.">
+
+Duplicate one wall twice for `GateLeft` and `GateRight` using the table's sizes and positions. Then right-click `Workspace.Yard`, insert a `SpawnLocation`, rename it `Spawn`, and set `Anchored = true`, `Neutral = true`, `Duration = 0`, `Size = 6, 1, 6`, `Position = -30, 3, 0`, `Orientation = 0, 0, 0`, `Color = 186, 168, 120`, `Material = SmoothPlastic`, `TopSurface = Smooth` and `BottomSurface = Smooth`.
+
+</Do>
+
+<Do expect="Your avatar spawns at (-30, 3, 0) on the west side with no force field, and every wall, gate and spawn stays put.">
+
+Press **Play** (F5) and walk around the walled yard. Press **Stop** (Shift+F5) when you are happy. Your yard now matches the `m01-first-parts` milestone.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="materials" title="Materials">
+
+**Material** is more than paint. It sets how a surface looks and how it behaves physically: its density and friction. `Neon` glows. Beacon Yard uses Asphalt for the base, DiamondPlate for the walls, and Neon for the coin pads, the beacon pedestal and the shop, so the things you interact with light up at dusk.
+
+From `m06-drone-wrench`, `WorldLook` can also hang a *MaterialVariant* on the base and walls: a custom texture set on top of a built-in material. If the variant is missing, the part's own Material is the fallback, so the yard never turns invisible.
+
+<Ask id="neon-why" kind="mcq" skills={["parts", "design"]} data={{
+  prompt: "Why are the pads, the pedestal and the shop Neon while the walls are DiamondPlate?",
+  options: [
+    "Neon glows, so the things players use stand out in the dusk lighting",
+    "Neon parts cannot be touched",
+    "DiamondPlate is the only material walls can use",
+    "Neon is lighter, so the pads do not sink"
+  ],
+  answer: 0,
+  why: [
+    "Neon makes interactive parts easy to pick out under the yard's dusk lighting.",
+    "Material choice does not by itself prevent a touch event.",
+    "The walls use DiamondPlate as a visual choice, while the pads use Neon to draw attention.",
+    "Neon helps the pads stand out visually, while anchoring keeps them in place."
+  ],
+  hint: "The yard is lit at dusk.",
+  explain: "Neon reads as light at night. Making interactive objects glow is a design choice: players' eyes go to what they can use."
+}} />
+
+</Step>
+
+<Step id="models-pivots" title="Models and pivots">
+
+A **Model** groups instances so they move and select together<Cite id="rbx-models" />. In Studio, select parts and press **Ctrl+G** (**Cmd+G** on a Mac). A model has a **pivot**, the point it treats as its origin, and `PivotTo(cframe)` moves the whole model so its pivot lands there. `PrimaryPart` names the part the pivot follows.
+
+Beacon Yard shows both habits later in the course. MapBuilder makes a Model named `Beacon` holding the pedestal and the crystal anchor, and never sets a PrimaryPart: the model is there for grouping and finding. The drone is different. DroneService sets `PrimaryPart` to the drone's root part, then calls `model:PivotTo(...)` every frame to fly it, and every child follows.
+
+Here is the helper that builds every structural part later at `m06-drone-wrench`. Read the order of the lines:
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="local function anchoredPart(" end="return part" />
+
+<Shot id="beacon-selected" src="/media/parts-and-world/beacon-selected.webp" app="studio" hotspots="/media/parts-and-world/beacon-selected.hotspots.json" alt="Studio during Play with the beacon pedestal selected: Explorer shows the Beacon model with Pedestal and CrystalAnchor inside, and Properties shows Anchored true and Material Neon.">
+The pedestal selected during Play at m06: a child of the Beacon model, anchored, Neon.
+</Shot>
+
+<Ask id="parent-last" kind="fix" skills={["parts"]} data={{
+  prompt: "This helper sometimes lets the floor fall for a moment when the server starts. Which line is in the wrong place?",
+  lines: [
+    "local part = Instance.new(\"Part\")",
+    "part.Parent = parent",
+    "part.Anchored = true",
+    "part.Size = size",
+    "part.CFrame = cframe"
+  ],
+  answer: 1,
+  fixed: "Set Parent last, after Anchored, Size and CFrame",
+  hint: "When does gravity first get a chance to act on the part?",
+  explain: "Parenting into Workspace is when the part enters the simulation. Set Anchored, Size and CFrame first, then Parent, as anchoredPart does."
+}} />
+
+</Step>
+
+<Step id="ring" title="Six pads on a circle">
+
+Later at `m06-drone-wrench`, MapBuilder does not store six pad positions by hand. It computes them: six even angles around a circle of radius 22, with cosine for X and sine for Z.
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="for index = 1, 6 do" end="table.insert(pads, pad)" />
+
+Pad 1 has angle 0: cos 0 = 1 and sin 0 = 0, so it sits at (22, 0, 0). Its centre is at Y = 0 and it is 1 stud tall, so it rises half a stud above the base's top: you step onto it.
+
+<Pro>
+
+Professionals keep layout numbers in code or in a project file once a team is reviewing diffs, where a reviewer can see "radius 22" and "size 96" at a glance. Whether building by hand or in code, they anchor everything players stand on, set Parent last in scripts, and treat Anchored, CanCollide and CanTouch as three separate decisions.
+
+</Pro>
+
+<Ask id="pad4" kind="mcq" skills={["parts", "math-3d"]} data={{
+  prompt: "Pad 4 has index 4, so its angle is 3 × 60° = 180°. Where is it?",
+  options: ["(−22, 0, 0)", "(22, 0, 0)", "(0, 0, 22)", "(0, 0, −22)"],
+  answer: 0,
+  why: [
+    "cos 180° is -1 and sin 180° is 0, putting pad 4 at negative X.",
+    "Positive X is the starting side, and a half-turn puts pad 4 opposite it.",
+    "Positive Z is a quarter-turn from the start, while pad 4 is a half-turn.",
+    "Negative Z is three quarters around the circle, while this pad is halfway around."
+  ],
+  hint: "cos 180° = −1 and sin 180° = 0.",
+  explain: "X = 22 × cos 180° = −22, Z = 22 × sin 180° = 0. Pad 4 is opposite pad 1."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="parts-read-pedestal" level={1} start="m01-first-parts, edit mode" criteria={[
+  "You can say Spawn's Anchored, Neutral, Duration and Material values",
+  "You can check that GateLeft and GateRight meet at X = 0 with no gap"
+]} hints={[
+  "Select Workspace.Yard.Spawn in Explorer and read Properties.",
+  "GateLeft is 8 studs wide centred at X = -4, so its east face is at -4 + 4 = 0."
+]}>
+
+In edit mode on `m01-first-parts` (or the yard you just built), select `Workspace.Yard.Spawn` and `GateLeft` and read their properties without changing anything.
+
+</Challenge>
+
+<Challenge id="parts-blue-ring" level={2} start="m01-first-parts, edit mode" criteria={[
+  "GateLeft and GateRight are grouped into a Model named NorthGate (Ctrl+G / Cmd+G)",
+  "Both gates turned Neon light blue during Play and stayed anchored",
+  "You ungrouped or restored the colour back to DiamondPlate 62, 66, 74"
+]} hints={[
+  "Select both GateLeft and GateRight with Ctrl+click (Cmd+click), then press Ctrl+G (Cmd+G).",
+  "Change Color and Material in Properties, press Play to check, then press Stop and undo."
+]}>
+
+Group `GateLeft` and `GateRight` into a Model, change their material to `Neon` and colour to light blue, press Play to look, then Stop and put them back.
+
+</Challenge>
+
+<Ask id="awning-top" kind="number" skills={["parts"]} data={{
+  prompt: "The shop is a 6-stud cube centred at Y = 3. An awning 0.2 studs thick should float 1 stud above the shop's roof. What Position.Y should the awning have?",
+  answer: 7.1,
+  tolerance: 0.01,
+  unit: "studs",
+  hint: "Roof at 3 + 6 / 2. Then add the gap and half the awning's thickness.",
+  explain: "The roof is at 6. One stud above is 7, and the awning's centre is half its 0.2 thickness higher: 7.1."
+}} />
+
+<Challenge id="parts-and-world" level={3} start="m06-drone-wrench" test="parts-and-world" criteria={[
+  "MapBuilder creates Workspace.Yard.Awning: Size 8, 0.2, 6, Material Glass",
+  "Its Position is exactly 28, 7.2, 28 (the test needs 7.2, a little above the 7.1 you worked out in the question)",
+  "It is anchored and does not collide, query or touch"
+]} hints={[
+  "Create it with anchoredPart before the return, parented to yard.",
+  "anchoredPart leaves CanCollide, CanQuery and CanTouch on; turn all three off. CanQuery matters because the shop prompt checks line of sight."
+]} solution={`local awning = anchoredPart(
+\t"Awning",
+\tVector3.new(8, 0.2, 6),
+\tCFrame.new(28, 7.2, 28),
+\tColor3.fromRGB(200, 220, 230),
+\tEnum.Material.Glass,
+\tyard
+)
+awning.CanCollide = false
+awning.CanQuery = false
+awning.CanTouch = false`}>
+
+For this stretch challenge, give the shop a glass awning built in code so it comes back on every Play. To get a pass code, make the change on `m14-ship`, press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("parts-and-world")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Anchored, CanCollide and CanTouch are three separate switches; Touched fires from physics only, never from PivotTo or setting a CFrame.",
+  "Sizes and positions are in studs, Position is the centre, and every wall, gate and spawn in m01-first-parts can be placed by exact numbers in Properties.",
+  "A Model groups parts; PrimaryPart plus PivotTo moves the whole model, as the drone does every frame."
+]} analogies={["touched-bump-sensor"]} review={["coin-switches", "drone-touch", "wall-top", "parent-last"]} next="m1-studio/math-3d" />
+
+<Narration>
+
+Insert a part, lift it, and press Play. It falls. Now imagine the whole floor of Beacon Yard doing that on the first frame. That is why the first property you learn is Anchored.
+
+A part has three switches. Anchored means physics never moves it. CanCollide means it is solid. CanTouch means it fires the Touched event when something bumps it. They are independent. The coin is anchored, you can walk through it, and it still notices you.
+
+Touched is like a bump sensor, and here is where that picture breaks. A real sensor fires however the robot moved. Roblox's only fires from physics. The drone is anchored and moved by a script, so moving it never fires Touched. The server measures distance instead.
+
+Sizes and positions are in studs, and a position is the centre of the part. The base is ninety-six studs wide, with its top at zero. The walls are ten tall, centred at five. You build those walls, the gates and the spawn yourself in this lesson, by numbers, in Studio's Properties window.
+
+Materials change looks and physics. Neon glows, so the pads and the beacon light up at dusk.
+
+Last, models. A model groups parts. The drone sets a primary part and calls PivotTo every frame, and every child follows. And later in the course, MapBuilder places six pads on a circle with cosine and sine, twenty-two studs from the middle.
+
+</Narration>
+
+</Step>

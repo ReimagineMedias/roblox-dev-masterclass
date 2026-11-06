@@ -1,0 +1,122 @@
+{
+  "glossary": [
+    {
+      "id": "vector3",
+      "term": "Vector3",
+      "short": "Three numbers, X, Y and Z, used for positions, sizes and directions.",
+      "thinkOfItAs": "Walking directions: so many studs along X, up and along Z.",
+      "analogy": "vector3-walk",
+      "body": "A Vector3 can mean a place (a point measured from the origin) or a walk (an offset between two places). Subtracting two positions gives the offset; .Magnitude is its length and .Unit its direction with length 1. Y is up in Roblox.",
+      "related": [
+        "magnitude",
+        "cframe",
+        "stud"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/datatypes/Vector3"
+    },
+    {
+      "id": "magnitude",
+      "term": "Magnitude",
+      "short": "The length of a vector: the square root of X squared plus Y squared plus Z squared.",
+      "thinkOfItAs": "How long the walk is.",
+      "analogy": "vector3-walk",
+      "body": "(a - b).Magnitude is the straight-line distance in studs between two points. Beacon Yard's coin uses it: a touch from more than 12 studs away pays nothing. Comparing X and Z separately is not the same, because the diagonal is longer than either side.",
+      "related": [
+        "vector3"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/datatypes/Vector3"
+    },
+    {
+      "id": "dot-product",
+      "term": "Dot product",
+      "short": "One number, from -1 to 1 for unit vectors, that says how much two directions agree.",
+      "thinkOfItAs": "A check on whether two arrows point the same way.",
+      "body": "a:Dot(b) for two unit vectors is the cosine of the angle between them: 1 means the same direction, 0 means at right angles, -1 means opposite. It makes a cheap in-front-of check.",
+      "related": [
+        "vector3",
+        "cframe"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/datatypes/Vector3"
+    },
+    {
+      "id": "cframe",
+      "term": "CFrame",
+      "short": "A coordinate frame: a position and a rotation together.",
+      "thinkOfItAs": "A map pin with an arrow on it.",
+      "analogy": "cframe-map-pin",
+      "body": "CFrame.new(x, y, z) is a position, CFrame.Angles builds a rotation in radians, CFrame.lookAt faces a target, and cf * offset turns an offset in the CFrame's own frame into a world position. Multiplication order matters.",
+      "related": [
+        "vector3",
+        "lerp"
+      ],
+      "docs": "https://create.roblox.com/docs/workspace/cframes"
+    },
+    {
+      "id": "lerp",
+      "term": "Lerp",
+      "short": "Linear interpolation: the point a fraction t of the way from a to b.",
+      "thinkOfItAs": "Part of the way there.",
+      "body": "a + (b - a) * t is a at t = 0, b at t = 1 and the midpoint at 0.5. Vector3:Lerp and CFrame:Lerp do the same, and the CFrame version blends rotation too.",
+      "related": [
+        "vector3",
+        "cframe"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/datatypes/Vector3"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "vector3-walk",
+      "concept": "Vector3",
+      "says": "Walk 3 east, 4 north",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "A set of walking directions",
+          "real": "A Vector3 offset"
+        },
+        {
+          "analogy": "How far the walk is",
+          "real": "Magnitude"
+        },
+        {
+          "analogy": "Which way to start walking",
+          "real": "Unit"
+        }
+      ],
+      "breaksWhen": "A Vector3 also stores a place: the same three numbers can be a walk from anywhere or a point measured from the origin, and only context says which",
+      "trueModel": "A Vector3 is three numbers. As an offset it is a displacement; as a position it is the displacement from the origin. Subtracting positions gives the offset, and adding an offset to a position gives a new position."
+    },
+    {
+      "id": "cframe-map-pin",
+      "concept": "CFrame",
+      "says": "A map pin with an arrow",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The pin",
+          "real": "CFrame.Position"
+        },
+        {
+          "analogy": "The arrow on the pin",
+          "real": "The rotation, read as LookVector"
+        },
+        {
+          "analogy": "Walk this far relative to the arrow",
+          "real": "cframe * offset"
+        }
+      ],
+      "breaksWhen": "A pin's arrow points one way on a flat map, but a CFrame rotates in all three dimensions, and multiplying CFrames in a different order gives a different result",
+      "trueModel": "A CFrame stores a position and a 3 by 3 rotation matrix. Multiplying composes them: a * b applies b in a's frame. The order matters because rotations do not commute."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-vector3",
+      "title": "Vector3",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/datatypes/Vector3",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

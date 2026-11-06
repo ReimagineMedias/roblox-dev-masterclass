@@ -1,0 +1,355 @@
+---
+title: "The Studio tour: panels, camera, shortcuts"
+module: m1-studio
+order: 1
+kind: tool
+minutes: 60
+prereqs:
+  - m0-orientation/setup-3
+objectives:
+  - Find the viewport, Explorer, Properties, Output, the command bar and the test controls, and say what each one is for
+  - Move the editor camera and select things with the keyboard and mouse
+  - Rearrange Studio's windows and toolbar, and know where to change shortcuts
+summary: "A guided tour of Roblox Studio using Beacon Yard: the viewport and camera, Explorer, Properties, Output, the command bar, the toolbar tabs, shortcuts and custom layouts."
+milestone: m00-baseplate
+---
+
+<Step id="sky" title="Edit mode, then Play">
+
+Open the `m00-baseplate` place you built in setup part 3. The viewport, the big 3D view in the middle, shows the dark asphalt baseplate under the sky. Explorer on the right lists the top-level services, with `Workspace.Yard.Base` already sitting inside Workspace, and Output along the bottom is quiet.
+
+Press **Play**, and your avatar drops onto the baseplate while Output prints `[Beacon Yard] server started`. Nothing ran in edit mode because the server only starts when you press Play. Later in the course (from `m06-drone-wrench` onward), a server script builds the whole yard in code at Play, so edit mode shows empty sky until you test. This lesson is about everything around that window: where to look, what each panel is for, and how to move around without hunting.
+
+<Shot id="edit-chrome" src="/media/studio-tour/edit-chrome.png" app="studio" hotspots="/media/studio-tour/edit-chrome.hotspots.json" tour alt="Studio in edit mode on Beacon Yard: the Play button at the top left, the viewport in the middle, Explorer listing the services on the right, and Output along the bottom.">
+Edit mode, before Play. Tour the pins: Play, the viewport, Explorer and Output.
+</Shot>
+
+<Ask id="sky-means" kind="mcq" skills={["studio"]} data={{
+  prompt: "You open Beacon Yard at m00-baseplate in Studio and Output is empty, with no '[Beacon Yard] server started' line yet. Why?",
+  options: [
+    "You are in edit mode: scripts do not run until you press Play",
+    "Rojo failed to sync the server script",
+    "The place file is corrupt",
+    "Output hides server messages by default"
+  ],
+  answer: 0,
+  why: [
+    "In edit mode the server is not running, so its startup print has not happened yet.",
+    "An empty edit-mode log does not tell you whether Rojo synced the script.",
+    "The startup message needs a running server, even in a valid place file.",
+    "The print appears once the server script starts during Play."
+  ],
+  hint: "When does the server script actually start?",
+  explain: "In edit mode no server is running, so ServerScriptService.Server has not executed yet. Pressing Play starts the server and prints the startup line."
+}} />
+
+</Step>
+
+<Step id="toolbar" title="The top of the window">
+
+The strip at the top is called the **mezzanine**. On its left are the test controls: Play, the mode menu and, once a test is running, Stop and the Client/Server toggle. In its centre are the tool tabs<Cite id="rbx-studio-overview" />:
+
+- **Home:** move, scale and rotate tools, insert a part, colour, material, group, anchor. Opens Explorer, Properties and the Toolbox.
+- **Model:** the same transform tools plus pivot, align, solid modeling and constraints.
+- **Avatar:** rigs, animation and avatar setup.
+- **UI:** interface objects and the Style Editor.
+- **Script:** script tools and the debugger. Opens Output and the command bar.
+- **Plugins:** buttons for plugins you installed, including Rojo.
+
+The row of tools under the tabs changes with the tab. The right of the mezzanine holds collaboration, sharing, the Assistant and your account.
+
+<Ask id="which-tab" kind="match" skills={["studio"]} data={{
+  prompt: "Match each job to the tab you would open first.",
+  pairs: [
+    ["Connect Rojo", "Plugins"],
+    ["Union two parts into an arch", "Model"],
+    ["Open the command bar", "Script"],
+    ["Insert a part and anchor it", "Home"]
+  ],
+  hint: "Solid modeling sits with the pivot and align tools.",
+  explain: "Installed plugins live on Plugins, solid modeling on Model, the command bar on Script, and inserting and anchoring parts on Home."
+}} />
+
+</Step>
+
+<Step id="camera" title="Moving the camera">
+
+The editor camera is a tool, not part of the game. Inside the viewport<Cite id="rbx-studio-overview" />:
+
+- **Right mouse button, drag:** look around.
+- **W A S D:** fly forward, left, back, right. **Q** and **E** go down and up. Hold **Shift** to change speed.
+- **Scroll wheel:** zoom. **Middle button, drag:** pan.
+- **F:** focus on the selected object. Select `Workspace.Yard.Base` in Explorer and press F, and the camera flies to it.
+- **Click** to select; **Ctrl+click** (**Cmd+click** on a Mac) or **Shift+click** to add to the selection; **Alt+click** (**Option+click** on a Mac) cycles to the object behind.
+
+During Play the camera belongs to your character until you switch to the server view, where a free camera comes back.
+
+<Clip src="/media/studio-tour/find-then-play.mp4" poster="/media/studio-tour/find-then-play-poster.jpg" transcript="/media/studio-tour/find-then-play.vtt" title="Camera, Explorer search, Properties, command bar, Play" beats={[
+  { t: 2, do: "Orbit with the right mouse button until you can see the whole baseplate area." },
+  { t: 6, do: "Search Explorer for Server and find where the server script lives." },
+  { t: 17, do: "Press Play and watch the test start." }
+]}>
+A walk around the window: the camera, Explorer search, Properties, the command bar, then Play.
+</Clip>
+
+<Ask id="focus-key" kind="mcq" skills={["studio"]} data={{
+  prompt: "You select Workspace.Yard.Base in Explorer and want the camera to jump straight to it. Which key?",
+  options: ["F", "E", "Ctrl+9", "Shift+F5"],
+  answer: 0,
+  why: [
+    "F centers the Studio camera on the selected Base.",
+    "E raises the camera, while F focuses it on the selected part.",
+    "Ctrl+9 opens the command bar and leaves the camera focus alone.",
+    "Shift+F5 stops a test, while F focuses on the current selection."
+  ],
+  hint: "F for focus.",
+  explain: "F focuses the camera on the selection. E moves the camera up, Ctrl+9 jumps to the command bar and Shift+F5 stops the test."
+}} />
+
+</Step>
+
+<Step id="explorer" title="Explorer and Properties">
+
+**Explorer** is the tree of everything in the place<Cite id="rbx-explorer" />. The top level is services: Workspace, Lighting, ReplicatedStorage, ServerScriptService, StarterPlayer and more. Workspace holds the 3D world, so beginners look only there and miss the code. Beacon Yard's server code is `ServerScriptService.Server`, its client code is `StarterPlayer.StarterPlayerScripts.Client`, and shared modules are `ReplicatedStorage.Shared`.
+
+Press **Ctrl+Shift+X** (**Cmd+Shift+X** on a Mac) to jump to Explorer's search box. Type `Server` before you scroll. Search also understands properties, such as `Anchored = false`.
+
+**Properties** shows the selected object<Cite id="rbx-properties" />. Select nothing and it is empty; that is an empty selection, not a broken install. Select `Workspace.Yard.Base` in edit mode: Properties shows its Size (`96, 1, 96`), Material (`Asphalt`) and `Anchored` ticked. At the bottom are two sections you will use constantly as the yard grows: **Tags**, labels that code can search for, and **Attributes**, named values you attach to an object.
+
+<Analogy id="instance-tree-cabinet" stage="introduce" />
+
+<Concept analogy="instance-tree-cabinet">
+
+The place is a filing cabinet. Services are the drawers, folders sit inside them, and every object has exactly one place in the cabinet. Explorer is the cabinet's index.
+
+</Concept>
+
+<Ask id="find-server" kind="mcq" skills={["studio", "data-model"]} data={{
+  prompt: "A teammate says Beacon Yard \"has no scripts\" because Workspace has none. Where do you point them?",
+  options: [
+    "ServerScriptService.Server and StarterPlayer.StarterPlayerScripts.Client",
+    "Lighting",
+    "Workspace.Yard.Base",
+    "The Toolbox"
+  ],
+  hint: "Code lives in containers that decide who runs it.",
+  answer: 0,
+  why: [
+    "The two boot scripts live under ServerScriptService and StarterPlayerScripts.",
+    "Lighting contains the scene settings, while the boot scripts live in the server and player containers.",
+    "Base is a part in the world, while the server and client boot scripts live under their own services.",
+    "The Toolbox inserts assets, but Explorer shows where the game's existing scripts live."
+  ],
+  explain: "The server Script is under ServerScriptService and the client LocalScript under StarterPlayerScripts. Workspace holds the world, not the boot path."
+}} />
+
+</Step>
+
+<Step id="output" title="Output and the command bar">
+
+**Output** is the log<Cite id="rbx-output" />. Every `print`, every `warn` and every error lands there. During a test it can label each line with where it came from: turn on **Show Context** in its options and lines say Client or Server. Filters hide everything except errors, or everything except one context. **Ctrl+K** (**Cmd+K** on a Mac) clears the log; it does not stop the test.
+
+The **command bar** runs one piece of Luau right now, outside any script. Open it from the Script tab or jump to it with **Ctrl+9** (**Cmd+9** on a Mac). Run a command with **Ctrl+Enter** (**Cmd+Enter** on a Mac) or click **Run**. By default, Return adds a line. If you enable **Studio Settings > Studio > Command Bar > Execute command with Return**, Return runs the command and **Shift+Enter** adds a line. See the [multi-line Command Bar release](https://devforum.roblox.com/t/full-release-multi-line-studio-command-bar/4514144). Code you run there during Play changes the running copy, and Stop throws that change away. The command bar also keeps its own require cache, separate from the running game; <XRef to="m1-studio/playtesting#suite" /> explains why that matters when you run Beacon Yard's tests.
+
+Here is the entire server boot script at `m00-baseplate`:
+
+<Source at="m00-baseplate" file="game/src/server/init.server.luau" start="-- This Script is the server's only entry point" end='print("[Beacon Yard] server started")' />
+
+<Alternatives title="Ways to run one piece of Luau" items={[
+  { name: "Command bar", what: "A Luau box at the bottom of Studio. Run it with Ctrl+Enter, Cmd+Enter or the Run button.", when: "Inspecting or changing the place right now: count parts, set an attribute, run a challenge check.", tradeoffs: "Stop discards changes to the running test copy. You can save commands for reuse. The bar has its own require cache." },
+  { name: "A scratch Script", what: "A Script or LocalScript you insert, run with Play, then delete.", when: "Code that must run on game start or on the client side.", tradeoffs: "Easy to forget in the place; with Rojo it is overwritten unless it is in the files." },
+  { name: "Studio MCP from an AI client", what: "Studio's built-in MCP server lets an AI tool run Luau, start and stop Play and read Output.", when: "Automating checks or letting an assistant drive repetitive Studio tasks.", tradeoffs: "Another program acting in your session; review what it runs.", link: "https://create.roblox.com/docs/studio/mcp" }
+]} />
+
+<Ask id="ctrl-k" kind="mcq" skills={["studio", "playtesting"]} data={{
+  prompt: "During Play you press Ctrl+K (Cmd+K on a Mac) in Output. What happens to the running test?",
+  options: [
+    "Nothing; Ctrl+K only clears the log",
+    "It freezes, because the test pauses",
+    "It stops and returns to edit mode",
+    "Your character respawns"
+  ],
+  answer: 0,
+  why: [
+    "With Output focused, Ctrl+K clears the log while the test continues.",
+    "Clearing the log does not pause the server or client simulations.",
+    "Shift+F5 is the stop command, while Ctrl+K clears Output.",
+    "Clearing Output affects the displayed messages without changing the character."
+  ],
+  hint: "Which key stops a test?",
+  explain: "Ctrl+K clears Output and nothing else. Shift+F5 stops the test."
+}} />
+
+</Step>
+
+<Step id="layout" title="Make the window yours">
+
+Every window docks where you drag it. Grab a window's header bar and drop zones appear: drop on the centre of another window to make tabs, or on an edge to split the space. Close what you do not use; reopen anything from the **Window** menu.
+
+The toolbar is configurable too. Right-click an empty part of it and choose **Manage tabs** to hide or reorder tabs, or press **+** beside the tabs to make a custom tab with only the tools you use. Shortcuts live in **File**, **Customize Shortcuts**, and **Alt+S** (**Option+S** on a Mac) opens Studio Settings, where the search box finds things such as the dark theme.
+
+<Pro>
+
+Experienced developers keep two layouts: one for building (Explorer, Properties, Toolbox, Terrain Editor) and one for scripting (Output, command bar, a narrow Explorer). They learn F, Ctrl+Shift+X (Cmd+Shift+X), Ctrl+9 (Cmd+9) and the transform keys 1 to 4 early, and they turn on Show Context in Output on day one.
+
+</Pro>
+
+<Ask id="lost-window" kind="mcq" skills={["studio"]} data={{
+  prompt: "You closed the Properties window by accident. Where do you get it back?",
+  options: [
+    "The Window menu, or the Home tab",
+    "Reinstall Studio",
+    "File, Beta Features",
+    "Press F5"
+  ],
+  answer: 0,
+  why: [
+    "Reopen Properties from the Window menu or the Home tab.",
+    "Closing a panel changes the layout and does not require a reinstall.",
+    "Properties is a regular panel you can reopen from the Window menu.",
+    "F5 starts a playtest without reopening the Properties panel."
+  ],
+  hint: "Closed windows are only hidden.",
+  explain: "Explorer and Properties reopen from the Window menu or the Home tab toolbar. F5 starts a test."
+}} />
+
+</Step>
+
+<Step id="cabinet-breaks" title="Where the cabinet picture breaks">
+
+In a real cabinet, moving a folder to another drawer changes nothing about the paper. Studio is different.
+
+<Analogy id="instance-tree-cabinet" stage="use" />
+
+<Analogy id="instance-tree-cabinet" stage="break" />
+
+<Ask id="move-script" kind="predict" skills={["studio", "data-model"]} data={{
+  prompt: "In edit mode you copy a Legacy Script that prints \"hi\" from ServerScriptService into ReplicatedStorage, then press Play. What does the copy print?",
+  code: "-- ReplicatedStorage.CopyOfScript\nprint(\"hi\")",
+  options: [
+    "Nothing from the copy; a server Script does not run in ReplicatedStorage",
+    "hi, once",
+    "hi, once on the server and once on each client",
+    "An error saying scripts cannot live in ReplicatedStorage"
+  ],
+  answer: 0,
+  why: [
+    "The copy has Legacy run context in ReplicatedStorage, where it is stored without running.",
+    "The original can print once from ServerScriptService, while the copy contributes no output.",
+    "Replication makes the copy available to clients without starting it.",
+    "ReplicatedStorage can hold the Script without running it or raising an error."
+  ],
+  hint: "Location changes behaviour.",
+  explain: "A Script with the default run context runs from server containers such as ServerScriptService and Workspace. In ReplicatedStorage it is just stored. The data model lesson covers every container."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<BuildAlong from="m00-baseplate" files={["src/server/init.server.luau"]}>
+
+<Do expect="You can point at Play, the viewport, Explorer, Properties and Output without starting a test.">
+
+With the `m00-baseplate` place open and Play stopped, name the five areas of the window out loud.
+
+</Do>
+
+<Do expect="Output prints [Beacon Yard] server started, your avatar stands on Workspace.Yard.Base, and Stop returns to edit mode.">
+
+Press Play, expand `Workspace.Yard` in Explorer, check Output, then press Stop.
+
+</Do>
+
+<Do expect="TourBlock is still in Workspace after Stop; then you delete it.">
+
+In edit mode insert a Part, name it `TourBlock` and anchor it. Press Play, then Stop, then delete it.
+
+</Do>
+
+</BuildAlong>
+
+<Challenge id="studio-tour-layout" level={2} start="Studio open on m00-baseplate" criteria={[
+  "A custom tab holds the tools you use most",
+  "Output shows context labels during Play",
+  "You can reach Explorer search and the command bar without the mouse"
+]} hints={[
+  "Press + to the right of the tabs, then Add tools.",
+  "Show Context is in Output's options menu."
+]}>
+
+Set Studio up for scripting: a custom tab with your tools, Show Context on in Output, and the two keyboard jumps memorised.
+
+</Challenge>
+
+<Ask id="marker-survives" kind="mcq" skills={["studio", "playtesting"]} data={{
+  prompt: "During Play you insert a part from the server command bar. Then you press Stop and Play again. Is the part there?",
+  options: [
+    "No; it lived in the running copy, and Stop threw it away",
+    "Yes; the command bar saves to the place",
+    "Yes, but only on the server",
+    "Only if Rojo is connected"
+  ],
+  answer: 0,
+  why: [
+    "Stop discards the runtime part because it was never added to the edit-mode place.",
+    "The server command bar inserts the part into the running copy rather than saving it into the place.",
+    "Even the server's runtime copy is replaced when you restart the test.",
+    "Rojo syncs source files, so it does not preserve an object inserted only during Play."
+  ],
+  hint: "What does Stop do to everything created during Play?",
+  explain: "Stop discards the running copy and restores the edit-mode place. Anything created only during Play disappears unless it lives in the place file or a script recreates it."
+}} />
+
+<Challenge id="studio-tour" level={3} start="m06-drone-wrench" test="studio-tour" criteria={[
+  "MapBuilder.build creates Workspace.Yard.TourMarker on every Play",
+  "TourMarker is anchored and does not collide",
+  "Size is 4, 1, 4 and Position is 36, 8, -36"
+]} hints={[
+  "anchoredPart takes a name, a size, a CFrame, a colour, a material and a parent. STONE and Enum.Material.SmoothPlastic are already in the file.",
+  "anchoredPart leaves CanCollide true; turn it off on the returned part."
+]} solution={`local tourMarker = anchoredPart(
+\t"TourMarker",
+\tVector3.new(4, 1, 4),
+\tCFrame.new(36, 8, -36),
+\tSTONE,
+\tEnum.Material.SmoothPlastic,
+\tyard
+)
+tourMarker.CanCollide = false`}>
+
+For this stretch challenge, make a part that survives Stop by having `MapBuilder.build` create it before returning. To get a pass code, make the change on `m14-ship`, sync, press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("studio-tour")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "The mezzanine holds the test controls and the tool tabs; Explorer is the tree, Properties is the selection, Output is the log and the command bar runs Luau now.",
+  "Right-drag, WASD with Q and E, and F to focus move the editor camera; Ctrl+Shift+X (Cmd+Shift+X) and Ctrl+9 (Cmd+9) jump to search and the command bar.",
+  "Windows dock anywhere and tabs and shortcuts are customizable; anything created only during Play is gone after Stop."
+]} analogies={["instance-tree-cabinet"]} review={["sky-means", "focus-key", "find-server", "move-script"]} next="m1-studio/parts-and-world" />
+
+<Narration>
+
+Open Beacon Yard at the baseplate milestone in Studio and the big 3D view, the viewport, shows the dark asphalt baseplate under the sky. Output is quiet, because no script runs in edit mode. Press Play, and your avatar drops in while the server prints that it started. This lesson is the tour around that window.
+
+At the top is the mezzanine. Play and the test controls sit on the left. In the middle are the tabs: Home and Model for building, Avatar, UI, Script, and Plugins, where Rojo lives.
+
+To move the camera, hold the right mouse button and drag. Fly with W, A, S and D, and use Q and E to go down and up. Select something and press F to fly straight to it.
+
+Explorer, on the right, is the tree of everything in the place, like the index of a filing cabinet. Services are the drawers. Beacon Yard's code is not in Workspace. The server script is in ServerScriptService. Press Control Shift X, or Command Shift X on a Mac, to search instead of scrolling. Properties shows whatever you selected, including tags and attributes at the bottom.
+
+Output is the log. Turn on Show Context, so every line says client or server. The command bar is a multi-line Luau box at the bottom. Control nine jumps to it, and Control Enter runs it.
+
+Here is where the cabinet picture breaks. Moving a paper between drawers changes nothing. Moving a script between services changes whether it runs at all.
+
+</Narration>
+
+</Step>

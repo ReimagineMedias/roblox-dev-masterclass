@@ -1,0 +1,39 @@
+{
+  "citations": [
+    {
+      "id": "rbx-groups",
+      "title": "Groups (teams)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/groups",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-collaboration",
+      "title": "Collaboration",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/collaboration",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "devforum-talent-hub-intro",
+      "title": "Introducing Talent Hub Open Beta - New Platform to Find & Post Work!",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/introducing-talent-hub-open-beta-new-platform-to-find-post-work/1396502",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "devforum-talent-hub-sunset",
+      "title": "Collaborations and commissions - new Talent Hub update (community report)",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/collaborations-and-comissions-new-talent-hub-upd/4987040",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-talent-hub",
+      "title": "Talent Hub",
+      "publisher": "Roblox Creator Hub",
+      "url": "https://create.roblox.com/talent/",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

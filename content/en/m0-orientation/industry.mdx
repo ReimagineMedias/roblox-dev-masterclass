@@ -1,0 +1,345 @@
+---
+title: "How Roblox studios work: roles, teams, contracts"
+module: m0-orientation
+order: 6
+kind: concept
+minutes: 30
+prereqs:
+  - m0-orientation/platform
+objectives:
+  - Name the roles a Roblox studio hires for and match each to work in Beacon Yard
+  - Compare commission, hourly and revenue-share deals, and say what a written agreement must cover
+  - Explain how a group splits revenue with recurring payouts, and where developers can find work
+summary: "How Roblox game studios are organized, from scripters and builders to producers and QA, how teams split work and money with group payouts, and what to put in a commission or rev-share agreement."
+---
+
+<Step id="a-job-post" title="Read a job post">
+
+Here is the kind of post you will see in the DevForum's Collaboration category. This one is made up, but every part of it is typical:
+
+> **Hiring: Scripter (Luau).** Mid-size team, round-based PvE game. You will own the enemy AI and the data layer. Must know Rojo and Git, ProfileStore, and server-side validation. Paid per milestone in USD, or 4% of game revenue through group payouts. Send a portfolio with code we can read.
+
+Every phrase in it is something this course teaches, and a few of them are this lesson: a *role* ("Scripter"), the *size and shape* of the team, and two kinds of *deal*, a fixed payment per milestone or a share of revenue. By the end of the course you can apply to a post like this with Beacon Yard as your portfolio piece.
+
+<Ask id="post-skills" kind="multi" skills={["industry"]} data={{
+  prompt: "Which skills in that post does Beacon Yard's code already show?",
+  options: [
+    "Rojo and Git: the whole game is synced from a repository",
+    "Server-side validation: CoinService checks the 12-stud distance before paying",
+    "Enemy AI: DroneService chases the nearest player",
+    "Selling the game to another studio"
+  ],
+  answer: [0, 1, 2],
+  hint: "Think about what the services in src/server do.",
+  explain: "The repository is Rojo and Git, CoinService refuses far-away touches, and DroneService steers the drone toward the nearest living player. Nothing in the game is about selling the game itself."
+}} />
+
+</Step>
+
+<Step id="roles" title="Who does what">
+
+Studio job posts use a fairly stable set of role names. Small teams combine several in one person; large ones split each into specialists.
+
+- **Scripter** (programmer): gameplay, systems, data, security, tools. Often split into gameplay, backend and UI scripters.
+- **Builder**: places the world in Studio, from parts, terrain and assembled models.
+- **3D modeler**: makes meshes in Blender or similar, with textures; sometimes rigs them.
+- **Animator**: character and object animation, in Studio's Animation Editor, Moon Animator or Blender.
+- **UI/UX designer**: screens, menus and HUDs, often designed in Figma first, then built by a UI scripter.
+- **VFX artist**: particles, beams, trails and lighting effects.
+- **Game designer**: the rules, the economy and the numbers in a file like `Config.luau`.
+- **Producer** (project manager): schedule, scope, priorities, contracts, who is blocked.
+- **QA tester**: plays builds on purpose to break them, and writes reproducible bug reports.
+- **Community manager**: the Discord server, update posts, player feedback and moderation.
+
+<Ask id="role-files" kind="match" skills={["industry"]} data={{
+  prompt: "Match each Beacon Yard change to the role that would usually make it.",
+  pairs: [
+    ["Change COIN_VALUE and SPEED_PRICE in Config.luau to rebalance the economy", "Game designer"],
+    ["Add a server check to the shop remote so it cannot be spammed", "Scripter"],
+    ["Model and texture a new drone mesh in Blender", "3D modeler"],
+    ["Play ten rounds on a phone and file what broke", "QA tester"]
+  ],
+  hint: "Who decides the numbers, and who writes the code that enforces them?",
+  explain: "Designers own the numbers, scripters own the code that enforces rules, modelers own meshes and QA finds what breaks before players do."
+}} />
+
+</Step>
+
+<Step id="team-shapes" title="How big teams are, and how they share one game">
+
+There is no official census of Roblox team sizes, so treat these as shapes, not statistics. Many games are made by one person or two friends. Small indie teams of three to ten people, often remote and part-time, are common. Studios behind the most-played games employ dozens of people, sometimes more, and look like any games company: departments, leads, a release schedule.
+
+Whatever the size, the experience usually belongs to a Roblox **group**, not to one person's account. The group owns the experience and its revenue, and roles inside the group decide who can edit, publish, see revenue or pay people<Cite id="rbx-groups" />. That way, when someone leaves, the game does not leave with them.
+
+Teams split the work along the same line as this course:
+
+- Builders, modelers and designers work together in one cloud place with **Team Create**, and share reusable models as **Packages**<Cite id="rbx-collaboration" /><Cite id="rbx-packages" />.
+- Scripters keep code in **Git**, synced with Rojo or Studio's Script Sync, so it can be reviewed before it ships.
+
+<Analogy id="git-commit-branch" stage="use" />
+
+<Ask id="who-owns" kind="mcq" skills={["industry"]} data={{
+  prompt: "Why do teams publish their experience under a group instead of the lead developer's own account?",
+  options: [
+    "The group owns the game and its revenue, and roles control who can publish or pay",
+    "Groups get a better DevEx rate",
+    "Only groups can use Team Create",
+    "Personal accounts cannot sell developer products"
+  ],
+  answer: 0,
+  why: [
+    "Group ownership attaches the game and its revenue to the team, with permissions assigned through roles.",
+    "Group ownership is about who controls the game and revenue, and does not by itself qualify the earnings for a better rate.",
+    "You can collaborate on a game owned by a user, while group ownership adds team roles.",
+    "A personal account can sell developer products, so the distinction here is who owns and controls the proceeds."
+  ],
+  hint: "What happens to the game if the lead leaves the team?",
+  explain: "Group ownership keeps the game, its revenue and its permissions with the team. Roles decide who can edit, publish and manage money."
+}} />
+
+</Step>
+
+<Step id="git-breaks" title="Where save points stop helping">
+
+Git is the scripters' half of the workflow. The builders' half is a different tool for a reason.
+
+<Analogy id="git-commit-branch" stage="break" />
+
+<Ask id="team-tool" kind="mcq" skills={["industry", "git"]} data={{
+  prompt: "In Beacon Yard, MapBuilder.luau and LobbyBuilder.luau (added in module 6) build both places in code. Suppose your own studio adds a second place that builders shape by hand in Studio. How should the team work on it?",
+  options: [
+    "Builders in Team Create on the hand-built place; scripters keep its code in Git",
+    "Everyone commits the place's .rbxl file to Git and merges",
+    "Builders email the place file to the scripters each day",
+    "Forbid building by hand so Git can merge everything"
+  ],
+  answer: 0,
+  why: [
+    "Team Create shares the hand-built place while Git records and reviews changes to its source code.",
+    "Git cannot combine concurrent edits inside a binary place file line by line.",
+    "Emailing copies leaves the team with competing versions of the same place.",
+    "Hand-built work can stay in a shared place while scripts stay in Git."
+  ],
+  hint: "Which tool can merge two people's building work?",
+  explain: "Hand-built parts live in the place, which Git cannot merge. Team Create lets builders work in the same place at once, while code stays in Git for review."
+}} />
+
+</Step>
+
+<Step id="deals" title="How people get paid">
+
+There are four common deals. Each one shifts risk between the person paying and the person working.
+
+<Alternatives title="Ways to pay a collaborator" items={[
+  { name: "Commission (fixed price)", what: "A set price for a defined piece of work: one mesh, one system, one map.", when: "Clear, bounded tasks. The most common deal for freelancers.", tradeoffs: "Scope creep: anything not written down is a new commission. Usually paid in parts, per milestone." },
+  { name: "Hourly or monthly", what: "Pay for time worked, often with a cap per month.", when: "Ongoing work that is hard to scope, such as bug fixing or live updates.", tradeoffs: "The payer carries the risk of slow work; needs trust and time tracking." },
+  { name: "Revenue share", what: "A percentage of what the game earns, often paid by group recurring payouts.", when: "Unfunded teams, or long-term members who believe in the game.", tradeoffs: "A percentage of nothing is nothing. Most games earn little; the worker carries the risk." },
+  { name: "Salary at a studio", what: "Employment at an established studio, usually paid in local currency.", when: "Larger studios with funded games and long roadmaps.", tradeoffs: "Fewer openings, more competition, and the studio owns your work." }
+]} />
+
+Payment can be in Robux or in money. Robux paid to you only become money through DevEx, with its minimum and its rate, so 10,000 Robux is not "about 10,000 of anything". Agree which currency, and whether the price is before or after any fees.
+
+<Ask id="revshare-risk" kind="mcq" skills={["industry"]} data={{
+  prompt: "You are offered 10% of revenue to build the whole drone system, or 400 USD paid in two milestones. The game has no players yet. What is the honest way to compare them?",
+  options: [
+    "Estimate realistic revenue; if the game earns little, 10% is worth little, and the fixed fee is guaranteed",
+    "Always take the percentage; it is worth more in the long run",
+    "Always take the fixed fee; revenue share is illegal",
+    "They are equal, because both are written in a contract"
+  ],
+  answer: 0,
+  why: [
+    "Your percentage depends on future revenue, while a fixed-fee deal sets a price for the work.",
+    "Ten percent can be worth very little if the game never earns much.",
+    "A fixed fee reduces your exposure to weak sales, while the question is how much that risk is worth to you.",
+    "The two contracts can pay different amounts because one depends on sales."
+  ],
+  hint: "Who carries the risk in each deal?",
+  explain: "Revenue share moves the risk to you. It can be worth more than a fee if the game succeeds, and nothing if it does not. Price it against what the game is likely to earn."
+}} />
+
+</Step>
+
+<Step id="payouts" title="Revenue share in practice: group payouts">
+
+A group owner can set **recurring payouts**: percentages of each game's revenue that go to named members, with any remainder flowing into the group's own split and then its balance. Roblox's documentation works through an example: a game split 40%, 30% and 10% among three members, with 20% left over, then a group split of 20%, 20% and 10%<Cite id="rbx-groups" />. Run it:
+
+<Run id="payout-split" expect={"Ana 440 Ben 340 Cy 120\ngroup keeps 100"}>
+
+```luau
+-- Roblox's documented example: game splits first, the remainder
+-- goes through the group split, the rest stays in the group.
+local earned = 1000
+local gameSplit = { Ana = 0.40, Ben = 0.30, Cy = 0.10 }
+local groupSplit = { Ana = 0.20, Ben = 0.20, Cy = 0.10 }
+
+local paid = { Ana = 0, Ben = 0, Cy = 0 }
+local left = earned
+for name, share in gameSplit do
+	local amount = earned * share
+	paid[name] += amount
+	left -= amount
+end
+local pool = left -- 20% of the game's revenue
+for name, share in groupSplit do
+	local amount = pool * share
+	paid[name] += amount
+	left -= amount
+end
+print("Ana", paid.Ana, "Ben", paid.Ben, "Cy", paid.Cy)
+print("group keeps", left)
+```
+
+</Run>
+
+<Shot id="group-payouts" src="/media/industry/group-payouts.webp" app="Creator Hub (illustration)" hotspots="/media/industry/group-payouts.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Creator Hub Finances, Payouts page showing the One-time payout button, a 40/30/10 game split for Beacon Yard and a 20/20/10 group split on the 20% remainder.">
+Where recurring splits live: a group's Payouts page in Creator Hub. Only members with the right permission see it. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="payout-number" kind="number" skills={["industry"]} data={{
+  prompt: "Using the same splits, the game earns 5,000 Robux. How many Robux does Ana receive in total?",
+  answer: 2200,
+  unit: "Robux",
+  hint: "40% of 5,000, plus 20% of the 20% that is left.",
+  explain: "Game split: 0.40 × 5,000 = 2,000. The remainder is 1,000, and Ana's group share is 0.20 × 1,000 = 200. Total 2,200."
+}} />
+
+</Step>
+
+<Step id="agreements" title="What to put in writing">
+
+Most disputes in Roblox development come from deals that were never written down. A good agreement is short and specific. It covers:
+
+1. **Scope:** exactly what will be delivered, in what format. "A drone mesh under 2,000 triangles, as FBX, with a 1024 px colour texture" beats "a cool drone".
+2. **Milestones and dates:** what is delivered when, and what happens if a date slips.
+3. **Payment:** amount, currency (Robux or money), method, and which milestone releases which payment. Splitting payment across milestones protects both sides.
+4. **Revisions:** how many rounds of changes are included.
+5. **Ownership:** who owns the work after payment, and whether the creator may show it in a portfolio.
+6. **Ending early:** what each side gets if the project stops.
+
+This is general guidance, not legal advice. Contracts with minors raise extra questions in most countries, and Roblox's own rules apply on top: Team Create, for example, has age requirements for working with creators outside your age group<Cite id="rbx-collaboration" />.
+
+<Pro>
+
+Professionals send a one-page scope with every quote, deliver work in milestones, and keep the experience, the group and the source in the client's hands. Their portfolio links to code someone can read, such as a public repository, not just videos.
+
+</Pro>
+
+<Ask id="scope-fix" kind="fix" skills={["industry"]} data={{
+  prompt: "This commission agreement for Beacon Yard's shop UI has one line that will cause a dispute. Which?",
+  lines: [
+    "Deliverable: ShopGui rebuilt with the three buttons from ShopGui.luau",
+    "Make it look good",
+    "Payment: 150 USD, half on the first draft, half on delivery",
+    "Two rounds of revisions are included"
+  ],
+  answer: 1,
+  fixed: "Match the attached mockup: 1280×720 and phone layouts, project colours, 48 px minimum buttons",
+  hint: "Which line could both sides read differently?",
+  explain: "\"Make it look good\" has no measurable meaning. Replace it with a reference and concrete requirements both sides can check."
+}} />
+
+</Step>
+
+<Step id="finding-work" title="Finding work, and Talent Hub">
+
+Roblox opened **Talent Hub** in 2021 as an official place to post jobs and show portfolios<Cite id="devforum-talent-hub-intro" />. In a November 2026 email shared on the DevForum, Roblox set Talent Hub's closure for 7 December 2026<Cite id="devforum-talent-hub-sunset" />. The email said new listings were already disabled and directed creators to the DevForum's Collaboration category. Check the Talent Hub page<Cite id="rbx-talent-hub" /> before you rely on an existing listing.
+
+The places studios hire today:
+
+- The DevForum **Collaboration** category, with separate areas for hiring and for portfolios. Read its About topic first; it has posting rules. Creators aged 13 to 17 reported in the same thread that they cannot post or reply there, so if you are under 18, check whether you may before you plan around it<Cite id="devforum-talent-hub-sunset" />.
+- Studio and community Discord servers.
+- Personal portfolios: a website or a GitHub profile with readable code, and short videos of what you built.
+
+<Ask id="portfolio-proof" kind="mcq" skills={["industry"]} data={{
+  prompt: "A studio asks for proof that you can write safe server code. What does Beacon Yard let you show them?",
+  options: [
+    "The repository with its server checks and the tests that run them",
+    "A screenshot of the yard at dusk",
+    "Your Creator Hub analytics",
+    "The number of hours you spent on the course"
+  ],
+  answer: 0,
+  why: [
+    "The server checks and runnable tests let a reviewer inspect and verify a concrete safety rule.",
+    "The screenshot shows the scene, while the reviewer needs to see how the server handles requests.",
+    "Analytics measure what happened in the game without showing how the checks work.",
+    "Hours show effort, while working code and tests show what the server enforces."
+  ],
+  hint: "What can a hiring scripter read and run?",
+  explain: "Readable code plus tests is the strongest proof: a reviewer can see CoinService's distance check and run RunGameTests to see it hold."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="industry-role-map" level={1} start="The module list on the course map" criteria={[
+  "Every module from Studio to Shipping has at least one role next to it",
+  "You marked which roles you want to grow into"
+]} hints={[
+  "Art pass is modelers and animators; Feel is UI, VFX and sound.",
+  "A producer appears in every module: someone has to plan it."
+]}>
+
+Write a role map of this course: for each module, the job titles that do that work in a studio. Mark the two you want to be hired for.
+
+</Challenge>
+
+<Ask id="commission-pay" kind="mcq" skills={["industry"]} data={{
+  prompt: "You commission a modeler for Beacon Yard's drone mesh. Which payment plan protects both of you best?",
+  options: [
+    "Part on an approved draft, the rest on final delivery",
+    "Everything up front",
+    "Everything after the game earns money",
+    "Nothing written; pay what feels fair at the end"
+  ],
+  answer: 0,
+  why: [
+    "Paying against an approved draft and delivery gives both sides a clear point to review the work and pay.",
+    "Paying everything up front leaves no payment tied to accepting the finished mesh.",
+    "Tying all pay to future sales makes the modeler carry a risk unrelated to delivery.",
+    "Writing down the deliverables and payment milestones gives both sides the same expectations."
+  ],
+  hint: "Each side should carry some risk, not all of it.",
+  explain: "Milestone payments mean the modeler is paid for work done and you only pay for work you approved."
+}} />
+
+<Challenge id="industry-agreement" level={2} start="A text editor" criteria={[
+  "Scope, milestones, payment, revisions, ownership and ending early each have a specific line",
+  "Every requirement is something both sides could check",
+  "The currency and the payment method are stated"
+]} hints={[
+  "Use Beacon Yard's drone as the deliverable: what triangle budget, format and texture size?",
+  "State what happens to payment if the project stops after the first milestone."
+]}>
+
+Draft a one-page commission agreement for a modeler to make Beacon Yard's drone. Swap it with someone else and see whether they could misread any line.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Studios hire scripters, builders, modelers, animators, UI/UX, VFX, designers, producers, QA and community managers; small teams combine roles.",
+  "Groups own experiences and their revenue; recurring payouts split revenue by percentage, and builders use Team Create while scripters use Git.",
+  "Commissions, hourly work, revenue share and salaries move risk differently; write down scope, milestones, payment, revisions, ownership and ending early."
+]} analogies={["git-commit-branch"]} review={["role-files", "who-owns", "revshare-risk", "payout-number"]} next="m1-studio/studio-tour" />
+
+<Narration>
+
+Picture a job post: hiring a scripter, must know Rojo and Git, paid per milestone or four percent of revenue. Every phrase in that post is something you can learn, and this lesson covers the business half.
+
+Roblox studios hire for a familiar set of roles. Scripters write the code. Builders place the world in Studio. Modelers make meshes in Blender. Animators, UI designers and VFX artists make it feel alive. Designers set the numbers. Producers keep the plan, testers break things on purpose, and community managers talk to players. In a small team, one person wears several of these hats.
+
+The game itself usually belongs to a group, so it stays with the team when people come and go. Builders share one place with Team Create. Scripters keep code in Git, like save points in a game. And here is where that picture breaks: Git merges text, but a hand-built place is binary, so building and code use different tools.
+
+Money comes in four common shapes: a fixed commission, hourly pay, a share of revenue, or a salary. Revenue share sounds generous, but a percentage of nothing is nothing.
+
+Whatever the deal, write it down: what will be delivered, when, for how much, how many revisions, and who owns the result. Roblox set Talent Hub's closure for December seven, twenty twenty-six, and directed creators to the DevForum's Collaboration category.
+
+</Narration>
+
+</Step>

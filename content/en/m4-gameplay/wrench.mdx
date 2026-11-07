@@ -1,0 +1,398 @@
+---
+title: "The wrench: tools, raycasts, tags"
+module: m4-gameplay
+order: 5
+kind: project
+minutes: 70
+prereqs:
+  - m4-gameplay/drone
+  - m3-client-server/security
+objectives:
+  - Build a Tool with a Handle and give it to every player through StarterPack
+  - Validate a swing request on the server and decide the hit with a filtered raycast
+  - Use CollectionService tags so the ray can only see the drone
+summary: Make a melee weapon for Roblox that cannot be cheated. Build Beacon Yard's wrench Tool, send a swing request, validate it on the server and hit the drone with a raycast filtered by a CollectionService tag.
+milestone: m05-the-round
+---
+
+<Step id="three-hits" title="Three hits and the drone is scrap">
+
+Equip the wrench with `1`, face the drone and click. Its health bar drops by a third, it flashes white and freezes. Two more hits and it breaks apart. Swing at the floor and nothing happens except the sound.
+
+<Clip src="/media/wrench/three-hits.mp4" poster="/media/wrench/held.webp" transcript="/media/wrench/three-hits.vtt" title="Three wrench hits" beats={[
+  { t: 4, do: "Read the drone's health bar after the first hit. Roughly what fraction is left?" },
+  { t: 6, do: "Count the hits until the drone is destroyed." }
+]}>
+Three accepted hits. Each one deals 34 and stuns the drone.
+</Clip>
+
+<Ask id="hits-to-kill" kind="number" skills={["wrench"]} data={{
+  prompt: "DRONE_MAX_HEALTH is 100 and WRENCH_DAMAGE is 34. How many hits destroy a fresh drone?",
+  answer: 3,
+  unit: "hits",
+  hint: "The drone is destroyed when Health reaches 0 or less.",
+  explain: "100, 66, 32, then -2. The third hit takes it below zero. The suite's wrench_kill test swings exactly three times."
+}} />
+
+</Step>
+
+<Step id="tool" title="A Tool needs a Handle">
+
+A `Tool` is an object a player carries and equips. Roblox shows it in the backpack hotbar, and when equipped it moves from the player's Backpack into their character. A tool that is held in the hand needs a part named exactly `Handle` as a direct child<Cite id="rbx-tools" />.
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start='local tool = Instance.new("Tool")' end="tool.Parent = StarterPack" />
+
+`StarterPack` copies its tools into each player's Backpack when they spawn. `createWrench` also gives the tool to players who are already in the server, which is why it runs before the map is built: a character that spawns before the wrench exists would arrive empty-handed.
+
+<Shot src="/media/wrench/held.webp" app="studio" hotspots="/media/wrench/held.hotspots.json" tour alt="Beacon Yard during Play with the wrench equipped in the character's hand and the Wrench slot in the hotbar.">
+The wrench in hand. Select the pins for the Handle and the hotbar slot.
+</Shot>
+
+<Ask id="handle-name" kind="mcq" skills={["wrench", "tools"]} data={{
+  prompt: "The handle part is named Grip instead of Handle. RequiresHandle is true. What happens when a player equips the wrench?",
+  options: [
+    "The character holds nothing, because the tool has no Handle to weld to the hand",
+    "Roblox finds the first part and uses it",
+    "The tool refuses to go in the backpack",
+    "The server errors"
+  ],
+  answer: 0,
+  why: [
+    "RequiresHandle makes the tool depend on a child named Handle, so Grip is not attached to the hand.",
+    "The engine looks for the exact name Handle rather than substituting the first part.",
+    "The tool can be in the Backpack even though its required handle is missing.",
+    "The missing handle prevents the normal equipped behaviour without throwing a server error."
+  ],
+  hint: "The name is a contract with the engine, like leaderstats.",
+  explain: "The engine looks for a child named Handle. Without one, a RequiresHandle tool has nothing to attach to the hand."
+}} />
+
+</Step>
+
+<Step id="request" title="A swing is a request, not a hit">
+
+The client decides where you aimed. It fires the `Swing` remote with two vectors, an origin near your head and a unit direction, and nothing else. It never sends damage and never decides whether it hit.
+
+<Source at="m06-drone-wrench" file="game/src/client/CombatClient.luau" start="local function fireSwing()" end="swing:FireServer(origin, direction)" />
+
+The server's `trySwing` treats both vectors as untrusted. It checks their types, rejects infinite or zero-length vectors, requires the wrench to be in the character, and rejects an origin more than 8 studs from the head. It also enforces a 0.4-second gap between swings.
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start="if (origin - head.Position).Magnitude > ORIGIN_MAX_STUDS then" end="lastSwing[player] = now" />
+
+<Run id="swing-gap" expect="accepted 3">
+
+```luau
+local SWING_GAP = 0.4
+local lastSwing = nil
+local accepted = 0
+for _, now in { 0, 0.2, 0.5, 0.6, 1.0 } do
+	if lastSwing == nil or now - lastSwing >= SWING_GAP then
+		lastSwing = now
+		accepted += 1
+	end
+end
+print("accepted", accepted)
+```
+
+</Run>
+
+<Ask id="client-sends" kind="multi" skills={["wrench", "security"]} data={{
+  prompt: "Which values does the client send with Swing:FireServer?",
+  options: ["An origin (Vector3)", "A unit direction (Vector3)", "The damage to deal", "Whether the ray hit the drone", "The player who swung"],
+  answer: [0, 1],
+  hint: "The engine adds one argument on the server side by itself.",
+  explain: "Only origin and direction. The engine adds the Player as the first argument of OnServerEvent, and the server works out the hit and the damage."
+}} />
+
+</Step>
+
+<Step id="raycast" title="The server fires a laser">
+
+Once the request passes, the server decides the hit with a <Term id="raycast" />. `workspace:Raycast(origin, direction, params)` traces a line from `origin` along `direction` and returns the first part it meets, or nil<Cite id="rbx-raycasting" />. The direction is the whole line, so its length is the range: the server multiplies the unit direction by `WRENCH_RANGE`, 14 studs.
+
+<Analogy id="raycast-laser" stage="introduce" />
+
+<Concept analogy="raycast-laser">
+
+A raycast is a laser pointer. Point it from a spot in a direction, and it tells you the first thing the dot lands on.
+
+</Concept>
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start="local params = RaycastParams.new()" end='return "hit"' />
+
+<Ask id="unit-bug" kind="fix" skills={["wrench", "raycasting"]} data={{
+  prompt: "After a refactor the wrench never hits a drone more than a stud away. Which line is wrong?",
+  lines: [
+    "local params = RaycastParams.new()",
+    "params.FilterType = Enum.RaycastFilterType.Include",
+    "params.FilterDescendantsInstances = CollectionService:GetTagged(DRONE_TAG)",
+    "local result = workspace:Raycast(origin, direction.Unit, params)",
+    "if result == nil or not isTaggedDrone(result.Instance) then return \"miss\" end"
+  ],
+  answer: 3,
+  fixed: "local result = workspace:Raycast(origin, direction.Unit * Config.WRENCH_RANGE, params)",
+  hint: "How long is a unit vector?",
+  explain: "Raycast's second argument is the full segment. A unit vector is 1 stud long, so the ray stops after 1 stud. Multiply by WRENCH_RANGE to reach 14 studs."
+}} />
+
+</Step>
+
+<Step id="tags" title="Tags: a coloured sticker on the drone">
+
+The ray's filter is an Include list built from `CollectionService:GetTagged("Drone")`. `DroneService` adds the `Drone` <Term id="tag" /> to the drone's root when it spawns. Tags replicate from the server to clients, and any script can ask for every instance with a tag<Cite id="rbx-collectionservice" />.
+
+<Concept analogy="tags-stickers">
+
+A tag is a coloured sticker. Stick a red dot on every drone and you can ask the room for "everything with a red dot" without knowing where each one is.
+
+</Concept>
+
+<Analogy id="tags-stickers" stage="use" />
+
+With `FilterType = Include`, the ray considers only the drone's parts. The floor, walls and players are invisible to it. That is why swinging at the ground is always a miss.
+
+<Clip src="/media/wrench/swing-miss.mp4" poster="/media/wrench/held.webp" transcript="/media/wrench/swing-miss.vtt" title="A swing that misses" beats={[
+  { t: 2, do: "Listen: was the swing accepted, even though it missed?" }
+]}>
+A swing at the ground: accepted, so the sound plays, but the ray finds nothing tagged Drone.
+</Clip>
+
+<Ask id="through-wall" kind="predict" skills={["wrench", "raycasting"]} data={{
+  prompt: "The drone is 10 studs away, behind the 2-stud wall. You swing straight at it. What does the server decide?",
+  code: "params.FilterType = Enum.RaycastFilterType.Include\nparams.FilterDescendantsInstances = CollectionService:GetTagged(\"Drone\")\nlocal result = workspace:Raycast(origin, direction.Unit * 14, params)",
+  options: [
+    "A hit: the wall is not in the Include list, so the ray passes through it",
+    "A miss: the wall blocks the ray",
+    "Rejected: the drone is too far",
+    "An error: the ray starts inside a part"
+  ],
+  answer: 0,
+  why: [
+    "The ray can hit the drone at 10 studs because the wall is outside the Include filter.",
+    "A wall can block an unfiltered ray, but this ray only considers the tagged drone and its descendants.",
+    "The 14-stud ray reaches the drone 10 studs away.",
+    "The scenario has a valid cast from the swing origin toward a target in range."
+  ],
+  hint: "An Include list means the ray ignores everything else.",
+  explain: "Include filters make every other part invisible to the ray, walls included. Beacon Yard accepts that because the yard is open. A game with cover would add the walls to the list and check that the first hit is the drone."
+}} />
+
+</Step>
+
+<Step id="hit-confirm" title="Hit confirm: telling a hit from a miss">
+
+Because the server decides the hit, the player needs a clear **hit confirm** so a miss and a hit never feel alike. Look at the two `feedback(...)` calls inside `CombatService.trySwing`:
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start='feedback(player, "swing", nil)' end='return "hit"' />
+
+Every accepted swing fires `Feedback` with `"swing"`, even when the ray misses. Only a confirmed hit on a tagged drone fires `"hit"`. At `m06-drone-wrench`, `SoundClient` plays `Config.SOUNDS.swing` on `"swing"` and `Config.SOUNDS.hit` on `"hit"`, while passing `nil` as the second argument leaves the HUD silent. Passing a short confirm string (such as `"-34"`) triggers the HUD toast on every hit too, so even a muted player sees the confirmation. From `m07-feel` onward `VfxClient` also listens to `"hit"` for a burst of sparks, and Module 14's [Game feel: juice, hit stop and feedback](/learn/m14-design-craft/game-feel/) adds hit stop, reduced-motion-aware camera shake, damage numbers and layered audio on top of this same server confirm.
+
+<Run id="hit-confirm-flow" env="roblox-lite" expect={`audio: swing swoosh
+swing 1 -> miss
+audio: swing swoosh
+audio: hit clang | hud: -34
+swing 2 -> hit`}>
+
+```luau
+local feedback = Signal.new()
+feedback:Connect(function(kind, text)
+	if kind == "swing" then
+		print("audio: swing swoosh")
+	elseif kind == "hit" then
+		print("audio: hit clang | hud:", text or "(silent)")
+	end
+end)
+
+local function trySwing(hitDrone)
+	feedback:Fire("swing", nil)
+	if not hitDrone then
+		return "miss"
+	end
+	feedback:Fire("hit", "-34")
+	return "hit"
+end
+
+print("swing 1 ->", trySwing(false))
+print("swing 2 ->", trySwing(true))
+```
+
+</Run>
+
+<Ask id="hit-confirm-side" kind="mcq" skills={["wrench", "client-server"]} data={{
+  prompt: "Why does CombatService fire Feedback with \"hit\" only after the server raycast succeeds, instead of letting CombatClient play the hit confirm immediately on click?",
+  options: [
+    "Only the server knows whether the swing passed validation and hit the drone, so a client-side confirm would lie on misses and rejected swings",
+    "Clients cannot play sounds unless a RemoteEvent fires first",
+    "Feedback only accepts the string \"hit\" on the server",
+    "The raycast cannot run until after SoundClient finishes playing"
+  ],
+  answer: 0,
+  why: [
+    "The server owns validation and the raycast, so firing \"hit\" after a confirmed hit guarantees the feedback never celebrates a miss or a rejected swing.",
+    "Clients can play local sounds (such as a swing swoosh), but only the server can confirm damage.",
+    "Feedback carries several event kinds including swing, hit, coin and deny.",
+    "Audio plays asynchronously and never blocks the server's raycast."
+  ],
+  hint: "Which side decides whether the drone actually lost 34 health?",
+  explain: "Swing cues can feel instant on click, while hit confirmation must wait for the server's raycast verdict so a miss or a rejected swing never reports a fake hit."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the laser picture breaks">
+
+A laser pointer lights up the first thing in its path, whatever it is. A raycast does too, but only among the things its filter lets it see. Answer first, then open the breakdown.
+
+<Analogy id="raycast-laser" stage="use" />
+
+<Analogy id="raycast-laser" stage="break" />
+
+<Ask id="first-hit" kind="mcq" skills={["raycasting"]} data={{
+  prompt: "You change the filter to Exclude the player's own character, so the ray sees everything else. The drone is behind a crate. What does Raycast return?",
+  options: [
+    "The crate, the first part on the line; the drone is never reported",
+    "The drone, because it is tagged",
+    "Both the crate and the drone",
+    "Nil, because two parts are in the way"
+  ],
+  answer: 0,
+  why: [
+    "The crate is the first eligible hit, so the result names it instead of the drone behind it.",
+    "With the character excluded, tagging the drone does not make the ray ignore the untagged crate.",
+    "A Raycast result describes only the first eligible intersection.",
+    "An eligible crate on the line gives a result even when the drone is behind it."
+  ],
+  hint: "How many results does one Raycast return?",
+  explain: "Raycast returns only the first hit. With an Exclude filter the crate is first, and isTaggedDrone(crate) is false, so the swing is a miss. Cover works; hitting through walls does not."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: add the wrench">
+
+<Alternatives items={[
+  { name: "Raycast", what: "One thin line from the player along the aim.", when: "Precise melee and hitscan weapons. What Beacon Yard uses.", tradeoffs: "A thin line can slip past a small target; the aim has to be good." },
+  { name: "Shapecast", what: "Blockcast or Spherecast sweeps a shape along the line.", when: "Forgiving melee swings and thick projectiles.", tradeoffs: "Slightly more costly, and the shape size needs tuning.", link: "https://create.roblox.com/docs/workspace/raycasting" },
+  { name: "Hitbox query", what: "GetPartBoundsInBox or GetPartsInPart around the weapon at the moment of the swing.", when: "Wide swings that should hit anything in an arc.", tradeoffs: "Easy to make too generous; still must run on the server." },
+  { name: "Touched on the weapon", what: "The blade's Touched event during an animation.", when: "Quick prototypes.", tradeoffs: "Fires on the client's simulated character, misses fast swings and is easy to exploit. Studios avoid it for damage." }
+]} />
+
+<Pro>
+
+Professionals split a weapon into a client half that feels instant (animation, sound, a local hit flash) and a server half that decides. The server re-validates every number the client sent, rate-limits swings, and logs rejected requests so cheaters show up in analytics.
+
+</Pro>
+
+<BuildAlong from="m05-the-round" to="m06-drone-wrench" files={["src/server/CombatService.luau", "src/client/CombatClient.luau", "src/server/Remotes.luau", "src/server/init.server.luau"]}>
+
+<Do expect="CombatService.luau and CombatClient.luau are new, and Remotes.luau's REMOTE_NAMES gains ShopOpen, ShopBuy and Swing.">
+
+In the game repo, run `git diff m05-the-round m06-drone-wrench -- src/server/Remotes.luau` and `git diff --stat m05-the-round m06-drone-wrench -- src/server/CombatService.luau src/client/CombatClient.luau`.
+
+</Do>
+
+<Do expect="init.server.luau calls CombatService.start() before MapBuilder.build(), with a comment explaining why.">
+
+Check out `m06-drone-wrench` and open `src/server/init.server.luau`.
+
+</Do>
+
+<Do expect="StarterPack holds a Tool named Wrench during Play, and the hotbar shows Wrench in slot 1.">
+
+Run `rojo serve`, connect Studio and press Play.
+
+</Do>
+
+<Do expect="Three hits destroy the drone. A swing at the floor plays the sound but does not change the health bar.">
+
+Start a drill, press 1 to equip the wrench and click while facing the drone.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="wrench-range" level={1} start="m06-drone-wrench" criteria={[
+  "With WRENCH_RANGE at 4 you have to stand close to land a hit",
+  "WRENCH_RANGE is 14 again afterwards"
+]} hints={["WRENCH_RANGE is in Config.luau.", "The client uses it too, to aim; both sides read the same Config."]}>
+
+Shorten the wrench to 4 studs and find the new sweet spot, then restore it.
+
+</Challenge>
+
+<Ask id="origin-check" kind="mcq" skills={["wrench", "security"]} data={{
+  prompt: "An exploiter fires Swing with an origin right next to the drone, 30 studs from their head. What does trySwing return?",
+  options: ["\"rejected\"", "\"hit\"", "\"miss\"", "Nothing; it errors"],
+  answer: 0,
+  why: [
+    "The origin is beyond the allowed 8 studs from the head, so validation rejects the request before casting.",
+    "The claimed origin is outside the allowed distance, so no hit can be accepted from it.",
+    "A miss would come after casting a valid ray, and this request fails before the cast.",
+    "The distance check returns rejected for a valid vector that is too far away."
+  ],
+  hint: "ORIGIN_MAX_STUDS is 8.",
+  explain: "The origin must be within 8 studs of the head. A 30-stud origin is rejected before any ray is cast, so the exploit cannot reach across the yard."
+}} />
+
+<Challenge id="wrench-cover" level={2} start="m06-drone-wrench" criteria={[
+  "A swing at the drone through a wall is a miss",
+  "A clear swing still hits, and wrench_kill still passes"
+]} hints={[
+  "Switch the filter to Exclude and put the swinging character in the list.",
+  "isTaggedDrone already checks that the first hit belongs to the drone."
+]}>
+
+Make walls block the wrench.
+
+</Challenge>
+
+<Challenge id="wrench-charge" level={3} start="m06-drone-wrench" test="wrench" criteria={[
+  "CombatService exposes beginCharge(player) to record when that player started holding a charge on the server",
+  "CombatService.trySwing(player, origin, direction, charge?) accepts an optional 4th charge argument in seconds, capped at 1.2s",
+  "trySwing returns \"rejected\" and deals 0 damage if charge > 1.2 or if the player has not held the charge long enough on the server",
+  "A swing with charge = nil deals Config.WRENCH_DAMAGE (34), even right after a rejected charge, so the plain tap and the existing wrench_kill test still work",
+  "A full 1.2s earned charge deals Config.WRENCH_DAMAGE + 16, and a charge below a small minimum (the reference solution uses 0.45s) is rejected",
+  "The swing gap still applies between swings: the test waits 0.5s between the tap and the full-charge swing",
+  "challenges/wrench.luau prints TEST PASS for charge_reject_high, charge_reject_unearned, charge_tap and charge_full"
+]} hints={[
+  "Store the charge start time per player inside CombatService when beginCharge(player) is called, and measure elapsed time on the server.",
+  "Allow a small timing grace window on the server check (the test waits 1.15s before requesting 1.2s, and 0.12s before requesting 1s).",
+  "Scale bonus damage linearly from the base at the minimum charge up to +16 at 1.2s, and keep charge = nil equal to WRENCH_DAMAGE so existing tests pass.",
+  "Read challenges/solutions/wrench.md only after you try."
+]}>
+
+Add a charged swing whose strength the server times.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="raycast-laser" stage="retire" />
+
+<Recap points={[
+  "The wrench is a Tool with a part named Handle, given to every player through StarterPack before the first spawn.",
+  "The client sends only an origin and a direction; the server checks the tool, the 8-stud origin, the 0.4-second gap, and casts a 14-stud ray.",
+  "The ray's Include filter is the set of parts tagged Drone, so it sees only the drone and returns the first hit among them."
+]} analogies={["raycast-laser", "tags-stickers"]} review={["client-sends", "unit-bug", "through-wall"]} next="m4-gameplay/first-publish" />
+
+<Narration>
+
+Press one to take out the wrench, face the drone and click. Its health bar drops by a third and it freezes. Two more hits and it is scrap.
+
+The wrench is a Tool, and a tool you hold needs a part named Handle. The server builds it at boot and puts it in StarterPack, so every player who spawns gets a copy.
+
+When you swing, your device does not decide anything. It sends a request with two arrows: where the swing starts, near your head, and which way you are aiming. No damage, no hit or miss. The server checks that you are holding the wrench, that the start point is within eight studs of your head, and that you are not swinging faster than every zero point four seconds.
+
+Then the server fires a laser. That is a raycast: a line from the start point, fourteen studs long, that reports the first thing it meets. The drone wears a tag, a coloured sticker that says Drone, and the ray is told to look only at things with that sticker. That is why swinging at the floor never counts.
+
+Here is where the laser picture breaks. A real laser lights up whatever is first in its path. A raycast only sees what its filter allows. With this filter, walls are invisible to it, so you can hit the drone through one.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,397 @@
+---
+title: "The round loop: a state machine"
+module: m4-gameplay
+order: 3
+kind: concept
+minutes: 70
+prereqs:
+  - m4-gameplay/coins
+  - m3-client-server/remotes
+objectives:
+  - Draw the Idle, Active and Cooldown phases and the condition and side effects of each transition
+  - Explain why the server publishes the phase both as attributes and on the RoundState remote
+  - Use a busy flag and GetServerTimeNow to keep one round per server and one shared clock
+summary: Build a round loop for a Roblox game as a state machine. Read Beacon Yard's RoundService, publish phases with attributes and a remote, and count down the same clock on every client.
+milestone: m04-two-sides
+---
+
+<Step id="one-press" title="One press starts it for everyone">
+
+Hold E at the beacon for 0.4 seconds. The gates slide open, the sky turns red, and every player's HUD switches from Idle to a countdown that starts at 40. One player pressed a key; the whole server changed.
+
+<Clip src="/media/round-loop/drill-start.mp4" poster="/media/round-loop/hud-idle.webp" transcript="/media/round-loop/drill-start.vtt" title="Starting a drill" beats={[
+  { t: 5, do: "Read the HUD. What phase is the round in now?" },
+  { t: 9, do: "Watch the gates. Which axis do they move along?" }
+]}>
+One player starts the drill. The phase, the gates, the light and the timer all change on the server.
+</Clip>
+
+That is `RoundService`, added at `m05-the-round`. It is a small <Term id="state-machine" /> with three phases: `Idle`, `Active` and `Cooldown`.
+
+<Ask id="who-starts" kind="mcq" skills={["round-loop"]} data={{
+  prompt: "A player holds E at the beacon. Where is the decision to start the round made?",
+  options: [
+    "On the server, in RoundService, when the prompt's Triggered event fires",
+    "On that player's client, which then tells the others",
+    "On every client at once",
+    "In the HUD script"
+  ],
+  answer: 0,
+  why: [
+    "The server sees Triggered and RoundService decides whether the round can start.",
+    "The player's input leads to the prompt event, while the server runs the start rules.",
+    "Clients display the result of a single server decision.",
+    "The HUD shows the phase and does not control the start decision."
+  ],
+  hint: "ProximityPrompt.Triggered fires on the server with the player who pressed it.",
+  explain: "The prompt reports the press to the server, and RoundService decides. Clients only watch the result."
+}} />
+
+</Step>
+
+<Step id="traffic-light" title="A traffic light with three colours">
+
+A state machine is a value that can be in one of a few named states, plus rules for moving between them. The round can only go Idle to Active, Active to Cooldown, and Cooldown back to Idle.
+
+<Analogy id="round-traffic-light" stage="introduce" />
+
+<Concept analogy="round-traffic-light">
+
+The round is a traffic light. It is always exactly one colour, it changes in a fixed order, and everyone at the crossing sees the same colour at the same time.
+
+</Concept>
+
+<Run id="phase-cycle" expect={`1 Active
+2 Cooldown
+3 Idle
+4 Active`}>
+
+```luau
+local NEXT = { Idle = "Active", Active = "Cooldown", Cooldown = "Idle" }
+local phase = "Idle"
+for step = 1, 4 do
+	phase = NEXT[phase]
+	print(step, phase)
+end
+```
+
+</Run>
+
+<Ask id="phase-type" kind="mcq" skills={["round-loop", "luau-types"]} data={{
+  prompt: "Shared/Types.luau declares export type RoundPhase = \"Idle\" | \"Active\" | \"Cooldown\". What does that buy you?",
+  options: [
+    "The type checker flags a typo such as \"Actve\" before you press Play",
+    "The server refuses to run with a wrong phase",
+    "Clients cannot change the phase",
+    "Nothing; types are comments"
+  ],
+  answer: 0,
+  why: [
+    "The union lists the valid spellings, so the static checker flags a misspelled phase in typed code.",
+    "Type annotations help before runtime and do not make the engine reject a phase at runtime.",
+    "Server ownership controls who writes the phase, while the type catches mistakes in source.",
+    "The checker reads these declarations and can flag a value outside the union."
+  ],
+  hint: "Types are checked before the code runs.",
+  explain: "A string union limits the variable to three exact strings. A misspelled phase is a type error in your editor instead of a round that silently never ends."
+}} />
+
+</Step>
+
+<Step id="run-round" title="runRound, one phase at a time">
+
+`runRound` is the whole cycle as straight-line code. It sets the phase, publishes it, does the side effects, waits, and moves on.
+
+<Analogy id="round-traffic-light" stage="use" />
+
+<Source at="m05-the-round" file="game/src/server/RoundService.luau" start="local function runRound()" end="prompt.Enabled = true" />
+
+Each transition has a condition and side effects:
+
+| From | To | Condition | Side effects |
+|---|---|---|---|
+| Idle | Active | Prompt triggered and not busy | Prompt off, gates open, red light |
+| Active | Cooldown | 40 seconds pass | Survival bonus, gates close, light restored |
+| Cooldown | Idle | 8 seconds pass | Prompt back on |
+
+<Ask id="round-length" kind="number" skills={["round-loop"]} data={{
+  prompt: "ROUND_SECONDS is 40 and COOLDOWN_SECONDS is 8. How many seconds after a drill starts can the next one start?",
+  answer: 48,
+  unit: "seconds",
+  hint: "The prompt comes back on when Cooldown ends.",
+  explain: "40 seconds of Active plus 8 seconds of Cooldown. The prompt is re-enabled only when the phase returns to Idle."
+}} />
+
+</Step>
+
+<Step id="busy" title="Two players, one round">
+
+Two players can hold E at the same moment. Both `Triggered` events reach the server. `beginRound` checks a `busy` flag and the phase before it starts anything, then runs the round in its own thread with `task.spawn` so the prompt handler returns at once.
+
+<Source at="m05-the-round" file="game/src/server/RoundService.luau" start="local function beginRound()" end="busy = false" />
+
+<Shot src="/media/round-loop/prompt-selected.webp" app="studio" hotspots="/media/round-loop/prompt-selected.hotspots.json" alt="Roblox Studio with the beacon's ProximityPrompt selected in Explorer and its HoldDuration and Enabled properties in the Properties window.">
+The beacon prompt. Enabled turns off while a round runs.
+</Shot>
+
+<Ask id="double-press" kind="predict" skills={["round-loop", "concurrency"]} data={{
+  prompt: "Two players trigger the prompt in the same frame. How many rounds run?",
+  code: "local function beginRound()\n\tif busy or phase ~= \"Idle\" then\n\t\treturn\n\tend\n\tbusy = true\n\ttask.spawn(function()\n\t\trunRound()\n\t\tbusy = false\n\tend)\nend",
+  options: ["One", "Two, one after the other", "Two at the same time", "None"],
+  answer: 0,
+  why: [
+    "The first call sets busy before starting the round task, so the second call returns immediately.",
+    "The guard returns during the second call without queuing another round.",
+    "The first busy assignment happens before a second handler can start its own round.",
+    "The initial idle state lets the first call through before busy blocks later calls."
+  ],
+  hint: "The two handlers run one after another on the server, not truly at once.",
+  explain: "The first call sets busy to true before it yields. The second call sees busy and returns. Turning the prompt off is a second guard, not the only one."
+}} />
+
+</Step>
+
+<Step id="publish" title="Publishing the phase twice">
+
+Clients need the phase for the HUD, and other server scripts need it too. `publish` writes it two ways: as <Term id="attribute" />s `RoundPhase` and `RoundEndsAt` on Workspace, and as a `RoundState` remote event to every client.
+
+<Source at="m05-the-round" file="game/src/server/RoundService.luau" start="local function publish" end='workspace:SetAttribute("RoundEndsAt", endsAt)' />
+
+<Analogy id="attributes-sticky-notes" stage="introduce" />
+
+<Concept analogy="attributes-sticky-notes">
+
+An attribute is a sticky note on an instance. Anyone who can see the instance can read the note, and the note travels with it to every client.
+
+</Concept>
+
+The attribute is the state; anyone joining late can read it. The remote is the moment of change; the HUD hears it at once. `RoundEndsAt` is a time, not a count of seconds left, so every client counts down to the same instant.
+
+<Analogy id="attributes-sticky-notes" stage="use" />
+
+<Ask id="late-joiner" kind="mcq" skills={["round-loop", "replication"]} data={{
+  prompt: "A player joins 20 seconds into a drill. How does their HUD know the round is Active?",
+  options: [
+    "It reads the RoundPhase attribute on Workspace, which replicated when they joined",
+    "It waits for the next RoundState event, which comes in 20 seconds",
+    "It asks the server with a RemoteFunction",
+    "It cannot know until the next round"
+  ],
+  answer: 0,
+  why: [
+    "The HUD can read Workspace's current RoundPhase after the attribute replicates to the new client.",
+    "The late joiner missed the original event, but the stored attribute is available without waiting for another one.",
+    "The current value is on Workspace, so the HUD does not need a request to recover it.",
+    "The HUD can read the current Active value before this round ends."
+  ],
+  hint: "A remote event is a moment. An attribute is a value that stays.",
+  explain: "Attributes are part of the instance, so a new client receives the current value with Workspace. A missed remote event is never re-sent."
+}} />
+
+</Step>
+
+<Step id="clock" title="One clock for every screen">
+
+The HUD shows `Active 31.4s`. When `RoundState` arrives with the phase and `endsAt` timestamp, the HUD stores them and recomputes `endsAt - workspace:GetServerTimeNow()` every tenth of a second. `GetServerTimeNow` is an estimate of the server's clock that every client shares<Cite id="rbx-workspace" />, so two players see the same number even if their device clocks disagree.
+
+<Shot src="/media/round-loop/hud-active.webp" app="studio" hotspots="/media/round-loop/hud-active.hotspots.json" tour alt="Beacon Yard HUD during an Active drill, showing the coin total, the phase with seconds remaining and the objective line.">
+The HUD during a drill. The seconds come from RoundEndsAt and the shared clock.
+</Shot>
+
+<Source at="m05-the-round" file="game/src/client/Hud.luau" start="local function renderClock()" end="task.wait(0.1)" />
+
+<Ask id="os-time" kind="mcq" skills={["round-loop"]} data={{
+  prompt: "Why does the HUD not use os.time() for the countdown?",
+  options: [
+    "Each device's clock can differ from the server's, so players would see different times",
+    "os.time() is not available in Luau",
+    "os.time() only counts whole minutes",
+    "os.time() is slower"
+  ],
+  answer: 0,
+  why: [
+    "Each device's clock can disagree, so the HUD uses a clock synchronized with the server.",
+    "Luau has os.time, but it reads the local device clock.",
+    "Whole-second precision is separate from whether the clocks agree on the current time.",
+    "Synchronization is the reason to use the server clock for the cutoff."
+  ],
+  hint: "Whose clock does os.time() read?",
+  explain: "os.time reads the local device clock, which can be minutes off. GetServerTimeNow is synchronised with the server, so RoundEndsAt means the same instant everywhere."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the pictures break">
+
+A traffic light changes on a timer and nothing else happens. The round's transitions have conditions and side effects, which is why they live in one function.
+
+<Analogy id="round-traffic-light" stage="break" />
+
+<Ask id="idle-needs-a-press" kind="mcq" skills={["round-loop", "beacon-yard"]} data={{
+  prompt: "Nobody presses the beacon while Beacon Yard is Idle. Does the round start when the server clock reaches a certain time?",
+  options: ["No. The server waits for a valid beacon press.", "Yes. Idle advances on the same timer as Cooldown."],
+  answer: 0,
+  why: [
+    "Idle lasts until the server accepts a beacon press.",
+    "The timer ends Cooldown, while Idle waits for a valid press."
+  ],
+  hint: "Which transition has no countdown?",
+  explain: "Cooldown ends on a timer. Idle ends when the server accepts a beacon press and starts the drill."
+}} />
+
+The sticky-note picture has a different limit. Which side can change the note for everyone?
+
+<Analogy id="attributes-sticky-notes" stage="break" />
+
+<Ask id="client-note" kind="predict" skills={["replication", "security"]} data={{
+  prompt: "An exploiter runs this in a LocalScript. What does the server's RoundService see?",
+  code: "workspace:SetAttribute(\"RoundPhase\", \"Idle\")",
+  options: [
+    "Nothing; the change stays on that client and the server's phase is unchanged",
+    "The round ends for everyone",
+    "The round ends for that player only, on the server",
+    "An error, because clients cannot call SetAttribute"
+  ],
+  answer: 0,
+  why: [
+    "The local attribute write stays on that client, while the server keeps its own round state.",
+    "The server still runs the round because it never receives that client attribute change.",
+    "The player's HUD can show Idle, while RoundService keeps the same phase for everyone.",
+    "The client can set its local copy of the attribute without sending that write to the server."
+  ],
+  hint: "Which way do sticky notes travel?",
+  explain: "Attributes replicate from the server down, never up. The exploiter's HUD may say Idle, but the server's phase, the gates and the drone do not change."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: from two sides to a round">
+
+<Alternatives items={[
+  { name: "A loop with waits (RoundService)", what: "One function runs the phases top to bottom with task.wait in between.", when: "Short, linear loops like a drill. Easy to read and to test with shorter timings.", tradeoffs: "Adding a branch (overtime, early end) means editing the middle of the function." },
+  { name: "An event-driven state table", what: "A table of states with enter and exit functions; events request transitions.", when: "Many states or transitions triggered by gameplay (all players dead, objective taken).", tradeoffs: "More code up front, and timers have to be scheduled and cancelled by hand." },
+  { name: "Value objects or attributes only", what: "Publish the phase as a StringValue or attribute and let clients listen.", when: "When late joiners must always see the current state.", tradeoffs: "No moment-of-change message with extra data; Beacon Yard pairs it with a remote for that." }
+]} />
+
+<Pro>
+
+Professionals keep one module as the only writer of the round state, publish it in one function, and give tests a way to shorten phases. Beacon Yard's `TestRoundSeconds` and `TestCooldownSeconds` attributes are that hook: the game never sets them, and the suite runs a full round in seconds.
+
+</Pro>
+
+<BuildAlong from="m04-two-sides" to="m05-the-round" files={["src/server/RoundService.luau", "src/server/init.server.luau", "src/client/Hud.luau", "src/shared/Config.luau", "src/shared/Types.luau", "default.project.json"]}>
+
+<Do expect="RoundService.luau is new, Config.luau gains ROUND_SECONDS, COOLDOWN_SECONDS and SURVIVAL_BONUS, and Remotes.luau adds RoundState.">
+
+In the game repo, run `git diff --stat m04-two-sides m05-the-round -- src default.project.json`, then `git diff m04-two-sides m05-the-round -- src/shared src/server/Remotes.luau`.
+
+</Do>
+
+<Do expect="default.project.json now has a Beacon with a ProximityPrompt: ActionText Start drill, HoldDuration 0.4, MaxActivationDistance 12.">
+
+Check out `m05-the-round` and search `default.project.json` for `ProximityPrompt`.
+
+</Do>
+
+<Do expect="The HUD shows Active with a countdown from 40, each gate slides 9 studs outward, and after 40 seconds the HUD shows Cooldown for 8.">
+
+Run `rojo serve`, connect Studio, press Play and hold E at the beacon.
+
+</Do>
+
+<Do expect="Workspace's attributes list RoundPhase and RoundEndsAt, and RoundPhase reads Active during the drill.">
+
+Switch to the Server view, select Workspace and read the Attributes section in Properties.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="round-short" level={1} start="m06-drone-wrench" criteria={[
+  "During Play, a drill lasts about 10 seconds",
+  "The HUD countdown starts at 10",
+  "ROUND_SECONDS is 40 again afterwards"
+]} hints={[
+  "ROUND_SECONDS lives in Config.luau.",
+  "Or set the TestRoundSeconds attribute on Workspace in the Server view, and leave Config alone."
+]}>
+
+Make a drill last 10 seconds two ways: through Config, and through the test attribute. Which one needs a code change?
+
+</Challenge>
+
+<Ask id="test-attr" kind="mcq" skills={["round-loop", "testing"]} data={{
+  prompt: "positiveOverride(\"TestRoundSeconds\") returns nil when the attribute is 0. What does a round then use?",
+  options: ["Config.ROUND_SECONDS, 40", "0 seconds", "The last value it had", "It errors"],
+  answer: 0,
+  why: [
+    "The helper returns nil for zero, so the or expression uses the default 40 seconds.",
+    "Only positive override values are accepted, so zero cannot set the duration here.",
+    "The helper falls back to Config on this call instead of remembering an earlier override.",
+    "Returning nil is expected and the or expression handles it."
+  ],
+  hint: "Read the or after positiveOverride in runRound.",
+  explain: "positiveOverride accepts only numbers above 0. Otherwise the or falls back to Config.ROUND_SECONDS."
+}} />
+
+<Challenge id="round-early-end" level={2} start="m06-drone-wrench" criteria={[
+  "If every player is dead, Active ends early and goes to Cooldown",
+  "No survival bonus is paid in that case",
+  "A normal round still lasts 40 seconds"
+]} hints={[
+  "waitUntil loops until a time. Give it a second way out.",
+  "Check humanoid.Health for every player inside the loop."
+]}>
+
+Add a second condition to the Active to Cooldown transition: everyone is down.
+
+</Challenge>
+
+<Challenge id="round-overtime" level={3} start="m06-drone-wrench" test="round-loop" criteria={[
+  "A new phase, Overtime, runs between Active and Cooldown (Active -> Overtime -> Cooldown -> Idle)",
+  "RoundPhase and RoundState publish Overtime like the other phases",
+  "Overtime uses the same length as Active: Config.ROUND_SECONDS (40 s) normally, and the TestRoundSeconds override when it is set, never a hard-coded number",
+  "During Overtime, the drone stays active and the beacon ProximityPrompt stays disabled; the drone clears when Cooldown starts",
+  "The HUD shows Overtime too: Hud.luau's parsePhase accepts the new phase string, so the label does not stay stuck on Active",
+  "The default suite still passes: the Idle wait in round_sequence and round_idle in tests/init.luau grows from 20 s to 36 s so it covers Active, Overtime and Cooldown",
+  "challenges/round-loop.luau prints TEST PASS for overtime_order, overtime_length, overtime_drone and overtime_cooldown"
+]} hints={[
+  "Add Overtime to the RoundPhase type first and let the type checker find every place to update.",
+  "Compute the length once, positiveOverride(\"TestRoundSeconds\") or Config.ROUND_SECONDS, and use it for both Active and Overtime so the override shortens both and a normal round gives both 40 s.",
+  "Keep setDroneActive(true) and prompt.Enabled = false through Overtime, and call setDroneActive(false) only when Cooldown begins.",
+  "Two edits live outside RoundService: accept Overtime in parsePhase in Hud.luau, and lengthen the Idle wait in tests/init.luau from 20 to 36 seconds. Read challenges/solutions/round-loop.md only after trying."
+]}>
+
+Add an Overtime phase. This is the real test of a state machine: one new state, every transition still correct.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "The round is a state machine: one phase at a time, three transitions, each with a condition and side effects, all on the server.",
+  "publish writes the phase as attributes (state for anyone, including late joiners) and fires RoundState (the moment of change).",
+  "A busy flag keeps one round per server, and RoundEndsAt with GetServerTimeNow gives every client the same countdown."
+]} analogies={["round-traffic-light", "attributes-sticky-notes"]} review={["double-press", "late-joiner", "client-note"]} next="m4-gameplay/drone" />
+
+<Narration>
+
+Hold E at the beacon for less than half a second, and the whole server changes. The gates slide open, the sky goes red, and every player's screen starts counting down from forty.
+
+That is the round loop, and it is a state machine. Think of a traffic light. It is always exactly one colour, it changes in a fixed order, and everyone sees the same colour. The round is always Idle, Active or Cooldown, and it only moves forward: Idle to Active, Active to Cooldown, Cooldown back to Idle.
+
+Each change has a condition and side effects. Starting needs a press and a round that is not already busy. Then the prompt turns off, the gates open and the light changes. After forty seconds, living players get a bonus and the gates close. After eight more, the prompt comes back.
+
+The server tells everyone in two ways. It sets attributes on Workspace, like sticky notes anyone can read, even a player who joins late. And it fires a remote, so the HUD hears the change straight away. The end time is a moment on the server's clock, so every screen counts down to the same instant.
+
+Here is where the sticky notes break. Notes travel from the server down. If a cheater writes a new phase on their own copy, the server never sees it. The round goes on.
+
+</Narration>
+
+</Step>

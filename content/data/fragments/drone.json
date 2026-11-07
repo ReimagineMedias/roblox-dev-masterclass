@@ -1,0 +1,6 @@
+{
+  "citations": [
+    { "id": "rbx-runservice", "title": "RunService", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/RunService", "accessed": "2026-11-13" },
+    { "id": "rbx-basepart", "title": "BasePart", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/BasePart", "accessed": "2026-11-25" }
+  ]
+}

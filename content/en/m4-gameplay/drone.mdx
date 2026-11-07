@@ -1,0 +1,360 @@
+---
+title: "The drone: movement, targeting, damage"
+module: m4-gameplay
+order: 4
+kind: project
+minutes: 70
+prereqs:
+  - m4-gameplay/round-loop
+objectives:
+  - Move an anchored model on the server each frame with Heartbeat and PivotTo
+  - Pick the nearest living player and stop at a fixed distance
+  - Explain why the drone hurts by a server distance check instead of Touched, and how its hit cooldown and stun work
+summary: Script an enemy drone for a Roblox game. Move it on the server with Heartbeat and PivotTo, target the nearest player, deal damage with a distance check and a per-player cooldown, and stun it.
+milestone: m05-the-round
+---
+
+<Step id="chased" title="Something is chasing you">
+
+Start a drill and a hovering drone appears just north of the beacon. It turns toward the nearest player and glides after them at a steady speed. When it catches you, your health bar drops by 15, then again a second later.
+
+<Clip src="/media/drone/chase.mp4" poster="/media/drone/chase.webp" transcript="/media/drone/chase.vtt" title="The drone chases" beats={[
+  { t: 4, do: "Watch the gap between the drone and the player. Does it ever close completely?" },
+  { t: 6, do: "Read the player's health bar. How much did one hit take?" }
+]}>
+The drone during a drill. Everything it does is decided on the server.
+</Clip>
+
+`DroneService` arrived at `m06-drone-wrench`. The round turns it on with `setDroneActive(true)` when Active starts and off in Cooldown.
+
+<Ask id="who-moves" kind="mcq" skills={["drone", "client-server"]} data={{
+  prompt: "Where is the drone's position decided?",
+  options: [
+    "On the server, every frame, in DroneService",
+    "On each client, which then reports it to the server",
+    "By the physics engine, from gravity and collisions",
+    "By the player closest to it"
+  ],
+  answer: 0,
+  why: [
+    "DroneService moves the drone on the server each Heartbeat and clients see the replicated position.",
+    "The client receives the drone position, while the server decides where it goes.",
+    "The drone is anchored and moves through the script rather than gravity or collisions.",
+    "The closest player can be a target, but DroneService calculates the movement."
+  ],
+  hint: "The drone's root part is anchored.",
+  explain: "The server moves the anchored root with PivotTo on Heartbeat. Clients only receive the new position through replication, so nobody can teleport the drone."
+}} />
+
+</Step>
+
+<Step id="heartbeat" title="One small step every frame">
+
+`RunService.Heartbeat` fires once per frame on the server, after physics, and passes `dt`, the seconds since the last frame<Cite id="rbx-runservice" />. `moveDrone` turns the drone's speed into a distance for this frame: `DRONE_SPEED * dt`.
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local function moveDrone(drone: Drone, dt: number)" end="drone.model:PivotTo(CFrame.new(pos) * rotation)" />
+
+The movement ignores height. The drone's Y is pinned to `HOVER_Y`, 4 studs, and the direction is flattened so it never dives into the floor. `PivotTo` moves the whole model, mesh and health bar included, to a new CFrame, a position plus a rotation.
+
+<Ask id="per-frame" kind="number" skills={["drone", "math-3d"]} data={{
+  prompt: "DRONE_SPEED is 12 studs per second. At 60 frames per second, how far does the drone move in one frame, in studs?",
+  answer: 0.2,
+  tolerance: 0.001,
+  unit: "studs",
+  hint: "dt is 1/60 of a second.",
+  explain: "12 × 1/60 = 0.2 studs per frame. Multiplying by dt keeps the speed the same if the frame rate drops: fewer, bigger steps."
+}} />
+
+</Step>
+
+<Step id="target" title="Pick the nearest living player">
+
+Each frame, `nearestLivingRoot` loops over every player, skips anyone without a character or with zero health, and keeps the `HumanoidRootPart` that is closest. The drone then moves toward it, but stops `STOP_DISTANCE`, 3 studs, short.
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local function nearestLivingRoot" end="return best" />
+
+<Run id="nearest" expect="Ada 10">
+
+```luau
+local players = {
+	{ name = "Ada", x = 10, z = 0, health = 100 },
+	{ name = "Ben", x = 4, z = 3, health = 0 },
+	{ name = "Cy", x = -6, z = 8, health = 40 },
+}
+local best, bestDistance = nil, math.huge
+for _, p in players do
+	if p.health > 0 then
+		local d = math.sqrt(p.x ^ 2 + p.z ^ 2)
+		if d < bestDistance then
+			best, bestDistance = p.name, d
+		end
+	end
+end
+print(best, bestDistance)
+```
+
+</Run>
+
+<Ask id="ben-skipped" kind="mcq" skills={["drone"]} data={{
+  prompt: "In the cell, Ben is closest (5 studs). Why does the drone choose Ada?",
+  options: [
+    "Ben's health is 0, so he is skipped",
+    "Ada was first in the list",
+    "Cy is too far",
+    "Distances are compared in the wrong order"
+  ],
+  answer: 0,
+  why: [
+    "Ben has zero health and is excluded before his distance can win.",
+    "List order breaks Ada's tie with Cy, while Ben is skipped because he is dead.",
+    "Cy is at Ada's distance and loses the tie because the code only replaces a target with a closer one.",
+    "The distance comparison runs for eligible targets, and Ben never reaches that comparison."
+  ],
+  hint: "Look at the first check inside the loop.",
+  explain: "Only living players are targets. Cy is 10 studs away too, but Ada was found first and Cy is not strictly closer, so Ada stays."
+}} />
+
+</Step>
+
+<Step id="no-touch" title="Why the drone does not use Touched">
+
+You might expect the drone to hurt players with `Touched`, like the coins. It would be unreliable. `Touched` fires only for contact made by physical movement, and at least one of the two parts must be unanchored. Setting a CFrame, which is what `PivotTo` does, never fires it, even when the part ends up overlapping another<Cite id="rbx-basepart" />. A player who runs into the drone could still fire it, because their character moves by physics. A player standing still, caught by the drone, never would. A hit that lands only half the time is a bug, so `touchNearby` measures instead: a player is hit when their root is within 3.4 studs on the ground plane and less than 6 studs above or below.
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local TOUCH_RADIUS = 3.4" end="applyTouch(drone, character)" />
+
+<Analogy id="touched-bump-sensor" stage="use" />
+
+<Ask id="stop-vs-radius" kind="predict" skills={["drone"]} data={{
+  prompt: "Someone changes STOP_DISTANCE from 3 to 4 and leaves TOUCH_RADIUS at 3.4. What happens when a drill has one stationary target?",
+  code: "local STOP_DISTANCE = 4\nlocal TOUCH_RADIUS = 3.4",
+  options: [
+    "The drone follows a lone stationary player but stops outside hit range",
+    "The drone hurts players from further away",
+    "The drone stops moving",
+    "Nothing changes"
+  ],
+  answer: 0,
+  why: [
+    "The drone keeps following but stops 4 studs away, outside the 3.4-stud hit radius for someone standing still.",
+    "The stop distance grew, while the actual hit radius stayed at 3.4 studs.",
+    "The drone still moves when it is more than 4 studs from its target.",
+    "The drone used to stop inside the hit radius and now stops outside it."
+  ],
+  hint: "Where does the drone stop, and how close must it be to hit?",
+  explain: "The drone stops 4 studs away, outside the 3.4-stud hit radius. Only a player who walks into it gets hurt. The two numbers are a contract: stop inside the radius."
+}} />
+
+</Step>
+
+<Step id="damage" title="Damage, cooldown and the shield">
+
+`applyTouch` has its own per-player guard. `drone.hits[player]` stores the next time that player may be hit, `DRONE_HIT_COOLDOWN` (1 second) ahead. A player with a shield charge loses the charge instead of health. Otherwise the server calls `Humanoid:TakeDamage(15)`.
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local now = workspace:GetServerTimeNow()" end='feedback(player, "hurt", nil)' />
+
+`TakeDamage` respects a `ForceField`. That is why `MapBuilder` sets the spawn's `Duration` to 0: a fresh character used to carry a 10-second shield and the drone could not hurt it.
+
+<Ask id="shield-hit" kind="mcq" skills={["drone"]} data={{
+  prompt: "A player with ShieldCharges = 1 is touched by the drone twice, 1.5 seconds apart. What happens?",
+  options: [
+    "The first touch breaks the shield, the second deals 15 damage",
+    "Both touches are absorbed",
+    "Both touches deal 15 damage",
+    "The second touch is ignored by the cooldown"
+  ],
+  answer: 0,
+  why: [
+    "The first hit consumes the only shield charge, and the later hit is outside the cooldown and deals 15 damage.",
+    "After the first hit the charge is zero, leaving nothing to absorb the second.",
+    "The first hit breaks the shield instead of taking 15 health.",
+    "At 1.5 seconds the cooldown is over, so the second touch can deal damage."
+  ],
+  hint: "The cooldown is 1 second, and a charge is spent by one hit.",
+  explain: "The first hit sets ShieldCharges to 0 and toasts Shield broke. 1.5 seconds later the cooldown has passed and there is no charge, so TakeDamage(15) runs."
+}} />
+
+</Step>
+
+<Step id="stun" title="Stun: a timestamp, not a timer">
+
+A wrench hit calls `applyDamage`, which stuns the drone by writing a `StunnedUntil` attribute 1.6 seconds in the future. `stepDrone` checks it every frame: while stunned, the drone is painted white, outlined by a `Highlight`, and does not move. Nothing has to "end" the stun; time simply passes it.
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local function stepDrone(dt: number)" end="touchNearby(drone)" />
+
+<Shot src="/media/drone/root-selected.webp" app="studio" hotspots="/media/drone/root-selected.hotspots.json" tour alt="Roblox Studio Server view with the drone's Root part selected, showing its Health and StunnedUntil attributes in Properties.">
+The drone root on the server. Health and StunnedUntil are attributes, so clients can read them too.
+</Shot>
+
+<Ask id="stunned-touch" kind="mcq" skills={["drone"]} data={{
+  prompt: "Read stepDrone. Can a stunned drone still hurt a player who walks into it?",
+  options: [
+    "Yes; touchNearby runs whether or not the drone is stunned",
+    "No; a stunned drone skips everything",
+    "Only if the player has no shield",
+    "Only after the stun ends"
+  ],
+  answer: 0,
+  why: [
+    "The stun skips drone movement while touchNearby still checks nearby players.",
+    "Only the movement is skipped, so the contact check still runs while stunned.",
+    "A shield can absorb a contact hit, but it does not decide whether the stunned drone runs its check.",
+    "A nearby player can trigger the contact check before the stun ends."
+  ],
+  hint: "Which line is inside the if not stunned block?",
+  explain: "Only moveDrone is skipped while stunned. touchNearby still runs, so walking into a frozen drone still hurts. That is a design choice you could change."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the bump sensor breaks">
+
+The coins lesson called Touched a bump sensor. The drone is where that picture stops working. Answer first.
+
+<Analogy id="touched-bump-sensor" stage="break" />
+
+<Ask id="why-distance" kind="multi" skills={["drone", "security"]} data={{
+  prompt: "Why is a server distance check a good replacement for Touched here? Pick every true reason.",
+  options: [
+    "Moving the drone with PivotTo never fires Touched, so a player standing still would never be hit",
+    "The server owns the anchored drone's position and runs the check itself, so a client cannot move the drone or forge Touched events",
+    "It runs once per frame, so the hit cooldown still matters",
+    "Distance checks are free and never cost performance"
+  ],
+  answer: [0, 1, 2],
+  hint: "One option is too good to be true.",
+  explain: "Moving the drone never fires Touched (only the player's own movement could), the server owns the anchored drone's position and runs the distance check itself (each client still simulates its own character's HumanoidRootPart position, so movement sanity checks remain a separate defence), and the per-player cooldown stops a hit every frame. The check does cost a little per player per frame; with a handful of players it is tiny."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: add the drone">
+
+<Alternatives items={[
+  { name: "Anchored model moved with PivotTo", what: "The server sets the CFrame every Heartbeat.", when: "Flying or hovering enemies, platforms and anything that must not be pushed. What Beacon Yard uses.", tradeoffs: "No physics: it passes through walls unless you add raycasts, and Touched does not fire." },
+  { name: "Physics movers", what: "Unanchored parts driven by constraints such as AlignPosition or LinearVelocity.", when: "Things that should collide, bounce and be pushed.", tradeoffs: "A nearby client may become the network owner and can move it; the server can keep ownership with SetNetworkOwner(nil).", link: "https://create.roblox.com/docs/physics/mover-constraints" },
+  { name: "Humanoid NPC", what: "A rig with a Humanoid, moved with MoveTo and PathfindingService.", when: "Walking enemies that must go around obstacles, like the crawler later in this module.", tradeoffs: "Humanoids cost more per NPC than a plain part." }
+]} />
+
+<Pro>
+
+Studios keep enemy logic on the server and treat the client as a viewer. Movement that only looks good (bobbing, spinning rotors) often runs on clients as an effect, while the position that decides damage stays server-side. Contract numbers that must agree, like STOP_DISTANCE and TOUCH_RADIUS, sit next to each other with a comment.
+
+</Pro>
+
+<BuildAlong from="m05-the-round" to="m06-drone-wrench" files={["src/server/DroneService.luau", "src/server/RoundService.luau", "src/server/init.server.luau", "src/shared/Config.luau"]}>
+
+<Do expect="DroneService.luau is new (about 440 lines) and Config.luau gains DRONE_SPEED, DRONE_DAMAGE, DRONE_HIT_COOLDOWN, DRONE_MAX_HEALTH and STUN_SECONDS.">
+
+In the game repo, run `git diff --stat m05-the-round m06-drone-wrench -- src/server/DroneService.luau src/shared/Config.luau`.
+
+</Do>
+
+<Do expect="RoundService calls options.setDroneActive(true) in runRound after the gates open, and setDroneActive(false) in Cooldown.">
+
+Run `git diff m05-the-round m06-drone-wrench -- src/server/RoundService.luau`.
+
+</Do>
+
+<Do expect="No drone in Idle. During a drill a drone appears near (0, 4, 18), chases you, and each catch takes 15 health.">
+
+Check out `m06-drone-wrench`, run `rojo serve`, connect Studio, press Play and start a drill.
+
+</Do>
+
+<Do expect="Output prints TEST PASS drone_damage.">
+
+From the server command bar, run `game.ServerScriptService.RunGameTests:Invoke()`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="drone-slow" level={1} start="m06-drone-wrench" criteria={[
+  "With DRONE_SPEED at 6 you can outrun the drone at walking speed",
+  "DRONE_SPEED is 12 again afterwards"
+]} hints={[
+  "Players walk at 16 studs per second by default.",
+  "DRONE_SPEED is in Config.luau."
+]}>
+
+Halve the drone's speed and feel the difference, then restore it.
+
+</Challenge>
+
+<Challenge id="drone-no-freeze-hit" level={2} start="m06-drone-wrench" criteria={[
+  "A stunned drone does not hurt players",
+  "An unstunned drone still hurts as before",
+  "drone_damage still passes"
+]} hints={[
+  "Look at where touchNearby is called in stepDrone.",
+  "One line moves; nothing else needs to change."
+]}>
+
+Make the stun protect players too: a frozen drone deals no damage.
+
+</Challenge>
+
+<Ask id="hover-y" kind="mcq" skills={["drone"]} data={{
+  prompt: "You raise HOVER_Y from 4 to 12. What happens to drone hits on a player standing on the ground?",
+  options: [
+    "They stop, because the height difference is over 6 studs",
+    "Nothing changes; only the flat distance counts",
+    "Hits happen from further away",
+    "The drone lands"
+  ],
+  answer: 0,
+  why: [
+    "At height 12 the drone is about 9 studs above the player's root, outside the vertical hit limit.",
+    "The hit test checks vertical separation as well as flat distance.",
+    "Increasing height does not enlarge the allowed flat or vertical gap.",
+    "The hover setting raises the drone and puts players on the ground out of vertical range."
+  ],
+  hint: "touchNearby checks math.abs(offset.Y) < 6.",
+  explain: "A character's root sits about 3 studs above the floor. At HOVER_Y 12 the difference is about 9 studs, more than the 6-stud limit, so no hit lands."
+}} />
+
+<Challenge id="drone-retreat" level={3} start="m06-drone-wrench" test="drone" criteria={[
+  "While stunned, the drone backs away from its target instead of freezing",
+  "After the stun ends, it chases again",
+  "The default suite still passes: wrench_kill keeps its health checks (100, 66, 32, then gone) even though the drone now moves while stunned",
+  "challenges/drone.luau prints TEST PASS for stun_retreat and chase_resumes"
+]} hints={[
+  "Add a retreat step beside moveDrone: same hover height and speed, pointed away from the nearest living root. Call it instead of moveDrone while stunned, and keep touchNearby after it.",
+  "A retreating drone breaks the suite's wrench_kill, which swings from one spot. Update that test so the player follows the drone before each swing, and keep its health checks; read challenges/solutions/drone.md after you try."
+]}>
+
+Make a stunned drone retreat, then chase again.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="touched-bump-sensor" stage="retire" />
+
+<Recap points={[
+  "The server moves the anchored drone on Heartbeat with PivotTo, DRONE_SPEED × dt per frame, at a fixed hover height.",
+  "It targets the nearest living player and stops 3 studs short, inside the 3.4-stud hit radius.",
+  "Moving an anchored part by CFrame never fires Touched, so damage is a server distance check with a per-player cooldown; stun is a timestamp attribute."
+]} analogies={["touched-bump-sensor"]} review={["per-frame", "stop-vs-radius", "shield-hit"]} next="m4-gameplay/wrench" />
+
+<Narration>
+
+Start a drill and something comes for you. A small drone hovers out from the north gate, turns toward the nearest player, and glides after them. When it reaches you, your health drops by fifteen, and again a second later.
+
+Everything the drone does happens on the server. Every frame, Heartbeat tells the server how much time has passed. The drone moves twelve studs per second times that sliver of time, about a fifth of a stud each frame. It keeps a fixed height of four studs and always picks the closest player who is still alive.
+
+The coins used Touched, a bump sensor. The drone cannot. Its body is anchored and moved by setting its position, and moving a part that way never fires Touched. A player standing still would never be hit. So the server measures instead. If your character is within three point four studs, you are hit. The drone stops three studs away, just inside that circle. Change one number without the other, and it would follow you forever without ever landing a hit.
+
+Each player also has a one-second cooldown, and a shield charge soaks up one hit. When the wrench hits the drone, it is stunned. That is just a time stamp, one point six seconds ahead. Until then, it turns white and stops moving.
+
+That is where the bump sensor picture breaks. Some things never bump at all.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,55 @@
+{
+  "glossary": [
+    {
+      "id": "state-machine",
+      "term": "State machine",
+      "short": "A value that is always in one of a few named states, with rules for moving between them.",
+      "thinkOfItAs": "A traffic light.",
+      "body": "Beacon Yard's round is Idle, Active or Cooldown. Each transition has a condition (a prompt press, a timer) and side effects (gates, lighting, the drone). Keeping every transition in one module makes it easy to see that the round can never be in two states at once.",
+      "analogy": "round-traffic-light",
+      "related": ["attribute"]
+    },
+    {
+      "id": "attribute",
+      "term": "Attribute",
+      "short": "A named value you attach to any instance with SetAttribute and read with GetAttribute.",
+      "thinkOfItAs": "A sticky note on an instance.",
+      "body": "Attributes hold simple values (numbers, strings, booleans, Vector3, Color3 and a few more). Set on the server, they replicate to clients with the instance, and GetAttributeChangedSignal fires when one changes. A client's own SetAttribute stays on that client.",
+      "analogy": "attributes-sticky-notes",
+      "related": ["replication", "instance"],
+      "docs": "https://create.roblox.com/docs/scripting/attributes"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "round-traffic-light",
+      "concept": "A round state machine",
+      "says": "A traffic light",
+      "side": "server",
+      "maps": [
+        { "analogy": "The current colour", "real": "The phase: Idle, Active or Cooldown" },
+        { "analogy": "The fixed order of colours", "real": "The allowed transitions" },
+        { "analogy": "Everyone at the crossing sees the same colour", "real": "The server publishes one phase to every client" }
+      ],
+      "breaksWhen": "A traffic light only changes on a timer, but real transitions have conditions (a press, everyone down, a path blocked) and side effects (gates, lighting, re-pathing) that must run exactly once",
+      "trueModel": "A state machine is a current state plus a set of transitions. Each transition has a guard condition and side effects. One owner changes the state and publishes it, so no other code can put it in an impossible combination."
+    },
+    {
+      "id": "attributes-sticky-notes",
+      "concept": "Attributes",
+      "says": "Sticky notes on an instance",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Writing a note", "real": "instance:SetAttribute(name, value)" },
+        { "analogy": "Reading the note", "real": "instance:GetAttribute(name)" },
+        { "analogy": "The note travels with the instance", "real": "Server attributes replicate to clients" }
+      ],
+      "breaksWhen": "Notes only travel down: a client that writes a note changes its own copy and the server never sees it; and only a few value types fit on a note",
+      "trueModel": "Attributes are typed key-value pairs on an instance. Server writes replicate to clients; client writes stay local. They suit small state such as a phase or a health value, not tables or instances."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-workspace", "title": "Workspace (GetServerTimeNow)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/Workspace", "accessed": "2026-11-13" },
+    { "id": "rbx-attributes", "title": "Properties and attributes", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/attributes", "accessed": "2026-11-13" }
+  ]
+}

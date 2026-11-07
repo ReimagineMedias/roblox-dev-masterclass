@@ -1,0 +1,57 @@
+{
+  "glossary": [
+    {
+      "id": "raycast",
+      "term": "Raycast",
+      "short": "A test that traces a straight line through the world and reports the first part it meets.",
+      "thinkOfItAs": "A laser pointer.",
+      "body": "workspace:Raycast(origin, direction, params) returns a RaycastResult for the first hit, or nil. The direction vector's length is the range. RaycastParams can include or exclude a list of instances, so a ray can be told to see only enemies, or everything except the player.",
+      "analogy": "raycast-laser",
+      "related": ["tag"],
+      "docs": "https://create.roblox.com/docs/workspace/raycasting"
+    },
+    {
+      "id": "tag",
+      "term": "Tag (CollectionService)",
+      "short": "A string label on an instance that scripts can search for.",
+      "thinkOfItAs": "A coloured sticker.",
+      "body": "AddTag and HasTag mark and test instances; GetTagged returns every instance with a tag, and GetInstanceAddedSignal fires when a new one appears. Tags set on the server replicate to clients. A tag does nothing by itself until code looks for it.",
+      "analogy": "tags-stickers",
+      "related": ["raycast", "attribute"],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/CollectionService"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "raycast-laser",
+      "concept": "A raycast",
+      "says": "A laser pointer",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Where you hold the pointer", "real": "The origin" },
+        { "analogy": "Where you point it, and how far it reaches", "real": "The direction vector and its length" },
+        { "analogy": "The red dot", "real": "The RaycastResult: the part, position and normal of the hit" }
+      ],
+      "breaksWhen": "It reports only the first hit, and filters make whole groups of parts invisible to it, so it can pass through walls or stop on the wrong thing",
+      "trueModel": "Raycast tests one segment against the parts its RaycastParams allow and returns the nearest intersection or nil. Include lists see only listed parts; Exclude lists see everything else. To respect cover, the ray must be able to see the cover."
+    },
+    {
+      "id": "tags-stickers",
+      "concept": "CollectionService tags",
+      "says": "Coloured stickers",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Putting a sticker on", "real": "CollectionService:AddTag(instance, \"Drone\")" },
+        { "analogy": "Asking for everything with a red dot", "real": "CollectionService:GetTagged(\"Drone\")" },
+        { "analogy": "Checking one item", "real": "CollectionService:HasTag(instance, \"Drone\")" }
+      ],
+      "breaksWhen": "A sticker does nothing until code looks for it, and a tag on the drone's root does not tag its children",
+      "trueModel": "A tag is a string stored on one instance and replicated from the server. Behaviour comes from the code that queries tags, which is why tags suit marking things for systems such as raycast filters, pads and pickups."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-tools", "title": "In-experience tools", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/players/tools", "accessed": "2026-11-13" },
+    { "id": "rbx-raycasting", "title": "Raycasting", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/workspace/raycasting", "accessed": "2026-11-13" },
+    { "id": "rbx-collectionservice", "title": "CollectionService", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/CollectionService", "accessed": "2026-11-13" }
+  ]
+}

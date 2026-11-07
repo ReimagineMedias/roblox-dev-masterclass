@@ -1,0 +1,39 @@
+{
+  "glossary": [
+    {
+      "id": "stack-trace",
+      "term": "Stack trace",
+      "short": "The list of active function calls printed under a Luau error, from the failing line back to what called it.",
+      "thinkOfItAs": "The chain of doors the smoke came through to reach the alarm.",
+      "analogy": "smoke-alarm",
+      "body": "When error() runs or an operation fails, Roblox prints Stack Begin, one frame per active call (innermost first), and Stack End. Reading it tells you which caller handed in a bad value.",
+      "related": ["call-stack", "breakpoint"],
+      "docs": "https://create.roblox.com/docs/studio/output"
+    },
+    {
+      "id": "call-stack",
+      "term": "Call Stack",
+      "short": "The Studio debugger window showing every active function call while paused at a breakpoint.",
+      "thinkOfItAs": "A live breadcrumb trail of who called whom to reach the paused line.",
+      "body": "Open Call Stack from the Script tab toolbar or Window > Debug. Clicking any frame in the list jumps to that caller's line and switches Watch to its local variables.",
+      "related": ["breakpoint", "stack-trace"],
+      "docs": "https://create.roblox.com/docs/studio/debugging"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-lua-globals",
+      "title": "Lua Globals (print, error, assert, pcall)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/globals/LuaGlobals",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-roblox-globals",
+      "title": "Roblox Globals (warn)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/globals/RobloxGlobals",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

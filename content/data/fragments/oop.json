@@ -1,0 +1,63 @@
+{
+  "glossary": [
+    {
+      "id": "metatable",
+      "term": "Metatable",
+      "short": "A table attached to another table that changes how it behaves, through keys such as __index and __tostring.",
+      "thinkOfItAs": "A note clipped to a card saying where to look for anything not written on it.",
+      "analogy": "class-recipe-book",
+      "body": "setmetatable(t, mt) attaches mt to t. When code reads a key t lacks, Luau checks mt.__index; other metamethods handle tostring, ==, arithmetic and writes. Luau classes are built this way. Metatables are lost when a table is sent through a remote or saved to a DataStore.",
+      "related": ["method", "table"],
+      "docs": "https://create.roblox.com/docs/luau/metatables"
+    },
+    {
+      "id": "method",
+      "term": "Method",
+      "short": "A function stored on a table that works on that table, called with a colon.",
+      "thinkOfItAs": "Asking an object to do something to itself.",
+      "body": "obj:method(x) is shorthand for obj.method(obj, x): the colon passes the table as the first argument, named self. function T:method(x) defines a function with that hidden self parameter. Roblox instance functions such as part:SetAttribute and event:Connect are methods.",
+      "related": ["metatable"],
+      "docs": "https://create.roblox.com/docs/luau/functions"
+    },
+    {
+      "id": "composition",
+      "term": "Composition",
+      "short": "Building an object from smaller parts it owns, instead of inheriting from a parent class.",
+      "thinkOfItAs": "Assembling a robot from standard modules rather than breeding it from another robot.",
+      "body": "A drone that owns a Health part, a mover and a stun timer is composed. Each part can be reused by other objects, and you can see everything an object does by listing its parts. Most Roblox codebases prefer composition to deep inheritance chains.",
+      "related": ["metatable"]
+    }
+  ],
+  "analogies": [
+    {
+      "id": "class-recipe-book",
+      "concept": "A class with __index",
+      "says": "A shared recipe book",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The recipe book", "real": "The class table that holds the methods" },
+        { "analogy": "Each card", "real": "An object made by new, holding its own fields" },
+        { "analogy": "The note: see the book for anything not on this card", "real": "The metatable's __index pointing at the class" }
+      ],
+      "breaksWhen": "Only reads go to the book. Writes land on the card, and a table kept in the book is one shared table that every object changes",
+      "trueModel": "__index is consulted only when a key is missing on read. Assignments create fields on the object itself. Mutable state, such as a hits table, must be created per object in the constructor."
+    },
+    {
+      "id": "services-departments",
+      "concept": "Services",
+      "says": "Departments with one front door",
+      "side": "shared",
+      "maps": [
+        { "analogy": "A department", "real": "A service such as Players, or a game service such as CoinService" },
+        { "analogy": "The one front door", "real": "game:GetService(name), or require of the service module" },
+        { "analogy": "Asking at the desk", "real": "Calling the service's functions" }
+      ],
+      "breaksWhen": "There is exactly one of each department, fetched by name. When you need many of something, such as fifty drones, a department is the wrong shape and you want a class or plain records",
+      "trueModel": "Engine services and Beacon Yard's own services are singletons: one per side, reached by name or require. Things that come in numbers are modelled as instances, records or class objects that a service manages."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-metatables", "title": "Metatables", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/metatables", "accessed": "2026-11-23" },
+    { "id": "rbx-remote-events", "title": "Remote events and callbacks", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/events/remote", "accessed": "2026-11-23" }
+  ]
+}

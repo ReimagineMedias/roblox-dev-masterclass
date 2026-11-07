@@ -1,0 +1,38 @@
+{
+  "glossary": [
+    {
+      "id": "strict-mode",
+      "term": "Strict mode",
+      "short": "The Luau type-checking mode that infers a type for everything and reports anything that does not fit.",
+      "thinkOfItAs": "An inspector who reads every jar label before the kitchen opens.",
+      "analogy": "type-labels-jars",
+      "body": "A --!strict comment on the first line, or languageMode strict in .luaurc, turns it on. The other modes are nonstrict (the default, which reports only definite errors) and nocheck. Strict mode runs in the editor and in tools such as luau-lsp analyze, never while the game runs.",
+      "related": ["type-annotation", "type-refinement"],
+      "docs": "https://create.roblox.com/docs/luau/type-checking"
+    },
+    {
+      "id": "type-refinement",
+      "term": "Type refinement",
+      "short": "Narrowing a value's type inside a branch by checking it, for example with typeof or ==.",
+      "thinkOfItAs": "Opening the jar and looking before you trust the label.",
+      "body": "After if typeof(x) == \"number\" then, the checker treats x as a number inside that branch. Comparisons with string literals, ~= nil and IsA calls refine too. Refinement is how code turns an unknown value from a remote, a DataStore or an attribute into a known type safely.",
+      "related": ["strict-mode", "type-annotation"],
+      "docs": "https://luau.org/types"
+    },
+    {
+      "id": "generic",
+      "term": "Generic",
+      "short": "A type or function with a placeholder type, written in angle brackets, that is filled in where it is used.",
+      "thinkOfItAs": "A box with a label that says 'the same kind of thing that went in'.",
+      "body": "function firstWhere<T>(list: { T }, predicate: (T) -> boolean): T? works for a list of any type, and the checker knows that a list of parts gives back a part. Generic type aliases look like type Pool<T> = { items: { T } }. Generic type packs, written <A...>, stand for several types in a row.",
+      "related": ["strict-mode"],
+      "docs": "https://luau.org/types/generics"
+    }
+  ],
+  "citations": [
+    { "id": "luau-generics", "title": "Generics and polymorphism", "publisher": "luau.org", "url": "https://luau.org/types/generics", "accessed": "2026-11-23" },
+    { "id": "devforum-new-solver", "title": "[General Release] Luau's New Type Solver", "publisher": "Roblox Developer Forum", "url": "https://devforum.roblox.com/t/general-release-luau%E2%80%99s-new-type-solver/4084991", "accessed": "2026-11-23" },
+    { "id": "luau-lsp", "title": "luau-lsp: language server implementation for Luau", "publisher": "GitHub", "url": "https://github.com/JohnnyMorganz/luau-lsp", "accessed": "2026-11-23" },
+    { "id": "roblox-ts", "title": "roblox-ts", "publisher": "roblox-ts.com", "url": "https://roblox-ts.com", "accessed": "2026-11-23" }
+  ]
+}

@@ -1,0 +1,530 @@
+---
+title: "Types: strict mode, the new type solver, generics"
+module: m2-luau
+order: 7
+kind: tool
+minutes: 75
+prereqs:
+  - m2-luau/oop
+objectives:
+  - Read and write type annotations, aliases and singleton unions such as Beacon Yard's RoundPhase
+  - Narrow an unknown value from outside into a known type, and say why the narrowing has to run at run time
+  - Write a generic function and read a type pack at an intro level
+  - Run the type checker outside Studio with luau-lsp analyze, and say where the new type solver stands
+summary: Learn Luau's type system for Roblox. Strict mode, annotations, singleton unions, unknown and refinement, typeof, generics, type packs, the new type solver's general release and luau-lsp analyze in CI, with Beacon Yard's Types.luau.
+milestone: m03-coins-count
+---
+
+<Step id="parse-phase" title="Do not trust values from outside">
+
+When the server and a client send messages to each other (which Module 3 covers), the receiving side cannot trust what arrived. Later in Beacon Yard, the client receives a round phase name as `unknown` and checks it one exact string at a time before using it:
+
+<Source at="m06-drone-wrench" file="game/src/client/Hud.luau" start="local function parsePhase(value: unknown): RoundPhase?" end="return nil" />
+
+Read the first line slowly. It takes `unknown` and returns `RoundPhase?`: a valid phase, or `nil`. Everything in this lesson is a way of writing, checking or relying on lines like that.
+
+<Shot src="/media/luau-types/types-editor.png" app="studio" hotspots={[
+  { x: 0.04, y: 0.29, w: 0.31, h: 0.025, label: "RoundPhase", body: "A union of three string singletons. Only \"Idle\", \"Active\" or \"Cooldown\" fit." },
+  { x: 0.04, y: 0.335, w: 0.2, h: 0.065, label: "Profile", body: "A table type: coins is a number and speedOwned is a boolean." },
+  { x: 0.04, y: 0.42, w: 0.3, h: 0.025, label: "ShopItem", body: "The three items the shop sells. ShopService still compares the real string at run time." },
+  { x: 0.04, y: 0.495, w: 0.08, h: 0.02, label: "return {}", body: "At run time the module is an empty table. The types exist only for the checker." }
+]} alt="Studio's script editor showing src/shared/Types.luau: the strict comment, export type RoundPhase, Profile, ShopItem and FeedbackKind, and return {} at the end.">
+Beacon Yard's Types.luau, the shared names for data passed between server and client.
+</Shot>
+
+<Ask id="types-runtime" kind="mcq" skills={["luau-types", "beacon-yard"]} data={{
+  prompt: "Types.luau ends with return {}. What does a script get at run time when it requires Types?",
+  options: [
+    "An empty table; the type names exist only for the checker",
+    "A table with RoundPhase, Profile, ShopItem and FeedbackKind as fields",
+    "An error, because a module must return functions",
+    "The string \"Types\""
+  ],
+  answer: 0,
+  why: [
+    "The only runtime value returned is {}, so the exported type names exist only for static checking.",
+    "Exported types can be referenced in annotations without becoming fields in the runtime table.",
+    "A ModuleScript can return a table, including an empty one.",
+    "require takes the returned value from the module body rather than the instance's name."
+  ],
+  hint: "Look at the return line.",
+  explain: "The module returns an empty table. export type lines are read by the type checker and erased before the code runs, so Types.RoundPhase in an annotation works while the required table stays empty."
+}} />
+
+</Step>
+
+<Step id="modes" title="Three modes, one project setting">
+
+Luau's type checker works in three modes, including <Term id="strict-mode">strict mode</Term>, set by a comment on the first line of a file<Cite id="rbx-luau-type-checking" />:
+
+- `--!nocheck` turns checking off for the file.
+- `--!nonstrict` reports only things that are certainly wrong. It is the default for a script with no comment, which comes from the `Workspace.LuauTypeCheckMode` property (Roblox's templates set it to Nonstrict).
+- `--!strict` infers a type for everything and reports anything that does not fit.
+
+Beacon Yard uses strict everywhere: every file starts with `--!strict`, and the project's `.luaurc` sets `"languageMode": "strict"` so editors treat new files the same way.
+
+<Analogy id="type-labels-jars" stage="use" />
+
+<Ask id="strict-catches" kind="multi" skills={["luau-types"]} data={{
+  prompt: "In a --!strict file, which of these does the checker report before you press Play?",
+  options: [
+    "Passing \"25\" (a string) to a parameter annotated number",
+    "Assigning \"Running\" to a variable of type RoundPhase",
+    "Reading a field Config does not have, such as Config.COIN_VALEU",
+    "A client sending \"Nope\" to a server handler at run time"
+  ],
+  answer: [0, 1, 2],
+  hint: "The checker reads your source code. Which of these is in the source?",
+  explain: "The first three are mistakes in the source, so strict mode reports them. What a client sends arrives while the game runs, after checking is over, so only runtime code can catch it."
+}} />
+
+</Step>
+
+<Step id="annotations" title="Writing types">
+
+Annotations go after a colon. The common shapes:
+
+- primitives: `number`, `string`, `boolean`, and `nil`
+- optional: `Player?` means a Player or `nil`
+- lists: `{ BasePart }`; dictionaries: `{ [Player]: number }`
+- table shapes: `{ coins: number, speedOwned: boolean }`
+- functions: `(player: Player, amount: number) -> boolean`
+- unions: `string | number`, and singletons such as `"Idle" | "Active"`
+
+`type Name = ...` gives a type a name, and `export type` makes it usable from other files as `Types.Name`. Annotations do nothing at run time, so the cell below runs exactly as it would without them.
+
+<Run id="annotated" expect={`true 5 false`}>
+
+```luau
+type Profile = { coins: number, speedOwned: boolean }
+type ShopItem = "Speed" | "Shield" | "CoinPack"
+local PRICES: { [ShopItem]: number } = { Speed = 25, Shield = 40, CoinPack = 0 }
+local function trySpend(profile: Profile, item: ShopItem): boolean
+	local price = PRICES[item]
+	if profile.coins < price then
+		return false
+	end
+	profile.coins -= price
+	return true
+end
+local profile: Profile = { coins = 30, speedOwned = false }
+print(trySpend(profile, "Speed"), profile.coins, trySpend(profile, "Shield"))
+```
+
+</Run>
+
+<Ask id="fix-annotation" kind="fix" skills={["luau-types", "beacon-yard"]} data={{
+  prompt: "Under --!strict, the checker reports an error in this fragment. Which line?",
+  lines: [
+    "type RoundPhase = \"Idle\" | \"Active\" | \"Cooldown\"",
+    "local phase: RoundPhase = \"Idle\"",
+    "local function startDrill()",
+    "    phase = \"Running\"",
+    "end"
+  ],
+  answer: 3,
+  fixed: "    phase = \"Active\"",
+  hint: "Which strings fit in a RoundPhase?",
+  explain: "\"Running\" is not one of the three singletons, so strict mode rejects the assignment before the game runs."
+}} />
+
+</Step>
+
+<Step id="unknown" title="unknown, refinement and casts">
+
+`unknown` means "could be anything, and you must find out before using it". You cannot index it, add to it or pass it on as anything more specific until you check it. Checks narrow the type inside their branch; this is called <Term id="type-refinement">refinement</Term>. `typeof(x) == "number"`, `x == "Idle"`, `x ~= nil` and `x:IsA("BasePart")` all refine.
+
+`::` is a cast: `value :: number` tells the checker "trust me". It changes nothing at run time. Casting a trusted internal module is fine, whereas casting untrusted input from a client hides the exact bug strict mode is there to catch.
+
+<Run id="refine" expect={`Active nil nil
+15 0 0`}>
+
+```luau
+type RoundPhase = "Idle" | "Active" | "Cooldown"
+local function parsePhase(value: unknown): RoundPhase?
+	if value == "Idle" then
+		return "Idle"
+	elseif value == "Active" then
+		return "Active"
+	elseif value == "Cooldown" then
+		return "Cooldown"
+	end
+	return nil
+end
+print(parsePhase("Active"), parsePhase("Running"), parsePhase(42))
+local function safeNumber(value: unknown): number
+	if typeof(value) == "number" and value == value then
+		return value
+	end
+	return 0
+end
+print(safeNumber(15), safeNumber("15"), safeNumber(0 / 0))
+```
+
+</Run>
+
+<Ask id="shop-unknown" kind="mcq" skills={["luau-types", "beacon-yard"]} data={{
+  prompt: "A server buy handler is written function(player: Player, item: unknown). What would change if it were item: ShopItem instead?",
+  options: [
+    "The checker would let the handler treat item as a ShopItem without checking, but a client could still send anything at run time",
+    "Roblox would reject bad strings before they reach the server",
+    "Nothing at all; unknown and ShopItem are the same",
+    "The game would stop compiling"
+  ],
+  answer: 0,
+  why: [
+    "Annotating item as ShopItem gives the checker a narrower type but adds no runtime validation.",
+    "Remote arguments still arrive at runtime and need to be checked by the handler.",
+    "unknown requires refinement before use, while ShopItem already promises one of the valid values to the checker.",
+    "The annotation is valid Luau, but it would hide the need to check the incoming item."
+  ],
+  hint: "Who enforces the annotation while the game runs?",
+  explain: "Nobody does. Labelling the parameter ShopItem only silences the checker. unknown forces the code to compare with \"Speed\", \"Shield\" and \"CoinPack\", which is the check that actually stops a forged request."
+}} />
+
+</Step>
+
+<Step id="typeof-types" title="typeof in a type">
+
+Sometimes the easiest way to name a type is to point at a value. In a type position, `typeof(expr)` means "the type the checker inferred for this expression". Two places you will see it:
+
+- `type ConfigShape = typeof(Config)` gives every field of a config table its inferred type, so you never write the list twice.
+- `type Drone = typeof(setmetatable({} :: { health: number }, Drone))` names the type of a class's objects, as in the objects lesson.
+
+Do not confuse it with the runtime function `typeof(value)`, which returns a string such as `"Vector3"` while the game runs. Same word, two jobs: one for the checker, one for running code.
+
+<Run id="typeof-runtime" env="roblox-lite" expect={`number Vector3 table`}>
+
+```luau
+local Config = { COIN_VALUE = 5, SPEED_PRICE = 25 }
+type ConfigShape = typeof(Config)
+local copy: ConfigShape = table.clone(Config)
+print(typeof(copy.COIN_VALUE), typeof(Vector3.new(0, 2.2, 0)), typeof(copy))
+```
+
+</Run>
+
+</Step>
+
+<Step id="generics" title="Generics: one function, many types">
+
+Some functions do not care what they hold. "Return the first item that matches" works the same for a list of prices and a list of pads. A <Term id="generic">generic</Term> function names a placeholder type in angle brackets, and the checker fills it in at each call<Cite id="luau-generics" />:
+
+`function firstWhere<T>(list: { T }, predicate: (T) -> boolean): T?`
+
+Called with a `{ number }`, `T` is `number` and the result is `number?`. Called with `{ BasePart }`, the result is `BasePart?`, and the editor knows it has a `.Position`. Generic types work the same way: `type Pool<T> = { items: { T }, free: { T } }`.
+
+<Run id="generic" expect={`25
+Pad2`}>
+
+```luau
+local function firstWhere<T>(list: { T }, predicate: (T) -> boolean): T?
+	for _, item in list do
+		if predicate(item) then
+			return item
+		end
+	end
+	return nil
+end
+print(firstWhere({ 40, 25, 0 }, function(price)
+	return price < 30
+end))
+local pad = firstWhere({ { name = "Pad1", index = 1 }, { name = "Pad2", index = 2 } }, function(p)
+	return p.index == 2
+end)
+print(pad and pad.name)
+```
+
+</Run>
+
+<Ask id="generic-result" kind="mcq" skills={["luau-types"]} data={{
+  prompt: "firstWhere<T>(list: { T }, predicate: (T) -> boolean): T? is called with a list of type { Player }. What type does the checker give the result?",
+  options: ["Player?", "T?", "{ Player }", "unknown"],
+  answer: 0,
+  why: [
+    "The list fixes T as Player, and the optional result allows either a Player or nil.",
+    "T is the generic placeholder, which this call resolves to Player.",
+    "The helper returns a matching element or nil, rather than the container.",
+    "The list gives the checker enough information to infer the element type."
+  ],
+  hint: "T is filled in from the list you pass.",
+  explain: "The list is { Player }, so T is Player and the return type T? becomes Player?: a player, or nil when nothing matched."
+}} />
+
+</Step>
+
+<Step id="packs" title="Type packs, at an intro level">
+
+Luau functions can take and return several values, so the type system has a name for "several types in a row": a type pack. Two patterns you will meet in Beacon Yard:
+
+- `...: MessageArg` types every extra variadic argument as a `MessageArg`.
+- `(Profile, boolean)` as a return type means "returns a profile and a boolean flag".
+
+Generic packs use three dots after the name: `<A...>`. A signal type might be `type Signal<A...> = { Fire: (self: Signal<A...>, A...) -> () }`, so `Signal<Player, number>` fires with exactly a player and a number. You will mostly read packs in library code rather than write them.
+
+<Source at="m06-drone-wrench" file="game/src/server/Remotes.luau" start="type RemoteArg = string | number | boolean | Vector3 | nil" end="type RemoteArg" />
+
+<Ask id="remote-arg" kind="multi" skills={["luau-types", "beacon-yard"]} data={{
+  prompt: "Given fireAll(name: string, ...: RemoteArg) where RemoteArg is string | number | boolean | Vector3 | nil, which calls does the checker accept?",
+  options: [
+    "fireAll(\"RoundState\", \"Active\", 1234.5)",
+    "fireAll(\"Feedback\", \"coin\", \"+5\")",
+    "fireAll(\"Feedback\", { coins = 5 })",
+    "fireAll(\"RoundState\")"
+  ],
+  answer: [0, 1, 3],
+  hint: "RemoteArg is string, number, boolean, Vector3 or nil. How many extras are allowed?",
+  explain: "Strings and numbers are RemoteArgs, and zero extra arguments is fine for a variadic. A table is not a RemoteArg, so the third call is rejected."
+}} />
+
+</Step>
+
+<Step id="new-solver" title="The new type solver">
+
+The checker itself was rebuilt. Luau's new type solver gives better inference, fewer false errors, read-only table properties and type functions. Roblox announced its general release on the DevForum on 20 November 2025<Cite id="devforum-new-solver" />. That post says:
+
+- It is on by default for `nocheck` and `nonstrict` scripts in Studio.
+- Strict-mode Studio places opt in by setting `Workspace.UseNewLuauTypeSolver` to `Enabled`.
+
+The post says nothing about `luau-lsp`, the command-line checker you meet below. Its own changelog lists "`analyze` uses the new solver by default" as unreleased, after 1.70.1. That is the version `rokit.toml` pins and the newest release at the time of writing, so a pinned `analyze` still uses the old solver. When a release ships the change, `--flag:LuauSolverV2=false` keeps the old one.
+
+<Ask id="solver-opt-in" kind="mcq" skills={["luau-types", "beacon-yard"]} data={{
+  prompt: "According to the general-release post, what must a strict-mode Studio place like Beacon Yard set to use the new solver?",
+  options: [
+    "Set Workspace.UseNewLuauTypeSolver to Enabled",
+    "Nothing; strict files got it automatically in Studio",
+    "Remove --!strict from every file",
+    "Install a plugin"
+  ],
+  answer: 0,
+  why: [
+    "The release post says to set Workspace.UseNewLuauTypeSolver to Enabled for strict scripts.",
+    "According to the release post, the default rollout covered nonstrict and nocheck scripts.",
+    "You can retain strict checking and opt in using the Workspace setting.",
+    "The release post describes a Workspace setting that requires no plugin."
+  ],
+  hint: "Who got it by default in Studio, and who opts in?",
+  explain: "nocheck and nonstrict scripts got the new solver by default in Studio. Strict-mode places opt in with Workspace.UseNewLuauTypeSolver."
+}} />
+
+</Step>
+
+<Step id="ci" title="Check types outside Studio">
+
+Studio checks the file you have open. A team wants every file checked on every change, with no Studio at all. <Term id="luau-lsp">luau-lsp</Term>, the language server behind the VS Code extension, has a command-line mode for that: `luau-lsp analyze`<Cite id="luau-lsp" />. It reads a Rojo sourcemap to understand where each file lives in the game, and a definitions file to know Roblox's API.
+
+Beacon Yard's `m14-ship` milestone already wires this into CI: `rokit.toml` pins `luau-lsp@1.70.1`, `.github/workflows/ci.yml` runs a `types` job, and `scripts/typecheck.sh` checks `src`, `tests` and `unit` (see <XRef to="m9-pro-workflow/ci" /> for the full CI pipeline).
+
+<Source at="m14-ship" file="game/scripts/typecheck.sh" start="rojo sourcemap default.project.json" end="src tests" />
+
+Current `luau-lsp` recommends naming the definitions file with `--definitions:@roblox=...` (unnamed `--definitions=` was deprecated in `luau-lsp` 1.56.0, though backwards compatibility remains) and downloading from `luau-lsp.pages.dev` to avoid GitHub rate limits. Beacon Yard's own `typecheck.sh` still uses the unnamed form and downloads from the pinned release on GitHub, and both work. Run `wally install` first, because `ShopApp` and `ShopGui` require React from `Packages/`, which only exists after it. Note also that in Windows PowerShell, `curl` is an alias for `Invoke-WebRequest` and has no `-L` flag, so use `Invoke-WebRequest` or `curl.exe`.
+
+<Platforms>
+
+<Platform os="windows">
+
+```powershell
+wally install
+rojo sourcemap default.project.json -o sourcemap.json
+Invoke-WebRequest -Uri "https://luau-lsp.pages.dev/type-definitions/globalTypes.None.d.luau" -OutFile "globalTypes.d.luau"
+luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions:@roblox=globalTypes.d.luau --base-luaurc=.luaurc src tests
+```
+
+</Platform>
+
+<Platform os="macos">
+
+```bash
+wally install
+rojo sourcemap default.project.json -o sourcemap.json
+curl -fsSL -o globalTypes.d.luau https://luau-lsp.pages.dev/type-definitions/globalTypes.None.d.luau
+luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions:@roblox=globalTypes.d.luau --base-luaurc=.luaurc src tests
+```
+
+</Platform>
+
+<Platform os="linux">
+
+```bash
+wally install
+rojo sourcemap default.project.json -o sourcemap.json
+curl -fsSL -o globalTypes.d.luau https://luau-lsp.pages.dev/type-definitions/globalTypes.None.d.luau
+luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions:@roblox=globalTypes.d.luau --base-luaurc=.luaurc src tests
+```
+
+</Platform>
+
+</Platforms>
+
+When a file breaks a type, `analyze` names the file, its place in the game tree, the line and column, and what is wrong:
+
+<Shot id="analyze-output" src="/media/luau-types/analyze-output.webp" app="terminal" hotspots="/media/luau-types/analyze-output.hotspots.json" alt="A PowerShell window after luau-lsp analyze: an error for the client script Hud.luau at line 247, column 2, a TypeError saying the value should be Active, Cooldown or Idle but got Running.">
+luau-lsp analyze reporting a string that is not a RoundPhase.
+</Shot>
+
+<BuildAlong from="m14-ship" files={["rokit.toml", "scripts/typecheck.sh", ".github/workflows/ci.yml"]}>
+
+<Do expect="rokit.toml lists luau-lsp and luau-lsp --version prints a version.">
+
+Check out `m14-ship` (`git checkout m14-ship`), run `rokit install` if needed, and verify `luau-lsp --version`.
+
+</Do>
+
+<Do expect="sourcemap.json and globalTypes.d.luau exist in the repository root (both git-ignored).">
+
+Run `wally install`, then the first two commands for your system above to generate `sourcemap.json` and download `globalTypes.d.luau`.
+
+</Do>
+
+<Do expect="luau-lsp analyze prints no errors and exits with code 0. Temporarily changing a RoundPhase string to Running prints an error with the file and line.">
+
+Run the `luau-lsp analyze` command for your system (the pinned 1.70.1 uses the old solver by default; add `--flag:LuauSolverV2=true` to compare with the new one). Then undo any test edit with `git checkout -- .`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="alternatives" title="Typed Luau, or TypeScript?">
+
+<Alternatives title="Typed code for Roblox" items={[
+  { name: "Luau strict mode", what: "Luau's own checker, in Studio and luau-lsp.", when: "The default for most professional Roblox teams, and for Beacon Yard.", tradeoffs: "Some patterns (classes, deep generics) still need casts; strict Studio places opt in to the new solver." },
+  { name: "luau-lsp analyze in CI", what: "The same checker from the command line, with Rojo paths.", when: "Teams using Rojo who want every change checked before merge.", tradeoffs: "Needs a sourcemap and API definitions kept up to date.", link: "https://github.com/JohnnyMorganz/luau-lsp" },
+  { name: "roblox-ts", what: "Write TypeScript; a compiler turns it into Luau.", when: "Studios with web developers, or that want TypeScript's tooling and npm packages.", tradeoffs: "A build step, generated code you debug through, and a smaller pool of Roblox examples written in it.", link: "https://roblox-ts.com" },
+  { name: "nonstrict everywhere", what: "Only definite errors are reported.", when: "Prototypes and game jams.", tradeoffs: "Misses the type mistakes strict mode catches; harder to move to strict later." }
+]} />
+
+<Pro>
+
+Professional Luau teams keep `--!strict` on every file, put shared payload types in one module (Beacon Yard's `Types.luau`), mark every value from outside as `unknown`, and run the type check in CI so a red mark blocks the merge. Casts with `::` are reviewed like any other risky line.
+
+</Pro>
+
+<Analogy id="type-labels-jars" stage="break" />
+
+<Ask id="lsp-vs-runtime" kind="mcq" skills={["luau-types"]} data={{
+  prompt: "CI runs luau-lsp analyze and passes. Which bug can still reach players?",
+  options: [
+    "A client sending a table instead of a string, if the server handler casts the argument with :: ShopItem instead of checking it",
+    "A function called with a string where a number is annotated",
+    "A misspelt field on Config",
+    "An assignment of \"Running\" to a RoundPhase"
+  ],
+  answer: 0,
+  why: [
+    "A cast can satisfy the checker while the runtime still receives bad remote data.",
+    "A checked source call with that mismatched argument type is visible to luau-lsp.",
+    "The checker can see the fields on the typed Config table and flag a typo.",
+    "The literal Running is outside the declared RoundPhase type, so static checking can catch it."
+  ],
+  hint: "Which of these happens only while the game runs?",
+  explain: "The other three are in the source, so analyze catches them. A forged client argument arrives at run time, and a cast tells the checker not to worry about it. Only a runtime check stops it."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="luau-types-annotate" level={1} start="m06-drone-wrench" criteria={[
+  "You write the full signature of DataService.trySpend from memory",
+  "You check it against the file and explain each part"
+]} hints={[
+  "It takes a player and an amount, and answers yes or no.",
+  "Open src/server/DataService.luau on m06-drone-wrench and search for trySpend."
+]} solution={`function DataService.trySpend(player: Player, amount: number): boolean
+-- player: Player   the engine's Player instance
+-- amount: number   the price, a plain number
+-- : boolean        true when the coins were spent`}>
+
+Read a real signature until you could have written it.
+
+</Challenge>
+
+<Challenge id="luau-types-parse" level={2} runId="graded-parse-kind" start="The Run cell below" criteria={[
+  "parseKind accepts \"coin\", \"buy\" and \"deny\" and returns the exact literal",
+  "Wrong case, numbers and nil return nil",
+  "All five assertions pass"
+]} hints={[
+  "Compare value == \"coin\", elseif value == \"buy\", elseif value == \"deny\".",
+  "Return the string literal in each branch so strict mode narrows the type."
+]} solution={`local function parseKind(value: unknown): FeedbackKind?
+\tif value == "coin" then
+\t\treturn "coin"
+\telseif value == "buy" then
+\t\treturn "buy"
+\telseif value == "deny" then
+\t\treturn "deny"
+\tend
+\treturn nil
+end`}>
+
+Write `parseKind(value: unknown): FeedbackKind?` in the cell below. Passing the tests completes this challenge.
+
+</Challenge>
+
+<Run id="graded-parse-kind">
+
+```luau
+type FeedbackKind = "coin" | "buy" | "deny"
+-- Return the kind if value is one of the three strings, otherwise nil.
+local function parseKind(value: unknown): FeedbackKind?
+	return nil
+end
+```
+
+```luau tests
+assert(parseKind("coin") == "coin", "coin is a kind")
+assert(parseKind("deny") == "deny", "deny is a kind")
+assert(parseKind("Coin") == nil, "case matters")
+assert(parseKind(5) == nil, "numbers are not kinds")
+assert(parseKind(nil) == nil, "nil is not a kind")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="luau-types" level={3} start="m14-ship" test="luau-types" criteria={[
+  "challenges/luau_types_work.luau implements parseItem(value: unknown): ShopItem? by comparing, not casting",
+  "firstWhere<T> returns the first item the predicate accepts, or nil",
+  "The Course Runner prints TEST PASS for all eleven checks and a pass code",
+  "luau-lsp analyze reports no errors for the file"
+]} hints={[
+  "parseItem has the same shape as parsePhase.",
+  "firstWhere is the generic cell in this lesson, unchanged.",
+  "If analyze complains that unknown is not a ShopItem, you returned value instead of a string literal."
+]}>
+
+Start from the `m14-ship` tag in the game repo and write a type-safe parser for shop items and a generic helper. You edit only `challenges/luau_types_work.luau`; the solution is `challenges/solutions/luau-types.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="type-labels-jars" stage="retire" />
+
+<Recap points={[
+  "--!strict checks every file against its annotations before the game runs. Aliases and singleton unions (RoundPhase, ShopItem) name the data both sides share.",
+  "Values from outside are unknown until code narrows them with typeof or comparisons; a :: cast silences the checker without checking anything.",
+  "Generics let one function serve many types, and packs type several values in a row. The new type solver is general release, and m14-ship runs luau-lsp analyze in CI."
+]} analogies={["type-labels-jars"]} review={["strict-catches", "fix-annotation", "shop-unknown", "generic-result", "lsp-vs-runtime"]} next="m3-client-server/client-server" />
+
+<Narration>
+
+When one program sends a value to another, the receiver cannot trust it. Beacon Yard takes values from outside as unknown, and checks them against exact strings before using them. That pattern is the heart of this lesson.
+
+Beacon Yard runs the type checker in strict mode, in every file. The checker reads the labels on your values: this is a number, this is a player, this is one of three phases. It reports anything that does not fit, before you press Play.
+
+The labels can be simple, like number or player, or exact, like a union of three strings. Type aliases give them names, and the shared ones live in Types dot luau, which returns an empty table at run time. The types are only for the checker.
+
+That is the catch. Nothing reads the labels while the game runs. So anything from outside starts as unknown, and code narrows it with real comparisons. A double colon cast only tells the checker to trust you.
+
+Generics let one function work for any type. First where returns a number from a list of numbers, and a part from a list of parts. Type packs describe several values in a row, like extra variadic arguments.
+
+The checker itself was rebuilt. The new type solver reached general release in November 2025, and strict Studio places opt in with a workspace setting. Outside Studio, luau-lsp analyze checks every file from the command line, and Beacon Yard's m14-ship milestone already runs it in CI.
+
+</Narration>
+
+</Step>

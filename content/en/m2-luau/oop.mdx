@@ -1,0 +1,536 @@
+---
+title: "Objects in Luau: metatables, classes, composition"
+module: m2-luau
+order: 6
+kind: concept
+minutes: 75
+prereqs:
+  - m2-luau/debugging-basics
+objectives:
+  - Call methods with the colon and explain what self is
+  - Build a class from a table, a metatable and __index, and create independent objects from it
+  - Choose composition over inheritance, and say when a plain module table is the better design
+summary: Learn object-oriented programming in Luau for Roblox. The colon and self, metatables and __index, classes, inheritance, composition, and when Roblox games should not use classes at all, with runnable cells and Beacon Yard's drone.
+milestone: m03-coins-count
+---
+
+<Step id="one-drone" title="One drone, no class">
+
+Later in Beacon Yard, the yard gains a single enemy drone. In the game's source, that drone is just a plain table of fields (`model`, `root`, `colors`, `hits`, `highlight` and `healthBar`) driven by functions on `DroneService`. Its health and stun time are not table fields: they live as attributes on the drone's `root` part (`Health` and `StunnedUntil`). There is no `Drone` class, no `new`, and no metatable anywhere in the server code. This is a simplified sketch of that record, with the health and stun time written as fields to keep the focus on state:
+
+```luau
+local current = {
+	health = 100,
+	maxHealth = 100,
+	stunnedUntil = 0,
+	hits = {},
+}
+```
+
+<Shot src="/media/oop/chase.webp" app="studio" hotspots="/media/oop/chase.hotspots.json" alt="Beacon Yard during a drill: the drone with a health bar above it chases the player across the yard.">
+Beacon Yard's drone in action: one plain record, driven by functions on DroneService.
+</Shot>
+
+That is a deliberate choice, and by the end of this lesson you will be able to defend it or argue for a class instead. Suppose the design changes to three drones per round, each with its own health and stun timer. Then you want many objects that behave the same way. That is what classes are for.
+
+<Ask id="drone-count" kind="mcq" skills={["oop", "beacon-yard"]} data={{
+  prompt: "DroneService keeps the drone in one module-level variable, current. How many drones can exist at once?",
+  options: ["One", "One per player", "Six, one per pad", "As many as the round spawns"],
+  answer: 0,
+  why: [
+    "DroneService keeps one current slot and its actions target that one drone.",
+    "The current slot is shared by the service and is not indexed by player.",
+    "Coin pads are separate objects, while the service stores only one drone.",
+    "The round uses a service with one current drone slot rather than an array of drones."
+  ],
+  hint: "A single variable holds a single record.",
+  explain: "current holds one drone table. Functions such as damageFromWrench act on it directly, which is simple because there is only ever one."
+}} />
+
+</Step>
+
+<Step id="colon" title="Methods and self">
+
+A <Term id="method">method</Term> is a function stored on a table that works on that table. Luau has a shortcut for it, the colon. `drone:damage(34)` means `drone.damage(drone, 34)`: the table itself is passed as the first argument, which the function calls `self`. Defining with a colon, `function Drone:damage(amount)`, adds that hidden `self` parameter for you.
+
+You have used the colon on strings and Roblox objects since the first lessons: `name:upper()`, `event:Connect(...)`. Mixing up colon and dot is one of the most common Luau bugs, because the wrong value lands in `self`.
+
+<Run id="colon-dot" expect={`66
+32
+false main:3: attempt to index number with 'health'`}>
+
+```luau
+local drone = { health = 100 }
+function drone:damage(amount)
+	self.health -= amount
+	return self.health
+end
+print(drone:damage(34))
+print(drone.damage(drone, 34))
+local ok, message = pcall(function()
+	return drone.damage(34)
+end)
+print(ok, message)
+```
+
+</Run>
+
+<Ask id="dot-call" kind="predict" skills={["oop"]} data={{
+  prompt: "In drone.damage(34), which value lands in self?",
+  code: "function drone:damage(amount)\n    self.health -= amount\nend\ndrone.damage(34)",
+  options: ["34", "drone", "nil", "amount"],
+  answer: 0,
+  why: [
+    "The dot call passes 34 as its first argument, which lands in self.",
+    "A colon call would pass drone automatically, while this dot call only passes 34.",
+    "The second argument is missing, so amount is nil and self already holds 34.",
+    "The first argument fills self, leaving the named amount parameter empty."
+  ],
+  hint: "A dot call passes exactly the arguments you write.",
+  explain: "Without the colon, the first argument you pass becomes self. self is 34 and amount is nil, so reading self.health fails: you cannot index a number."
+}} />
+
+</Step>
+
+<Step id="metatables" title="Metatables: where to look next">
+
+Copying every method into every drone table would waste memory and make changes painful. Luau's answer is the <Term id="metatable">metatable</Term>: a second table attached to the first, holding special keys called metamethods that change how the first table behaves<Cite id="rbx-metatables" />.
+
+The one you need for classes is `__index`. When you read a key that a table does not have, Luau checks its metatable's `__index`. If that is a table, Luau looks the key up there instead. Two built-in functions show it clearly: `setmetatable(t, mt)` attaches metatable `mt` to table `t` (and returns `t`), and `rawget(t, key)` reads straight from `t` without checking `__index`.
+
+<Analogy id="class-recipe-book" stage="introduce" />
+
+<Concept analogy="class-recipe-book">
+
+A class is a shared recipe book. Each drone is a small card with its own numbers (health, name), and a note on the card says "for anything not written here, see the book".
+
+</Concept>
+
+<Run id="index-fallback" expect={`Drone1 100 12
+nil
+66 100`}>
+
+```luau
+local defaults = { health = 100, speed = 12 }
+local drone = setmetatable({ name = "Drone1" }, { __index = defaults })
+print(drone.name, drone.health, drone.speed)
+print(rawget(drone, "health"))
+drone.health = 66
+print(drone.health, defaults.health)
+```
+
+</Run>
+
+</Step>
+
+<Step id="class" title="A class in eight lines">
+
+Put the colon and `__index` together and you have the standard Luau class pattern:
+
+1. `local Drone = {}` holds the methods.
+2. `Drone.__index = Drone` makes the class its own fallback table.
+3. `Drone.new(...)` creates a fresh table, attaches `Drone` as its metatable, fills in its own fields and returns it.
+4. Methods use the colon, so `self` is the object.
+
+Every object gets its own `health`, and every object shares the one copy of `damage` that lives on `Drone`.
+
+<Run id="drone-class" expect={`66 32 100
+nil true`}>
+
+```luau
+local Drone = {}
+Drone.__index = Drone
+function Drone.new(name, health)
+	local self = setmetatable({}, Drone)
+	self.name = name
+	self.health = health
+	return self
+end
+function Drone:damage(amount)
+	self.health = math.max(0, self.health - amount)
+	return self.health
+end
+local a = Drone.new("A", 100)
+local b = Drone.new("B", 100)
+print(a:damage(34), a:damage(34), b.health)
+print(rawget(a, "damage"), a.damage == b.damage)
+```
+
+</Run>
+
+<Ask id="three-hits" kind="number" skills={["oop", "beacon-yard"]} data={{
+  prompt: "With max health 100 and wrench damage 34, a drone made with Drone.new(\"A\", 100) takes how many :damage(34) calls to reach 0?",
+  answer: 3,
+  unit: "calls",
+  hint: "100, then 66, then 32, then...",
+  explain: "66 after one hit, 32 after two, and math.max(0, -2) is 0 after three. Beacon Yard's real drone also falls on the third wrench hit."
+}} />
+
+</Step>
+
+<Step id="more-metamethods" title="Other metamethods">
+
+`__index` is not the only metamethod. A few others are worth knowing:
+
+- `__tostring` decides what `print` and `tostring` show.
+- `__eq` decides what `==` means for two objects.
+- `__add`, `__mul` and friends let objects use arithmetic; Roblox's own `Vector3` behaves this way.
+- `__newindex` runs when you write a key the table does not have, which is how read-only or validated tables are built.
+
+<Run id="tostring-meta" expect={`Drone A at 100 health`}>
+
+```luau
+local Drone = {}
+Drone.__index = Drone
+Drone.__tostring = function(self)
+	return `Drone {self.name} at {self.health} health`
+end
+function Drone.new(name)
+	return setmetatable({ name = name, health = 100 }, Drone)
+end
+print(Drone.new("A"))
+```
+
+</Run>
+
+</Step>
+
+<Step id="shared-trap" title="Where the recipe book breaks">
+
+<Analogy id="class-recipe-book" stage="use" />
+
+Reading through `__index` works like the book. Writing does not: `self.health = 66` writes onto the object's own card, never into the book. The trap is a table that lives in the book. Every object reads the same one, and a change made through any object changes it for all.
+
+<Run id="shared-table-bug" expect={`true`}>
+
+```luau
+local Drone = { hits = {} }
+Drone.__index = Drone
+function Drone.new()
+	return setmetatable({}, Drone)
+end
+function Drone:recordHit(player)
+	self.hits[player] = true
+end
+local a = Drone.new()
+local b = Drone.new()
+a:recordHit("Ava")
+print(b.hits.Ava)
+```
+
+</Run>
+
+<Analogy id="class-recipe-book" stage="break" />
+
+<Ask id="hits-fix" kind="mcq" skills={["oop", "beacon-yard"]} data={{
+  prompt: "A Drone tracks each player's last hit time in a hits table. In a class version, where must that table be created?",
+  options: [
+    "Inside Drone.new, as self.hits = {}, so every drone gets its own",
+    "On the Drone class table, so all drones can share it",
+    "In Config, so both sides can read it",
+    "In __index"
+  ],
+  answer: 0,
+  why: [
+    "Creating the table in Drone.new gives each instance an independent set of hit timestamps.",
+    "A shared class table would make one drone's hit change another drone's cooldown.",
+    "Config is useful for shared constants, while hit timestamps are per-drone runtime state.",
+    "__index supplies fallback values or methods, while new can create a separate table for each instance."
+  ],
+  hint: "Remember the shared seen table on the coin pads.",
+  explain: "A table on the class is one table for every object. Creating it in new gives each drone its own, just as spawnCoin creates a fresh seen set for each coin."
+}} />
+
+</Step>
+
+<Step id="inheritance" title="Inheritance, briefly">
+
+A class can fall back to another class. Give `Boss` a metatable whose `__index` is `Drone`, and a boss object first looks in its own table, then in `Boss`, then in `Drone`. `Boss` can replace a method and still call the original. This is inheritance.
+
+<Run id="inheritance" expect={`283`}>
+
+```luau
+local Drone = {}
+Drone.__index = Drone
+function Drone.new(health)
+	return setmetatable({ health = health }, Drone)
+end
+function Drone:damage(amount)
+	self.health -= amount
+	return self.health
+end
+local Boss = setmetatable({}, { __index = Drone })
+Boss.__index = Boss
+function Boss.new()
+	return setmetatable(Drone.new(300), Boss)
+end
+function Boss:damage(amount)
+	return Drone.damage(self, amount / 2)
+end
+print(Boss.new():damage(34))
+```
+
+</Run>
+
+Chains of three or four classes get hard to follow quickly: to know what `boss:damage` does, you must read every level. That is why most Roblox studios avoid deep inheritance.
+
+<Ask id="lookup-order" kind="order" skills={["oop"]} data={{
+  prompt: "boss:damage(34) is called on an object made by Boss.new. In what order does Luau look for damage?",
+  items: ["The boss object's own table", "The Boss class table", "The Drone class table"],
+  hint: "Each __index points one level up.",
+  explain: "The object has no damage field, so its metatable's __index sends Luau to Boss. Boss defines damage, so the search stops there; if it did not, Boss's own metatable would send Luau on to Drone."
+}} />
+
+</Step>
+
+<Step id="composition" title="Composition: build from parts">
+
+Instead of a family tree of classes, build an object from smaller parts it owns: a health part, a mover, a stun timer. Each part does one job and can be reused by anything (a drone, a crawler, a turret). This is <Term id="composition">composition</Term>, and the usual advice is to prefer it over inheritance.
+
+<Run id="composition" expect={`66 250`}>
+
+```luau
+local Health = {}
+Health.__index = Health
+function Health.new(max)
+	return setmetatable({ current = max, max = max }, Health)
+end
+function Health:take(amount)
+	self.current = math.max(0, self.current - amount)
+	return self.current == 0
+end
+local function newDrone()
+	return { health = Health.new(100), speed = 12 }
+end
+local function newTurret()
+	return { health = Health.new(250) }
+end
+local drone = newDrone()
+local turret = newTurret()
+drone.health:take(34)
+print(drone.health.current, turret.health.current)
+```
+
+</Run>
+
+<Ask id="compose-crawler" kind="mcq" skills={["oop"]} data={{
+  prompt: "A later milestone adds a ground crawler that walks and can be stunned, but cannot fly. With composition, what does the crawler get?",
+  options: [
+    "A Health part and a stun timer, plus its own walking mover",
+    "It must inherit from Drone and switch off flying",
+    "A copy of DroneService",
+    "Nothing: enemies cannot share code"
+  ],
+  answer: 0,
+  why: [
+    "Reuse health and stun behaviour with a walking mover that fits the crawler.",
+    "Composition lets you include walking and leave out flying without inheriting Drone.",
+    "The crawler can reuse the pieces it needs without copying the entire service.",
+    "Enemies can share health and stun behaviour even when their movement differs."
+  ],
+  hint: "Which parts does it share with the drone, and which does it not?",
+  explain: "With composition you reuse the parts that fit and leave out the ones that do not. Inheriting from Drone would drag in flying and then fight it."
+}} />
+
+</Step>
+
+<Step id="when-not" title="When not to use classes in Roblox">
+
+Classes earn their keep when you have many things of the same kind with their own state: projectiles, enemies, inventory slots. Much of a Roblox game is not like that.
+
+<Analogy id="services-departments" stage="introduce" />
+
+- **Services are singletons.** There is one `CoinService`, one `DataService`. A module table with functions is already one object; a class with one instance only adds ceremony.
+- **Data that is saved or sent must be plain.** When a table is sent across the network between server and client (Module 3) or saved to persistent storage (Module 6), Roblox keeps only plain data and strips metatables<Cite id="rbx-remote-events" />. Beacon Yard's `Profile` is a plain table for that reason.
+- **Roblox already has objects.** A `Part`, a `Model` or a `Tool` with attributes and tags is often the right object, and other systems can find it.
+
+<Analogy id="services-departments" stage="use" />
+
+<Ask id="service-or-drone" kind="mcq" skills={["oop", "beacon-yard"]} data={{
+  prompt: "Beacon Yard needs three drones, each with its own health. Should DroneService itself be copied three times?",
+  options: ["No. One DroneService can manage a separate state record or object for each drone.", "Yes. Each drone needs a separate service fetched by name."],
+  answer: 0,
+  why: [
+    "One service can update three separate drones as long as each has its own health state.",
+    "Separate health needs separate state, which one service can manage for all three drones."
+  ],
+  hint: "What needs to be separate: the manager or the health?",
+  explain: "The service is shared. Each drone needs its own state, not another copy of the service that manages it."
+}} />
+
+<Analogy id="services-departments" stage="break" />
+
+<Ask id="profile-plain" kind="mcq" skills={["oop", "beacon-yard"]} data={{
+  prompt: "Why is Beacon Yard's Profile ({ coins = 0 }) a plain table and not a class with methods like profile:spend(25)?",
+  options: [
+    "Saved and networked data only keeps plain values, so metatables and methods would not survive",
+    "Metatables do not work on the server",
+    "Classes cannot hold numbers",
+    "Plain tables are always faster to read"
+  ],
+  answer: 0,
+  why: [
+    "Plain saved values survive storage and transfer without depending on methods or a metatable.",
+    "Metatables work in server Luau, but they are not part of the profile's stored data.",
+    "A class instance can hold numbers, while the profile needs data that survives a save and load.",
+    "The deciding factor is what survives serialization, rather than how fast the table is to read."
+  ],
+  hint: "What happens to a table's metatable when it is saved or sent between server and client?",
+  explain: "Persistent storage and network messages carry plain data only, so a loaded profile would lose its metatable and methods. Keeping the functions on DataService and the data plain avoids that trap."
+}} />
+
+</Step>
+
+<Step id="choose" title="Choosing a style">
+
+<Alternatives title="Ways to organise game objects in Luau" items={[
+  { name: "Module table of functions", what: "One table with functions, state in module locals. Beacon Yard's services.", when: "Singletons: services, controllers, config.", tradeoffs: "Only one of it; awkward if you later need many." },
+  { name: "Metatable class", what: "Table, __index and a new constructor.", when: "Many objects with their own state and shared behaviour: projectiles, enemies, UI widgets.", tradeoffs: "Colon and dot mix-ups; data loses its metatable if saved or sent across the network." },
+  { name: "Closure objects", what: "A function that returns a table of functions closing over private locals.", when: "Small objects that need truly private state.", tradeoffs: "Each object carries its own copy of every function, so memory grows with the count." },
+  { name: "ECS (jecs, Matter)", what: "Entities are ids; components are plain data; systems loop over all entities with given components.", when: "Games with thousands of similar things, or studios that want data-oriented code.", tradeoffs: "A different way of thinking; overkill for a small game.", link: "https://github.com/Ukendio/jecs" }
+]} />
+
+<Pro>
+
+Professional Roblox code tends to be flatter than textbook OOP. Studios use services as module tables, classes for things that come in numbers, composition instead of deep inheritance, and plain tables for anything that is saved or sent. When they do write classes, they give them a typed `new`, a `Destroy` method that disconnects every connection the object made, and no shared mutable tables on the class.
+
+</Pro>
+
+<Deeper title="Typing a class">
+
+Under `--!strict`, the usual way to name a class's type is `export type Drone = typeof(setmetatable({} :: { health: number }, Drone))`. The next lesson explains `typeof` in types and how the new type solver improves inference for patterns like this.
+
+</Deeper>
+
+<Ask id="pick-style" kind="match" skills={["oop"]} data={{
+  prompt: "Match each Beacon Yard thing to the style that fits it best.",
+  pairs: [
+    ["DataService", "Module table of functions"],
+    ["Fifty wrench sparks with their own lifetimes", "Metatable class"],
+    ["A player's saved Profile", "Plain table of data"],
+    ["Thousands of identical crates with physics", "ECS"]
+  ],
+  hint: "Count how many of each exist, and whether the data is saved.",
+  explain: "One service: a module table. Many sparks with their own state: a class. Saved data: plain. Thousands of similar things: an ECS is built for that scale."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="oop-tostring" level={1} start="Any Run cell in this lesson" criteria={[
+  "A Coin class has new(value) and a __tostring that prints Coin worth 5",
+  "print(Coin.new(5)) shows that text"
+]} hints={[
+  "Put __tostring on the class table, next to __index.",
+  "Use string interpolation with self.value."
+]} solution={`local Coin = {}
+Coin.__index = Coin
+Coin.__tostring = function(self)
+\treturn \`Coin worth {self.value}\`
+end
+function Coin.new(value)
+\treturn setmetatable({ value = value }, Coin)
+end
+print(Coin.new(5))`}>
+
+Give a class a readable printout.
+
+</Challenge>
+
+<Challenge id="oop-stun" level={2} runId="graded-stun" start="The Run cell below" criteria={[
+  "Stun.new(seconds) returns an object whose metatable is Stun",
+  "start(now) and active(now) live on Stun, not copied onto each object",
+  "Two Stun objects track independent timers and pass all assertions"
+]} hints={[
+  "return setmetatable({ seconds = seconds, untilTime = nil }, Stun)",
+  "active(now) returns self.untilTime ~= nil and now < self.untilTime."
+]} solution={`local Stun = {}
+Stun.__index = Stun
+function Stun.new(seconds)
+\treturn setmetatable({ seconds = seconds, untilTime = nil }, Stun)
+end
+function Stun:start(now)
+\tself.untilTime = now + self.seconds
+end
+function Stun:active(now)
+\treturn self.untilTime ~= nil and now < self.untilTime
+end`}>
+
+Build the `Stun` class in the cell below. Passing the tests completes this challenge.
+
+</Challenge>
+
+<Run id="graded-stun">
+
+```luau
+-- Write a Stun class: Stun.new(seconds), stun:start(now) and stun:active(now).
+-- active is true from start until start + seconds (exclusive).
+-- Methods must live on Stun, not on each object.
+local Stun = {}
+Stun.__index = Stun
+function Stun.new(seconds)
+	return {}
+end
+```
+
+```luau tests
+local a = Stun.new(1.6)
+local b = Stun.new(1.6)
+assert(getmetatable(a) == Stun, "objects use Stun as their metatable")
+assert(rawget(a, "active") == nil, "methods are shared, not copied")
+a:start(10)
+assert(a:active(10.5) == true, "stunned 0.5 s after start")
+assert(a:active(11.6) == false, "free again at start + 1.6")
+assert(b:active(10.5) == false, "b was never stunned")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="oop" level={3} start="m14-ship" test="oop" criteria={[
+  "challenges/oop_work.luau defines Cooldown.new(gap), cooldown:ready(now) and cooldown:use(now)",
+  "Methods live on Cooldown and are shared through the metatable",
+  "use returns true and records the time only when ready; two cooldowns never share state",
+  "The Course Runner prints TEST PASS for every oop check and a pass code"
+]} hints={[
+  "Start new with local self = setmetatable({}, Cooldown).",
+  "ready is true when nothing was recorded yet, or now - self.last >= self.gap.",
+  "use calls ready first and only then writes self.last = now."
+]}>
+
+Start from the `m14-ship` tag in the game repo and write a reusable `Cooldown` class. You edit only `challenges/oop_work.luau`; the solution is `challenges/solutions/oop.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="class-recipe-book" stage="retire" />
+
+<Analogy id="services-departments" stage="retire" />
+
+<Recap points={[
+  "The colon passes the table as self: obj:method(x) is obj.method(obj, x). Mixing colon and dot puts the wrong value in self.",
+  "A class is a table of methods with __index pointing at itself; new attaches it as the metatable of each object. Reads fall back to the class, writes stay on the object, so never keep shared mutable tables on the class.",
+  "Prefer composition to inheritance, use module tables for singletons, and keep saved or networked data plain: metatables do not survive saving or network sends."
+]} analogies={["class-recipe-book", "services-departments"]} review={["dot-call", "hits-fix", "lookup-order", "profile-plain", "pick-style"]} next="m2-luau/luau-types" />
+
+<Narration>
+
+Beacon Yard has one drone, and no drone class. It is a plain record with a few fields, and the drone service holds the functions. If the game ever needs three drones at once, each with its own health and stun timer, that is when a class pays off.
+
+Start with the colon. Drone colon damage passes the drone itself as the first argument, which the method calls self. Use a dot by mistake, and the number lands in self instead.
+
+Next, metatables. A metatable is a second table attached to the first with setmetatable. The key one is double underscore index. When a table is missing a key, Luau looks there instead. That gives you a class: one table of shared methods, and a constructor called new that makes small objects pointing back to it. Like cards that say, for anything not written here, see the recipe book.
+
+The picture breaks on writes. Writing a field puts it on the card, not in the book. But a table stored in the book is shared by every object, so one drone's hits would show up on all of them. Create those tables in new.
+
+Inheritance chains classes together, and gets hard to read fast. Composition builds an object from small parts instead, and is usually the better choice.
+
+And often you need no class at all. Services are singletons, so a module table is enough. Anything saved or sent across the network must be plain data, because metatables do not survive the trip.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,290 @@
+---
+title: "Debugging basics: Output, stack traces and breakpoints"
+module: m2-luau
+order: 5
+kind: tool
+minutes: 20
+prereqs:
+  - m2-luau/events-and-tasks
+objectives:
+  - Choose between print, warn and error, and predict how each changes Output and script execution
+  - Read an Output line and stack trace to find the script, the line and the caller that passed a bad value
+  - Pause Beacon Yard in Studio with a breakpoint and inspect Watch, Call Stack and stepping controls
+summary: "Debug Luau scripts in Roblox Studio. Use print, warn and error, read Output and stack traces, and pause Beacon Yard with breakpoints, Watch, Call Stack and stepping."
+milestone: m03-coins-count
+---
+
+<Narration>
+
+Every script you write from here on will misbehave at least once. Debugging is how you stop guessing and look at what the code actually did.
+
+You start with three built-in calls that write to the Output window. Print writes plain text and keeps running. Warn writes a yellow line you can filter for, and keeps running. Error writes a red line, prints a stack trace, and stops the current thread immediately.
+
+When an error appears, read the red line first for the script path, the line number, and the message. Then read the stack trace under it to see which function called which. Remember where the alarm sounds: it rings on the line that failed, which can be several lines after the bug that made a value nil.
+
+Once a bug hides inside a function that runs over and over, print statements get noisy fast. That is when you click the gutter next to a line in Studio to place a breakpoint. Play pauses right before that line runs, and a yellow arrow shows where you are. Open Watch to inspect live values, open Call Stack to see who called the function, and step one line at a time with F10, F11, and Shift plus F11. Let's practise both in the browser and in Beacon Yard.
+
+</Narration>
+
+<Step id="print-warn-error" title="Three ways to talk to Output">
+
+At `m02-the-pad`, Beacon Yard printed every touch on `Pad1` with `print`. One milestone later, `DataService.get` refuses a missing player profile with `error`:
+
+<Source at="m03-coins-count" file="game/src/server/DataService.luau" start="function DataService.get(player: Player): Profile" end="end" />
+
+Luau and Roblox give you three calls that write to Studio's Output window:
+
+- **`print(...)`** writes a plain line and keeps running<Cite id="rbx-lua-globals" />. Use it for temporary checks.
+- **`warn(...)`** writes a yellow warning and keeps running<Cite id="rbx-roblox-globals" />. Use it for recoverable problems, such as a missing optional setting.
+- **`error(message, level)`** writes a red error, prints a <Term id="stack-trace">stack trace</Term>, and stops the current thread<Cite id="rbx-lua-globals" />. Passing `2` as `level` points the line number at the caller instead of inside the helper.
+
+Run this cell to watch `print`, `warn` and `error` behave side by side. Notice whether the final line runs.
+
+<Run id="print-warn-error-demo">
+
+```luau
+local function takeCoins(balance, cost)
+	print("Checking cost:", cost)
+	if balance == nil then
+		error("Missing balance", 2)
+	end
+	if cost > balance then
+		warn("Not enough coins:", balance)
+		return balance
+	end
+	return balance - cost
+end
+
+print("Result 1:", takeCoins(10, 25))
+print("Result 2:", takeCoins(nil, 5))
+print("This line never runs")
+```
+
+</Run>
+
+<Ask id="pick-output-call" kind="match" skills={["debugging", "luau-basics"]} data={{
+  prompt: "Match each Beacon Yard situation to the Output call that fits best.",
+  pairs: [
+    ["Confirming the server script booted during m02", "print"],
+    ["Noting that an optional asset id is still 0 while the game keeps running", "warn"],
+    ["Stopping immediately because DataService.get was given a player with no profile", "error"]
+  ],
+  hint: "Only one of the three stops the current thread.",
+  explain: "print logs normal progress, warn flags a recoverable issue in yellow without stopping, and error halts the current thread in red."
+}} />
+
+</Step>
+
+<Step id="reading-output-traces" title="Reading Output and a stack trace">
+
+Studio's **Output** window opens from the **Window** menu or the **Script** tab toolbar<Cite id="rbx-output" />. Its top bar lets you filter by message type (**Error**, **Warning**, **Information**), by context (**Server** or **Client**), or by search text, and you can clear old noise with `Ctrl+K` on Windows or `Cmd+K` on macOS<Cite id="rbx-output" />.
+
+When `error` fires, Output prints the red message followed by a <Term id="stack-trace">stack trace</Term>: `Stack Begin`, each active call from innermost to outermost, and `Stack End`.
+
+<Concept analogy="smoke-alarm">
+
+Think of the fire alarm panel by a building's front door. The red line names the room (script), zone (line number) and problem (message); the stack trace lists the doors the call passed through to get there.
+
+</Concept>
+
+<Analogy id="smoke-alarm" stage="use" />
+
+<Ask id="trace-beacon-yard" kind="mcq" skills={["debugging", "beacon-yard"]} data={{
+  prompt: "DataService.get calls error(\"No profile for \" .. player.Name, 2). What does the second argument, 2, change in Output?",
+  options: [
+    "It points the error line at the script that called DataService.get, instead of inside DataService.get",
+    "It prints the error twice so you do not miss it",
+    "It downgrades the error to a yellow warning",
+    "It stops both the server and every client"
+  ],
+  answer: 0,
+  why: [
+    "Level 2 points the error at the caller of DataService.get so you can find the bad call.",
+    "The level selects a stack frame and still produces one error.",
+    "The level changes the reported line, while error still raises an error.",
+    "The level changes attribution without telling other scripts or clients to stop."
+  ],
+  hint: "Level 1 is the function that called error; level 2 is one step up the stack.",
+  explain: "Passing level 2 blames the caller that passed an unknown player, so the red line sends you straight to the broken call site."
+}} />
+
+</Step>
+
+<Step id="where-alarm-breaks" title="Where the alarm picture breaks">
+
+A smoke alarm rings where the smoke hits the sensor, not where the toaster caught fire. A Luau error is the same: it fires on the line that tries to use `nil`, even if an earlier line created that `nil`. Try to answer before opening the breakdown.
+
+<Analogy id="smoke-alarm" stage="break" />
+
+Run this Beacon Yard coin helper. Read the error line, find where the bad value actually entered, and fix the bug so both tests pass.
+
+<Run id="fix-award">
+
+```luau
+local COIN_VALUE = 5
+
+local function awardCoins(profile, pickups)
+	profile.coins += pickups * COIN_VALUE
+	return profile.coins
+end
+
+local profiles = {
+	Ada = { coins = 10 },
+}
+
+-- Fix the bug below so Ada's balance updates to 25.
+local playerProfile = profiles["ada"]
+print(awardCoins(playerProfile, 3))
+```
+
+```luau tests
+assert(profiles.Ada.coins == 25, "Expected profiles.Ada.coins to be 25")
+assert(awardCoins({ coins = 0 }, 2) == 10, "Expected 2 pickups to add 10 coins")
+```
+
+</Run>
+
+<Ask id="nil-source" kind="predict" skills={["debugging", "beacon-yard"]} data={{
+  prompt: "In the broken starter cell above, which line throws the error, and which line caused it?",
+  code: "local function awardCoins(profile, pickups) -- line 3\n\tprofile.coins += pickups * COIN_VALUE   -- line 4\nend\nlocal playerProfile = profiles[\"ada\"]       -- line 13\nawardCoins(playerProfile, 3)                -- line 14",
+  options: [
+    "Line 4 throws attempt to index nil with 'coins', because line 13 looked up \"ada\" instead of \"Ada\"",
+    "Line 13 throws an error as soon as a missing table key is read",
+    "Line 14 throws attempt to call a nil value",
+    "Nothing errors; Luau creates profiles.ada automatically"
+  ],
+  answer: 0,
+  why: [
+    "The lowercase lookup on line 13 returns nil, which line 4 tries to index for coins.",
+    "The profiles table exists, so reading a missing key on line 13 just returns nil.",
+    "Line 14 calls a defined function, and the error happens inside it when it reads profile.coins.",
+    "Reading a missing key returns nil and leaves the profiles table as it was."
+  ],
+  hint: "Reading a missing key from a Luau table returns nil quietly.",
+  explain: "Table keys are case-sensitive. Line 13 quietly returns nil, and the crash only happens on line 4 when awardCoins reads profile.coins."
+}} />
+
+</Step>
+
+<Step id="breakpoints-watch-stack" title="Pause the script with a breakpoint">
+
+Prints tell you what happened after the fact. A <Term id="breakpoint" /> pauses the script right before a line runs so you can inspect live state while the game is frozen<Cite id="rbx-debugging" />.
+
+In Studio's Script Editor, click in the gutter just to the right of a line number to insert a breakpoint (a red circle appears)<Cite id="rbx-debugging" />. When Play reaches that line, execution pauses and a yellow arrow marks the line about to run. Open **Watch** and **Call Stack** from the **Script** tab toolbar or **Window > Debug**:
+
+- **Watch** shows every local variable in scope under **Variables**, and lets you type custom expressions under **My Watches**<Cite id="rbx-debugging" />.
+- **<Term id="call-stack">Call Stack</Term>** lists every active call from the current line back to the event or script that started it<Cite id="rbx-debugging" />.
+- Studio's mezzanine stepping controls move one line at a time: **Step Over** (`F10`), **Step Into** (`F11`), **Step Out** (`Shift+F11`), and **Resume Scripts**<Cite id="rbx-debugging" />.
+
+<Shot id="gutter-breakpoint" src="/media/debugging-basics/gutter-breakpoint.webp" app="studio" hotspots="/media/debugging-basics/gutter-breakpoint.hotspots.json" alt="Roblox Studio paused on DataService.addCoins at line 63 of CoinService.luau, showing the red breakpoint circle with a yellow arrow in the gutter, the Watch window listing local variables with amount equal to 5, and the Call Stack naming the paused frame.">
+A breakpoint paused in `CoinService.luau`: red circle and yellow arrow in the gutter, Watch inspecting `amount`, and Call Stack showing who triggered it.
+</Shot>
+
+<Ask id="stepping-match" kind="match" skills={["debugging"]} data={{
+  prompt: "Match each Studio debugger control to what it does while paused.",
+  pairs: [
+    ["Step Over (F10)", "Run the current line without entering functions it calls"],
+    ["Step Into (F11)", "Move inside the function called on the current line"],
+    ["Step Out (Shift+F11)", "Finish the current function and pause back in its caller"],
+    ["Resume Scripts", "Keep running normally until the next breakpoint"]
+  ],
+  hint: "Over skips the body of a called function; Into enters it.",
+  explain: "Step Over runs one line at the current level, Step Into descends into a called function, Step Out returns to the caller, and Resume Scripts continues normal play."
+}} />
+
+</Step>
+
+<Step id="try-it-in-studio" title="Pause CoinService in Studio">
+
+<Alternatives items={[
+  { name: "print and warn", what: "Writes values to Output without pausing.", when: "Quick checks, timing-sensitive loops, or messages you also want in live logs.", tradeoffs: "Requires editing the script; easy to forget and commit noise." },
+  { name: "Studio breakpoints", what: "Pauses the script on a line so you inspect Watch and Call Stack.", when: "Tracing a branch, nil value or unexpected argument during Play.", tradeoffs: "Pausing changes timing, so race conditions can behave differently while paused." },
+  { name: "error and assert", what: "Fails fast with a stack trace when an assumption breaks.", when: "Catching invalid state early, like DataService.get checking for a missing profile.", tradeoffs: "Halts the current thread unless caught with pcall." }
+]} />
+
+<Pro>
+
+Keep temporary `print` calls out of commits. When you want a lasting warning, guard it so it prints once instead of spamming Output every frame. Once you reach testing and performance, <XRef to="m10-testing-performance/debugging" /> covers logpoints, conditional breakpoints, the `F9` Developer Console, the command bar's separate `require` cache and Creator Hub Error Reports.
+
+</Pro>
+
+<BuildAlong from="m03-coins-count" files={["src/server/CoinService.luau", "src/server/DataService.luau"]}>
+
+<Do expect="Play pauses with a yellow arrow on DataService.addCoins(player, amount). Watch shows amount as 5, and Call Stack shows the Touched handler.">
+
+Check out `m03-coins-count`, open `CoinService` in Studio, click the gutter next to `DataService.addCoins(player, amount)`, press **Play**, and walk onto a coin pad.
+
+</Do>
+
+<Do expect="The yellow arrow jumps inside DataService.addCoins, steps past profile.coins += amount, and Resume Scripts returns you to Play with 5 coins in leaderstats.">
+
+Press **Step Into** (`F11`) to enter `DataService.addCoins`, press **Step Over** (`F10`) until `profile.coins += amount` runs, inspect `profile.coins` in **Watch**, then click **Resume Scripts**.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="coin-step-into" kind="mcq" skills={["debugging", "beacon-yard"]} data={{
+  prompt: "Play is paused on DataService.addCoins(player, amount) in CoinService.luau. You want to watch profile.coins change line by line inside addCoins. Which button do you press?",
+  options: [
+    "Step Into (F11)",
+    "Step Over (F10)",
+    "Step Out (Shift+F11)",
+    "Clear Output (Ctrl+K)"
+  ],
+  answer: 0,
+  why: [
+    "Step Into enters addCoins so you can see the balance change as you advance through the function.",
+    "Step Over runs the call without pausing on its body line by line.",
+    "Step Out finishes the current function and returns to its caller.",
+    "Clearing the log does not move the debugger through the call."
+  ],
+  hint: "You want to enter the function on the current line.",
+  explain: "Step Into (F11) enters DataService.addCoins so you can step through its body; Step Over (F10) would run all of addCoins in one jump."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenge and recap">
+
+<Challenge id="debug-coin-payout" level={1} runId="fix-award" start="m03-coins-count" criteria={[
+  "Read the red error line in the fix-award cell and trace it back to the lookup key",
+  "Fix the lookup so profiles.Ada.coins reaches 25",
+  "Both assertions in the cell pass"
+]} hints={[
+  "The error points at line 4, where profile.coins is read, because profile is nil.",
+  "Check the capitalization of the key used to look up Ada in profiles."
+]} solution={`local playerProfile = profiles["Ada"]`}>
+
+Fix the broken lookup in the `fix-award` cell above so both tests pass.
+
+</Challenge>
+
+<Ask id="output-filter-side" kind="mcq" skills={["debugging", "beacon-yard"]} data={{
+  prompt: "CoinService.luau runs inside ServerScriptService. Which context filter in Studio's Output window shows its print and warn lines?",
+  options: [
+    "Server",
+    "Client",
+    "Edit",
+    "User Plugin"
+  ],
+  answer: 0,
+  why: [
+    "CoinService runs in the server context, so its messages appear under Server.",
+    "Client shows messages from the client simulation, while CoinService runs on the server.",
+    "Edit shows messages from the editing context rather than the running server.",
+    "User Plugin messages come from plugins, while this module runs as game code on the server."
+  ],
+  hint: "Scripts in ServerScriptService run on one side of the playtest.",
+  explain: "CoinService is a server module required by the server script, so its Output messages are tagged with the Server context."
+}} />
+
+<Analogy id="smoke-alarm" stage="retire" />
+
+<Recap points={[
+  "print writes plain info, warn writes filterable yellow warnings, and error halts the current thread with a stack trace.",
+  "Read the red error line for script, line and message, then trace backwards to where the bad value was created.",
+  "Breakpoints pause Play on a line so Watch, Call Stack and F10/F11/Shift+F11 stepping let you inspect live values without guessing."
+]} analogies={["smoke-alarm"]} review={["pick-output-call", "trace-beacon-yard", "nil-source", "coin-step-into"]} next="m2-luau/oop" />
+
+</Step>

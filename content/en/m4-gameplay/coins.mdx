@@ -1,0 +1,376 @@
+---
+title: "Coins: touch, debounce, respawn, leaderstats"
+module: m4-gameplay
+order: 2
+kind: project
+minutes: 70
+prereqs:
+  - m4-gameplay/world-building
+  - m3-client-server/security
+objectives:
+  - Trace one coin from Touched through the server checks to the leaderstats IntValue
+  - Explain why one visit pays once, and why a far touch must not burn the pickup
+  - Change COIN_VALUE and predict which tests move
+summary: Make a Roblox coin pickup that cannot be farmed. Follow Beacon Yard's CoinService through Touched, a per-player debounce, a distance check, a respawn timer and the leaderstats leaderboard.
+milestone: m05-the-round
+---
+
+<Step id="noisy-pad" title="One step, a dozen touches">
+
+Back at `m02-the-pad`, the yard started with one pad and a bare script that printed every time something touched it. Walk onto that pad once and Output fills up: `LeftFoot touched Pad1`, `LeftLowerLeg touched Pad1`, `RightFoot touched Pad1`, and again as you shuffle.
+
+<Source at="m02-the-pad" file="game/src/server/init.server.luau" start="pad.Touched:Connect" end="end)" />
+
+`Touched` fires once for every part that starts touching, not once per player. If each touch paid 5 coins, one step would pay 50.
+
+<Concept analogy="touched-bump-sensor">
+
+`Touched` is a bump sensor. It tells you that something bumped the part, and nothing else: not who, not how many times they meant to, not whether it was fair.
+
+</Concept>
+
+<Analogy id="touched-bump-sensor" stage="use" />
+
+<Ask id="touch-count" kind="mcq" skills={["coins", "events"]} data={{
+  prompt: "A player walks onto the m02 pad and stops. Why does Output show several lines?",
+  options: [
+    "Touched fires once per body part that starts touching the pad",
+    "The script is connected several times",
+    "Every client also prints the touch",
+    "The pad is touching the baseplate"
+  ],
+  answer: 0,
+  why: [
+    "Several character parts begin touching the pad and each can produce its own event.",
+    "One connection can receive multiple Touched events from different incoming parts.",
+    "The example logs the server's contacts without requiring each client to print them.",
+    "The repeated lines come from the player's body parts arriving at the pad."
+  ],
+  hint: "Read the part names in each printed line.",
+  explain: "Each foot and leg is a separate part, and each one fires Touched when it starts touching. The handler has to turn many bumps into one decision."
+}} />
+
+</Step>
+
+<Step id="coin-service" title="CoinService pays on the server">
+
+`m03-coins-count` replaces the print with `CoinService`. It spawns a coin above each pad and pays from the coin's own `Touched` handler, on the server. A client cannot give itself coins, because the client never runs this code.
+
+<Clip src="/media/coins/pad-collect.mp4" poster="/media/coins/coin-selected.webp" transcript="/media/coins/pad-collect.vtt" title="One pickup" beats={[
+  { t: 3, do: "Before the caption: how many coins does one pickup add?" },
+  { t: 7, do: "Watch the leaderboard in the top right. Which number changed?" }
+]}>
+Walking onto a pad: the server pays 5 and destroys the coin.
+</Clip>
+
+The handler finds the player from the part that touched, using `GetPlayerFromCharacter`. A touch from a crate or a falling part has no player, and the handler returns early.
+
+<Source at="m03-coins-count" file="game/src/server/CoinService.luau" start="local claimed = false" end="coin:Destroy()" />
+
+<Ask id="coin-value" kind="number" skills={["coins"]} data={{
+  prompt: "Config.COIN_VALUE is 5. A player collects three coins from three different pads. How many coins does leaderstats show if they started at 0?",
+  answer: 15,
+  unit: "coins",
+  hint: "Each coin pays its CoinValue attribute, which spawnCoin copies from Config.",
+  explain: "Three coins at 5 each is 15. The amount comes from the CoinValue attribute on the coin, which falls back to Config.COIN_VALUE."
+}} />
+
+</Step>
+
+<Step id="debounce" title="Two flags make one payout">
+
+The coin keeps two guards. `claimed` turns true the moment anyone is paid, so later touches return at once. `seen` is a table keyed by player, so the same player cannot be paid twice by this coin. Guards like these are called a <Term id="debounce" />.
+
+<Concept analogy="debounce-elevator">
+
+A debounce is the elevator call button. Press it ten times and the elevator still comes once. The building remembers the first press and ignores the rest until the trip is over.
+
+</Concept>
+
+<Analogy id="debounce-elevator" stage="use" />
+
+<Run id="debounce-table" expect="paid 5">
+
+```luau
+local claimed = false
+local seen = {}
+local paid = 0
+
+local function onTouch(player)
+	if claimed then return end
+	if seen[player] then return end
+	seen[player] = true
+	claimed = true
+	paid += 5
+end
+
+for _, who in { "Ada", "Ada", "Ada", "Ben", "Ada" } do
+	onTouch(who)
+end
+print("paid", paid)
+```
+
+</Run>
+
+<Ask id="ben-gets" kind="mcq" skills={["coins", "debounce"]} data={{
+  prompt: "In the cell above, Ben touches the coin right after Ada. Why does Ben get nothing?",
+  options: [
+    "claimed is already true, so every later touch returns",
+    "seen[Ben] is true",
+    "Ben is not a player",
+    "The loop skips Ben"
+  ],
+  answer: 0,
+  why: [
+    "Ada's claim sets the shared flag, so Ben's touch returns before another payout.",
+    "Ben need not be in seen because the claimed check stops later touches first.",
+    "Ben is a valid player, but this coin has already been claimed.",
+    "The early return for a claimed coin explains why Ben gets nothing."
+  ],
+  hint: "Which check runs first in onTouch?",
+  explain: "Once Ada is paid, claimed is true and the coin is about to be destroyed. Ben waits for the respawn."
+}} />
+
+</Step>
+
+<Step id="distance" title="A touch is only a hint">
+
+At `m04-two-sides` the handler gained one more check. Before paying, the server measures the distance from the character's `HumanoidRootPart` to the coin. More than 12 studs away, it returns. That stops a forged touch from across the yard. It does not stop a cheater who teleports their own character onto the coin, because the client owns its character's position; <XRef to="m3-client-server/security" /> covers why.
+
+<Source at="m04-two-sides" file="game/src/server/CoinService.luau" start="-- A touch is only a hint." end="claimed = true" />
+
+Look at the order. The distance check comes **before** `seen[player] = true`. If it came after, a forged far touch would mark the player as seen and lock them out of a coin they never collected.
+
+<Ask id="order-bug" kind="fix" skills={["coins", "security"]} data={{
+  prompt: "This handler locks honest players out after a bad touch. Which line is in the wrong place?",
+  lines: [
+    "if claimed then return end",
+    "if seen[player] then return end",
+    "seen[player] = true",
+    "if (rootPart.Position - coin.Position).Magnitude > 12 then return end",
+    "claimed = true"
+  ],
+  answer: 2,
+  fixed: "Move seen[player] = true below the distance check",
+  hint: "What has happened to seen when the distance check returns?",
+  explain: "Line 3 marks the player before the request is known to be legal. A far touch then returns with seen already set, and the player can never collect that coin. Set the flag only after every check passes."
+}} />
+
+</Step>
+
+<Step id="leaderstats" title="leaderstats is a display copy">
+
+The number players see in the top-right list comes from a folder named exactly `leaderstats` under the Player, holding an `IntValue` named `Coins`. Roblox shows any value in that folder on the session leaderboard. The name must be all lowercase, or the player is not added to the board<Cite id="rbx-leaderboards" />.
+
+<Source at="m03-coins-count" file="game/src/server/DataService.luau" start="local function ensureLeaderstats" end="coinStats[player] = coins" />
+
+The real balance is `profile.coins` inside `DataService`, on the server. `addCoins` changes the profile, then copies the number into the IntValue. The HUD reads the IntValue too. If a client changes its own copy of the IntValue, only that screen changes.
+
+<Shot src="/media/coins/hud-coins.webp" app="studio" hotspots="/media/coins/hud-coins.hotspots.json" alt="Beacon Yard during Play: the HUD at the top left and the player list at the top right show the same coin total.">
+The HUD and the player list read the same IntValue.
+</Shot>
+
+<Ask id="capital-l" kind="predict" skills={["coins", "leaderboards"]} data={{
+  prompt: "DataService names the folder Leaderstats with a capital L. What do players see?",
+  code: "local leaderstats = Instance.new(\"Folder\")\nleaderstats.Name = \"Leaderstats\"\nleaderstats.Parent = player",
+  options: [
+    "No coin column on the player list",
+    "The same coin column as before",
+    "An error in Output",
+    "A column named Leaderstats"
+  ],
+  answer: 0,
+  why: [
+    "The player list looks for lowercase leaderstats, so Leaderstats does not create a coin column.",
+    "The stats stay in an ordinary folder because the name no longer matches leaderstats.",
+    "A folder can have that name, but the player list will ignore it.",
+    "Stat columns come from the values inside a recognized leaderstats folder, so the folder name cannot become a column."
+  ],
+  hint: "The name is a contract with Roblox, not a label you choose.",
+  explain: "Roblox looks for a child named exactly leaderstats. With any other name the folder is just a folder, so the list shows no stat."
+}} />
+
+</Step>
+
+<Step id="respawn" title="The server respawns the coin">
+
+After paying, the handler destroys the coin and calls `task.delay` with `Config.COIN_RESPAWN_SECONDS`, which is 4. The new coin is a new part with a new `seen` table, so the pad pays again. The tests shorten the wait with a workspace attribute, `TestCoinRespawnSeconds`. The game itself never sets it.
+
+<Clip src="/media/coins/pad-respawn.mp4" poster="/media/coins/coin-selected.webp" transcript="/media/coins/pad-respawn.vtt" title="The respawn" beats={[
+  { t: 2, do: "Count the seconds until the coin comes back." }
+]}>
+Standing on the pad: the coin returns after about 4 seconds and pays again.
+</Clip>
+
+<Ask id="respawn-order" kind="order" skills={["coins"]} data={{
+  prompt: "Put one pickup in the order the server runs it.",
+  items: [
+    "Touched fires on the coin",
+    "Find the player and check the 12-stud distance",
+    "Set seen and claimed, then add CoinValue to the profile",
+    "Destroy the coin",
+    "Wait COIN_RESPAWN_SECONDS, then spawn a new coin"
+  ],
+  hint: "Nothing is paid before every check passes, and nothing respawns before the old coin is gone.",
+  explain: "Touch, checks, flags and payment, destroy, then a delayed respawn. The respawn is scheduled by the server, so a client cannot speed it up."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the elevator picture breaks">
+
+<Analogy id="touched-bump-sensor" stage="break" />
+
+The bump sensor breaks the same way: one contact can bump many times, and an anchored part moved by setting its CFrame makes no bump by moving. The elevator button works for everyone in the building. A game debounce cannot. Answer first, then open the breakdown.
+
+<Analogy id="debounce-elevator" stage="break" />
+
+<Ask id="debounce-where" kind="multi" skills={["debounce", "security"]} data={{
+  prompt: "Which of these are true for Beacon Yard's coin debounce?",
+  options: [
+    "It is kept on the server, inside CoinService",
+    "It is kept per player, in the seen table",
+    "A LocalScript debounce would stop an exploiter",
+    "One shared global cooldown would be fairer for six pads"
+  ],
+  answer: [0, 1],
+  hint: "Who can edit a LocalScript's variables?",
+  explain: "The guard lives on the server, where clients cannot touch it, and it is keyed by player so one player's touch never blocks another's. A client-side debounce only slows down honest players."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: inspect and test CoinService at m06">
+
+<Alternatives items={[
+  { name: "Touched on the coin", what: "The engine reports contact; the server checks it.", when: "Pickups, pads and triggers the player walks into. What Beacon Yard uses.", tradeoffs: "Fires many times and can be faked by a client that owns its character, so it needs a debounce and a server distance check." },
+  { name: "Spatial query", what: "workspace:GetPartsInPart or GetPartBoundsInBox, run on a timer or on Heartbeat.", when: "Zones that must know who is inside right now, such as capture points.", tradeoffs: "You pay for every query, even when nobody is near.", link: "https://create.roblox.com/docs/workspace/collisions" },
+  { name: "ProximityPrompt", what: "A key or tap the player presses near a part.", when: "Deliberate actions, such as the beacon's Start drill.", tradeoffs: "Slower than walking over a coin, and not suited to many small pickups.", link: "https://create.roblox.com/docs/ui/proximity-prompts" }
+]} />
+
+<Pro>
+
+In a studio codebase every currency change goes through one server function, here `DataService.addCoins`. Reviewers reject any other write to a balance. Payouts live on the object as an attribute with a Config fallback, so a new coin type does not need a second wallet.
+
+</Pro>
+
+<BuildAlong from="m02-the-pad" to="m04-two-sides" files={["src/server/CoinService.luau", "src/server/DataService.luau", "src/shared/Config.luau", "src/server/init.server.luau"]}>
+
+<Do expect="The diff adds CoinService.luau with the claimed and seen debounce, the 12-stud distance check, the respawn timer and DataService.addCoins, plus the leaderstats code in DataService.luau.">
+
+In the game repo, run `git diff m02-the-pad m04-two-sides -- src/server/CoinService.luau src/server/DataService.luau`. (Later milestones only dress the coin in an uploaded mesh; the rules stay the same.)
+
+</Do>
+
+<Do expect="Config.luau holds COIN_VALUE = 5 and COIN_RESPAWN_SECONDS = 4. CoinService.luau keeps claimed, seen, the 12-stud check and DataService.addCoins.">
+
+Check out `m06-drone-wrench` and open `src/shared/Config.luau` and `src/server/CoinService.luau`.
+
+</Do>
+
+<Do expect="A coin floats above each of the six pads. Walking onto one adds 5 to Coins on the player list, and a new coin appears about 4 seconds later.">
+
+Run `rojo serve`, connect Studio and press Play. Walk onto a pad.
+
+</Do>
+
+<Do expect="Output prints TEST PASS coin_pickup and TEST PASS coin_respawn.">
+
+From the server command bar, run `game.ServerScriptService.RunGameTests:Invoke()`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="coins-ten" level={1} start="m06-drone-wrench" criteria={[
+  "A pickup shows +10 during Play",
+  "config_numbers fails with Config.luau drifted from the contract",
+  "COIN_VALUE is 5 again afterwards"
+]} hints={[
+  "Change only COIN_VALUE in Config.luau.",
+  "coin_pickup compares against Config.COIN_VALUE, so it still passes.",
+  "config_numbers compares against the literal 5."
+]}>
+
+Make each coin worth 10, see which test notices, then put it back.
+
+</Challenge>
+
+<Ask id="which-test" kind="mcq" skills={["coins", "testing"]} data={{
+  prompt: "You set COIN_VALUE to 10. Which test fails?",
+  options: [
+    "config_numbers, because it checks the literal 5",
+    "coin_pickup, because it expects +5",
+    "coin_respawn, because the wait changes",
+    "None of them"
+  ],
+  answer: 0,
+  why: [
+    "config_numbers pins the course's literal coin value of 5, so doubling it fails that check.",
+    "coin_pickup gets the expected increase from Config, which now says 10.",
+    "coin_respawn checks the respawn behaviour, which this payout change leaves alone.",
+    "The pickup check adapts to the new value, but the configuration contract still expects 5."
+  ],
+  hint: "One test reads Config; the other compares Config to fixed numbers.",
+  explain: "coin_pickup adds Config.COIN_VALUE to the old score, so 10 still passes. config_numbers is the contract test that pins the course's numbers."
+}} />
+
+<Challenge id="coins-reach" level={2} start="m06-drone-wrench" criteria={[
+  "With the limit at 2 studs, stopping just short of a pad does not pay",
+  "Standing on the pad still pays",
+  "The limit is 12 again afterwards"
+]} hints={[
+  "Change only the literal 12 in the Touched handler.",
+  "Do not move the check below seen[player] = true."
+]}>
+
+Shrink the reach to 2 studs and feel the difference, then restore 12.
+
+</Challenge>
+
+<Challenge id="coins-bonus" level={3} start="m06-drone-wrench" test="coins" criteria={[
+  "A part tagged BonusCoin, not Coin, with CoinValue 15, parented to Workspace.Yard",
+  "Collecting it pays 15 through DataService.addCoins with the same 12-stud rule",
+  "It respawns after 8 seconds, or TestBonusRespawnSeconds when that is set",
+  "The test prints TEST PASS bonus_tagged, bonus_pay, bonus_respawn and pad_respawn_separate"
+]} hints={[
+  "Copy the shape of spawnCoin into a new function and call it from CoinService.start.",
+  "Place it near (0, 3, 8), out of reach of the pad coins.",
+  "The check is challenges/coins.luau; run it from the server script's require cache."
+]}>
+
+Add one bonus coin worth 15 with its own tag and its own respawn timer, without changing the six pad coins.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="debounce-elevator" stage="retire" />
+
+<Recap points={[
+  "Touched is a bump sensor: it fires per body part, so the server turns many bumps into one decision.",
+  "A debounce that matters lives on the server and is kept per player; legality checks come before the flags are set.",
+  "leaderstats is a display copy named in lowercase; DataService's profile is the real balance."
+]} analogies={["touched-bump-sensor", "debounce-elevator"]} review={["touch-count", "order-bug", "capital-l"]} next="m4-gameplay/round-loop" />
+
+<Narration>
+
+Walk onto the first coin pad in Beacon Yard and the Output window fills up. Left foot touched the pad. Left leg touched the pad. Right foot. Again and again. That is the Touched event. It is a bump sensor, and it fires once for every body part that bumps the pad.
+
+If every bump paid five coins, one step would pay fifty. So CoinService keeps two guards on each coin. The first, claimed, flips the moment anyone is paid. The second, seen, remembers each player who already touched it. That pair is a debounce, like an elevator button that comes once no matter how often you press it.
+
+There is one more check. A touch is only a hint, so the server measures how far your character really is from the coin. More than twelve studs and it pays nothing. And notice the order. The distance check comes before the player is marked as seen, so a fake touch from across the yard cannot lock you out.
+
+The number on the player list lives in a folder called leaderstats, all lowercase. It is a display copy. The real balance sits in the server's profile.
+
+Here is where the elevator picture breaks. One elevator button serves the whole building. A game debounce has to live on the server, and it has to be kept per player.
+
+</Narration>
+
+</Step>

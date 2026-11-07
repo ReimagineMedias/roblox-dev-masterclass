@@ -1,0 +1,46 @@
+{
+  "glossary": [
+    {
+      "id": "debounce",
+      "term": "Debounce",
+      "short": "A guard that turns many rapid triggers into one action.",
+      "thinkOfItAs": "An elevator call button that ignores mashing.",
+      "body": "Events such as Touched fire many times for one contact. A debounce remembers that the action already happened (a flag, a per-player table or a timestamp) and ignores repeats until it resets. For anything that pays or hurts, keep it on the server and per player.",
+      "analogy": "debounce-elevator",
+      "related": ["server"],
+      "docs": "https://create.roblox.com/docs/scripting/debounce"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "touched-bump-sensor",
+      "concept": "The Touched event",
+      "says": "A bump sensor",
+      "side": "server",
+      "maps": [
+        { "analogy": "The sensor on a part", "real": "BasePart.Touched" },
+        { "analogy": "Each bump", "real": "One event per part that starts touching" },
+        { "analogy": "What the sensor cannot tell you", "real": "Who meant it, and whether it was fair" }
+      ],
+      "breaksWhen": "It fires many times for one contact, and a part moved by setting its CFrame (PivotTo) makes no bump by moving, so a drone that lands on a player standing still never fires it",
+      "trueModel": "Touched fires when the physics engine sees two parts start touching through simulated movement, and at least one of them must be unanchored. It fires per part, repeatedly, and not when a script sets a CFrame so that parts overlap. Gameplay needs its own guard, and moving hazards often use a distance check instead."
+    },
+    {
+      "id": "debounce-elevator",
+      "concept": "A debounce",
+      "says": "An elevator button that ignores mashing",
+      "side": "server",
+      "maps": [
+        { "analogy": "Pressing the button ten times", "real": "Touched firing many times" },
+        { "analogy": "The elevator comes once", "real": "One payout" },
+        { "analogy": "The button resets after the trip", "real": "The respawned coin has a fresh seen table" }
+      ],
+      "breaksWhen": "One button serves everyone, but a game debounce must be kept per player and on the server, or one player blocks another and an exploiter skips it",
+      "trueModel": "A debounce is state the server keeps, usually per player, that says an action already happened. Checks that decide whether the action is legal run before that state is written."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-leaderboards", "title": "Leaderboards", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/players/leaderboards", "accessed": "2026-11-13" },
+    { "id": "rbx-collisions", "title": "Collisions", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/workspace/collisions", "accessed": "2026-11-13" }
+  ]
+}

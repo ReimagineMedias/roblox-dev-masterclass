@@ -1,0 +1,125 @@
+{
+  "glossary": [
+    {
+      "id": "onboarding",
+      "term": "Onboarding (FTUE)",
+      "short": "The first-time user experience: the first minute a new player spends learning what to do and feeling the fun.",
+      "thinkOfItAs": "The front entrance of the yard, with signs and a coin right in front of your feet.",
+      "body": "Roblox's onboarding guide names three goals: teach the essentials, get to the fun quickly, and leave players wanting more. Good onboarding uses sightlines, immediate rewards and low early thresholds instead of walls of text.",
+      "related": ["core-loop", "funnel", "retention"],
+      "docs": "https://create.roblox.com/docs/production/game-design/onboarding"
+    },
+    {
+      "id": "session-pacing",
+      "term": "Session pacing",
+      "short": "The rhythm of action, reward and breather across one visit, from join to leave.",
+      "thinkOfItAs": "The beat between sprinting during a drill and catching your breath at the shop.",
+      "body": "Short, clear cycles such as Beacon Yard's 40-second drill and 8-second cooldown suit mobile and drop-in Roblox visits. Pacing balances tension with natural stopping points where players spend rewards or decide to play one more round.",
+      "related": ["core-loop", "onboarding"],
+      "docs": "https://create.roblox.com/docs/production/game-design/design-for-roblox"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "core-loop-flywheel",
+      "concept": "A core loop",
+      "says": "A flywheel that stores each push as momentum for the next turn",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Pushing the rim", "real": "The repeated player action: collecting coins, running drills and swinging the wrench" },
+        { "analogy": "Stored spin", "real": "The reward and progression: coins, Speed and Shield" },
+        { "analogy": "An easier next push", "real": "Faster movement and protection in the next drill" }
+      ],
+      "breaksWhen": "A flywheel slows down the moment nothing new can absorb its energy; once a player buys the only permanent upgrade and holds a Shield, coins stop unlocking new capability",
+      "trueModel": "A core loop couples minute-to-minute interaction, repeated actions and a progression engine. Every number in Config.luau tunes how fast players earn, how tense a round feels and when progression needs new goals."
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "m4-review-remote-player",
+      "lesson": "m3-client-server/remotes",
+      "kind": "mcq",
+      "skills": ["remotes", "security"],
+      "data": {
+        "prompt": "A client calls ShopBuy:FireServer(\"Speed\"). Where does the first argument, player, in OnServerEvent:Connect(function(player, item) ... end) come from?",
+        "options": [
+          "The Roblox engine supplies it on the server; the client cannot forge it",
+          "The client passes Players.LocalPlayer as the first argument",
+          "ShopService reads it from Workspace",
+          "DataService injects it from the DataStore"
+        ],
+        "answer": 0,
+        "hint": "Think of the front-desk clerk stamping who handed over the note.",
+        "explain": "Roblox always prepends the sending Player on the server. Every argument after player comes from the client and must be validated."
+      }
+    },
+    {
+      "id": "m4-review-boot-wrench",
+      "lesson": "m3-client-server/boot-order",
+      "kind": "mcq",
+      "skills": ["boot-order"],
+      "data": {
+        "prompt": "Why does src/server/init.server.luau call CombatService.start() before MapBuilder.build() and DataService.start()?",
+        "options": [
+          "The wrench tool must be in StarterPack before the first character spawns, and later services can yield",
+          "CombatService creates the RemoteEvents folder",
+          "MapBuilder reads the wrench's damage value to build the pads",
+          "DataService requires CombatService to exist before loading profiles"
+        ],
+        "answer": 0,
+        "hint": "When does StarterPack copy tools into a player's Backpack?",
+        "explain": "StarterPack only copies tools when a character spawns. Calling CombatService.start() first ensures the wrench is ready before anything yields."
+      }
+    },
+    {
+      "id": "m4-review-server-truth",
+      "lesson": "m3-client-server/security",
+      "kind": "mcq",
+      "skills": ["security", "client-server"],
+      "data": {
+        "prompt": "An exploiter sets their local leaderstats.Coins.Value to 9999 and fires ShopBuy(\"Speed\"). What happens on the server?",
+        "options": [
+          "ShopService checks DataService's server balance and refuses the purchase if they have fewer than 25 coins",
+          "ShopService grants Speed because leaderstats.Coins reads 9999",
+          "The server kicks every player in the yard",
+          "The local change replicates to the server and updates DataService"
+        ],
+        "answer": 0,
+        "hint": "Where does the real coin balance live?",
+        "explain": "leaderstats is only a display copy. ShopService calls DataService.trySpend on the server's profile table, so local edits cannot buy anything."
+      }
+    },
+    {
+      "id": "m4-review-predict-spend",
+      "lesson": "m2-luau/luau-basics-1",
+      "kind": "predict",
+      "skills": ["luau-basics"],
+      "data": {
+        "prompt": "What does this simplified spend check print?",
+        "code": "local coins = 20\nlocal price = 25\nlocal ok = coins >= price\nif ok then\n\tcoins -= price\nend\nprint(ok, coins)",
+        "options": ["false 20", "true -5", "false 25", "true 20"],
+        "answer": 0,
+        "hint": "Is 20 >= 25 true or false?",
+        "explain": "20 >= 25 is false, so the if branch does not run and coins stays 20."
+      }
+    },
+    {
+      "id": "m4-review-replication-one-way",
+      "lesson": "m3-client-server/client-server",
+      "kind": "mcq",
+      "skills": ["replication", "client-server"],
+      "data": {
+        "prompt": "A LocalScript recolours Workspace.Yard.Base to bright green. Who sees bright green?",
+        "options": [
+          "Only that player's client; the server and other players still see the original colour",
+          "Every player in the server immediately",
+          "The server only",
+          "Nobody, because Workspace is read-only on clients"
+        ],
+        "answer": 0,
+        "hint": "Which direction does replication travel?",
+        "explain": "Replication runs from the server down to clients. Client-side edits to Workspace stay local to that client."
+      }
+    }
+  ]
+}

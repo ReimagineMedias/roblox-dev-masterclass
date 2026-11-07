@@ -1,0 +1,35 @@
+{
+  "glossary": [
+    {
+      "id": "stud",
+      "term": "Stud",
+      "short": "Roblox's unit of length. Sizes, positions and speeds are all in studs.",
+      "thinkOfItAs": "One square on the grid of the baseplate.",
+      "body": "Every Size, Position and distance in Roblox is in studs. Roblox's units page gives a real-world scale for physics, but you design in studs: Beacon Yard's walls are 10 studs tall and a default character walks 16 studs per second.",
+      "related": ["instance"],
+      "docs": "https://create.roblox.com/docs/physics/units"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "instance-tree-cabinet",
+      "concept": "The instance tree",
+      "says": "Folders in a filing cabinet",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The drawers", "real": "Services such as Workspace, Lighting and ServerStorage" },
+        { "analogy": "Folders inside a drawer", "real": "Folder and Model instances" },
+        { "analogy": "The path to a file", "real": "A path such as Workspace.Yard.CoinPads.Pad3" }
+      ],
+      "breaksWhen": "Location changes behaviour: the same part renders in Workspace, is invisible and server-only in ServerStorage, and a script runs or not depending on its container",
+      "trueModel": "Every instance has one parent, and the container decides what it does: whether it renders, replicates, runs or is simulated. Moving an instance between services changes its behaviour, not just its address."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-units", "title": "Roblox units", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/physics/units", "accessed": "2026-11-13" },
+    { "id": "rbx-parts", "title": "Parts", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/parts", "accessed": "2026-11-13" },
+    { "id": "rbx-cframes", "title": "CFrames", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/workspace/cframes", "accessed": "2026-11-13" },
+    { "id": "rbx-lighting", "title": "Global lighting", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/environment/lighting", "accessed": "2026-11-13" },
+    { "id": "rbx-atmosphere", "title": "Atmospheric effects", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/environment/atmosphere", "accessed": "2026-11-13" }
+  ]
+}

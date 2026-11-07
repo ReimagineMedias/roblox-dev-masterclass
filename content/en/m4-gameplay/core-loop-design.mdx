@@ -1,0 +1,491 @@
+---
+title: "Core loop design: act, reward, spend, repeat"
+module: m4-gameplay
+order: 0
+kind: concept
+minutes: 45
+prereqs:
+  - m3-client-server/security
+objectives:
+  - Trace Beacon Yard's act, reward, spend and repeat cycle through Config.luau's real numbers
+  - Predict how changing coin values, timers or prices shifts session pacing and upgrade timing
+  - Audit the first 60 seconds of a new player's visit against Roblox's onboarding goals
+  - Build a guided first minute driven by the saved onboarding funnel step, and measure it in the funnel report
+summary: "Design a game's core loop before building its systems. Trace Beacon Yard's real Config.luau numbers across coin pads, drill rounds, the shop, session pacing and the first 60 seconds."
+milestone: m05-the-round
+---
+
+<Narration>
+
+Before you build Beacon Yard's map, coins, rounds, drone, and wrench in this module, step back and look at how those five systems fit together as a game. Every engaging Roblox game rests on a core loop: act, reward, spend, repeat.
+
+In Beacon Yard, every number in that loop lives in one file, Config.luau. Six pads pay 5 coins each and respawn every 4 seconds. Starting a drill at the beacon opens the gates for 40 seconds while the drone chases you at 12 studs per second. Three wrench hits at 34 damage each bring the 100-health drone down, and surviving the drill pays a 10-coin bonus before an 8-second cooldown. Then you walk to the quartermaster and spend 25 coins on Speed or 40 on a Shield, which makes the next drill faster and safer.
+
+Those numbers are design levers, not accidents. A tiny tweak to coin value or wrench damage changes how many rounds it takes to earn an upgrade and how tense a 10-minute session feels. And none of it matters if a brand-new player feels lost in the first 60 seconds. Let's read the real numbers, trace the loop, and check the first minute from spawn.
+
+</Narration>
+
+<Step id="four-beats" title="Four beats before a single part">
+
+In this module you build the whole playable yard: map, coins, rounds, drone and wrench. Before touching a single part, read the one module that holds every gameplay number in `m06-drone-wrench`:
+
+<Source at="m06-drone-wrench" file="game/src/shared/Config.luau" start="ROUND_SECONDS = 40," end="COIN_PACK_COINS = 50," />
+
+Those numbers describe a four-beat <Term id="core-loop">core loop</Term>: **act** (grab coins, start a drill, swing the wrench), **reward** (+5 coins per pad, +10 for surviving a drill), **spend** (Speed for 25, Shield for 40 at the quartermaster), and **repeat** (move at 24 studs per second instead of 16 on the next drill). Roblox's design guide breaks the same cycle into minute-to-minute interaction, the most repeated actions, and a progression engine<Cite id="rbx-core-loops" />.
+
+<Diagram id="beacon-yard-core-loop" title="Beacon Yard core loop" desc="A clockwise cycle of four boxes: client Act feeds server Reward, which feeds stored data Spend, which feeds shared Repeat and returns to Act." width={480} height={240} caption="Act, reward, spend and repeat in Beacon Yard, painted with the course colour roles.">
+<Node id="act" x={20} y={24} w={160} h={64} side="client" label="1. Act" sub="pads, drill, wrench" />
+<Node id="reward" x={300} y={24} w={160} h={64} side="server" label="2. Reward" sub="+5 coin, +10 survive" />
+<Node id="spend" x={300} y={152} w={160} h={64} side="data" label="3. Spend" sub="Speed 25, Shield 40" />
+<Node id="repeat" x={20} y={152} w={160} h={64} side="shared" label="4. Repeat" sub="faster next drill" />
+<Edge from="act" to="reward" side="server" label="server pays" />
+<Edge from="reward" to="spend" side="data" label="visit shop" />
+<Edge from="spend" to="repeat" side="shared" label="upgrade kept" />
+<Edge from="repeat" to="act" side="client" label="next drill" />
+</Diagram>
+
+<Ask id="loop-beats-order" kind="order" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Put Beacon Yard's core loop beats in order, starting from player input.",
+  items: [
+    "Act: collect coins on pads, trigger a drill and fight the drone",
+    "Reward: the server awards 5 coins per pad and a 10-coin survival bonus",
+    "Spend: buy Speed (25) or a Shield charge (40) at the quartermaster",
+    "Repeat: enter the next drill faster or protected"
+  ],
+  hint: "Follow the clockwise arrows in the diagram above.",
+  explain: "Every turn of the loop turns player action into server rewards, turns rewards into upgrades, and feeds those upgrades back into the next action."
+}} />
+
+</Step>
+
+<Step id="act-and-reward" title="Coin pads and drill rounds by the numbers">
+
+Look at how tightly Beacon Yard's earning numbers fit together. Six coin pads sit in a ring around the beacon. Each pickup pays `COIN_VALUE = 5` and respawns after `COIN_RESPAWN_SECONDS = 4`. Hold `E` at the beacon for `0.4` seconds and a `ROUND_SECONDS = 40` drill begins.
+
+During the drill, the drone chases at `DRONE_SPEED = 12`, deals `DRONE_DAMAGE = 15` with a `DRONE_HIT_COOLDOWN = 1` second gap, and has `DRONE_MAX_HEALTH = 100`. Each wrench hit deals `WRENCH_DAMAGE = 34` and stuns the drone for `STUN_SECONDS = 1.6`. Survive the 40 seconds and `RoundService` pays `SURVIVAL_BONUS = 10`, followed by `COOLDOWN_SECONDS = 8`.
+
+<Analogy id="core-loop-flywheel" stage="introduce" />
+
+<Concept analogy="core-loop-flywheel">
+
+Think of a core loop as a flywheel. Each turn of play pushes the rim, the reward stores that energy as spin, and spending coins makes the next turn feel smoother and stronger.
+
+</Concept>
+
+<Ask id="predict-drill-earnings" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A brand-new player starts at 0 coins, grabs 4 coin pads during their first 40-second drill, and survives to the end. What does this Config.luau math print?",
+  code: "local COIN_VALUE = 5\nlocal SURVIVAL_BONUS = 10\nlocal SPEED_PRICE = 25\nlocal total = 4 * COIN_VALUE + SURVIVAL_BONUS\nprint(total, total >= SPEED_PRICE)",
+  options: [
+    "30 true",
+    "20 false",
+    "25 true",
+    "35 true"
+  ],
+  answer: 0,
+  why: [
+    "Four pads pay 20 coins and survival adds 10. The 30 total covers the 25-coin Speed upgrade.",
+    "20 counts the pads. Survival pays another 10 before the price check.",
+    "25 is the price being checked. The calculation gives 30 coins to spend.",
+    "Four pads contribute 20 coins, and the 10-coin survival reward brings the total to 30."
+  ],
+  hint: "Multiply 4 pads by COIN_VALUE, then add SURVIVAL_BONUS.",
+  explain: "4 * 5 + 10 = 30 coins. That clears SPEED_PRICE (25) with 5 coins left over, so a new player can buy their first permanent upgrade after a single good drill."
+}} />
+
+</Step>
+
+<Step id="spend-and-pacing" title="The shop and session pacing">
+
+Good <Term id="session-pacing">session pacing</Term> alternates tension and breathing room. One Beacon Yard drill is `40` seconds of chase and `8` seconds of cooldown: a `48`-second cycle. On Roblox, players join and leave easily and most play on a phone, so short cycles give them a full thrill and a natural place to visit the shop<Cite id="rbx-design-for-roblox" />. (The shop, rounds and saved profiles arrive in later lessons. Here they are a preview, so only the numbers matter.)
+
+Now compare the shop prices to the movement speeds in `Config.luau`. Your base `WALK_SPEED` is `16`, already 4 studs per second faster than `DRONE_SPEED` (`12`). Buying Speed for `25` coins permanently raises your speed to `BOOST_SPEED = 24`, tripling your speed advantage over the drone. Buying a Shield for `40` coins grants one `ShieldCharges` charge that absorbs a single drone hit.
+
+Run this cell to check how quickly a player affords Speed and Shield from real `Config.luau` numbers.
+
+<Run id="loop-economy" expect="Speed in 1 round, leftover 5">
+
+```luau
+local COIN_VALUE = 5
+local SURVIVAL_BONUS = 10
+local SPEED_PRICE = 25
+
+local padsPerRound = 4
+local earned = padsPerRound * COIN_VALUE + SURVIVAL_BONUS
+local roundsForSpeed = math.ceil(SPEED_PRICE / earned)
+local leftover = earned * roundsForSpeed - SPEED_PRICE
+print(string.format("Speed in %d round, leftover %d", roundsForSpeed, leftover))
+```
+
+</Run>
+
+<Ask id="predict-speed-margin" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Using Beacon Yard's real Config.luau numbers, what does this print?",
+  code: "local WALK_SPEED = 16\nlocal BOOST_SPEED = 24\nlocal DRONE_SPEED = 12\nlocal SHIELD_PRICE = 40\nlocal COIN_VALUE = 5\nprint(BOOST_SPEED - DRONE_SPEED, SHIELD_PRICE // COIN_VALUE)",
+  options: [
+    "12 8",
+    "4 8",
+    "12 5",
+    "8 10"
+  ],
+  answer: 0,
+  why: [
+    "Boost speed is 24, 12 more than the drone's 12. Shield costs 40 coins, or 8 pickups at 5 each.",
+    "4 is the gap at walking speed. The code uses boosted speed, so the gap is 12.",
+    "5 is the value of one pickup. Shield costs 40, so it takes 8 pickups.",
+    "The speed gap uses 24 minus 12, and the pickup count uses 40 divided by 5."
+  ],
+  hint: "Subtract DRONE_SPEED from BOOST_SPEED, then divide SHIELD_PRICE by COIN_VALUE.",
+  explain: "With Speed owned, you outrun the drone by 12 studs per second (24 - 12), and a Shield costs 8 coin pickups (40 // 5) if bought from pads alone."
+}} />
+
+</Step>
+
+<Step id="where-flywheel-breaks" title="Where the flywheel picture breaks">
+
+<Analogy id="core-loop-flywheel" stage="use" />
+
+A flywheel stores momentum only while there is still something to charge up. In `m06-drone-wrench` (a preview of the shop and data lessons ahead), Speed can only be bought once (`profile.speedOwned`), and `ShopService` caps `ShieldCharges` at 1. Even `COIN_PACK_COINS = 50` only feeds the same two buttons. Once a player owns Speed and holds a Shield, every coin they pick up sits in `leaderstats` with nowhere to go, and the progression engine stops pulling them into another drill. Answer the question below before opening the breakdown.
+
+<Analogy id="core-loop-flywheel" stage="break" />
+
+<Ask id="predict-shop-stall" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A player owns Speed, already holds 1 Shield charge, and has 95 coins. Based on ShopService.luau's rules, what happens when they try to buy Speed and then Shield?",
+  code: "local speedOwned = true\nlocal shieldCharges = 1\nlocal function tryBuy(item)\n\tif item == \"Speed\" and speedOwned then return \"Already owned\" end\n\tif item == \"Shield\" and shieldCharges >= 1 then return \"Shield already up\" end\n\treturn \"Bought\"\nend\nprint(tryBuy(\"Speed\"), tryBuy(\"Shield\"))",
+  options: [
+    "Already owned Shield already up",
+    "Bought Shield already up",
+    "Already owned Bought",
+    "Bought Bought"
+  ],
+  answer: 0,
+  why: [
+    "The Speed guard sees an owned upgrade. The Shield guard sees one charge. Both return before Bought.",
+    "speedOwned is true, so the Speed guard returns Already owned.",
+    "The player has one Shield charge, which satisfies the Shield guard and blocks a second charge.",
+    "Both calls hit an early return. Neither reaches the final return that says Bought."
+  ],
+  hint: "Check both guard clauses before the final return.",
+  explain: "Both purchases are refused. With only two items in the shop, the progression engine hits a ceiling quickly; a live game adds tiers, cosmetics or repeatable sinks so coins keep having a job."
+}} />
+
+</Step>
+
+<Step id="three-time-scales" title="Three time scales: moment, session and meta">
+
+That ceiling happens because a complete game runs loops on three time scales, and Beacon Yard only builds the first two.
+
+| Time scale | Span | What it does | In Beacon Yard |
+|---|---|---|---|
+| **Moment loop** | Seconds | The action under your fingers: move, dodge, aim, collect | Walk (`16`), grab a pad (`+5`), swing (`0.4 s` gap), stun (`1.6 s`) |
+| **Session loop** | Minutes | One visit's arc from earn to upgrade | 40 s drill + 8 s cooldown, spend at the quartermaster (Speed `25`, Shield `40`) |
+| **Meta loop** | Days and weeks | Long-term goals that give players a reason to return tomorrow | **Missing**: once you own Speed and hold one Shield, coins have no further job |
+
+Naming that missing meta loop early keeps you from blaming the moment-to-moment controls when day-7 retention drops. A live version of Beacon Yard would add a meta loop on top of the same yard: tiered upgrades, daily or weekly quests, seasonal tracks, or cosmetic unlocks. In Module 14, [Pillars and loops](/learn/m14-design-craft/pillars-and-loops/) maps all three time scales and designs Beacon Yard's pillars and meta loop in full.
+
+<Ask id="loop-time-scales" kind="match" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Match each part of Beacon Yard to its loop time scale.",
+  pairs: [
+    ["Dodging the drone and landing a 34-damage wrench stun", "Moment loop (seconds)"],
+    ["Running a 40-second drill and buying Speed for 25 coins", "Session loop (minutes)"],
+    ["Returning next week for a tiered upgrade or quest reward", "Meta loop (days and weeks, currently missing)"]
+  ],
+  hint: "Seconds under your fingers, minutes in one visit, or days across visits.",
+  explain: "Moment loops drive immediate feel, session loops shape one visit, and meta loops give players a reason to come back tomorrow. Beacon Yard has moment and session loops, while its meta loop is still missing."
+}} />
+
+</Step>
+
+<Step id="first-60-seconds" title="The first 60 seconds: onboarding">
+
+<Term id="onboarding">Onboarding</Term> (the First-Time User Experience) is the first few minutes a player spends in your place. Roblox's onboarding guide sets three goals: **teach the essentials**, **get to the fun quickly**, and **leave players wanting more**<Cite id="rbx-onboarding" />.
+
+Notice how Beacon Yard's `MapBuilder.luau` guides a new player without a wall of tutorial pop-ups:
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start='local beaconSign = stationSign("BeaconSign"' end='local gateSign = stationSign("GateSign"' />
+
+You spawn at `(-30, 3, 0)`, 30 studs west of the glowing centre beacon. Six lit coin pads sit on a 22-stud radius ring, putting the nearest pad (`(-22, 0)`) just 8 studs ahead. Four lit sign boards name the Coin Pads, Beacon, Quartermaster and Yard Gate in plain words. One risk remains: the round stays `Idle` until someone holds `E` at the beacon for `0.4` seconds, so a solo newcomer who walks past the beacon never sees the drone.
+
+<Shot id="first-60s-sightline" src="/media/core-loop-design/first-60s-sightline.webp" app="studio" hotspots="/media/core-loop-design/first-60s-sightline.hotspots.json" alt="Roblox Studio in Play on Beacon Yard's spawn pad at (-30, 3, 0): the nearest glowing coin pad sits just ahead on the 22-stud ring, with the cyan beacon behind it and the lit station signs around the yard.">
+The spawn sightline in Beacon Yard: first coin pad straight ahead, glowing beacon in the centre, and station signs framing the yard.
+</Shot>
+
+<Ask id="first-coin-seconds" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A new player spawns at x = -30 and walks straight east toward the nearest coin pad at x = -22 (8 studs away) at WALK_SPEED = 16 studs per second. How many seconds until their first coin pickup?",
+  answer: 0.5,
+  tolerance: 0.05,
+  unit: "seconds",
+  hint: "Divide distance (8 studs) by speed (16 studs per second).",
+  explain: "8 / 16 = 0.5 seconds. Getting a player to their first reward within seconds teaches the pad rule immediately and builds momentum toward the beacon."
+}} />
+
+</Step>
+
+<Step id="guided-first-minute" title="Build it: a guided first minute">
+
+That audit found one risk: a solo newcomer can walk past the beacon and never see a drill. At `m14-ship` the game already measures it. `Analytics` logs Roblox's onboarding funnel, once per player, in order: `Joined` (1), `FirstCoin` (2), `StartedDrill` (3), `SurvivedDrill` (4), `FirstPurchase` (5). The furthest step is saved as `onboardingStep` in the profile, and the Creator Hub's funnel page shows how many players reach each one<Cite id="rbx-funnel-events" />. A big drop from step 2 to step 3 is that risk, in numbers.
+
+The fix is a guide that shows the way once. A beam runs from the new player to the nearest coin pad. After the first coin it swings to the beacon, and one toast says what to do there. Once a drill starts, it is gone for good, because the step is saved on the server.
+
+<Source at="m14-ship" file="game/src/server/Analytics.luau" start="function Analytics.onboarding(player: Player, step: OnboardingStep): boolean" end="	return true" />
+
+The client part reads one player attribute, `OnboardingStep`, that the server keeps in step with the profile:
+
+```luau
+-- src/client/FirstMinute.luau
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+
+-- Positions in Analytics' ONBOARDING list: Joined, FirstCoin, StartedDrill.
+local FIRST_COIN = 2
+local STARTED_DRILL = 3
+
+local FirstMinute = {}
+
+local function nearestPad(from: Vector3): BasePart?
+	local best: BasePart? = nil
+	local bestDistance = math.huge
+	for _, pad in CollectionService:GetTagged("CoinPad") do
+		if pad:IsA("BasePart") and (pad.Position - from).Magnitude < bestDistance then
+			best = pad
+			bestDistance = (pad.Position - from).Magnitude
+		end
+	end
+	return best
+end
+
+local function beacon(): BasePart?
+	local yard = workspace:FindFirstChild("Yard")
+	local model = if yard then yard:FindFirstChild("Beacon") else nil
+	local pedestal = if model then model:FindFirstChild("Pedestal") else nil
+	return if pedestal and pedestal:IsA("BasePart") then pedestal else nil
+end
+
+function FirstMinute.start()
+	local player = Players.LocalPlayer
+	local from = Instance.new("Attachment")
+	local to = Instance.new("Attachment")
+	to.Parent = workspace.Terrain
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = from
+	beam.Attachment1 = to
+	beam.Width0 = 0.4
+	beam.Width1 = 0.4
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(Color3.fromRGB(80, 220, 255))
+	beam.Enabled = false
+	beam.Parent = workspace.Terrain
+
+	local function update()
+		local step = player:GetAttribute("OnboardingStep")
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if typeof(step) ~= "number" or step >= STARTED_DRILL or root == nil or not root:IsA("BasePart") then
+			beam.Enabled = false
+			return
+		end
+		local target = if step < FIRST_COIN then nearestPad(root.Position) else beacon()
+		if target == nil then
+			beam.Enabled = false
+			return
+		end
+		from.Parent = root
+		to.WorldPosition = target.Position
+		beam.Enabled = true
+	end
+
+	player:GetAttributeChangedSignal("OnboardingStep"):Connect(update)
+	player.CharacterAdded:Connect(function()
+		task.defer(update)
+	end)
+	update()
+end
+
+return FirstMinute
+```
+
+<BuildAlong from="m14-ship" files={["src/server/Analytics.luau", "src/client/FirstMinute.luau", "src/client/init.client.luau"]}>
+
+<Do expect="In Play, the Attributes section of your Player shows OnboardingStep, and it goes up by one when you collect your first coin on a fresh profile.">
+
+In `Analytics.onboarding`, right after `data.onboardingStep = index`, add `player:SetAttribute("OnboardingStep", index)`. In `joined`, before logging `Joined`, copy the saved value: read `DataService.get(player)` inside `pcall` and set the same attribute from its `onboardingStep`.
+
+</Do>
+
+<Do expect="The first coin shows the toast Follow the beam to the beacon and hold E, once.">
+
+Still in `Analytics.onboarding`, when the logged step is `FirstCoin`, call `Remotes.fireClient("Feedback", player, "toast", "Follow the beam to the beacon and hold E")`. Require `Remotes` at the top of the file.
+
+</Do>
+
+<Do expect='After you set OnboardingStep to 1 from the server command bar, a cyan beam runs from you to the nearest pad; it swings to the beacon after a coin and disappears when you start a drill.'>
+
+Add `FirstMinute.luau` from the block above and call `FirstMinute.start()` from `init.client.luau`. Your test profile has probably passed every step already, so in Play run `game.Players:GetPlayers()[1]:SetAttribute("OnboardingStep", 1)` on the server to replay the first minute.
+
+</Do>
+
+<Do expect="The funnel page shows the share of players who go from FirstCoin to StartedDrill in the week before and the week after the change.">
+
+After you publish, open the onboarding funnel on the Creator Hub and compare step 2 to step 3, setting the date range to start on the day the guide went live.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="guide-attribute" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Why does FirstMinute follow an OnboardingStep attribute set by the server, instead of the client keeping its own tutorialDone flag?",
+  options: [
+    "The step lives in the saved profile, so a returning player on any device skips the guide, and the guide and the funnel can never disagree",
+    "Client scripts cannot keep variables between frames",
+    "Attributes are faster to read than local variables",
+    "The beam has to be created on the server"
+  ],
+  answer: 0,
+  why: [
+    "One saved value drives both the analytics and the guide, and it follows the player to a new device.",
+    "Client scripts can keep variables; they are lost when the player leaves, which is the problem.",
+    "Speed is not the reason; where the truth is saved is.",
+    "The beam is created on the client, which only needs to know the step."
+  ],
+  hint: "What happens when the player comes back tomorrow on a phone?",
+  explain: "The profile already stores the furthest funnel step. Mirroring it as an attribute lets the client show the right guide without keeping a second record that could drift."
+}} />
+
+</Step>
+
+<Step id="choosing-a-loop" title="Loop shapes and tuning like a pro">
+
+<Alternatives items={[
+  { name: "Round-based loop", what: "Short timed matches with a clear start, climax and cooldown (Beacon Yard).", when: "Action, survival and multiplayer games where everyone shares the same clock.", tradeoffs: "An Idle wait before a round can feel empty for a solo new player." },
+  { name: "Open-ended resource loop", what: "Continuous collecting, upgrading and unlocking with no round reset (tycoons, simulators).", when: "Relaxed drop-in play where players set their own pace.", tradeoffs: "Needs many upgrade tiers and rebirths so players do not hit a ceiling." },
+  { name: "Stage or level loop", what: "Discrete checkpoints or rooms that escalate in difficulty (obbies, tower climbers).", when: "Skill challenges where mastering one section unlocks the next.", tradeoffs: "Requires hand-built or procedural stages to avoid feeling repetitive." }
+]} />
+
+<Pro>
+
+Put every balance number in one shared `Config` module so client UI and server rules never disagree. Watch someone who has never seen your game play the first 60 seconds without helping them: every hesitation is an onboarding bug. When you are ready for D1, D7 and D30 retention, onboarding funnels, Experiments, live Experience Configs and monetization fairness, read <XRef to="m7-money-analytics/game-design" />.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/shared/Config.luau"]}>
+
+<Do expect="You see ROUND_SECONDS = 40, COOLDOWN_SECONDS = 8, COIN_VALUE = 5, SURVIVAL_BONUS = 10, SPEED_PRICE = 25 and SHIELD_PRICE = 40 in one table.">
+
+Inspect `src/shared/Config.luau` at `m06-drone-wrench` and note every number that controls earnings, combat and prices.
+
+</Do>
+
+<Do expect="You collect your first coin within a second of moving, start a 40-second drill at the beacon, and afford Speed (25) right after your first drill.">
+
+Press **Play** in Studio and time your own first 60 seconds: note how many seconds pass before your first coin, your first drill start, and your first shop purchase.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="tuning-single-source" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Why does Beacon Yard put SPEED_PRICE and SHIELD_PRICE in src/shared/Config.luau instead of writing 25 and 40 separately in ShopService and ShopGui?",
+  options: [
+    "So changing a price in one file updates both the server check and the shop label together",
+    "Because ServerScriptService cannot store numbers",
+    "Because Config.luau automatically saves prices to DataStores",
+    "Because clients can edit Config.luau to pick their own prices"
+  ],
+  answer: 0,
+  why: [
+    "One shared price definition keeps the server's purchase rule and the displayed label in sync.",
+    "Server code can use numbers, and the point of Config is to share the authored price.",
+    "Config supplies values to the code without saving them to a DataStore.",
+    "The server uses its own required copy, so client edits cannot set the actual price."
+  ],
+  hint: "Think about what happens when you tune SPEED_PRICE from 25 to 30.",
+  explain: "One shared Config module keeps the server's price check and the client's shop display in sync whenever you tune the economy."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+Write `roundsToAfford(price, padsPerRound)` using Beacon Yard's real `COIN_VALUE = 5` and `SURVIVAL_BONUS = 10`, returning how many full drills a player needs to afford an item.
+
+<Run id="balance-check">
+
+```luau
+local COIN_VALUE = 5
+local SURVIVAL_BONUS = 10
+
+local function roundsToAfford(price, padsPerRound)
+	-- Compute coins earned in one survived drill, then return the
+	-- whole number of drills needed to reach price (use math.ceil).
+	local perRound = padsPerRound * COIN_VALUE
+	return math.ceil(price / perRound)
+end
+
+print("Speed (25) at 3 pads/round:", roundsToAfford(25, 3))
+print("Shield (40) at 3 pads/round:", roundsToAfford(40, 3))
+```
+
+```luau tests
+assert(roundsToAfford(25, 3) == 1, "3 pads (15) + 10 bonus = 25 -> 1 round")
+assert(roundsToAfford(40, 3) == 2, "25/round needs 2 rounds for 40")
+assert(roundsToAfford(40, 6) == 1, "6 pads (30) + 10 bonus = 40 -> 1 round")
+```
+
+</Run>
+
+<Challenge id="loop-budget-calc" level={1} runId="balance-check" start="m06-drone-wrench" criteria={[
+  "Include SURVIVAL_BONUS in each drill's earnings",
+  "Return the rounded-up number of drills needed to reach price",
+  "All three assertions in balance-check pass"
+]} hints={[
+  "A survived drill pays padsPerRound * COIN_VALUE + SURVIVAL_BONUS.",
+  "math.ceil(40 / 25) is 2."
+]} solution={`local perRound = padsPerRound * COIN_VALUE + SURVIVAL_BONUS
+return math.ceil(price / perRound)`}>
+
+Fix `roundsToAfford` in the `balance-check` cell above so it includes `SURVIVAL_BONUS` and passes all three tests.
+
+</Challenge>
+
+<Challenge id="loop-tune-round" level={2} start="m06-drone-wrench" criteria={[
+  "Adjust SPEED_PRICE or COIN_VALUE in Config.luau so buying Speed takes two drills at 4 pads per drill",
+  "Verify in Play that both the shop panel and ShopService enforce the new number (the 3D Quartermaster sign is hard-coded and keeps saying Speed 25)",
+  "Restore Config.luau to its original values afterwards"
+]} hints={[
+  "At 4 pads per drill, one survived drill pays 30 coins. Setting SPEED_PRICE = 50 pushes Speed to drill 2.",
+  "Check git diff src/shared/Config.luau when you finish to be sure nothing was left changed."
+]}>
+
+Retune Beacon Yard's economy in `Config.luau` so Speed requires two drills instead of one, test the feel in Studio Play, then restore the defaults.
+
+</Challenge>
+
+<Ask id="predict-wrench-hits" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "If you lower WRENCH_DAMAGE from 34 to 25 while keeping DRONE_MAX_HEALTH at 100, what does this print?",
+  code: "local DRONE_MAX_HEALTH = 100\nlocal oldHits = math.ceil(DRONE_MAX_HEALTH / 34)\nlocal newHits = math.ceil(DRONE_MAX_HEALTH / 25)\nprint(oldHits, newHits)",
+  options: [
+    "3 4",
+    "3 3",
+    "2 4",
+    "4 5"
+  ],
+  answer: 0,
+  why: [
+    "Rounding 100 / 34 up gives 3. At 25 damage, four hits deal exactly 100.",
+    "Three hits at 25 damage deal 75. A fourth hit is needed.",
+    "Two hits at 34 damage deal 68. That leaves the drone alive for a third hit.",
+    "Three hits at 34 damage already deal 102, and four at 25 deal exactly 100."
+  ],
+  hint: "100 / 34 is 2.94..., and 100 / 25 is exactly 4.",
+  explain: "Dropping damage from 34 to 25 adds a fourth swing (and another 1.6-second stun cycle) to every drone fight."
+}} />
+
+<Analogy id="core-loop-flywheel" stage="retire" />
+
+<Recap points={[
+  "Beacon Yard's core loop is act (pads, drill, wrench), reward (+5 coin, +10 survival), spend (Speed 25, Shield 40), repeat.",
+  "A 48-second cycle (40 active, 8 cooldown) fits drop-in Roblox sessions, and every tuning lever sits in Config.luau.",
+  "The first 60 seconds must teach the essentials and get to a reward fast; spatial cues like Beacon Yard's spawn sightline and lit signs beat text walls.",
+  "A guide driven by the saved onboarding funnel step (a beam to the pad, then the beacon) shows the way once, and the FirstCoin to StartedDrill step in the funnel report shows whether it worked."
+]} analogies={["core-loop-flywheel"]} review={["predict-drill-earnings", "predict-speed-margin", "predict-shop-stall", "first-coin-seconds"]} next="m4-gameplay/world-building" />
+
+</Step>

@@ -1,0 +1,409 @@
+---
+title: "World building in code: MapBuilder, lighting, atmosphere"
+module: m4-gameplay
+order: 1
+kind: project
+minutes: 70
+prereqs:
+  - m1-studio/parts-and-world
+  - m1-studio/data-model
+objectives:
+  - Read MapBuilder.build and name the parts it creates under Workspace.Yard, with their stud sizes
+  - Separate the dusk that WorldLook sets at boot from the two Lighting values a drill changes
+  - Explain why a part you place in Workspace.Yard by hand disappears on Play, and where to add it instead
+summary: Build a Roblox map in Luau instead of by hand. Read Beacon Yard's MapBuilder and WorldLook, change the walls, the lighting and the atmosphere, and learn when studios build in code.
+milestone: m05-the-round
+---
+
+<Step id="press-play" title="Press Play and the yard appears">
+
+At `m05-the-round`, where this lesson starts, Explorer still shows a hand-placed `Yard` folder in edit mode. By `m06-drone-wrench`, where the BuildAlong takes you, that folder is gone before you press Play. Press Play and it appears: a 96 by 96 stud slab, walls, two gates, six glowing pads, a beacon and a shop. A script built all of it in the first fraction of a second.
+
+<Clip src="/media/world-building/orbit-yard.mp4" poster="/media/world-building/idle-yard.webp" transcript="/media/world-building/orbit-yard.vtt" title="The yard MapBuilder builds" beats={[
+  { t: 2, do: "Name the folder in Workspace that holds everything you see." },
+  { t: 5, do: "Guess how tall the walls are in studs before the caption says." }
+]}>
+An orbit of the yard during Play. Nothing in this clip was placed by hand.
+</Clip>
+
+That script is `MapBuilder.build`, in `src/server/MapBuilder.luau`. Up to `m05` the yard lived in `default.project.json`, part by part. At `m06` it moved into code, because a loop can place six pads on a circle and a helper can make four signs that match.
+
+<Ask id="where-yard-lives" kind="mcq" skills={["world-building"]} data={{
+  prompt: "From m06 on, where does Workspace.Yard come from?",
+  options: [
+    "MapBuilder.build creates it on the server when Play starts",
+    "It is saved in the place file and loaded with the game",
+    "Each client builds its own copy in a LocalScript",
+    "Rojo copies it from default.project.json"
+  ],
+  answer: 0,
+  why: [
+    "MapBuilder creates the runtime Yard folder on the server during startup.",
+    "The scripted yard is built during Play rather than loaded as finished geometry in the place file.",
+    "The clients receive the server-built yard through replication.",
+    "Rojo maps the builder source, and the server runs it to create the world."
+  ],
+  hint: "Look at Explorer before you press Play.",
+  explain: "The server script calls MapBuilder.build at boot. It creates the Yard folder and every part inside it, and replication sends them to each client."
+}} />
+
+</Step>
+
+<Step id="cabinet" title="Folders in a cabinet">
+
+Everything in a Roblox game is an <Term id="instance" />, and every instance has a parent. Explorer draws that as a tree. `MapBuilder.build` first deletes any old `Workspace.Yard`, then makes a new `Folder` named `Yard` and parents each part to it.
+
+<Concept analogy="instance-tree-cabinet">
+
+The game is a filing cabinet. Services such as Workspace and Lighting are drawers, and folders and models hold the parts. A script finds a part the way you find a file: by its path, such as `Workspace.Yard.CoinPads.Pad3`.
+
+</Concept>
+
+<Analogy id="instance-tree-cabinet" stage="use" />
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="function MapBuilder.build(): MapHandles" end="yard.Parent = Workspace" />
+
+<Ask id="edit-mode-part" kind="predict" skills={["world-building", "data-model"]} data={{
+  prompt: "In edit mode you make your own Folder named Yard in Workspace, put a Part named Bench inside it, and press Play. What happens to Bench?",
+  code: "local previous = Workspace:FindFirstChild(\"Yard\")\nif previous then\n\tprevious:Destroy()\nend",
+  options: [
+    "It is destroyed with the old folder, and only the scripted yard returns",
+    "It stays, because hand-placed parts are protected",
+    "It is copied into the new Yard folder",
+    "Play fails with an error"
+  ],
+  answer: 0,
+  why: [
+    "Your folder is named Yard, so the builder finds it, and destroying it takes Bench with it.",
+    "Destroy removes the old Yard's children regardless of how they were placed.",
+    "The builder clears the old folder before creating a fresh one and never copies Bench across.",
+    "Finding a Yard is an expected branch that clears it and lets the build continue."
+  ],
+  hint: "Read what build does before it creates anything.",
+  explain: "build destroys any existing Yard, children included. A part you want in the yard has to be created inside build, after the new folder exists."
+}} />
+
+</Step>
+
+<Step id="walls" title="Walls from five numbers">
+
+Every wall size comes from a few locals at the top of the wall section. Distances are in <Term id="stud" />s, Roblox's length unit<Cite id="rbx-units" />. The inner yard is 88 studs, walls are 2 thick and 10 tall, and each gate is 8 wide.
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="local wallHeight = 10" end="local wallY = wallHeight / 2" />
+
+Each wall is an anchored part. Anchored parts stay where you put them and ignore gravity<Cite id="rbx-parts" />. The server can still move one by writing its CFrame, which is how the gates slide open in the round lesson. A CFrame holds a position and a rotation together<Cite id="rbx-cframes" />.
+
+<Ask id="wall-center" kind="number" skills={["world-building", "math-3d"]} data={{
+  prompt: "inner is 88 and wallThick is 2. MapBuilder computes wallCenter = halfInner + wallThick / 2. How far from the middle of the yard is the centre of each wall, in studs?",
+  answer: 45,
+  unit: "studs",
+  hint: "halfInner is 88 / 2.",
+  explain: "44 + 1 = 45. The wall's inner face sits at 44, the edge of the 88-stud yard, and its centre is half a thickness further out."
+}} />
+
+</Step>
+
+<Step id="pad-ring" title="Six pads on a circle">
+
+The pads are where code beats hand placement. One loop puts six pads on a circle of radius 22 around the beacon. Each pad gets a name, a `PadIndex` attribute and the tag `CoinPad`, which the coins lesson uses.
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="for index = 1, 6 do" end="table.insert(pads, pad)" />
+
+The loop starts at 1, but the angle uses `index - 1`, so pad 1 sits at angle 0, due east. Run the same maths and read the positions.
+
+<Run id="pad-positions" expect={`Pad1 22 0
+Pad2 11 19
+Pad3 -11 19
+Pad4 -22 0
+Pad5 -11 -19
+Pad6 11 -19`}>
+
+```luau
+for index = 1, 6 do
+	local angle = (index - 1) * (math.pi * 2 / 6)
+	local x = math.round(math.cos(angle) * 22)
+	local z = math.round(math.sin(angle) * 22)
+	print("Pad" .. index, x, z)
+end
+```
+
+</Run>
+
+<Ask id="pad-count-change" kind="mcq" skills={["world-building", "luau-basics"]} data={{
+  prompt: "You change both 6s in the loop to 8. What do you get?",
+  options: [
+    "Eight pads, evenly spaced on the same 22-stud circle",
+    "Eight pads crowded into three quarters of the circle",
+    "Six pads, because the folder only holds six",
+    "An error, because PadIndex only goes to 6"
+  ],
+  answer: 0,
+  why: [
+    "Eight iterations at one eighth of a turn each put eight evenly spaced pads on radius 22.",
+    "The changed angle divisor spreads the eight pads across the full circle.",
+    "The loop controls the number of pads, and the folder can hold the two extra parts.",
+    "The loop index can reach 8 and is assigned to each new pad."
+  ],
+  hint: "The step between angles is math.pi * 2 divided by the count.",
+  explain: "With 8 in both places, the step is a full turn divided by 8, so the pads stay evenly spaced. Changing only the loop bound would bunch them up."
+}} />
+
+</Step>
+
+<Step id="landmarks-sightlines" title="Landmarks and sightlines from spawn to beacon">
+
+Building a map in code is not only geometry; it also decides where a new player walks in the first second. Two level-design ideas explain why `MapBuilder.build` puts every piece where it does:
+
+- **Landmarks** are tall, bright, unmistakable objects you can orient by from anywhere in the yard. The glowing cyan **Beacon** at `(0, 0)` rises to `y = 6` with a 24-stud `PointLight` and 10 particles per second. Secondary landmarks anchor the edges: the orange **Quartermaster** shop at `(22, 22)` and the twin hazard-striped **Yard Gate** at `(0, 45)`.
+- **Sightlines** are the clear lines of view between where a player stands and where you want them to go. `MapBuilder` places `Spawn` at `(-30, 3, 0)`, puts `Pad4` straight east at `(-22, 0)` (8 studs ahead), and leaves the corridor to the Beacon at `(0, 0)` completely open.
+
+<Diagram id="yard-sightline" title="Sightline from spawn to the beacon" desc="Three boxes left to right along the east axis: Spawn at (-30, 0) leads 8 studs to Pad4 at (-22, 0), which leads 22 studs to the glowing Beacon at (0, 0), with labels marking the Shop and Yard Gate to the sides." width={480} height={170} caption="An unobstructed west-to-east line pulls a new player over a coin pad and straight to the beacon.">
+<Node id="spawn" x={12} y={56} w={110} h={56} side="client" label="Spawn" sub="(-30, 3, 0)" />
+<Node id="pad4" x={172} y={56} w={116} h={56} side="data" label="Pad4 (+5)" sub="(-22, 0), 8 studs" />
+<Node id="beacon" x={338} y={56} w={130} h={56} side="server" label="Beacon" sub="(0, 0), y=6 glow" />
+<Edge from="spawn" to="pad4" side="data" label="8 studs" />
+<Edge from="pad4" to="beacon" side="server" label="22 studs" />
+<Label x={390} y={24} text="Shop (22, 22)" side="data" />
+<Label x={240} y={146} text="Yard Gate (0, 45) + hazard stripe" side="shared" />
+</Diagram>
+
+Without a single tutorial popup, the sightline teaches the first two steps of the core loop. When you expand the yard into multiple zones with greyboxing, flow and choke points in Module 14, see [Prototype fast: paper, greybox, blockout](/learn/m14-design-craft/prototype-and-blockout/).
+
+<Ask id="sightline-check" kind="mcq" skills={["world-building", "game-design"]} data={{
+  prompt: "You add a 10-stud-tall decorative crate stack at (-15, 5, 0) right between Spawn (-30, 3, 0) and the Beacon (0, 0). What does that break?",
+  options: [
+    "The sightline from spawn to the main landmark, so new players no longer see the glowing beacon as soon as they join",
+    "The Beacon's ProximityPrompt, which stops working behind parts",
+    "The coin ring loop in MapBuilder",
+    "WorldLook's dusk lighting"
+  ],
+  answer: 0,
+  why: [
+    "A tall obstacle at (-15, 5, 0) sits directly on the west-to-east line from spawn to the beacon, hiding the main landmark on join.",
+    "The beacon prompt sets RequiresLineOfSight = false and has a 12-stud activation range, so a crate 15 studs away does not break the prompt itself.",
+    "The six pads are placed by angle on radius 22 regardless of a crate at (-15, 5, 0).",
+    "WorldLook sets global Lighting properties rather than checking geometry positions."
+  ],
+  hint: "Trace a straight line from x = -30 to x = 0 along z = 0.",
+  explain: "(-15, 5, 0) sits halfway along the spawn-to-beacon sightline. Keep major obstacles off the player's opening line of sight so the main landmark pulls them forward naturally."
+}} />
+
+</Step>
+
+<Step id="dusk" title="Dusk is set by a script too">
+
+The sky, the haze and the warm light come from `WorldLook.start`, which runs before the map is built. Lighting is a service, and its properties set the look of the whole place for every player<Cite id="rbx-lighting" />. Haze lives on an `Atmosphere` object under Lighting<Cite id="rbx-atmosphere" />.
+
+<Source at="m06-drone-wrench" file="game/src/server/WorldLook.luau" start="Lighting.ClockTime = 17.4" end="atmosphere.Haze = 0.75" />
+
+A drill changes the look again, but only two values. `RoundService` saves `ClockTime` and `Ambient` when it starts, moves the clock to 18.4 and a red ambient while the drill runs, then puts both back.
+
+<Clip src="/media/world-building/drill-light.mp4" poster="/media/world-building/overview.png" transcript="/media/world-building/drill-light.vtt" title="A drill changes the light" beats={[
+  { t: 6, do: "Watch the sky. Which Lighting property just moved?" }
+]}>
+Starting a drill: the gates open and the clock jumps from 17.4 to 18.4.
+</Clip>
+
+<Ask id="drill-lighting" kind="multi" skills={["world-building"]} data={{
+  prompt: "Which Lighting values does a drill change? Pick every one.",
+  options: ["ClockTime", "Ambient", "Brightness", "ExposureCompensation", "Atmosphere.Haze"],
+  answer: [0, 1],
+  hint: "RoundService saves two values at startup so it can restore them.",
+  explain: "setDrillLight writes ClockTime (18.4) and Ambient (a dark red), and restores the saved pair in Cooldown. Brightness, exposure and the atmosphere keep WorldLook's values."
+}} />
+
+</Step>
+
+<Step id="materials" title="Materials that survive a missing upload">
+
+`WorldLook.apply` gives a part its base material and, when it exists, a textured `MaterialVariant`. The walls become steel and the base becomes asphalt. A running server cannot set `MaterialVariant.BaseMaterial`, so the variants are written into the place file by `scripts/gen-assets.mjs` from your own texture ids. If a variant is missing, the part keeps the plain material and boot prints one `[Ids]` warning.
+
+<Shot src="/media/world-building/overview.png" app="studio" hotspots="/media/world-building/overview.hotspots.json" tour alt="Roblox Studio during Play, looking down on Beacon Yard: the ring of yellow pads, the cyan beacon in the middle, the north wall and the HUD.">
+The yard from above during Play. Select a pin to see which function made it.
+</Shot>
+
+<Source at="m06-drone-wrench" file="game/src/server/WorldLook.luau" start="function WorldLook.apply(part: BasePart, slot: Slot)" end="part.MaterialVariant = style.variant" />
+
+<Ask id="missing-variant" kind="mcq" skills={["world-building"]} data={{
+  prompt: "You run Beacon Yard with every texture id still 0. What do the walls look like?",
+  options: [
+    "Plain DiamondPlate, with one [Ids] warning in Output",
+    "Bright pink, the missing-texture colour",
+    "Invisible until you upload textures",
+    "Nothing; the server stops before the yard is built"
+  ],
+  answer: 0,
+  why: [
+    "WorldLook applies plain DiamondPlate and skips the optional variant when the texture IDs are zero.",
+    "The no-asset path leaves the valid base material visible without loading a missing texture.",
+    "The walls are visible using their base material even without a texture ID.",
+    "The warning reports missing optional assets and the builder still creates the yard."
+  ],
+  hint: "apply only sets MaterialVariant when it finds the variant.",
+  explain: "apply always sets the base material and skips the variant when it is missing. WorldLook.start warns once. The yard still builds and plays."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the cabinet picture breaks">
+
+In a real cabinet, a file is the same file in any drawer. In Roblox, the drawer changes what the thing does. Try to answer before you open the breakdown.
+
+<Analogy id="instance-tree-cabinet" stage="break" />
+
+<Ask id="drawer-matters" kind="match" skills={["data-model", "world-building"]} data={{
+  prompt: "MapBuilder builds a part. Match where it is parented to what happens.",
+  pairs: [
+    ["Workspace.Yard", "It renders, collides and replicates to every client"],
+    ["ServerStorage", "It exists only on the server and nobody sees it"],
+    ["ReplicatedStorage", "Clients receive a copy, but it is not in the 3D world"],
+    ["Not parented at all", "It exists in memory and nowhere else"]
+  ],
+  hint: "Workspace is the only drawer that is the 3D world.",
+  explain: "Location is behaviour. Workspace is the world, ServerStorage never replicates, ReplicatedStorage replicates but does not render, and an unparented instance is just a value in a script."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: from a hand-placed yard to MapBuilder">
+
+<Alternatives items={[
+  { name: "Build in code (MapBuilder)", what: "A server script creates every part at boot.", when: "Repeated or measured layouts, procedural maps, and repos that need readable diffs.", tradeoffs: "You cannot drag a wall in edit mode, and an artist has to read Luau to change the map." },
+  { name: "Build by hand in Studio", what: "Parts and models placed with the Move and Scale tools and saved in the place file.", when: "Most hand-crafted maps. Builders and level designers work this way in nearly every studio.", tradeoffs: "Binary place files do not diff, so two builders editing the same map need Team Create or Packages." },
+  { name: "Packages", what: "Reusable models that update everywhere they are used.", when: "Shared props and kits across places or teams.", tradeoffs: "Versioning lives on Roblox, not in Git.", link: "https://create.roblox.com/docs/projects/assets/packages" },
+  { name: "Terrain", what: "Voxel ground, water and rock painted with the Terrain Editor or generated by script.", when: "Natural landscapes.", tradeoffs: "Heavier to stream and harder to keep exact measurements." }
+]} />
+
+<Pro>
+
+Professional teams usually mix these. Level designers build by hand, and gameplay programmers own the parts code depends on: spawn points, triggers, pads and prompts. Those keep stable names and tags so a redesign never breaks a script. Beacon Yard builds everything in code so each milestone is a readable diff.
+
+</Pro>
+
+<BuildAlong from="m05-the-round" to="m06-drone-wrench" files={["src/server/MapBuilder.luau", "src/server/WorldLook.luau", "src/server/init.server.luau", "default.project.json"]}>
+
+<Do expect="git lists MapBuilder.luau and WorldLook.luau as new files and default.project.json with many lines removed.">
+
+In the game repo, run `git diff --stat m05-the-round m06-drone-wrench -- src default.project.json`.
+
+</Do>
+
+<Do expect="The hand-placed Yard entries are gone from default.project.json, and init.server.luau calls MapBuilder.build after WorldLook.start.">
+
+Check out `m06-drone-wrench`, open `default.project.json` and `src/server/init.server.luau`, and find the two calls.
+
+</Do>
+
+<Do expect="Explorer shows no Yard in edit mode. After Play, Workspace.Yard holds Base, the walls, GateLeft, GateRight, Spawn, Beacon, CoinPads and Shop.">
+
+Run `rojo serve`, connect from Studio, and press Play.
+
+</Do>
+
+<Do expect="The walls and both gates are 18 studs tall. The pads and beacon do not change.">
+
+In `MapBuilder.luau`, change `wallHeight` from 10 to 18, save, and press Play again.
+
+</Do>
+
+<Do expect="The walls are back to 10 studs.">
+
+Put `wallHeight` back to 10. Later lessons assume it.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="world-building-tall-walls" level={1} start="m06-drone-wrench" criteria={[
+  "The walls and gates are taller during Play",
+  "The test suite's config_numbers check still passes",
+  "wallHeight is 10 again afterwards"
+]} hints={[
+  "Search MapBuilder.luau for wallHeight.",
+  "Run the suite from the server command bar with game.ServerScriptService.RunGameTests:Invoke().",
+  "config_numbers reads Config.luau. The wall height is not in Config."
+]}>
+
+Prove that wall height is a map number, not a Config number. Make the walls 18 studs tall, run the suite, then put them back.
+
+</Challenge>
+
+<Challenge id="world-building-survivor" level={2} start="m06-drone-wrench" criteria={[
+  "A small anchored part exists in Workspace.Yard during Play",
+  "Stopping and pressing Play again does not make two copies",
+  "The extra code is removed before the next lesson"
+]} hints={[
+  "anchoredPart takes a name, size, CFrame, colour, material and parent.",
+  "Call it inside build, after the yard folder exists.",
+  "A copy you also placed by hand is destroyed at the top of build."
+]}>
+
+Add a part that survives Play by creating it in `MapBuilder.build`.
+
+</Challenge>
+
+<Ask id="canopy-collide" kind="mcq" skills={["world-building", "parts"]} data={{
+  prompt: "Why does the canopy challenge ask for CanCollide off?",
+  options: [
+    "So a player jumping near the beacon is not blocked by the roof",
+    "So the roof does not render",
+    "So the roof replicates faster",
+    "So the server can move it"
+  ],
+  answer: 0,
+  why: [
+    "The roof stays visible but lets a jumping player pass through it.",
+    "Visibility is separate from collision, so the canopy can still render.",
+    "CanCollide changes what the player can bump into without being a replication setting.",
+    "The canopy is a static decoration, and turning off collision does not move it."
+  ],
+  hint: "CanCollide is about physical contact, not visibility.",
+  explain: "A part with CanCollide off still renders and stays anchored, but characters pass through it. A decorative roof should never change how the beacon plays."
+}} />
+
+<Challenge id="world-building-canopy" level={3} start="m06-drone-wrench" test="world-building" criteria={[
+  "Workspace.Yard.Canopy exists, size 20 by 1 by 20",
+  "Its X and Z are within 1 stud of 0, and Y is at least 12",
+  "It is anchored with CanCollide off",
+  "The test prints TEST PASS for canopy_present, canopy_size, canopy_place and canopy_flags"
+]} hints={[
+  "Parent it to yard, not to the Beacon model.",
+  "A Y of 14 clears the crystal anchor at Y 6.",
+  "Run the check from the server script's require cache, as challenges/README.md describes."
+]}>
+
+Put a roof over the beacon that does not block anyone. The check is `challenges/world-building.luau` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="instance-tree-cabinet" stage="retire" />
+
+<Recap points={[
+  "MapBuilder.build destroys the old Workspace.Yard and builds a new one at boot, so hand-placed parts there vanish on Play.",
+  "Sizes come from locals in the builder (88-stud yard, 2-stud walls 10 tall, pads on a 22-stud circle); Config holds timers and prices, not layout.",
+  "WorldLook sets the dusk and materials once; a drill only changes ClockTime and Ambient, then restores them."
+]} analogies={["instance-tree-cabinet"]} review={["edit-mode-part", "wall-center", "drill-lighting"]} next="m4-gameplay/coins" />
+
+<Narration>
+
+Press Play in Beacon Yard and a whole yard appears. A slab, walls, two gates, six glowing pads, a beacon and a shop. Nobody placed them by hand. A server script called MapBuilder builds them in the first moment of the game.
+
+Think of the game as a filing cabinet. Services like Workspace and Lighting are drawers, and folders hold the parts. MapBuilder throws away the old Yard folder and makes a fresh one every time. That is why a bench you drop into the yard by hand is gone the next time you press Play. If you want something in the yard, you build it in the script.
+
+The numbers are simple. The yard is eighty-eight studs across, the walls are two studs thick and ten tall, and a loop puts six pads on a circle of radius twenty-two. Change one number and the whole yard follows.
+
+The dusk is a script too. WorldLook sets the clock, the brightness and the haze once at boot. When a drill starts, only two things change: the clock moves to eighteen point four and the ambient light turns red. Then they go back.
+
+Here is where the cabinet picture breaks. In a real cabinet, a file is the same in any drawer. In Roblox, the drawer decides what a thing does. In Workspace it is part of the world. In ServerStorage, nobody sees it at all.
+
+</Narration>
+
+</Step>

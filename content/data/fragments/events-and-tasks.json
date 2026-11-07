@@ -1,0 +1,80 @@
+{
+  "glossary": [
+    {
+      "id": "connection",
+      "term": "Connection",
+      "short": "The handle :Connect returns. Call :Disconnect() on it to stop the calls.",
+      "thinkOfItAs": "The wire between a doorbell and the chime; cut it and the chime stops.",
+      "analogy": "event-doorbell",
+      "body": "event:Connect(fn) returns an RBXScriptConnection. Its Disconnect method removes the handler, and Connected tells you whether it is still attached. Destroying an instance disconnects the connections on its events, but connections on long-lived objects such as Players or RunService stay until you disconnect them.",
+      "related": ["closure"],
+      "docs": "https://create.roblox.com/docs/reference/engine/datatypes/RBXScriptConnection"
+    },
+    {
+      "id": "closure",
+      "term": "Closure",
+      "short": "A function that keeps using the local variables that were in scope where it was created.",
+      "thinkOfItAs": "A backpack of variables a function carries with it.",
+      "body": "When a function is written inside another function, it can read and change the outer function's locals, and they stay alive as long as the inner function does. Event handlers are usually closures: CoinService's Touched handler keeps its coin's claimed flag and seen set. Each call of the outer function creates fresh locals.",
+      "related": ["connection"],
+      "docs": "https://create.roblox.com/docs/luau/functions"
+    },
+    {
+      "id": "yield",
+      "term": "Yield",
+      "short": "To pause the current thread so the engine can run other work, then resume it later.",
+      "thinkOfItAs": "Setting a timer and taking a nap while the rest of the house carries on.",
+      "analogy": "task-wait-nap",
+      "body": "task.wait, WaitForChild, DataStore calls and RemoteFunction invokes all yield: the calling thread stops and other scripts keep running. A loop that never yields blocks every other script on that side.",
+      "related": ["closure"],
+      "docs": "https://create.roblox.com/docs/reference/engine/libraries/task"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "event-doorbell",
+      "concept": "An event and :Connect",
+      "says": "A doorbell",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Wiring the bell to a chime", "real": "event:Connect(handler)" },
+        { "analogy": "Someone pressing the button", "real": "The engine firing the event" },
+        { "analogy": "Not checking the door every second", "real": "Not polling in a loop" }
+      ],
+      "breaksWhen": "One visit can ring many times (Touched fires per body part), handlers have no promised order, and a chime you never unwire keeps ringing: connections leak until you disconnect them",
+      "trueModel": "An RBXScriptSignal calls every connected handler each time it fires, possibly deferred to the next resumption point. Handlers must tolerate repeats and must be disconnected when their owner goes away."
+    },
+    {
+      "id": "task-wait-nap",
+      "concept": "task.wait",
+      "says": "Set a timer and nap",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Setting the timer", "real": "task.wait(seconds)" },
+        { "analogy": "Napping while others work", "real": "The thread yields; other scripts keep running" },
+        { "analogy": "Waking up", "real": "The scheduler resumes the thread" }
+      ],
+      "breaksWhen": "The timer only rings at frame boundaries: the thread wakes on the first Heartbeat after the time is up, so it is never early and can be up to a frame late",
+      "trueModel": "task.wait yields the current thread and resumes it on the first Heartbeat at or after the requested time, returning the time actually elapsed. Nothing runs in parallel; threads take turns on one scheduler."
+    },
+    {
+      "id": "task-spawn-helper",
+      "concept": "task.spawn",
+      "says": "Hand a job to a helper",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Handing over the job", "real": "task.spawn(fn)" },
+        { "analogy": "The helper starting at once", "real": "fn runs immediately until it yields" },
+        { "analogy": "You carrying on", "real": "The caller continues after fn yields or ends" }
+      ],
+      "breaksWhen": "Helpers take turns rather than working at the same time: a spawned function that never yields blocks the caller and every other script",
+      "trueModel": "task.spawn creates a coroutine and resumes it right away on the same scheduler. Concurrency is cooperative: work interleaves only at yields such as task.wait."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-events", "title": "Events", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/events", "accessed": "2026-11-23" },
+    { "id": "rbx-task", "title": "task", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/libraries/task", "accessed": "2026-11-23" },
+    { "id": "rbx-deferred-events", "title": "Deferred engine events", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/events/deferred", "accessed": "2026-11-23" },
+    { "id": "rbx-scheduler", "title": "Schedule code", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/scheduler", "accessed": "2026-11-23" }
+  ]
+}

@@ -1,0 +1,440 @@
+---
+title: "Luau basics, part 1: Luau-specific text, decisions and pcall"
+module: m2-luau
+order: 1
+kind: concept
+minutes: 40
+prereqs:
+  - m-1-before-you-start/pre-programming-1
+  - m-1-before-you-start/pre-programming-2
+  - m-1-before-you-start/pre-programming-3
+objectives:
+  - Explain why a Roblox game runs as two separate programs (server and client)
+  - Use Luau's string methods with the colon, string.format, if expressions and multiple return values
+  - Catch runtime errors with pcall and keep both return values
+  - Explain why Luau type annotations are checked before Play, never at run time
+summary: "Build on Programming from zero with what is Luau-specific for Roblox: a server-and-client bridge, string methods and the colon, string.format, if expressions, repeat and continue, multiple returns, pcall and editor type labels."
+milestone: m03-coins-count
+---
+
+<Step id="two-programs" title="Two programs: server and client">
+
+Before writing Roblox scripts in Luau, keep one picture in mind. Every Roblox experience runs as **two separate programs** at the same time: one **server** running on Roblox's machines, and one **client** running on each player's phone or computer.
+
+<Concept analogy="server-referee">
+
+Picture a sports arena. The server is the referee holding the only real scoreboard, deciding who gets coins and who takes damage. Each client is one player's screen and controller at home, showing a copy of the match and sending requests.
+
+</Concept>
+
+<Analogy id="server-referee" stage="use" />
+
+Module 3 (<XRef to="m3-client-server/client-server" />) unpacks how the two programs talk and stay safe. Throughout Module 2, that single idea is all you need whenever a lesson says "the server" or "each side".
+
+<Ask id="two-programs-check" kind="mcq" skills={["client-server"]} data={{
+  prompt: "In Beacon Yard, a player walks onto a coin pad. Which program owns the real coin balance?",
+  options: [
+    "The server, because it holds the official scoreboard",
+    "That player's client, because they pressed the movement keys",
+    "Both sides share one variable in memory",
+    "Neither; Studio stores it in the place file"
+  ],
+  answer: 0,
+  why: [
+    "The server owns and updates the real balance from which the UI gets its display.",
+    "Pressing a key can move the character, while the server still decides how many coins to award.",
+    "The client and server have separate state, and the server's balance is authoritative.",
+    "The balance changes in the running game and does not live in the place file."
+  ],
+  hint: "Who is the referee in the arena?",
+  explain: "The server runs the authoritative rules and holds every player's real balance. Clients only display a copy."
+}} />
+
+</Step>
+
+<Step id="delta-overview" title="What you already know, and what Luau adds">
+
+You already learned the core of programming in <XRef to="m-1-before-you-start/pre-programming-1" /> and <XRef to="m-1-before-you-start/pre-programming-2" />: numbers, strings, booleans, `nil`, `local` variables, `+=`, `..`, backtick interpolation, `==` and `~=`, `if`/`elseif`/`else`, truthiness (only `false` and `nil` are falsy), `while` and numeric `for` loops, functions, `return` vs `print`, and local scope. We will not repeat those here.
+
+This part focuses on the Luau features Roblox code uses every day that go beyond those basics. Start with two quick additions for values and numbers<Cite id="rbx-luau" /><Cite id="rbx-luau-numbers" /><Cite id="luau-stdlib" />:
+
+- `typeof(value)` names Roblox's own types such as `"Vector3"` and `"CFrame"`, whereas plain `type(value)` only knows Luau's built-in kinds (for example, `type(Vector3.new(22, 0, 0))` returns `"vector"` while `typeof` returns `"Vector3"`).
+- `tonumber("12")` converts text to a number (returning `nil` if it fails), `tostring(5)` goes the other way, and `math.clamp(x, low, high)` keeps a value inside a range. Because computers store decimals in binary, `0.1 + 0.2 == 0.3` is `false`, which is why game currencies like Beacon Yard's coins stay whole numbers.
+
+<Source at="m03-coins-count" file="game/src/shared/Config.luau" start="local Config = {" end="return Config" />
+
+<Run id="luau-numbers" env="roblox-lite" expect={`vector Vector3
+12 nil 10
+false`}>
+
+```luau
+local pos = Vector3.new(22, 0, 0)
+print(type(pos), typeof(pos))
+print(tonumber("12"), tonumber("lots"), math.clamp(15, 0, 10))
+print(0.1 + 0.2 == 0.3)
+```
+
+</Run>
+
+<Ask id="drone-hits" kind="number" skills={["luau-basics", "numbers"]} data={{
+  prompt: "A target has 100 health and each hit removes 34. Using // and +, how many hits does it take to reach 0 or less? (Work out 100 // 34, then check what is left over.)",
+  answer: 3,
+  unit: "hits",
+  hint: "100 // 34 is 2. After two hits, 32 health remains.",
+  explain: "Two hits leave 32 health, which is above 0, so a third hit is needed. 100 // 34 + 1 is 3."
+}} />
+
+</Step>
+
+<Step id="string-tools" title="String formatting, string methods and the colon">
+
+You already know `..` and backtick interpolation `` `Coins: {coins}` ``. For fixed number formats such as `+5` or `1.6 s`, Luau provides `string.format`: `%d` inserts a whole number, `%.1f` a number with one decimal place, and `%s` a string<Cite id="luau-stdlib" />.
+
+Strings also expose functions from the `string` library directly through a **colon**: `name:upper()` is shorthand for `string.upper(name)`. The colon passes the value on its left as the first argument. You will see that colon syntax everywhere in Roblox (`part:Destroy()`, `name:sub(4)`), and the objects lesson explains how it works for your own tables too.
+
+- `#text` is the length in bytes; `text:sub(4)` slices from character 4 to the end.
+- `text:find("Pad")` returns the start and end positions (or `nil`).
+- `string.split(text, ",")` splits text into a list; `text:rep(3)` repeats it.
+
+<Run id="string-tools" expect={`+5 1.6 s
+5 PAD12 12
+13
+Shield 3`}>
+
+```luau
+print(string.format("+%d", 5), string.format("%.1f s", 1.6))
+local name = "Pad12"
+print(#name, name:upper(), name:sub(4))
+print(tonumber(name:sub(4)) + 1)
+local parts = string.split("Speed,Shield,CoinPack", ",")
+print(parts[2], #parts)
+```
+
+</Run>
+
+<Alternatives title="Ways to build a message" items={[
+  { name: "Concatenation ..", what: "Joins values with two dots.", when: "Short joins, and code that must read like older Lua.", tradeoffs: "Gets noisy with many pieces; easy to forget a space." },
+  { name: "Interpolation {x}", what: "Backtick strings with values in braces.", when: "Most new Roblox code, for readable messages and logs.", tradeoffs: "Luau-only; tools that expect plain Lua 5.1 cannot parse it." },
+  { name: "string.format", what: "Placeholders such as %d, %.1f and %s.", when: "Fixed number formats: +5, 1.6 s, padded columns. Beacon Yard uses it for coin feedback and countdowns.", tradeoffs: "The placeholders are easy to mismatch with the arguments." }
+]} />
+
+<Ask id="format-plus" kind="predict" skills={["strings", "beacon-yard"]} data={{
+  prompt: "A coin pays 15. What does this string.format call print?",
+  code: "local amount = 15\nprint(string.format(\"+%d\", amount))",
+  options: ["+15", "+%d15", "%d", "+ 15"],
+  answer: 0,
+  why: [
+    "The + is literal text. %d is replaced by the integer 15.",
+    "string.format replaces %d with 15 at that position in the format string.",
+    "%d is a placeholder. It becomes 15, and the literal + stays.",
+    "There is no space in +%d, so 15 goes immediately after +."
+  ],
+  hint: "%d is a placeholder. What replaces it?",
+  explain: "string.format swaps %d for the whole number 15, so the text is +15."
+}} />
+
+</Step>
+
+<Step id="if-expressions" title="If expressions, guard clauses, repeat and continue">
+
+Sometimes you do not want to run a block of statements; you want to pick one of two values inside an expression. Luau adds an **if expression** for that: `if condition then a else b`<Cite id="rbx-luau-control-structures" />. Beacon Yard's `CoinService` uses one to read a coin's value and fall back to `Config.COIN_VALUE` if the value is not a number:
+
+<Source at="m03-coins-count" file="game/src/server/CoinService.luau" start='local value = coin:GetAttribute("CoinValue")' end="local amount = if typeof(value)" />
+
+You may see the older Lua idiom `x and a or b` in tutorials. It breaks whenever `a` is `false` or `nil`, so prefer `if x then a else b`.
+
+Two more control-flow habits show up across Roblox code:
+
+- **Guard clauses:** check invalid cases at the top of a function and `return` early so the real work stays unnested at the bottom.
+- **Loop controls:** `repeat ... until condition` runs at least once and stops when the condition becomes true; `break` exits a loop early; `continue` skips straight to the next iteration.
+
+<Run id="if-and-loops" expect={`15 5 5
+Odd pad 1
+Odd pad 3
+Odd pad 5
+15`}>
+
+```luau
+local function coinAmount(value)
+	return if typeof(value) == "number" then value else 5
+end
+print(coinAmount(15), coinAmount("lots"), coinAmount(nil))
+
+for pad = 1, 6 do
+	if pad % 2 == 0 then
+		continue
+	end
+	print("Odd pad", pad)
+end
+
+local coins = 0
+repeat
+	coins += 5
+until coins >= 12
+print(coins)
+```
+
+</Run>
+
+<Ask id="repeat-coins" kind="predict" skills={["luau-basics", "loops"]} data={{
+  prompt: "COIN_VALUE is 5 and a Speed upgrade costs 25. How many times does this repeat loop run?",
+  code: "local coins = 0\nlocal pickups = 0\nrepeat\n    coins += 5\n    pickups += 1\nuntil coins >= 25\nprint(pickups)",
+  options: ["5", "4", "6", "25"],
+  answer: 0,
+  why: [
+    "Five passes reach 25 coins, so the check at the end of that pass stops the loop.",
+    "After four passes the player has 20 coins. The condition still allows another pass.",
+    "On the fifth pass, coins reaches 25. The >= test already succeeds there.",
+    "25 is the coin total. The print reads pickups, which increases by 1 per pass."
+  ],
+  hint: "The until check runs at the end of each pass.",
+  explain: "After 5 passes coins is 25, and 25 >= 25 is true, so the loop stops."
+}} />
+
+</Step>
+
+<Step id="multi-return" title="Functions with multiple returns">
+
+A Luau function can return several values at once: `return ok, remaining, message`. Callers capture them with comma-separated names: `local ok, remaining, message = trySpend(30, 25)`. Extra values you do not name are dropped, and any extra names on the left become `nil`.
+
+Write `local function` for helpers that stay private inside one file. In the next lessons you will attach public functions to a module table instead.
+
+<Run id="multi-return" expect={`true 5 Bought
+false 0 Not enough coins
+true`}>
+
+```luau
+local function trySpend(coins, price)
+	if price <= 0 then
+		return false, coins, "Bad price"
+	end
+	if coins < price then
+		return false, coins, "Not enough coins"
+	end
+	return true, coins - price, "Bought"
+end
+print(trySpend(30, 25))
+print(trySpend(0, 25))
+local ok = trySpend(40, 40)
+print(ok)
+```
+
+</Run>
+
+<Ask id="spend-zero" kind="mcq" skills={["luau-basics", "beacon-yard"]} data={{
+  prompt: "Why does trySpend check if price <= 0 then return false ... end before subtracting?",
+  options: [
+    "A zero or negative price would let a buy succeed for free, or even add coins",
+    "Luau cannot compare negative numbers",
+    "It makes the function faster",
+    "0 is falsy in Luau, so the check is needed for if to work"
+  ],
+  answer: 0,
+  why: [
+    "Rejecting zero and negative prices prevents free purchases and balance increases from subtracting a negative amount.",
+    "Luau can compare those numbers, which is how the guard detects invalid prices.",
+    "The check exists to reject invalid charges before changing the balance.",
+    "Zero is truthy in Luau, and this code checks the number with an explicit comparison."
+  ],
+  hint: "What does coins - (-10) do?",
+  explain: "Subtracting a negative price adds coins. Guarding price <= 0 prevents any caller from turning a purchase into a free gift."
+}} />
+
+</Step>
+
+<Step id="errors" title="Catching errors with pcall">
+
+`error("message")` stops the current function with an error. Later in the course you will also call Roblox APIs that can throw errors at run time (for instance, network or storage calls). To keep going when a call throws, wrap it in <Term id="pcall">pcall</Term> ("protected call")<Cite id="luau-stdlib" />.
+
+`pcall` always returns two or more values:
+
+- If the function succeeded: `true`, followed by whatever the function returned.
+- If the function threw an error: `false`, followed by the error text.
+
+Keep both values. Writing `local ok = pcall(work)` throws the error message away, leaving you blind when something fails.
+
+<Clip src="/media/luau-basics-1/pcall-command.mp4" poster="/media/luau-basics-1/pcall-command-poster.jpg" transcript="/media/luau-basics-1/pcall-command.vtt" title="pcall in the command bar" beats={[
+  { t: 1, do: "Before the line runs, say what ok will be." },
+  { t: 4, do: "Read the second value. It is the error text, and the command bar did not stop." }
+]}>
+Studio's command bar runs pcall around an error. The script keeps going and Output shows false plus the message.
+</Clip>
+
+<Run id="pcall-both" expect={`false main:3: price must be positive
+true 10`}>
+
+```luau
+local function doublePrice(price)
+	if price <= 0 then
+		error("price must be positive")
+	end
+	return price * 2
+end
+
+local ok, result = pcall(doublePrice, -5)
+print(ok, result)
+local fine, value = pcall(doublePrice, 5)
+print(fine, value)
+```
+
+</Run>
+
+<Ask id="pcall-return" kind="mcq" skills={["luau-basics"]} data={{
+  prompt: "local ok, result = pcall(function() error(\"boom\") end) runs. What are ok and result?",
+  options: [
+    "ok is false, and result is the error text containing \"boom\"",
+    "ok is nil, and result is false",
+    "The whole script crashes before ok is assigned",
+    "ok is true, and result is \"boom\""
+  ],
+  answer: 0,
+  why: [
+    "The protected call catches the error and gives you false plus the message containing boom.",
+    "The first value is the success boolean, and the second holds the error message on failure.",
+    "pcall catches this error before it can end the outer script.",
+    "true would mean the function returned normally, while this function raises an error."
+  ],
+  hint: "pcall catches the error and reports failure with its first return value.",
+  explain: "pcall catches the error so execution continues, returning false as the first value and the error message as the second."
+}} />
+
+</Step>
+
+<Step id="labels-break" title="Jar labels: editor checks vs run time">
+
+You may have noticed labels like `: number` or `: BasePart` in Beacon Yard's files. Those are <Term id="type-annotation">type annotations</Term>: hints read by the editor before you press Play<Cite id="rbx-luau-type-checking" />. The final lesson of this module teaches the type system in full; here is the one rule to remember early.
+
+<Analogy id="type-labels-jars" stage="introduce" />
+
+<Concept analogy="type-labels-jars">
+
+Think of values as jars. The kind is what sits inside: coins, text, a yes or no. A type annotation such as `local amount: number = 5` is a label stuck on the outside of the jar so the editor can warn you before the game runs.
+
+</Concept>
+
+The editor reads those labels before Play, never while the game is running. Run the cell below: a variable labelled `number` ends up holding text, and Luau runs it without complaining.
+
+<Analogy id="type-labels-jars" stage="use" />
+
+<Run id="labels-not-checked" expect={`twenty-five string`}>
+
+```luau
+local price: number = 25
+local sneaky: any = "twenty-five"
+price = sneaky
+print(price, type(price))
+```
+
+</Run>
+
+<Analogy id="type-labels-jars" stage="break" />
+
+<Pro>
+
+Studios treat Output as a tool, not a diary. Logs get a fixed prefix such as `[Beacon Yard]` so they can be filtered, temporary debugging prints are removed before a commit, and anything that can fail at run time is wrapped in `pcall` with both return values inspected.
+
+</Pro>
+
+<Ask id="label-runtime" kind="mcq" skills={["luau-types", "luau-basics"]} data={{
+  prompt: "A function takes amount: number, and while the game is running someone passes \"lots\" into it. Does the : number label stop the call at run time?",
+  options: [
+    "No; type annotations are checked before running and ignored at run time, so code must check typeof(amount) == \"number\" if untrusted data can arrive",
+    "Yes; Luau refuses the call with a type error before entering the function",
+    "Yes, as long as the file starts with --!strict",
+    "Only when called inside pcall"
+  ],
+  answer: 0,
+  why: [
+    "The annotation helps the checker, so the running code still needs to validate untrusted input.",
+    "A type error in the editor does not make the engine reject a runtime call.",
+    "Strict mode adds static checking and leaves runtime behaviour unchanged.",
+    "pcall can catch an error that actually occurs but does not turn annotations into runtime checks."
+  ],
+  hint: "When does Luau read type annotations?",
+  explain: "Type annotations are static checks only. At run time Luau ignores them, which is why CoinService checks typeof(value) == \"number\" before paying."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="luau-basics-1-clock" level={1} start="Any Run cell in this lesson" criteria={[
+  "A function formatClock(seconds) returns text such as Next drill in 8s",
+  "It rounds up: 7.2 seconds shows as 8s",
+  "It never shows a negative number: -3 shows as 0s"
+]} hints={[
+  "math.ceil rounds up and math.max(0, x) keeps a number from going below 0.",
+  "string.format with %d puts a whole number into the text."
+]} solution={`local function formatClock(seconds)
+\treturn string.format("Next drill in %ds", math.max(0, math.ceil(seconds)))
+end
+print(formatClock(7.2)) -- Next drill in 8s
+print(formatClock(-3)) -- Next drill in 0s`}>
+
+Write a countdown formatter with `string.format`, `math.ceil` and `math.max`, and test it with `8`, `7.2` and `-3`.
+
+</Challenge>
+
+<Challenge id="luau-basics-1-safe" level={2} runId="graded-safe-amount" start="The Run cell below" criteria={[
+  "safeAmount returns value when it is a positive number",
+  "Text, nil, zero and negative numbers return fallback",
+  "All five assertions pass"
+]} hints={[
+  "Use typeof(value) == \"number\" and value > 0 inside an if expression.",
+  "return if typeof(value) == \"number\" and value > 0 then value else fallback"
+]} solution={`local function safeAmount(value, fallback)
+\treturn if typeof(value) == "number" and value > 0 then value else fallback
+end`}>
+
+Write `safeAmount(value, fallback)` in the cell below using an `if` expression and `typeof`. Passing the tests completes this challenge.
+
+</Challenge>
+
+<Run id="graded-safe-amount">
+
+```luau
+-- Return the coin amount to pay. Use value when it is a positive number.
+-- Otherwise return the fallback. Never return a negative or non-number.
+local function safeAmount(value, fallback)
+	return value
+end
+```
+
+```luau tests
+assert(safeAmount(15, 5) == 15, "a positive number is used")
+assert(safeAmount("lots", 5) == 5, "text falls back")
+assert(safeAmount(nil, 5) == 5, "nil falls back")
+assert(safeAmount(-10, 5) == 5, "a negative number falls back")
+assert(safeAmount(0, 5) == 5, "zero falls back")
+print("PASS")
+```
+
+</Run>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "A Roblox game runs as two separate programs: the server (referee and official scoreboard) and each player's client (screen and controller).",
+  "Building on pre-programming, Luau adds typeof for Roblox types, colon string methods (name:upper()), string.format, if expressions, repeat/continue and multiple return values.",
+  "pcall catches errors and returns ok plus the result or error text; keep both. Type annotations are checked by the editor before running, never at run time."
+]} analogies={["server-referee", "type-labels-jars"]} review={["two-programs-check", "format-plus", "drone-hits", "pcall-return", "label-runtime"]} next="m2-luau/luau-basics-2" />
+
+<Narration>
+
+Before you dive into Roblox scripting, keep one picture in mind. Every Roblox game runs as two separate programs: the server, which is the referee holding the real scoreboard, and each player's client, which is their screen and controller.
+
+You already learned values, variables, ifs, loops and functions in Programming from zero. This lesson adds what is specific to Luau.
+
+First, typeof names Roblox types like Vector3, while tonumber, tostring and math clamp help keep numbers safe. Next, strings come with methods you call using a colon, like name colon upper, and string format fills exact placeholders like plus five or one point six seconds.
+
+To pick a value inline, Luau gives you if expressions: if condition then a else b. Guard clauses return early at the top of a function, while continue and repeat round out loops. Functions can also return several values at once.
+
+When a call might throw an error, wrap it in pcall. It always comes back with true and the results, or false and the error text. Keep both values.
+
+Finally, the type labels you see in Beacon Yard's files are like labels on jars. The editor reads them before you press Play, but nothing checks them while the game runs, so real checks still belong in your code.
+
+</Narration>
+
+</Step>

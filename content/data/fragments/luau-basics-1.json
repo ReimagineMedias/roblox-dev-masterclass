@@ -1,0 +1,150 @@
+{
+  "glossary": [
+    {
+      "id": "truthy",
+      "term": "Truthy and falsy",
+      "short": "Whether a value makes an if run. In Luau only false and nil are falsy.",
+      "thinkOfItAs": "A bouncer who only turns away two names: false and nil.",
+      "body": "An if, a while or an and/or looks at a value and asks whether it is truthy. Luau treats every value as truthy except false and nil, so 0, an empty string and an empty table all count as true. To ask whether a balance is empty, compare it: coins == 0.",
+      "related": ["luau"],
+      "docs": "https://create.roblox.com/docs/luau/booleans"
+    },
+    {
+      "id": "string-interpolation",
+      "term": "String interpolation",
+      "short": "A backtick string with values in braces, such as `Coins: {coins}`.",
+      "thinkOfItAs": "A form with blanks that fill themselves in.",
+      "body": "Luau strings written between backticks can hold expressions in braces. Each expression is turned into text with tostring and placed in the string. It is the readable alternative to joining pieces with two dots, and it is Luau-only.",
+      "related": ["luau"],
+      "docs": "https://create.roblox.com/docs/luau/strings"
+    },
+    {
+      "id": "pcall",
+      "term": "pcall",
+      "short": "Calls a function and catches any error, returning ok plus the result or the error text.",
+      "thinkOfItAs": "A safety net under a trapeze act: the show goes on if the act falls.",
+      "body": "pcall(fn, ...) runs fn in protected mode. It returns true followed by fn's results, or false followed by the error message. Roblox code wraps calls that can fail at run time, such as DataStore requests, in pcall and keeps both return values so the error text can be logged.",
+      "related": ["luau", "datastore"],
+      "docs": "https://luau.org/library"
+    },
+    {
+      "id": "type-annotation",
+      "term": "Type annotation",
+      "short": "A label such as : number after a name, telling the type checker what a value should be.",
+      "thinkOfItAs": "A label on a jar.",
+      "analogy": "type-labels-jars",
+      "body": "local amount: number = 5 says amount holds a number. The type checker in Studio and in luau-lsp reads annotations before the game runs and warns about mismatches. Annotations are ignored while the game runs, so values from outside the script, such as remote arguments, still need runtime checks.",
+      "related": ["luau"],
+      "docs": "https://create.roblox.com/docs/luau/type-checking"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "type-labels-jars",
+      "concept": "Type annotations",
+      "says": "Labels on jars",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The jar", "real": "A variable, parameter or table field" },
+        { "analogy": "What is inside", "real": "The value it holds at run time" },
+        { "analogy": "The label", "real": "The annotation, such as : number or : ShopItem" },
+        { "analogy": "Reading the labels before cooking", "real": "The type checker running in the editor or in CI" }
+      ],
+      "breaksWhen": "Labels are checked before the game runs, and only then. While it runs, nothing reads them, so a value that arrives from a client or a DataStore can be anything whatever its label says",
+      "trueModel": "Annotations feed a static checker that runs on the source code. At run time Luau ignores them. Code that receives outside data marks it unknown and narrows it with typeof, comparisons or type guards before treating it as a specific type."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-luau", "title": "Luau", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau", "accessed": "2026-11-23" },
+    { "id": "rbx-luau-numbers", "title": "Numbers", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/numbers", "accessed": "2026-11-23" },
+    { "id": "rbx-luau-strings", "title": "Strings", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/strings", "accessed": "2026-11-23" },
+    { "id": "rbx-luau-booleans", "title": "Booleans", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/booleans", "accessed": "2026-11-23" },
+    { "id": "rbx-luau-control-structures", "title": "Control structures", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/control-structures", "accessed": "2026-11-23" },
+    { "id": "luau-stdlib", "title": "Luau standard library", "publisher": "luau.org", "url": "https://luau.org/library", "accessed": "2026-11-23" },
+    { "id": "rbx-luau-type-checking", "title": "Type checking", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/type-checking", "accessed": "2026-11-23" }
+  ],
+  "quizReview": [
+    {
+      "id": "m2-review-config-values",
+      "lesson": "m1-studio/data-model",
+      "kind": "mcq",
+      "skills": ["luau-tables", "setup"],
+      "data": {
+        "prompt": "At the m03-coins-count milestone, which gameplay numbers does Beacon Yard's shared Config.luau define?",
+        "options": [
+          "COIN_VALUE = 5 and COIN_RESPAWN_SECONDS = 4",
+          "COIN_VALUE = 10 and COIN_RESPAWN_SECONDS = 5",
+          "COIN_VALUE = 5 and ROUND_SECONDS = 40",
+          "COIN_VALUE = 4 and COIN_RESPAWN_SECONDS = 5"
+        ],
+        "answer": 0,
+        "hint": "Module 1 showed one shared table for the coin's value and respawn delay.",
+        "explain": "The tagged Config defines COIN_VALUE as 5 and COIN_RESPAWN_SECONDS as 4, so both server and client code read the same coin settings."
+      }
+    },
+    {
+      "id": "m2-review-coin-respawns",
+      "lesson": "m-1-before-you-start/pre-programming-1",
+      "kind": "predict",
+      "skills": ["luau-values", "luau-variables"],
+      "data": {
+        "prompt": "A coin pad starts with a coin and spawns another every 4 seconds. If every coin is collected immediately, how many coins does the pad award by 8 seconds?",
+        "code": "local spawns = 0\nfor second = 0, 8, 4 do\n\tspawns += 1\nend\nprint(spawns * 5)",
+        "options": ["15", "10", "20", "40"],
+        "answer": 0,
+        "hint": "Count the spawn at 0 seconds, then work in 4-second steps.",
+        "explain": "The coins spawn at 0, 4 and 8 seconds. Three coins at 5 coins each award 15 coins."
+      }
+    },
+    {
+      "id": "m2-review-wall-top",
+      "lesson": "m1-studio/parts-and-world",
+      "kind": "predict",
+      "skills": ["parts", "math-3d"],
+      "data": {
+        "prompt": "Beacon Yard's walls are 10 studs tall and their Position.Y is 5. What is the Y position of a wall's top face?",
+        "code": "local centreY = 5\nlocal height = 10\nprint(centreY + height / 2)",
+        "options": ["10", "5", "15", "20"],
+        "answer": 0,
+        "hint": "Position is the part's centre, so add half its height.",
+        "explain": "The wall centre is at Y = 5 and half its height is 5, so its top face is at Y = 10 studs."
+      }
+    },
+    {
+      "id": "m2-review-coin-service-home",
+      "lesson": "m1-studio/data-model",
+      "kind": "mcq",
+      "skills": ["data-model", "rojo"],
+      "data": {
+        "prompt": "At m03-coins-count, where does Rojo place the real CoinService module in Studio's data model?",
+        "options": [
+          "ServerScriptService.Server.CoinService",
+          "Workspace.Yard.CoinService",
+          "ReplicatedStorage.Shared.CoinService",
+          "StarterPlayer.StarterPlayerScripts.Client.CoinService"
+        ],
+        "answer": 0,
+        "hint": "Coin balances are authoritative on the server, and server-only code stays out of client containers.",
+        "explain": "src/server/CoinService.luau becomes a child ModuleScript of ServerScriptService.Server, so the path is ServerScriptService.Server.CoinService."
+      }
+    },
+    {
+      "id": "m2-review-rojo-source",
+      "lesson": "m0-orientation/setup-3",
+      "kind": "mcq",
+      "skills": ["rojo", "setup"],
+      "data": {
+        "prompt": "You edit Config in Studio, then save src/shared/Config.luau in VS Code while Rojo is connected. What happens to the Studio-only edit?",
+        "options": [
+          "Rojo overwrites it with the file from the repository",
+          "Rojo merges it into the repository file",
+          "Git commits it automatically",
+          "Studio blocks the save from VS Code"
+        ],
+        "answer": 0,
+        "hint": "Rojo is a one-way photocopier from repository files into Studio.",
+        "explain": "The repository files are the source of truth. Rojo copies the saved file into Studio and replaces Studio-only edits, so lasting changes belong in VS Code."
+      }
+    }
+  ]
+}

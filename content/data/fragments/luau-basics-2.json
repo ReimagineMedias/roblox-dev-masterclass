@@ -1,0 +1,36 @@
+{
+  "glossary": [
+    {
+      "id": "table",
+      "term": "Table",
+      "short": "Luau's one container: a set of key and value pairs that works as a list, a dictionary or an object.",
+      "thinkOfItAs": "A cabinet of labelled drawers.",
+      "body": "A table maps keys to values. With keys 1, 2, 3 it is a list; with names or objects as keys it is a dictionary or a set. Tables are passed by reference: assigning one to another variable shares it, and table.clone makes a one-level copy.",
+      "related": ["array", "dictionary", "luau"],
+      "docs": "https://create.roblox.com/docs/luau/tables"
+    },
+    {
+      "id": "array",
+      "term": "Array (list)",
+      "short": "A table whose keys are 1, 2, 3 with no gaps.",
+      "thinkOfItAs": "Numbered lockers, starting at locker 1.",
+      "body": "Luau lists start at index 1. The length operator # is reliable only when there are no holes, so add with table.insert and remove with table.remove. Loops over a list visit the items in order.",
+      "related": ["table", "dictionary"],
+      "docs": "https://create.roblox.com/docs/luau/tables"
+    },
+    {
+      "id": "dictionary",
+      "term": "Dictionary",
+      "short": "A table whose keys are names or other values instead of 1, 2, 3.",
+      "thinkOfItAs": "An index card box sorted by name, where a missing card means nil.",
+      "body": "Config.luau is a dictionary: COIN_VALUE, SPEED_PRICE and the rest are keys. t.key and t[\"key\"] are the same lookup. A missing key reads as nil without an error, and setting a key to nil removes it. Loops over a dictionary have no promised order.",
+      "related": ["table", "array"],
+      "docs": "https://create.roblox.com/docs/luau/tables"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-luau-tables", "title": "Tables", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/tables", "accessed": "2026-11-23" },
+    { "id": "lua-length-operator", "title": "Lua 5.1 reference manual: the length operator", "publisher": "lua.org", "url": "https://www.lua.org/manual/5.1/manual.html#2.5.5", "accessed": "2026-11-25" },
+    { "id": "rbx-table-library", "title": "table", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/libraries/table", "accessed": "2026-11-23" }
+  ]
+}

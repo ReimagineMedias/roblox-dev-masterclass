@@ -1,0 +1,574 @@
+---
+title: "Events, signals and the task library"
+module: m2-luau
+order: 4
+kind: concept
+minutes: 80
+prereqs:
+  - m2-luau/luau-modules
+objectives:
+  - Connect a function to an event, disconnect it, and explain what a closure keeps alive
+  - Choose between task.wait, task.delay, task.spawn and task.defer, and predict the order they run in
+  - Move something smoothly with Heartbeat's frame time instead of a polling loop
+summary: Learn Roblox events and the task library in Luau. Connect and Disconnect, closures, task.wait, task.spawn, task.defer, task.delay, Heartbeat and deferred events, run in the browser and traced through Beacon Yard's coin respawn.
+milestone: m03-coins-count
+---
+
+<Step id="coin-comes-back" title="A coin that comes back by itself">
+
+Collect a coin at `m03-coins-count` and the pad stays empty for a moment. About four seconds later a new coin appears. No loop is watching the clock. When the coin is touched, `CoinService` asks the engine to call a function four seconds from now, and goes back to doing nothing.
+
+<Clip src="/media/events-and-tasks/coin-respawn.mp4" poster="/media/events-and-tasks/coin-respawn-poster.jpg" transcript="/media/events-and-tasks/coin-respawn.vtt" title="A coin respawns" beats={[
+  { t: 8, do: "The pad is empty now. Count the seconds until the coin returns." }
+]}>
+A playtest: walking onto a pad collects the coin, and the server spawns a new one about four seconds later.
+</Clip>
+
+<Source at="m03-coins-count" file="game/src/server/CoinService.luau" start="task.delay(delaySeconds, function()" end="end)" />
+
+<Ask id="respawn-seconds" kind="number" skills={["events", "beacon-yard"]} data={{
+  prompt: "Config.COIN_RESPAWN_SECONDS is 4. A player collects a coin at 10.0 seconds into the game. At about what time does the new coin appear?",
+  answer: 14,
+  tolerance: 0.1,
+  unit: "seconds",
+  hint: "task.delay waits the given number of seconds, then calls the function.",
+  explain: "task.delay(4, ...) runs the spawn function about 4 seconds later, at about 14 seconds. It resumes on the first frame after the time is up, so it can be a few milliseconds late, never early."
+}} />
+
+</Step>
+
+<Step id="events" title="Events: let the engine call you">
+
+Roblox objects announce things through events: a part's `Touched`, `Players.PlayerAdded`, a button's `Activated`. You give an event a function with `:Connect(fn)`. The engine calls that function every time the event fires, passing details as arguments: `Touched` passes the part that touched<Cite id="rbx-events" />.
+
+<Analogy id="event-doorbell" stage="introduce" />
+
+<Concept analogy="event-doorbell">
+
+An event is a doorbell. You do not stand at the door checking every second; you wire the bell to a function and get on with your day.
+
+</Concept>
+
+The browser runner has no parts, so it offers `Signal.new()`, a stand-in for the events you will use in Studio. It is Luau, not Roblox, but `Connect`, `Fire` and `Disconnect` behave the same way.
+
+<Run id="signal-basics" env="roblox-lite" expect={`touched by LeftFoot
+touched by RightFoot
+connected? false`}>
+
+```luau
+local touched = Signal.new()
+local connection = touched:Connect(function(partName)
+	print("touched by", partName)
+end)
+touched:Fire("LeftFoot")
+touched:Fire("RightFoot")
+connection:Disconnect()
+touched:Fire("LeftHand")
+print("connected?", connection.Connected)
+```
+
+</Run>
+
+</Step>
+
+<Step id="connections" title="Connections are handles: keep them, drop them">
+
+`:Connect` returns a <Term id="connection">connection</Term>. Call `:Disconnect()` on it when you no longer want the calls. `:Once(fn)` connects a function that disconnects itself after the first fire.
+
+When an instance is destroyed, Roblox disconnects every connection on its own events. That is why `CoinService` never disconnects a coin's `Touched`: `coin:Destroy()` does it, and the respawned coin gets a fresh connection. A connection on something that lives forever, such as `Players.PlayerAdded` or `RunService.Heartbeat`, stays until you disconnect it. Connecting one inside a loop or per round, without disconnecting, is the classic memory leak.
+
+<Run id="once" env="roblox-lite" expect={`first round won by Ava
+handlers ran 3`}>
+
+```luau
+local roundEnded = Signal.new()
+roundEnded:Once(function(winner)
+	print("first round won by", winner)
+end)
+roundEnded:Fire("Ava")
+roundEnded:Fire("Ben")
+local count = 0
+local heartbeat = Signal.new()
+for round = 1, 3 do
+	heartbeat:Connect(function()
+		count += 1
+	end)
+end
+heartbeat:Fire()
+print("handlers ran", count)
+```
+
+</Run>
+
+<Ask id="leak" kind="mcq" skills={["events"]} data={{
+  prompt: "In the cell above, a new Heartbeat handler is connected every round and never disconnected. After 50 rounds, what happens on each frame?",
+  options: [
+    "50 handlers run every frame, and the game slowly gets heavier",
+    "Only the newest handler runs",
+    "Roblox removes old handlers automatically at the end of a round",
+    "The script errors at the second Connect"
+  ],
+  answer: 0,
+  why: [
+    "Every connection stays active, so each Heartbeat calls all 50 handlers.",
+    "Connecting a new handler adds it without replacing any older connection.",
+    "Ending a round does not automatically disconnect its Heartbeat handler.",
+    "Heartbeat accepts multiple connections and calls each one."
+  ],
+  hint: "Does connecting again replace the old connection?",
+  explain: "Each Connect adds another handler. Nothing removes them, so every frame runs all 50. Keep the connection and Disconnect it when the round ends."
+}} />
+
+</Step>
+
+<Step id="closures" title="What a handler remembers">
+
+The function you pass to `Connect` is usually written right there, inside another function. It can use that outer function's locals, and they stay alive as long as the handler does. A function that keeps its surrounding locals is a <Term id="closure">closure</Term>.
+
+`CoinService`'s `Touched` handler is a closure. It keeps the `coin`, the `pad`, the `claimed` flag and the `seen` set that `spawnCoin` created, long after `spawnCoin` has returned. Each coin's handler has its own set, because each call to `spawnCoin` made new locals.
+
+In a Luau `for` loop, each pass also gets a fresh loop variable, so a closure made on pass 1 still sees 1.
+
+<Run id="closures" expect={`Pad1 1
+Pad1 2
+Pad2 1
+1 3`}>
+
+```luau
+local function makeCounter(name)
+	local count = 0
+	return function()
+		count += 1
+		print(name, count)
+	end
+end
+local pad1 = makeCounter("Pad1")
+local pad2 = makeCounter("Pad2")
+pad1()
+pad1()
+pad2()
+local later = {}
+for index = 1, 3 do
+	table.insert(later, function()
+		return index
+	end)
+end
+print(later[1](), later[3]())
+```
+
+</Run>
+
+<Ask id="closure-count" kind="predict" skills={["events", "closures"]} data={{
+  prompt: "What does this print?",
+  code: "local function makeCoin()\n    local claimed = false\n    return function()\n        if claimed then return \"skip\" end\n        claimed = true\n        return \"pay\"\n    end\nend\nlocal coinA = makeCoin()\nlocal coinB = makeCoin()\nprint(coinA(), coinA(), coinB())",
+  options: ["pay skip pay", "pay skip skip", "pay pay pay", "skip skip skip"],
+  answer: 0,
+  why: [
+    "coinA remembers its first claim, and coinB starts with a fresh flag and pays.",
+    "coinB has its own claimed variable, so coinA's claim cannot make it skip.",
+    "The second coinA call sees the flag set by the first call and skips.",
+    "Both flags start false, so the first call to each closure pays."
+  ],
+  hint: "How many claimed variables exist?",
+  explain: "Each makeCoin call creates its own claimed. coinA pays once and then skips; coinB has a fresh flag and pays."
+}} />
+
+</Step>
+
+<Step id="task-wait" title="task.wait: set a timer and nap">
+
+`task.wait(seconds)` pauses the current thread, and only it, for at least that long. Other scripts keep running in the meantime. Pausing like this is called <Term id="yield">yielding</Term>. `task.delay(seconds, fn)` is the same idea without pausing you: it schedules `fn` to run later and returns straight away<Cite id="rbx-task" />.
+
+<Analogy id="task-wait-nap" stage="introduce" />
+
+The runner below advances a virtual clock in fixed 1/60-second steps. That is why `task.wait(4)` finishes instantly and `time()` shows that 4 virtual seconds passed. In Roblox, `Heartbeat` reports the elapsed time since the previous frame.
+
+<Analogy id="task-wait-nap" stage="use" />
+
+<Run id="wait-and-delay" env="roblox-lite" expect={`collected at 0.0 s
+still waiting at 2.0 s
+coin respawns at 4.0 s
+done`}>
+
+```luau
+local start = time()
+task.delay(4, function()
+	print(string.format("coin respawns at %.1f s", time() - start))
+end)
+print("collected at 0.0 s")
+task.wait(2)
+print(string.format("still waiting at %.1f s", time() - start))
+task.wait(3)
+print("done")
+```
+
+</Run>
+
+<Analogy id="task-wait-nap" stage="break" />
+
+<Ask id="wait-frame-boundary" kind="mcq" skills={["tasks"]} data={{
+  prompt: "A script calls local elapsed = task.wait(0.01) on a 60 FPS server (one frame every ~0.0167 s). What is true about elapsed?",
+  options: [
+    "It is at least 0.01 s (usually ~0.0167 s), because task.wait wakes on the next frame boundary, never early",
+    "It is always exactly 0.0100 s",
+    "It pauses every other script on the server for 0.01 s",
+    "It returns nil"
+  ],
+  answer: 0,
+  why: [
+    "The thread wakes on a Heartbeat at or after 0.01 seconds and receives the time it actually waited.",
+    "The first eligible Heartbeat can arrive later than exactly 0.01 seconds.",
+    "Only the script's calling thread yields while other work can continue.",
+    "task.wait returns a number measuring elapsed time."
+  ],
+  hint: "When does the scheduler check whether a nap is over?",
+  explain: "task.wait yields only the calling thread and resumes on the first Heartbeat at or after the requested duration, returning the real elapsed time."
+}} />
+
+</Step>
+
+<Step id="spawn-defer" title="Run it now, or right after: spawn and defer">
+
+Two more calls start a function as a new thread<Cite id="rbx-scheduler" />:
+
+- `task.spawn(fn)` runs `fn` immediately, until it finishes or yields, then the caller carries on.
+- `task.defer(fn)` waits until the current work finishes, then runs `fn` on the same frame.
+
+<Analogy id="task-spawn-helper" stage="introduce" />
+
+<Analogy id="task-spawn-helper" stage="use" />
+
+<Run id="scheduler-order" env="roblox-lite" expect={`spawn,now,defer`}>
+
+```luau
+local order = {}
+task.defer(function()
+	table.insert(order, "defer")
+	print(table.concat(order, ","))
+end)
+task.spawn(function()
+	table.insert(order, "spawn")
+end)
+table.insert(order, "now")
+```
+
+</Run>
+
+<Analogy id="task-spawn-helper" stage="break" />
+
+<Ask id="spawn-yield" kind="order" skills={["tasks"]} data={{
+  prompt: "This runs: task.spawn(function() print(\"A\") task.wait(1) print(\"C\") end) print(\"B\") task.defer(function() print(\"D\") end). Put the printed lines in order.",
+  items: ["A", "B", "D", "C"],
+  hint: "spawn runs its function until the first wait. defer runs when the current work is done.",
+  explain: "spawn prints A and then yields at task.wait. The caller prints B. The deferred function runs as soon as the current work finishes, printing D. One second later the spawned thread wakes and prints C."
+}} />
+
+<Ask id="spawn-blocks" kind="mcq" skills={["tasks"]} data={{
+  prompt: "You call task.spawn(function() while true do end end) with no task.wait inside. What happens to the line right after task.spawn?",
+  options: [
+    "It cannot run while the spawned loop continues without yielding",
+    "It runs in parallel on a second CPU core",
+    "It runs first, and the loop starts next frame",
+    "Luau inserts a task.wait automatically"
+  ],
+  answer: 0,
+  why: [
+    "task.spawn starts this loop immediately, and the caller cannot continue while the loop keeps running without yielding.",
+    "task.spawn here schedules a coroutine in the same serial context and does not give it a separate core.",
+    "The spawned function begins during task.spawn, before the following line.",
+    "The loop contains no yield, and Luau does not insert one for you."
+  ],
+  hint: "Do helpers work at the same time, or take turns on one scheduler?",
+  explain: "task.spawn is cooperative single-threaded concurrency. It runs the new coroutine immediately until it finishes or yields, so the caller cannot continue while the loop runs without yielding."
+}} />
+
+</Step>
+
+<Step id="heartbeat" title="Every frame: Heartbeat and the frame time">
+
+Some things really do change every frame, such as a moving target or enemy. For per-frame motion, connect to `RunService.Heartbeat`, an event that fires once per frame and passes `dt`, the seconds since the last frame. Multiplying `speed * dt` gives the distance for this frame, so an object moving at 12 studs per second travels the same 12 studs in one second whether the server runs at 60 frames per second or 20.
+
+<Run id="heartbeat-dt" expect={`60 FPS: 12.00 studs
+20 FPS: 12.00 studs`}>
+
+```luau
+local SPEED = 12
+
+local function simulateOneSecond(fps)
+	local x = 0
+	local dt = 1 / fps
+	for _frame = 1, fps do
+		x += SPEED * dt
+	end
+	return x
+end
+
+print(string.format("60 FPS: %.2f studs", simulateOneSecond(60)))
+print(string.format("20 FPS: %.2f studs", simulateOneSecond(20)))
+```
+
+</Run>
+
+A `while true do` loop that checks something every pass is polling. It must contain a `task.wait`, or it never yields and the whole server freezes. Use an event where one exists, and a `task.wait` loop only for coarse jobs like refreshing a timer display every 0.1 seconds.
+
+<Ask id="drone-travel" kind="number" skills={["tasks", "beacon-yard"]} data={{
+  prompt: "A mover has speed 12 studs per second. One slow frame has dt = 0.05 seconds. How far does it move on that frame?",
+  answer: 0.6,
+  tolerance: 0.001,
+  unit: "studs",
+  hint: "distance = speed * dt.",
+  explain: "12 × 0.05 = 0.6 studs. On a normal 1/60 s frame it would be 0.2 studs; multiplying by dt keeps the real-world speed steady."
+}} />
+
+</Step>
+
+<Step id="deferred" title="Deferred events: the handler runs a moment later">
+
+With deferred events, a handler does not run the instant its event fires; it runs at the next point where the engine resumes scripts, still within the same frame. `Workspace.SignalBehavior` picks the mode. Places made from Studio's templates are set to `Deferred`. The `Default` setting still behaves as `Immediate` today, and Roblox says it will switch to `Deferred`<Cite id="rbx-deferred-events" />. Beacon Yard's project file does not set it, so write handlers that work either way: never read, on the next line after firing, a flag that a handler is supposed to set.
+
+The runner's instances always defer, like a template place. Here an attribute-changed event shows the difference:
+
+<Run id="deferred-attribute" env="roblox-lite" expect={`next line false
+after a yield true`}>
+
+```luau
+local pad = Instance.new("Part")
+pad.Name = "Pad1"
+local seenChange = false
+pad:GetAttributeChangedSignal("PadIndex"):Connect(function()
+	seenChange = true
+end)
+pad:SetAttribute("PadIndex", 1)
+print("next line", seenChange)
+task.wait()
+print("after a yield", seenChange)
+```
+
+</Run>
+
+</Step>
+
+<Step id="doorbell-breaks" title="Where the doorbell breaks">
+
+<Analogy id="event-doorbell" stage="use" />
+
+A real doorbell rings once per press, and you hear rings in the order people pressed. Events give you neither promise.
+
+<Analogy id="event-doorbell" stage="break" />
+
+<Ask id="touched-many" kind="mcq" skills={["events", "beacon-yard"]} data={{
+  prompt: "Why does CoinService need both claimed and seen, when a player only steps on a pad once?",
+  options: [
+    "Touched fires for every body part that touches, many times per visit, so the handler must ignore repeats itself",
+    "Touched fires only once, but on two threads",
+    "seen stores coins for saving",
+    "claimed is only for the test suite"
+  ],
+  answer: 0,
+  why: [
+    "Multiple character parts can fire Touched during one visit, so the payout code needs its own guards.",
+    "Each physical contact can fire an event, rather than a single event being duplicated across threads.",
+    "seen tracks which players this coin has already handled, while the balance is stored elsewhere.",
+    "claimed protects the actual payout from repeat events, including outside tests."
+  ],
+  hint: "A character has feet, legs and a torso that each touch the coin.",
+  explain: "One visit rings the bell many times: every foot and leg part that starts touching fires Touched. The handler's own guards turn that burst into one payout."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: make the respawn obvious">
+
+There is more than one way to fire and wait on things in Roblox code. Here is what you will meet.
+
+<Alternatives title="Signals and async tools" items={[
+  { name: "Engine events (RBXScriptSignal)", what: "Touched, PlayerAdded, Heartbeat and every other built-in event.", when: "Always, for engine happenings.", tradeoffs: "You cannot create your own; deferred or immediate depending on Workspace.SignalBehavior." },
+  { name: "BindableEvent", what: "A built-in instance you create and Fire yourself, on one side only.", when: "Simple custom events that must be visible in Explorer.", tradeoffs: "Arguments are copied, so tables lose identity and metatables." },
+  { name: "Signal module (GoodSignal and others)", what: "A pure-Luau signal class, like the runner's Signal.", when: "Most studios, for events between their own modules.", tradeoffs: "Handlers run immediately, not deferred; one more dependency.", link: "https://github.com/stravant/goodsignal" },
+  { name: "Promise library", what: "roblox-lua-promise: values that resolve later, with chaining and cancellation.", when: "Teams with many chained async steps, such as loading data, then teleporting.", tradeoffs: "A whole style to learn; plain task calls are enough for most game code.", link: "https://github.com/evaera/roblox-lua-promise" }
+]} />
+
+<Pro>
+
+Professional code keeps a list of connections per object (often in a cleanup helper called a Maid, Janitor or Trove) and disconnects them all when the object goes away. It uses `task.*` only, never the deprecated global `wait`, `spawn` or `delay`, which throttle: they can resume later than asked when the server is busy<Cite id="rbx-task" />. Build a minimal 20-line cleanup bag in the cell below; in Module 13, [Lifetimes: signals, Trove and leak hunting](/learn/m13-engineering-at-scale/lifetimes-and-leaks/) wires RbxUtil's Trove into Beacon Yard's real services and proves zero leaks across 200 simulated joins and leaves.
+
+</Pro>
+
+<Run id="cleanup-bag" env="roblox-lite" expect={`round state cleared
+count 1 connected? false`}>
+
+```luau
+local function newBag()
+	local items = {}
+	return {
+		add = function(_, item)
+			table.insert(items, item)
+			return item
+		end,
+		clean = function(_)
+			for i = #items, 1, -1 do
+				local item = items[i]
+				items[i] = nil
+				if typeof(item) == "function" then
+					item()
+				elseif item.Disconnect then
+					item:Disconnect()
+				end
+			end
+		end,
+	}
+end
+
+local heartbeat = Signal.new()
+local count = 0
+local bag = newBag()
+local conn = bag:add(heartbeat:Connect(function()
+	count += 1
+end))
+bag:add(function()
+	print("round state cleared")
+end)
+
+heartbeat:Fire()
+bag:clean()
+heartbeat:Fire()
+print("count", count, "connected?", conn.Connected)
+```
+
+</Run>
+
+<BuildAlong from="m03-coins-count" files={["src/shared/Config.luau"]}>
+
+<Do expect="git checkout reports you are at m03-coins-count, and Config.luau has COIN_RESPAWN_SECONDS = 4.">
+
+Run `git checkout m03-coins-count` with `rojo serve` running.
+
+</Do>
+
+<Do expect="After a pickup the pad is empty for about 2 seconds, then a new coin appears.">
+
+In `src/shared/Config.luau`, change `COIN_RESPAWN_SECONDS` from 4 to 2. Save, press **Play**, and collect a coin.
+
+</Do>
+
+<Do expect="git status shows a clean working tree and the respawn is 4 seconds again.">
+
+Stop and restore the file with `git checkout -- src/shared/Config.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="events-label-calls" level={1} start="m06-drone-wrench" criteria={[
+  "You name the task call CoinService uses for the respawn",
+  "You name the task call RoundService uses to run the drill",
+  "You name the task call DataService uses for applySpeed on a new character"
+]} hints={[
+  "Search each file for task.",
+  "Four seconds is a timer, not 'right after this'."
+]} solution={`-- CoinService: task.delay (the respawn timer)
+-- RoundService: task.spawn (the round runs while requestStart returns)
+-- DataService: task.defer (after the CharacterAdded callback finishes)`}>
+
+On `m06-drone-wrench`, label three real calls in the server code as `spawn`, `defer` or `delay`.
+
+</Challenge>
+
+<Challenge id="events-cooldown" level={2} runId="graded-cooldown" start="The Run cell below" criteria={[
+  "The first call to onSwing() returns true",
+  "Calls sooner than 0.4 s later return false without resetting the timer",
+  "A call at or after 0.4 s returns true and restarts the cooldown"
+]} hints={[
+  "Read local now = time() and check if lastSwing ~= nil and now - lastSwing < SWING_GAP then return false end.",
+  "Update lastSwing = now only when the swing is allowed."
+]} solution={`local SWING_GAP = 0.4
+local lastSwing = nil
+local function onSwing()
+\tlocal now = time()
+\tif lastSwing ~= nil and now - lastSwing < SWING_GAP then
+\t\treturn false
+\tend
+\tlastSwing = now
+\treturn true
+end`}>
+
+Implement `onSwing()` in the cell below using `time()`. Passing all five assertions completes this challenge.
+
+</Challenge>
+
+<Run id="graded-cooldown" env="roblox-lite">
+
+```luau
+-- Write onSwing(): it returns true if at least 0.4 s of game time passed
+-- since the last allowed swing, and false otherwise. Use time().
+local SWING_GAP = 0.4
+local lastSwing = nil
+local function onSwing()
+	return true
+end
+```
+
+```luau tests
+assert(onSwing() == true, "the first swing is allowed")
+assert(onSwing() == false, "an instant second swing is refused")
+task.wait(0.2)
+assert(onSwing() == false, "0.2 s later is still too soon")
+task.wait(0.25)
+assert(onSwing() == true, "0.45 s after the first swing is allowed")
+assert(onSwing() == false, "the gap restarts after an allowed swing")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="events-and-tasks" level={3} start="m06-drone-wrench" test="events-and-tasks" criteria={[
+  "After PolicyProbe.start() in init.server.luau, the three-line scheduler probe records spawn, now and defer",
+  "The deferred function writes workspace attribute SchedulerOrder",
+  "The Course Runner prints TEST PASS events_scheduler_order and a pass code"
+]} hints={[
+  "Copy the scheduler-order cell, but write the attribute instead of printing.",
+  "Write the attribute inside the deferred function, so the string already contains defer.",
+  "Do not task.wait between the three lines."
+]}>
+
+Switch to `m06-drone-wrench` (where `challenges/events-and-tasks.luau` lives) and prove the scheduler order on the live server. The written solution is `challenges/solutions/events-and-tasks.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Deeper title="Coroutines, the machinery under task">
+
+Every task is a coroutine: a function that can pause in the middle and resume later. `coroutine.wrap` and `coroutine.yield` expose that directly, and you will see them in older code and in generators. In game code, prefer `task.spawn` and `task.defer`, which hand the coroutine to Roblox's scheduler for you.
+
+</Deeper>
+
+<Analogy id="task-wait-nap" stage="retire" />
+
+<Recap points={[
+  "Connect a function to an event and the engine calls it; keep the connection and Disconnect it when you are done, or handlers pile up.",
+  "A handler is a closure: it keeps the locals it was made with, which is how each coin has its own seen set.",
+  "task.wait and task.delay wake on the first frame boundary after the requested time; task.spawn runs immediately and cooperatively on one scheduler; task.defer runs right after the current work. Heartbeat's dt keeps motion steady."
+]} analogies={["event-doorbell", "task-wait-nap", "task-spawn-helper"]} review={["leak", "closure-count", "wait-frame-boundary", "spawn-blocks", "drone-travel", "touched-many"]} next="m2-luau/debugging-basics" />
+
+<Narration>
+
+Collect a coin and the pad stays empty for four seconds. Nothing is watching the clock. The coin service asked the engine to call a function later, and went back to doing nothing.
+
+That is the whole style of Roblox code. Things happen, and the engine calls you. A part is touched, a player joins, a frame ends. You connect a function to the event, like wiring a doorbell. Connect gives you back a handle. Disconnect it when you are done, or handlers pile up and every frame gets heavier.
+
+The function you connect remembers the locals around it. That is a closure. Each coin's handler keeps its own claimed flag and its own set of players, long after the code that made the coin has finished.
+
+The task library schedules work. Task wait is like setting a timer and taking a nap, and it breaks on frame boundaries: you wake on the first Heartbeat at or after the time is up, never early. Task delay schedules a function for later without pausing you. Task spawn hands a job to a helper right now, and that picture breaks too: helpers take turns cooperatively on one scheduler, so a spawned loop that never yields blocks everything. Task defer runs right after the current work, so the order is spawn, then your next line, then defer.
+
+For things that move every frame, connect to Heartbeat and multiply speed by the frame time. And remember, events can ring many times for one visit and run deferred a moment later.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,422 @@
+---
+title: "Luau basics, part 2: Luau tables, holes, sets and copying"
+module: m2-luau
+order: 2
+kind: concept
+minutes: 75
+prereqs:
+  - m2-luau/luau-basics-1
+  - m-1-before-you-start/pre-programming-3
+objectives:
+  - Predict what # and ipairs do on a list with a hole, and keep lists tight with table.insert and table.remove
+  - Choose between generalized for-in, ipairs, pairs and numeric for loops
+  - Use a table keyed by any value as a set, and copy tables with table.clone while watching for nested references
+  - Sort lists of records in place with table.sort and join strings with table.concat
+summary: "Build on pre-programming part 3 with Luau-specific table skills: holes and #, ipairs vs pairs vs generalized iteration, sets keyed by Player, table.clone shallow copies, table.sort and Beacon Yard's coin pads."
+milestone: m03-coins-count
+---
+
+<Step id="six-pads" title="What you know, and what Luau's table library adds">
+
+You already met 1-based lists, dictionaries, nested tables, `for k, v in t do`, and shared table references in <XRef to="m-1-before-you-start/pre-programming-3" />. This part goes straight to the Luau-specific table traps and tools that matter in real Roblox scripts: holes and `#`, `ipairs` vs `pairs`, sets keyed by instances, `table.clone`, and `table.sort`.
+
+At `m03-coins-count`, Beacon Yard's server gathers all six coin pads into one list using `table.insert` and hands it to `CoinService`:
+
+<Source at="m03-coins-count" file="game/src/server/init.server.luau" start="local function coinPads(): { BasePart }" end="return pads" />
+
+<Shot src="/media/luau-basics-2/pads.png" app="studio" hotspots="/media/luau-basics-2/pads.hotspots.json" alt="Beacon Yard during Play, seen from above: six glowing yellow coin pads in a ring around the yard.">
+The six coin pads collected into a single list.
+</Shot>
+
+<Ask id="pads-length" kind="number" skills={["tables", "beacon-yard"]} data={{
+  prompt: "CoinPads holds Pad1 to Pad6 and nothing else. After coinPads() runs, what is #pads?",
+  answer: 6,
+  hint: "Every child that is a BasePart is inserted once.",
+  explain: "Six parts pass the IsA check and table.insert adds each one at the end, so the list has 6 entries and # reports 6."
+}} />
+
+</Step>
+
+<Step id="holes" title="When # lies: holes, insert, remove and find">
+
+`#list` returns a **border**: an index `n` where `list[n]` is not `nil` and `list[n + 1]` is `nil`<Cite id="lua-length-operator" />. A list with consecutive keys `1..n` and no gaps is a *sequence*, and it has exactly one border, the count, so `#` is reliable on it. If you clear an item in the middle with `list[2] = nil`, you leave a **hole**. Now there can be several borders, `#list` may return any of them, and it is no longer guaranteed to be the count you expect. Only `ipairs` reliably stops at the first `nil`.
+
+Use the `table` library so lists stay sequences<Cite id="rbx-table-library" />:
+
+- `table.insert(list, value)` appends at the end (or `table.insert(list, 1, value)` inserts at the front and shifts the rest up).
+- `table.remove(list, i)` removes index `i` and shifts later items down so no hole is left.
+- `table.find(list, value)` returns the first matching index, or `nil`.
+
+<Run id="holes" expect={`1
+2 Pad3 2`}>
+
+```luau
+local holed = {}
+holed[1] = "Pad1"
+holed[3] = "Pad3"
+print(#holed)
+
+local fine = { "Pad1", "Pad2", "Pad3" }
+table.remove(fine, 2)
+print(#fine, fine[2], table.find(fine, "Pad3"))
+```
+
+</Run>
+
+<Ask id="hole-fix" kind="fix" skills={["tables"]} data={{
+  prompt: "This removes a collected pad from the list of pads that still have coins. Later, #ready is wrong. Which line causes it?",
+  lines: [
+    "local ready = {\"Pad1\", \"Pad2\", \"Pad3\", \"Pad4\"}",
+    "local index = table.find(ready, \"Pad2\")",
+    "ready[index] = nil",
+    "print(#ready)"
+  ],
+  answer: 2,
+  fixed: "table.remove(ready, index)",
+  hint: "Which line leaves a gap in the middle of the list?",
+  explain: "Setting ready[2] to nil leaves a hole, so # is no longer reliable. table.remove takes the item out and closes the gap."
+}} />
+
+</Step>
+
+<Step id="iteration" title="Generalized iteration vs ipairs and pairs">
+
+In modern Luau you usually write `for k, v in t do` (generalized iteration). Older Roblox code and tutorials often wrap the table in `ipairs(t)` or `pairs(t)`, and knowing the difference saves bugs:
+
+- `ipairs(t)` visits integer keys `1, 2, 3, ...` in order and **stops at the first `nil` hole**.
+- `pairs(t)` visits every non-nil key (numbers, strings or objects), in no promised order.
+- `for k, v in t do` visits the array part in order and then any remaining keys, without extra function calls.
+
+<Run id="ipairs-vs-pairs" expect={`ipairs saw: 1
+pairs saw: 2`}>
+
+```luau
+local holed = { [1] = "Pad1", [3] = "Pad3" }
+
+local iCount = 0
+for _index, _name in ipairs(holed) do
+	iCount += 1
+end
+
+local pCount = 0
+for _key, _name in pairs(holed) do
+	pCount += 1
+end
+
+print("ipairs saw:", iCount)
+print("pairs saw:", pCount)
+```
+
+</Run>
+
+<Alternatives title="Ways to loop over a table" items={[
+  { name: "for k, v in t do", what: "Luau's generalized iteration.", when: "New Roblox code; Beacon Yard uses it everywhere.", tradeoffs: "Luau-only. Lists go in order; dictionary keys have no promised order." },
+  { name: "ipairs(t)", what: "Visits 1, 2, 3 and stops at the first nil.", when: "Older code, and code that must also run on plain Lua.", tradeoffs: "Stops silently at a hole." },
+  { name: "pairs(t)", what: "Visits every key in any order.", when: "Older code for dictionaries and sets.", tradeoffs: "Same result as generalized iteration, with more words." },
+  { name: "Numeric for i = 1, #t", what: "Counts indexes yourself.", when: "When you need index math, such as walking backwards while removing items.", tradeoffs: "Trusts #, so a hole breaks it." }
+]} />
+
+<Ask id="ipairs-hole" kind="predict" skills={["tables"]} data={{
+  prompt: "What does this print?",
+  code: "local items = { \"Speed\", \"Shield\", \"CoinPack\" }\nitems[2] = nil\nlocal count = 0\nfor _, v in ipairs(items) do\n    count += 1\nend\nprint(count)",
+  options: ["1", "2", "3", "An error"],
+  answer: 0,
+  why: [
+    "ipairs visits Speed at index 1 and stops at the nil at index 2.",
+    "There are two entries left, but ipairs stops before it reaches CoinPack at index 3.",
+    "The loop cannot visit all three original entries because index 2 is now nil.",
+    "A nil entry ends ipairs normally, so the loop can still print the count."
+  ],
+  hint: "Where does ipairs stop?",
+  explain: "items[2] is nil, so ipairs visits index 1 (\"Speed\") and stops immediately before reaching index 3."
+}} />
+
+</Step>
+
+<Step id="sets" title="A table as a set: who already touched this coin">
+
+In Luau, any non-nil value can be a table key, including a Roblox `Player` instance. A table whose values are all `true` works as a **set**: `seen[player] = true` marks the player as present, and `seen[player]` reads `nil` for everyone else, in instant lookup time without scanning a list.
+
+`CoinService` at `m03-coins-count` keeps a `seen` set on each coin. Because a player's feet and legs can bump a coin many times in one step, the set plus a `claimed` flag act as a debounce so one visit pays once.
+
+<Analogy id="debounce-elevator" stage="introduce" />
+
+<Concept analogy="debounce-elevator">
+
+Pressing an elevator button ten times brings the elevator once. The coin's `claimed` flag and `seen` set do the same for a stream of touches.
+
+</Concept>
+
+<Source at="m03-coins-count" file="game/src/server/CoinService.luau" start="local claimed = false" end="claimed = true" />
+
+<Run id="seen-set" expect={`10 true nil`}>
+
+```luau
+local seen = {}
+local paid = 0
+local touches = { "Ava", "Ava", "Ben", "Ava", "Ben" }
+for _, player in touches do
+	if seen[player] then
+		continue
+	end
+	seen[player] = true
+	paid += 5
+end
+print(paid, seen.Ava, seen.Cleo)
+```
+
+</Run>
+
+</Step>
+
+<Step id="per-coin" title="Where the elevator picture breaks">
+
+<Analogy id="debounce-elevator" stage="use" />
+
+An elevator button is one shared switch. Beacon Yard's guard is not one switch: `seen` is a table with one entry per player, and it is created inside `spawnCoin`, so every coin gets a fresh one.
+
+<Analogy id="debounce-elevator" stage="break" />
+
+<Ask id="seen-outside" kind="mcq" skills={["tables", "beacon-yard"]} data={{
+  prompt: "Suppose local seen = {} moved out of spawnCoin, to the top of CoinService, so all six pads share one set. A player collects from Pad1, then walks to Pad2. What happens?",
+  options: [
+    "Pad2 refuses to pay, because the shared set already marks the player as seen",
+    "Pad2 pays twice",
+    "Nothing changes; each pad still has its own set",
+    "The script errors because a table cannot be shared"
+  ],
+  answer: 0,
+  why: [
+    "Both pads would consult the same set, so collecting Pad1 would mark the player as already seen for Pad2.",
+    "Sharing seen suppresses later claims rather than making a pad pay more often.",
+    "Moving the table out of spawnCoin removes the fresh set that each coin had.",
+    "Multiple handlers can share a table, which is what causes the unintended skip."
+  ],
+  hint: "Count the tables. How many sets exist after the move?",
+  explain: "There would be one set for the whole service. The player is already in it after Pad1, so every other pad, and every respawned coin, would skip them. Making the table inside spawnCoin gives each coin its own set."
+}} />
+
+</Step>
+
+<Step id="clone" title="Copying safely with table.clone">
+
+From <XRef to="m-1-before-you-start/pre-programming-3" />, you know `local same = profile` shares the same table. When you really need a second, independent table, call `table.clone(t)`<Cite id="rbx-table-library" />.
+
+Watch the one catch: `table.clone` is a **shallow** copy. It copies top-level fields (`coins`), but any nested table inside (`owned`) is still shared between the original and the clone.
+
+<Run id="references" expect={`25
+25 2`}>
+
+```luau
+local profile = { coins = 0, owned = { "Wrench" } }
+local same = profile
+same.coins = 25
+print(profile.coins)
+
+local copy = table.clone(profile)
+copy.coins = 99
+table.insert(copy.owned, "Speed")
+print(profile.coins, #profile.owned)
+```
+
+</Run>
+
+<Ask id="clone-predict" kind="predict" skills={["tables"]} data={{
+  prompt: "What does this print?",
+  code: "local a = { coins = 5 }\nlocal b = a\nlocal c = table.clone(a)\nb.coins = 10\nprint(a.coins, c.coins)",
+  options: ["10 5", "5 5", "10 10", "5 10"],
+  answer: 0,
+  why: [
+    "b updates the table it shares with a, while c keeps the 5 it copied before the change.",
+    "Assigning a to b shares the table, so the update through b changes a.coins to 10.",
+    "table.clone made a separate table for c, whose numeric coins field stays at 5.",
+    "The write goes through b to a's table, while c stays at the value it copied earlier."
+  ],
+  hint: "b is another name for a. c was cloned before the change.",
+  explain: "b and a are one table, so a.coins becomes 10. c is a shallow copy made while coins was still 5, so it keeps 5."
+}} />
+
+</Step>
+
+<Step id="sort" title="Sorting and joining: table.sort and table.concat">
+
+`table.sort(list, compare)` sorts a sequence in place. Pass a function `compare(a, b)` that returns `true` when `a` must come strictly before `b` (return `false` when they are equal!). Once a list of strings is in the order you want, `table.concat(names, ", ")` joins them faster and cleaner than looping with `..`.
+
+<Run id="nested-sort" expect={`CoinPack 0
+Speed 25
+Shield 40
+CoinPack, Speed, Shield`}>
+
+```luau
+local items = {
+	{ name = "Shield", price = 40 },
+	{ name = "Speed", price = 25 },
+	{ name = "CoinPack", price = 0 },
+}
+table.sort(items, function(a, b)
+	return a.price < b.price
+end)
+for _, item in items do
+	print(item.name, item.price)
+end
+local names = {}
+for _, item in items do
+	table.insert(names, item.name)
+end
+print(table.concat(names, ", "))
+```
+
+</Run>
+
+<Pro>
+
+Reviewers in Roblox studios flag `t[i] = nil` on a list, a dictionary looped over as if it had an order, and shallow `table.clone` copies that accidentally share nested tables. They also keep per-object tables (like `seen`) inside the function that creates the object, and per-service tables at the top of the module on purpose.
+
+</Pro>
+
+<Ask id="table-kind-match" kind="match" skills={["tables", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard expression to the kind of table it reads.",
+  pairs: [
+    ["Config.COIN_VALUE", "A dictionary keyed by name"],
+    ["pads[1]", "A sequence, first item"],
+    ["seen[player]", "A set keyed by Player"],
+    ["profiles[player].coins", "A nested table inside a dictionary"]
+  ],
+  hint: "Look at the key: a name, a number, a Player, or two lookups in a row.",
+  explain: "Config is a dictionary, pads is a 1-based sequence, seen is a set keyed by Player, and profiles maps each Player to their own profile table."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: count the pads at boot">
+
+<BuildAlong from="m03-coins-count" files={["src/server/init.server.luau"]}>
+
+<Do expect="Studio syncs m03-coins-count with Config.luau, CoinService.luau and DataService.luau in place.">
+
+Check out `m03-coins-count` (`git checkout m03-coins-count`) with `rojo serve` connected.
+
+</Do>
+
+<Do expect="Output shows [pads] 6 on the server when you press Play.">
+
+In `src/server/init.server.luau`, on the line after `CoinService.start(coinPads())`, add `print("[pads]", #coinPads())`. Save and press **Play**.
+
+</Do>
+
+<Do expect="Collecting from one pad pays 5 once, even while you keep standing on it, and a new coin appears there about 4 seconds later.">
+
+Walk onto a pad and stay there. Watch the `Coins` counter in the player list.
+
+</Do>
+
+<Do expect="git status shows a clean working tree.">
+
+Stop and remove your print with `git checkout -- src/server/init.server.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="luau-basics-2-names" level={1} start="Any Run cell in this lesson" criteria={[
+  "A loop from 1 to 6 builds the list Pad1 to Pad6 with table.insert",
+  "#names prints 6 and names[1] prints Pad1",
+  "Nothing is stored at index 0"
+]} hints={[
+  "Build each name with \"Pad\" .. index.",
+  "table.insert keeps the list free of holes."
+]} solution={`local names = {}
+for index = 1, 6 do
+\ttable.insert(names, "Pad" .. index)
+end
+print(#names, names[1], names[6])`}>
+
+Build the list of pad names without any parts, using `table.insert` so `#names` is exact.
+
+</Challenge>
+
+<Challenge id="luau-basics-2-tally" level={2} runId="graded-tally" start="The Run cell below" criteria={[
+  "tally returns a dictionary mapping each player name to their total coins",
+  "Players who collected more than once accumulate their total",
+  "An empty pickup list returns an empty table"
+]} hints={[
+  "Start with totals[name] = (totals[name] or 0) + value inside for _, name in pickups do.",
+  "A missing key reads as nil, so (totals[name] or 0) safely starts at 0."
+]} solution={`local function tally(pickups, value)
+\tlocal totals = {}
+\tfor _, name in pickups do
+\t\ttotals[name] = (totals[name] or 0) + value
+\tend
+\treturn totals
+end`}>
+
+Write `tally(pickups, value)` in the cell below. Passing the assertions completes this challenge.
+
+</Challenge>
+
+<Run id="graded-tally">
+
+```luau
+-- pickups is a list of player names, one entry per coin collected.
+-- Return a dictionary: name -> coins, where every pickup is worth value.
+local function tally(pickups, value)
+	local totals = {}
+	return totals
+end
+```
+
+```luau tests
+local t = tally({ "Ava", "Ben", "Ava" }, 5)
+assert(t.Ava == 10, "Ava collected twice")
+assert(t.Ben == 5, "Ben collected once")
+assert(t.Cleo == nil, "Cleo collected nothing")
+assert(next(tally({}, 5)) == nil, "no pickups gives an empty table")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="luau-basics" level={3} start="m06-drone-wrench" test="luau-basics" criteria={[
+  "Config.luau has PAD_COUNT = 6",
+  "Self-check, the test cannot see it: MapBuilder requires Config and its pad loop runs from 1 to Config.PAD_COUNT",
+  "The yard still has Pad1 to Pad6 and no Pad0",
+  "The Course Runner prints TEST PASS luau_basics_pad_count and a pass code"
+]} hints={[
+  "The test reads Config.PAD_COUNT, then looks for Pad1 to Pad6 under Workspace.Yard.CoinPads.",
+  "MapBuilder does not require Config yet. Add local Config = require(ReplicatedStorage:WaitForChild(\"Shared\"):WaitForChild(\"Config\")) :: { PAD_COUNT: number } near the top, then replace the 6 in for index = 1, 6 do.",
+  "Keep table.insert, so the list stays free of holes."
+]}>
+
+Switch to `m06-drone-wrench` (where `MapBuilder` and `challenges/luau-basics.luau` live), move the pad count into `Config`, and drive MapBuilder's loop from it. The written solution is in the game repo at `challenges/solutions/luau-basics.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "# counts a sequence up to its first hole, and ipairs stops at the first nil. Add with table.insert and remove with table.remove so lists never grow holes.",
+  "Use generalized for k, v in t do in new Luau code; pairs visits every non-nil key in any order, and tables keyed by Player work as fast sets.",
+  "table.clone makes a one-level (shallow) copy, table.sort sorts sequences in place with a strict compare function, and table.concat joins lists of strings."
+]} analogies={["debounce-elevator"]} review={["hole-fix", "ipairs-hole", "seen-outside", "clone-predict", "table-kind-match"]} next="m2-luau/luau-modules" />
+
+<Narration>
+
+You already know 1-based lists, dictionaries and shared table references from Programming from zero. This lesson covers the Luau table details that trip up real Roblox code.
+
+First, holes. The length operator counts a list until it finds a gap, and ipairs stops silently at the first nil. Never remove from a list by assigning nil in the middle. Add with table insert and remove with table remove so the list stays tight.
+
+In modern Luau, write for key, value in table do. Remember that ipairs stops at holes, while pairs visits every non-nil key in no promised order.
+
+Any non-nil value can be a key, even a Player instance. Each coin keeps a seen set keyed by player so one step pays once, like an elevator button that ignores mashing. Except the elevator picture breaks here: a coin's debounce is per player and per coin, created fresh inside spawnCoin.
+
+When you need a copy instead of a second name for the same table, call table clone, and remember it is shallow: nested tables are still shared. Finally, table sort orders lists in place and table concat joins lists of strings cleanly.
+
+</Narration>
+
+</Step>

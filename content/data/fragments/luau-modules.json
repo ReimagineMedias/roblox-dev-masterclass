@@ -1,0 +1,33 @@
+{
+  "glossary": [
+    {
+      "id": "require-cache",
+      "term": "Require cache",
+      "short": "The per-side memory of what each ModuleScript returned, so its body runs once per side.",
+      "thinkOfItAs": "One shared whiteboard per office.",
+      "analogy": "module-whiteboard",
+      "body": "The first require of a ModuleScript on the server (or on one client) runs the module and stores the value it returns. Every later require on that side returns the same value without running the body again. The server, each client and Studio's command bar each have their own cache, so a module required from the command bar is a separate copy.",
+      "related": ["modulescript"],
+      "docs": "https://create.roblox.com/docs/scripting/module"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "module-whiteboard",
+      "concept": "ModuleScript and require",
+      "says": "One shared whiteboard",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The first person writing the board", "real": "The first require running the module's body" },
+        { "analogy": "Everyone reading the same board", "real": "Later requires returning the same table" },
+        { "analogy": "Writing on the board", "real": "Changing a field of the returned table, seen by every holder" }
+      ],
+      "breaksWhen": "There is one board per side, not one per game: the server, each client and Studio's command bar each run the module once and hold separate tables",
+      "trueModel": "require caches a ModuleScript's return value per Luau environment. The server, every client and the command bar are separate environments, so state in a module is shared only within one of them. Cross-side data must travel by replication or remotes."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-reuse-code", "title": "Reuse code", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/module", "accessed": "2026-11-23" },
+    { "id": "rbx-modulescript", "title": "ModuleScript", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/ModuleScript", "accessed": "2026-11-23" }
+  ]
+}

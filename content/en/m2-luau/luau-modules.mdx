@@ -1,0 +1,378 @@
+---
+title: "ModuleScripts and require"
+module: m2-luau
+order: 3
+kind: concept
+minutes: 70
+prereqs:
+  - m2-luau/luau-basics-2
+objectives:
+  - Write a ModuleScript that returns a table, and require it from a script
+  - Predict when a module's body runs, and why a second require returns the same table
+  - Follow Beacon Yard's require(script.X) layout and its split between the require list and the start list
+summary: Learn how Roblox ModuleScripts and require work, including the require cache, per-side copies and cyclic require errors, by reading how Beacon Yard's server boots its services.
+milestone: m03-coins-count
+---
+
+<Step id="one-number-file" title="One file for every number">
+
+At `m03-coins-count`, Beacon Yard gains a file called `Config.luau`. It holds two numbers, the coin value and the respawn time, and ends with `return Config`. Nothing in it runs on its own. `CoinService` gets the numbers with one line: `local Config = require(Shared:WaitForChild("Config"))`.
+
+<Source at="m03-coins-count" file="game/src/shared/Config.luau" start="local Config = {" end="return Config" />
+
+<Ask id="config-print-count" kind="predict" skills={["modules"]} data={{
+  prompt: "You add print(\"config ran\") just above return Config. Three server modules each require Config during one Play. How many times does the line print on the server?",
+  code: "-- Config.luau\nlocal Config = { COIN_VALUE = 5 }\nprint(\"config ran\")\nreturn Config",
+  options: ["Once", "Three times", "Never; modules do not print", "Once per player who joins"],
+  answer: 0,
+  why: [
+    "The first require on the server runs Config, and the other two get the cached result.",
+    "Three callers receive the table, but only the first runs Config's body.",
+    "Module code can print while it runs for the first require.",
+    "The calls in the question happen on the server and share its cached Config table regardless of how many players join."
+  ],
+  hint: "Does require run the file again each time, or remember what it got?",
+  explain: "The first require on the server runs the body and stores the returned table. The other two get the stored table, so the print appears once."
+}} />
+
+</Step>
+
+<Step id="what-a-module-is" title="A module returns one value">
+
+A <Term id="modulescript">ModuleScript</Term> is a script that returns exactly one value, usually a table of functions and settings. It does nothing until some other script calls `require(moduleScript)`. The first `require` on a side (server or client) runs the body and caches the returned value. Every later `require` of the same ModuleScript on that side returns that same value, without running the body again<Cite id="rbx-reuse-code" />.
+
+<Analogy id="module-whiteboard" stage="introduce" />
+
+<Concept analogy="module-whiteboard">
+
+A module is a whiteboard in a shared office. The first person in writes it up. Everyone after reads the same board, and if someone writes on it, everybody sees the change.
+
+</Concept>
+
+The cell below builds a tiny `require` with a cache table, so you can watch the rule happen. Roblox's real `require` does the same job for ModuleScripts.
+
+<Run id="fake-require" expect={`1 true
+8`}>
+
+```luau
+local cache = {}
+local runs = 0
+local function configModule()
+	runs += 1
+	return { COIN_VALUE = 5 }
+end
+local function require(module)
+	if cache[module] == nil then
+		cache[module] = module()
+	end
+	return cache[module]
+end
+local a = require(configModule)
+local b = require(configModule)
+print(runs, a == b)
+b.COIN_VALUE = 8
+print(a.COIN_VALUE)
+```
+
+</Run>
+
+</Step>
+
+<Step id="module-shape" title="The shape of a Beacon Yard module">
+
+Every module in the game has the same shape:
+
+1. `local CoinService = {}` makes the table that will be returned.
+2. Locals inside the file (`local function playerFromHit`, `local function spawnCoin`) are private: other scripts cannot reach them.
+3. Functions on the table (`function CoinService.start(pads)`) are public.
+4. `return CoinService` at the end hands the table to whoever requires it.
+
+`CoinService` at `m03-coins-count` shows all four parts cleanly:
+
+<Source at="m03-coins-count" file="game/src/server/CoinService.luau" start="local CoinService = {}" end="return CoinService" />
+
+<Ask id="private-or-public" kind="multi" skills={["modules", "beacon-yard"]} data={{
+  prompt: "A server script runs local CoinService = require(script.CoinService). Which of these can it call or read directly on CoinService?",
+  options: ["CoinService.start(pads)", "CoinService.playerFromHit(part)", "CoinService.spawnCoin(pad)", "type(CoinService)"],
+  answer: [0, 3],
+  hint: "Only fields put on the returned table are visible outside the module.",
+  explain: "start is a field on the returned CoinService table (and type(CoinService) is \"table\"). playerFromHit and spawnCoin are local functions inside the file, so they stay private."
+}} />
+
+</Step>
+
+<Step id="where-modules-live" title="Where modules live, and how to reach them">
+
+Rojo maps Beacon Yard's folders into Studio. `src/server` becomes one Script named `Server` in ServerScriptService, and every other file in that folder becomes a child ModuleScript of it. So the boot script reaches its services with `require(script.CoinService)`: `script` is the Server script, and the modules are its children. Sibling modules reach each other with `script.Parent.X`, the way `CoinService` requires `script.Parent.DataService`.
+
+Shared modules such as `Config` live in `src/shared`, which becomes `ReplicatedStorage.Shared`. Both the server and each client can see `ReplicatedStorage`, so both can require `Config`. A script that might run before the folder arrives uses `WaitForChild`.
+
+<Shot src="/media/luau-modules/server-modules.png" app="studio" hotspots="/media/luau-modules/server-modules.hotspots.json" alt="Roblox Studio's Explorer during Play: ServerScriptService contains a Script named Server, and the service modules are listed as its children.">
+The service modules are children of the Server script, not of ServerScriptService.
+</Shot>
+
+<Ask id="fix-require-path" kind="fix" skills={["modules", "beacon-yard"]} data={{
+  prompt: "This is the top of src/server/init.server.luau at m03. The server fails at boot with DataService is not a valid member of ServerScriptService. Which line is wrong?",
+  lines: [
+    "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")",
+    "local DataService = require(script.Parent.DataService)",
+    "local CoinService = require(script.CoinService)",
+    "DataService.start()"
+  ],
+  answer: 1,
+  fixed: "local DataService = require(script.DataService)",
+  hint: "In init.server.luau, script is the Server script. What is its Parent?",
+  explain: "script.Parent is ServerScriptService, which does not contain the modules. They are children of the Server script, so the path is script.DataService."
+}} />
+
+</Step>
+
+<Step id="require-vs-start" title="Requiring is not starting">
+
+Requiring a Beacon Yard service only defines its functions. Nothing connects or spawns until the boot script calls `start`. Look at `m03-coins-count`'s `init.server.luau`: it requires both services first, then calls `DataService.start()` before `CoinService.start(coinPads())`:
+
+<Source at="m03-coins-count" file="game/src/server/init.server.luau" start="local DataService = require(script.DataService)" end="CoinService.start(coinPads())" />
+
+Why keep them apart? A module body runs at the moment of its first `require`, in whatever order requires happen. `start` calls run in the exact order you write. By `m06-drone-wrench`, the server has fourteen requires at the top and a separate, deliberate start list below them. Module 3's boot-order lesson walks that whole sequence.
+
+<Ask id="first-start" kind="mcq" skills={["modules", "beacon-yard"]} data={{
+  prompt: "Why does init.server.luau separate require(script.DataService) from DataService.start()?",
+  options: [
+    "So requiring only loads definitions, and the boot script controls the exact order services start in",
+    "Because ModuleScripts are not allowed to run code until start() is called by Roblox",
+    "Because require cannot run more than one line",
+    "So each require makes a fresh copy of the module"
+  ],
+  answer: 0,
+  why: [
+    "The separate start calls let the boot script decide when each loaded service begins its work.",
+    "A ModuleScript runs its body on require, and start is the game's convention.",
+    "require runs the module body regardless of how many lines it contains.",
+    "require caches the returned table, while start controls the timing of setup."
+  ],
+  hint: "Compare when a module body runs with when a function call runs.",
+  explain: "A module body runs on first require, which can depend on which file happened to require it first. Separating start() puts the boot order in one visible list."
+}} />
+
+</Step>
+
+<Step id="state" title="State in a module, and starting twice">
+
+Because a module's table is shared by everyone who requires it on that side, module-level variables are shared too. `DataService` keeps every player's profile in one `profiles` table at the top of its file, and every server module that requires `DataService` sees the same profiles. That is the point of a service.
+
+It also means calling `start` twice would connect everything twice. Services guard against that with a `started` flag so `start` can safely be called more than once. Programmers call that *idempotent*.
+
+<Run id="idempotent-start" expect={`1`}>
+
+```luau
+local CoinTracker = {}
+local started = false
+local connections = 0
+function CoinTracker.start()
+	if started then
+		return
+	end
+	started = true
+	connections += 1
+end
+CoinTracker.start()
+CoinTracker.start()
+print(connections)
+```
+
+</Run>
+
+<Ask id="profiles-shared" kind="mcq" skills={["modules", "beacon-yard"]} data={{
+  prompt: "CoinService and another server module both require DataService. CoinService adds 5 coins to a player's profile. What does the other server module see?",
+  options: [
+    "The new balance, because both hold the same DataService table and its profiles",
+    "The old balance, because each require makes a fresh copy",
+    "Nothing until the player rejoins",
+    "An error, because two scripts cannot require one module"
+  ],
+  answer: 0,
+  why: [
+    "The server modules share the same DataService table and read the same updated profile.",
+    "Requiring again in this server environment returns the cached module table.",
+    "The balance is already updated in memory, so it is visible before the player rejoins.",
+    "Several server modules can require the same ModuleScript."
+  ],
+  hint: "How many DataService tables exist on the server?",
+  explain: "One. The first require ran DataService's body; every other server require got the same table, so they share the profiles table inside it."
+}} />
+
+</Step>
+
+<Step id="whiteboard-breaks" title="Where the whiteboard picture breaks">
+
+<Analogy id="module-whiteboard" stage="use" />
+
+Studio's command bar can `require` modules too. Watch what it gets.
+
+<Clip src="/media/luau-modules/require-cache.mp4" poster="/media/luau-modules/require-cache-poster.jpg" transcript="/media/luau-modules/require-cache.vtt" title="Two requires in the command bar" beats={[
+  { t: 1, do: "Predict what a == b prints when the bar requires Config twice." },
+  { t: 4, do: "Now ask: is this the same table the running server script holds?" }
+]}>
+The server command bar requires Config twice and compares the results.
+</Clip>
+
+<Analogy id="module-whiteboard" stage="break" />
+
+Because the server, each client, and Studio's command bar each have their own `require` cache, requiring a service from the command bar creates a fresh, empty copy instead of reaching the live server's state; that is why Beacon Yard runs its test suite through `RunGameTests`, as explained in <XRef to="m1-studio/playtesting#suite" />.
+
+<Ask id="why-bindable" kind="mcq" skills={["modules", "beacon-yard"]} data={{
+  prompt: "Both the server and a player's client require ReplicatedStorage.Shared.Config. The client sets Config.COIN_VALUE = 999 on its copy. What does the server's Config.COIN_VALUE read?",
+  options: [
+    "5, because the server and each client have separate require caches",
+    "999, because both required the same ModuleScript",
+    "nil, because writing to a required module clears it",
+    "An error, because clients cannot require modules in ReplicatedStorage"
+  ],
+  answer: 0,
+  why: [
+    "The server's require cache keeps its own Config table with the value 5.",
+    "The shared ModuleScript source runs in separate client and server environments with separate tables.",
+    "Writing a client field changes that client table and leaves the server table intact.",
+    "Clients can require modules in ReplicatedStorage, using their own cache."
+  ],
+  hint: "How many whiteboards exist across the server and the client?",
+  explain: "require caches per Luau environment. The server and every client each run Config once and hold their own table, so a client editing its copy never affects the server."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: watch the cache work">
+
+How should a game load its modules? Beacon Yard uses the plainest answer on purpose.
+
+<Alternatives title="Ways to load and start modules" items={[
+  { name: "Explicit requires and start calls", what: "One entry script requires each module and calls start in a written order. Beacon Yard does this.", when: "Small and mid-size games, teaching code, teams who want boot order visible in one file.", tradeoffs: "The list grows by hand; nothing stops a module from being required and never started." },
+  { name: "Knit", what: "A framework of services and controllers with KnitInit and KnitStart hooks.", when: "Existing games built in its heyday; you will meet it when you join an older codebase.", tradeoffs: "Archived: its README says it is no longer maintained. It also hides boot order behind its own lifecycle and networking layer.", link: "https://github.com/Sleitnick/Knit" },
+  { name: "Nevermore loader", what: "A large set of packages with a service bag that resolves dependencies.", when: "Big codebases that want dependency injection and many shared packages.", tradeoffs: "Much to learn; packages come through npm.", link: "https://github.com/Quenty/NevermoreEngine" },
+  { name: "Auto-loader script", what: "A loop that requires every ModuleScript in a folder and calls start on each.", when: "Teams that want zero boot boilerplate.", tradeoffs: "Start order becomes folder order, which is how subtle boot bugs appear." }
+]} />
+
+<Pro>
+
+Professionals keep one entry script per side, make every start idempotent, and never mutate shared constants at run time. They also treat a cyclic require (A requires B, B requires A) as a design bug: between standard `return`-based ModuleScripts, Roblox raises `Requested module was required recursively`<Cite id="rbx-reuse-code" />, so the dependency arrows must point one way. (A Luau Modularity Studio Beta allows cycles when modules use the newer `export` syntax, but one-way dependencies are still far easier to trace and test.)
+
+</Pro>
+
+<BuildAlong from="m03-coins-count" files={["src/shared/Config.luau"]}>
+
+<Do expect="Studio syncs the m03 files: ReplicatedStorage.Shared holds Config, and the Server script has CoinService and DataService as children.">
+
+Run `git checkout m03-coins-count` and keep `rojo serve` running.
+
+</Do>
+
+<Do expect="After Play, Output shows config ran exactly once, on the server. At this tag the client does not require Config, so there is no client line.">
+
+In `src/shared/Config.luau`, add `print("config ran")` on the line above `return Config`. Save. Press **Play**.
+
+</Do>
+
+<Do expect="Output prints true.">
+
+During Play, switch the command bar to the server and run `local a = require(game.ReplicatedStorage.Shared.Config) local b = require(game.ReplicatedStorage.Shared.Config) print(a == b)`.
+
+</Do>
+
+<Do expect="git status shows a clean working tree.">
+
+Stop. Remove the print with `git checkout -- src/shared/Config.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="luau-modules-unused" level={1} start="m06-drone-wrench" criteria={[
+  "You name one file in src/server that init.server.luau never requires",
+  "You find which module requires it instead, so you know whether its body runs"
+]} hints={[
+  "Compare the file list in src/server with the fourteen require lines.",
+  "Search the folder for the word Analytics. CoinService spells the require one way, and the other services spell it another way."
+]} solution={`-- Analytics.luau is not in init.server.luau's require list.
+-- CoinService requires it with script.Parent.Analytics, and ShopService,
+-- RoundService and others reach it through a childModule helper.
+-- Either way its body still runs, once, the first time one of them is required.`}>
+
+A file only runs when something requires it. On `m06-drone-wrench`, find the server module that the boot script does not require directly, and explain why it still runs.
+
+</Challenge>
+
+<Challenge id="luau-modules-counter" level={2} start="Any Run cell in this lesson" criteria={[
+  "A Counter module table has increment() and get() functions",
+  "Its count lives in a private local, not on the returned table",
+  "Two requires through the fake require above share one count"
+]} hints={[
+  "Start from the fake-require cell and write a counterModule function that builds and returns the table.",
+  "Keep local count = 0 inside counterModule, above the functions that use it."
+]} solution={`local function counterModule()
+\tlocal count = 0
+\tlocal Counter = {}
+\tfunction Counter.increment()
+\t\tcount += 1
+\tend
+\tfunction Counter.get()
+\t\treturn count
+\tend
+\treturn Counter
+end`}>
+
+Write a module whose state is private but shared by everyone who requires it.
+
+</Challenge>
+
+<Ask id="remote-count" kind="number" skills={["modules", "beacon-yard"]} data={{
+  prompt: "In m06-drone-wrench, Remotes.luau defines a private list REMOTE_NAMES with five event names (RoundState, Feedback, ShopOpen, ShopBuy, Swing). What does #REMOTE_NAMES evaluate to?",
+  answer: 5,
+  hint: "Count the five entries in the sequence.",
+  explain: "REMOTE_NAMES has five entries, so #REMOTE_NAMES is 5. The level 3 challenge publishes that count as an attribute from the live module."
+}} />
+
+<Challenge id="luau-modules" level={3} start="m06-drone-wrench" test="luau-modules" criteria={[
+  "At the end of Remotes.init, the Remotes folder gets an attribute RemoteCount equal to #REMOTE_NAMES",
+  "Self-check, the test cannot see it: the number comes from the list, not a typed 5",
+  "The Course Runner prints TEST PASS luau_modules_remote_count and a pass code"
+]} hints={[
+  "folder:SetAttribute(\"RemoteCount\", #REMOTE_NAMES) writes a value any script can read.",
+  "Put it after the loop, so a second init still refreshes it.",
+  "The test reads the attribute from the folder instance, so it works even from another require cache."
+]}>
+
+Switch to `m06-drone-wrench` (where `Remotes.luau` and `challenges/luau-modules.luau` live) and publish the count from the live `Remotes` module. The written solution is `challenges/solutions/luau-modules.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="module-whiteboard" stage="retire" />
+
+<Recap points={[
+  "A ModuleScript returns one value. The first require on a side runs its body and caches the value; later requires on that side get the same table.",
+  "The server, each client and Studio's command bar each have their own cache, and cyclic requires raise 'Requested module was required recursively'.",
+  "Beacon Yard requires child modules with require(script.X), shares Config in ReplicatedStorage, and keeps start calls in a separate written order."
+]} analogies={["module-whiteboard"]} review={["config-print-count", "fix-require-path", "why-bindable", "profiles-shared", "first-start"]} next="m2-luau/events-and-tasks" />
+
+<Narration>
+
+At the third milestone, Beacon Yard gets a config file with the coin value and the respawn time. It ends with return Config, and nothing in it runs on its own.
+
+That file is a module script. A module returns one value, usually a table. It runs only when another script requires it. The first require on the server runs the body and remembers the table. Every require after that gets the same table, so the body runs once. Like a whiteboard in a shared office: written once, read by everyone, and a change is seen by all.
+
+The picture breaks across environments. The server, each player's client, and Studio's command bar each get their own whiteboard, so state is only shared within one environment. That is also why Beacon Yard runs its test suite through the server's RunGameTests bindable from the playtesting lesson.
+
+Beacon Yard's modules all look alike: a table at the top, private locals, public functions on the table, and a return at the bottom. Server modules are children of the server script, so the boot script reaches them with require of script dot name.
+
+Requiring a service only defines it. The start calls, in their own written order, do the work. Keep module dependencies pointing one way, because a cyclic require raises a recursive require error.
+
+</Narration>
+
+</Step>

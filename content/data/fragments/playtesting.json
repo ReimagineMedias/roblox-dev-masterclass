@@ -1,0 +1,33 @@
+{
+  "analogies": [
+    {
+      "id": "playtest-rehearsal",
+      "concept": "Playtesting in Studio",
+      "says": "A dress rehearsal on a temporary stage",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Starting the rehearsal", "real": "Pressing Play (F5), which copies the edit-mode place into a live test" },
+        { "analogy": "Props added during the show", "real": "Runtime instances such as Coin balls spawned by CoinService" },
+        { "analogy": "Dropping the curtain at Stop", "real": "Pressing Shift+F5, which discards the test copy and restores edit mode" }
+      ],
+      "breaksWhen": "Studio shows both the blue client view and the green server view in one window, which looks like one shared stage, but they are two separate simulations and client edits never travel up to the server",
+      "trueModel": "Solo Play runs an independent server simulation and client simulation in memory. The server replicates changes down to the client; edits made on the client stay on that client, and Stop discards both simulations."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-network-sim",
+      "title": "Network Simulator",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/network-simulator",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-device-sim",
+      "title": "Device Simulator",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/device-simulator",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

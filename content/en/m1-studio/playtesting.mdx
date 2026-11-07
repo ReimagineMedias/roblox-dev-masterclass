@@ -1,0 +1,427 @@
+---
+title: "Playtesting: Play, Run, Team Test, server and client views"
+module: m1-studio
+order: 7
+kind: tool
+minutes: 70
+prereqs:
+  - m1-studio/studio-tour
+  - m1-studio/data-model
+objectives:
+  - Choose between Test, Test Here, Run, Server and Clients and Team Test for the thing you want to check
+  - Read the blue client view and the green server view, and filter Output by context
+  - Run Beacon Yard's test suite through the server's bindable and read its PASS and FAIL lines
+summary: "How to playtest a Roblox game in Studio with Beacon Yard at m03-coins-count: Play, Run, Server and Clients, Team Test, the client and server views, Output context, pause, device and network simulation, and the game's own test suite."
+milestone: m03-coins-count
+---
+
+<Step id="wrong-mode" title="No character, no Coins counter">
+
+You open `m03-coins-count`, press the wrong test button, and the walled yard appears with six glowing coins hovering above its pads. Nothing else happens. No avatar drops onto the spawn, no player list shows a `Coins` counter, and you cannot pick up a single coin. You file a bug against `CoinService`.
+
+The script is fine. You pressed **Run**, which simulates the world without inserting a player. The right button was **Play**. Studio has several ways to start a test, and each answers a different question. Choosing the wrong one costs an hour of looking at the wrong code.
+
+<Shot id="client-play" src="/media/playtesting/client-play.png" app="studio" hotspots="/media/playtesting/client-play.hotspots.json" alt="Studio during a solo Play test with the Client tab selected and a blue edge around the viewport: your avatar in the yard, Explorer titled Explorer slash Client and the command bar below.">
+A solo Play test in client view: blue edge, your character and the command bar below.
+</Shot>
+
+<Ask id="run-no-character" kind="mcq" skills={["playtesting"]} data={{
+  prompt: "On m03-coins-count you press Run, and neither your avatar nor the Coins leaderstats entry appears. Why?",
+  options: [
+    "Run starts the simulation without inserting your avatar, so no Player joins for DataService to set up",
+    "CoinService has a bug",
+    "Rojo is disconnected",
+    "Run only works on the client"
+  ],
+  answer: 0,
+  why: [
+    "Run starts the simulation without inserting a player, so DataService has nobody to give a Coins entry.",
+    "CoinService cannot give you a pickup if the test mode never inserts your avatar.",
+    "The missing avatar follows from the test mode even when Rojo is connected.",
+    "Run simulates the world without the player needed by this setup."
+  ],
+  hint: "Think about what Run does to your character and Player object.",
+  explain: "Run simulates the world without inserting a player. With no Player object, DataService's PlayerAdded handler never runs and there is no avatar to walk onto a coin. Use Play when the thing you are checking belongs to a player."
+}} />
+
+</Step>
+
+<Step id="modes" title="The test modes">
+
+The mode menu sits next to the Play button on the left of the mezzanine<Cite id="rbx-testing-modes" />. The docs call the first mode **Test**, but its button says **Play**, so this course says Play for it:
+
+| Mode | Shortcut | What it does |
+|---|---|---|
+| **Play** (the docs call it Test) | F5 | Starts the game and inserts your avatar at a SpawnLocation, or near (0, 100, 0) if there is none |
+| **Test Here** | none | Inserts your avatar in front of the editor camera |
+| **Run** | F8 | Simulates without an avatar, starting at the camera |
+| **Server & Clients** | F7 | Opens separate windows for a server and one to eight clients |
+| **Team Test** | none | A session your collaborators join from their own Studio |
+
+Once a test is running, the same bar shows **Pause**, **Stop** (**Shift+F5**) and, in the solo modes, the **Client/Server** toggle. Stop resets every instance to how it was before the test. At `m03-coins-count`, the walls and coin pads live in `default.project.json`, so they stay in edit mode after Stop, while the six floating `Coin` balls that `CoinService` created at runtime disappear. (From `m06-drone-wrench` onward, `MapBuilder` creates the entire yard in code, so Stop removes `Yard` too.)
+
+Beacon Yard's spawn is a SpawnLocation named `Spawn` at (−30, 3, 0), with Duration 0, so there is no spawn force field. Play puts you on the west side of the yard.
+
+<Ask id="mode-pick" kind="match" skills={["playtesting"]} data={{
+  prompt: "Match each question on m03-coins-count to the best mode.",
+  pairs: [
+    ["Does walking onto Pad1 add 5 to my Coins counter?", "Play (F5)"],
+    ["Do all six coins spawn on the pads even with nobody in the server?", "Run (F8)"],
+    ["Does a second player see a coin vanish when I collect it?", "Server & Clients (F7)"],
+    ["Can my teammate join my test right now?", "Team Test"]
+  ],
+  hint: "Which ones need a character, and which ones need a second player?",
+  explain: "Play inserts your avatar so you can collect coins and check leaderstats. Run has no player, which suits checking world boot logic. Seeing replication to another player needs a second client. Team Test lets collaborators join."
+}} />
+
+</Step>
+
+<Step id="views" title="Blue client, green server">
+
+In a solo test Studio runs two simulations at once, a **server** and a **client**, and the toggle switches which one you look at<Cite id="rbx-testing-modes" />.
+
+- **Client mode:** a **blue** border around the viewport. You control your character, as a player would.
+- **Server mode:** a **green** border and a free camera. Your character is not under your control. You can fly around, select objects and read their properties as the server has them.
+
+Explorer changes with the toggle. In client view it lists what the client has, such as the copy of StarterPlayerScripts. In server view it shows `ServerScriptService`, which clients never receive. At `m03-coins-count`, `CoinService` creates each `Coin` ball on the server and replicates it down, so both views show `Workspace.Yard.CoinPads.Pad1.Coin`, while `ServerScriptService.Server` exists only in the green server view.
+
+Output labels each line **Client** (blue) or **Server** (green) once you turn on **Show Context** in its options, and a filter can hide one side.
+
+<Clip src="/media/playtesting/modes-and-toggle.mp4" poster="/media/playtesting/modes-and-toggle-poster.jpg" transcript="/media/playtesting/modes-and-toggle.vtt" title="Modes and the Client/Server toggle" beats={[
+  { t: 4, do: "Open the mode menu and name the modes you see." },
+  { t: 20, do: "Pause when the border is green and say which simulation you are looking at." }
+]}>
+The mode menu, Play, the blue client border, the toggle to the green server view, Output context and Stop.
+</Clip>
+
+<Analogy id="playtest-rehearsal" stage="introduce" />
+
+<Concept analogy="playtest-rehearsal">
+
+A Play session is a dress rehearsal on a temporary copy of the stage: props created during the show vanish when the curtain drops at Stop.
+
+</Concept>
+
+<Ask id="where-is-it" kind="mcq" skills={["playtesting", "client-server"]} data={{
+  prompt: "In client view you cannot find ServerScriptService.Server in Explorer. What should you do first?",
+  options: [
+    "Switch the toggle to Server; clients never receive ServerScriptService",
+    "Reinstall the Rojo plugin",
+    "Press Stop and Play again",
+    "Assume the script is missing from the project"
+  ],
+  answer: 0,
+  why: [
+    "Switch to the server view, where ServerScriptService is available.",
+    "ServerScriptService is hidden from the client even when Rojo has synced everything.",
+    "Restarting into the same client view still leaves the server script hidden.",
+    "Check the server view before deciding whether the script is missing."
+  ],
+  hint: "Which simulation holds server code?",
+  explain: "The server's scripts are only in the server simulation. Switch to the green view before deciding something is missing."
+}} />
+
+</Step>
+
+<Step id="rehearsal-breaks" title="Two stages in one window">
+
+Studio shows both views in one window, which makes it look as if the blue client and green server share one stage. They do not share memory.
+
+<Analogy id="playtest-rehearsal" stage="use" />
+
+<Analogy id="playtest-rehearsal" stage="break" />
+
+<Ask id="client-edit" kind="mcq" skills={["playtesting", "client-server"]} data={{
+  prompt: "In client view you run workspace.Yard.Base.Color = Color3.new(1, 0, 0) in the command bar. You toggle to the server view. What colour is the base there?",
+  options: [
+    "Unchanged; the client changed only its own copy",
+    "Red, because both views share Workspace",
+    "Red, but only after the next sync",
+    "The base disappears"
+  ],
+  answer: 0,
+  why: [
+    "The client command changes a local copy of the base, so the server still shows the original colour.",
+    "Each test view has its own copy of Workspace, and this property change stays on the client.",
+    "The local colour is a runtime edit, so Rojo will not send it to the server on the next sync.",
+    "The command only changes the client's colour property, leaving the base present on the server."
+  ],
+  hint: "Which way does replication go?",
+  explain: "A client can change its own copy of a part, but nothing travels up to the server. The server view still shows the original colour."
+}} />
+
+</Step>
+
+<Step id="output" title="Reading Output during a test">
+
+The Output window<Cite id="rbx-output" /> is where a test talks back. Three habits save time:
+
+1. Turn on **Show Context** and **Show Source** in its options, so each line says which side printed it and from which script and line.
+2. Use the type filter to see only **Error** or only **Warning**.
+3. **Ctrl+K** (**Cmd+K** on a Mac) clears the log. It does not stop the test.
+
+On a clean `m03-coins-count` place, Play produces no errors at all. A red error line means a real problem you should read before changing anything else.
+
+**Pause** freezes physics and animation but not everything. Callbacks on `RunService.Heartbeat`, `PreRender` and `RenderStepped` keep firing, so any script that moves a part on `Heartbeat` (such as enemies you build in later milestones) can keep stepping while physics looks frozen. **Step Forward** advances 1/60 of a second.
+
+<Ask id="pause-drone" kind="mcq" skills={["playtesting", "physics"]} data={{
+  prompt: "You press Pause during a test, and an object moved by a RunService.Heartbeat script keeps stepping forward. Why?",
+  options: [
+    "Pause stops physics callbacks, not RunService.Heartbeat",
+    "Pause only works on the client",
+    "Anchored parts ignore Pause",
+    "Pause is broken while Rojo is connected"
+  ],
+  answer: 0,
+  why: [
+    "Studio's Pause leaves Heartbeat firing, so the script can keep moving the object.",
+    "Pause can affect both client and server, and Heartbeat can still fire on the paused side.",
+    "The motion comes from Heartbeat code, which keeps running during Pause.",
+    "The test shows Studio's normal Heartbeat behaviour independently of Rojo."
+  ],
+  hint: "Which RunService callbacks does Pause stop?",
+  explain: "Pause stops physics-related callbacks such as PreSimulation and Stepped. Heartbeat keeps firing, so scripted motion attached to Heartbeat continues."
+}} />
+
+</Step>
+
+<Step id="multi" title="Two players and teammates">
+
+**Server & Clients** (F7) opens one window as the server and a window for each client, up to eight<Cite id="rbx-testing-modes" />. It is the fast way to check what another player sees: collect a coin in one client and watch the pad empty in the other. **Team Test** is the same idea with real collaborators in a Team Create place; only one team test can run at a time, and **End Session** closes it for everyone.
+
+A multi-client test has a different failure mode from a solo one. Code that works in solo Play can fail with two players if the server assumes only one player is present. Test with two clients before you call a multiplayer feature done.
+
+Open **Device Simulator** from the **Test** menu. Pick a device in the toolbar above the viewport to test screen size and input<Cite id="rbx-device-sim" />. To test latency, jitter and packet loss, open **Network** in the same toolbar, select a profile and click **Apply**<Cite id="rbx-network-sim" />. Roblox removed the beta toggle in its [October 16 release update](https://devforum.roblox.com/t/full-release-new-device-simulator-toolbar-and-network-simulator/4861695/1).
+
+<Alternatives title="Ways to test a Roblox game" items={[
+  { name: "Manual playtest in Studio", what: "Press Play, Run or Server & Clients and look.", when: "Anything about feel, layout or what a player sees; the first check on every change.", tradeoffs: "Only as repeatable as your memory; easy to skip the case that breaks." },
+  { name: "Scripted in-place tests", what: "A suite that runs inside Play and prints PASS or FAIL, as Beacon Yard's RunGameTests does.", when: "Rules that must keep holding: payouts, ranges, respawn timers.", tradeoffs: "Needs a running Studio session, so CI cannot run it by itself." },
+  { name: "Unit tests with Jest-Lua", what: "Pure functions tested outside the engine, with describe, it and expect.", when: "Math and state machines that do not need a place, run in CI on every push.", tradeoffs: "Cannot cover engine behaviour such as replication or physics.", link: "https://github.com/jsdotlua/jest-lua" },
+  { name: "Open Cloud Luau Execution", what: "Runs Luau in a real Roblox server from a script or CI job, with no Studio window.", when: "Automated checks against a real place on every merge.", tradeoffs: "Needs a published place, an API key and setup; a later module covers it.", link: "https://create.roblox.com/docs/cloud/reference/features/luau-execution" }
+]} />
+
+<Ask id="two-clients" kind="mcq" skills={["playtesting"]} data={{
+  prompt: "You want to check that a second player sees a coin vanish when you collect it. Which mode?",
+  options: [
+    "Server & Clients with two clients",
+    "Run",
+    "Test Here",
+    "Solo Play, toggling to the server view"
+  ],
+  answer: 0,
+  why: [
+    "This mode gives you two player windows on one simulated server to compare.",
+    "Run has no inserted avatar to collect the coin.",
+    "Test Here inserts one avatar near the camera, so it cannot show a second client's view.",
+    "The server view shows the server's state and does not stand in for another player's client."
+  ],
+  hint: "You need two real client windows.",
+  explain: "Server & Clients gives each player a separate client window plus a server, so you can compare what each sees. Solo Play has only one client."
+}} />
+
+</Step>
+
+<Step id="suite" title="Beacon Yard's own tests">
+
+The game ships a test suite in `tests/`, mapped to `ReplicatedStorage.GameTests`. Its entry returns a function and does nothing until something calls it. The server entry at `m03-coins-count` hands it to a bindable the command bar can invoke:
+
+<Source at="m03-coins-count" file="game/src/server/init.server.luau" start="local testModule = ReplicatedStorage:FindFirstChild" end='return "ran"' />
+
+Why a bindable instead of requiring the suite from the command bar? The server Script and the command bar each have their own `require` cache. Requiring `DataService` or `CoinService` from the command bar would run each module a second time and give you a fresh, empty copy with no players in it. Because the server Script requires `GameTests` itself and exposes `ServerScriptService.RunGameTests`, invoking the bindable runs the suite inside the server Script's live cache:
+
+<Run id="require-cache" expect={`server sees Ana: true
+command bar sees Ana: false`}>
+
+```luau
+-- Why the command bar cannot call the services directly:
+-- each cache is its own table, so a second require builds a second, empty copy.
+local function makeCache(load)
+	local cache = {}
+	return function(name)
+		if not cache[name] then
+			cache[name] = load(name)
+		end
+		return cache[name]
+	end
+end
+local function load() return { profiles = {} } end
+
+local serverRequire = makeCache(load)
+local commandBarRequire = makeCache(load)
+
+serverRequire("DataService").profiles["Ana"] = { coins = 40 }
+print("server sees Ana:", serverRequire("DataService").profiles["Ana"] ~= nil)
+print("command bar sees Ana:", commandBarRequire("DataService").profiles["Ana"] ~= nil)
+```
+
+</Run>
+
+At `m03-coins-count`, each check prints `TEST PASS <name>` or `TEST FAIL <name>: <reason>`, and the suite ends with `TEST SUITE DONE`. The test-only attribute `TestCoinRespawnSeconds` on `workspace` shortens the coin respawn delay for the length of a test run; the game itself never sets it. (Later milestones add a client test suite and more test attributes as new systems arrive.)
+
+<Pro>
+
+Professionals keep a short written test pass for every change: the mode used, who played, and what they checked. They invoke the suite from the server, read the first FAIL line rather than the last, and test with two clients before anything multiplayer ships.
+
+</Pro>
+
+<Ask id="suite-command" kind="mcq" skills={["playtesting", "testing"]} data={{
+  prompt: "Which command runs the server suite?",
+  options: [
+    "game.ServerScriptService.RunGameTests:Invoke(), from the server command bar during Play",
+    "require(game.ReplicatedStorage.GameTests)() from the edit-mode command bar",
+    "require(game.ServerScriptService.Server.DataService).test()",
+    "Press F5; the suite always runs on start"
+  ],
+  answer: 0,
+  why: [
+    "Invoke the server BindableFunction during Play to use the modules the running server already loaded.",
+    "The server suite uses the running server's context, so an edit-mode require cannot run against it.",
+    "Requiring DataService directly from the command bar does not invoke the suite in the server's context.",
+    "F5 starts the game, and invoking RunGameTests is the separate step that starts the suite."
+  ],
+  hint: "The bindable exists so the suite uses the server's require cache.",
+  explain: "The bindable runs the suite inside the server Script's cache. Requiring the suite or the services from the command bar creates a second, empty copy and gives false failures."
+}} />
+
+</Step>
+
+<Step id="practice" title="Try it">
+
+<BuildAlong from="m03-coins-count" files={["src/server/init.server.luau", "tests/README.md"]}>
+
+<Do expect="The border is blue, you stand on the west side of the yard, six glowing coins float above the pads and Coins appears in the player list; after Shift+F5 the floating coins disappear while the static walls and pads stay.">
+
+Press F5, wait for your avatar and the six coins to appear, look around, then press Shift+F5.
+
+</Do>
+
+<Do expect="The border turns green, the camera is free, Workspace.Yard.CoinPads holds the six Coin balls, and ServerScriptService is visible in Explorer.">
+
+Press F5 again and click the Client/Server toggle to switch to the server.
+
+</Do>
+
+<Do expect="Output shows TEST PASS lines and ends with TEST SUITE DONE.">
+
+With Show Context on, switch the command bar to the server and run `game.ServerScriptService.RunGameTests:Invoke()`, then press Stop.
+
+</Do>
+
+</BuildAlong>
+
+<Challenge id="playtesting-blue-stop" level={1} start="m03-coins-count, Rojo connected" criteria={[
+  "You saw the blue border and your character at the west spawn",
+  "Output showed at least one line with its context label",
+  "Stop removed the runtime Coin balls while leaving the static Yard walls and pads in edit mode"
+]} hints={[
+  "F5 starts a test and Shift+F5 stops it.",
+  "Show Context is in Output's options menu."
+]}>
+
+Play, read one line with its context label, and Stop.
+
+</Challenge>
+
+<Ask id="run-fails-test" kind="mcq" skills={["playtesting"]} data={{
+  prompt: "You run the level 3 check in Run mode instead of Play. Which line do you see?",
+  options: [
+    "TEST FAIL playtesting_player, because Run inserts nobody",
+    "TEST PASS playtesting_mode",
+    "Nothing, because Run mode has no command bar",
+    "An error from the Rojo plugin"
+  ],
+  answer: 0,
+  why: [
+    "The player check fails because Run starts with no Player.",
+    "The mode check cannot supply the Player that the suite needs.",
+    "The server command bar can run the check, which then reports the missing player.",
+    "The failure is about how the test inserts players, even when Rojo works."
+  ],
+  hint: "The check waits for a player to arrive.",
+  explain: "The test needs at least one Player, and Run never inserts one, so it reports that there is no player and tells you to use Play."
+}} />
+
+<Challenge id="playtesting-green-drill" level={2} start="m03-coins-count, Rojo connected" criteria={[
+  "You collected a coin in blue client view and saw Coins rise by 5 in the player list",
+  "You toggled to green server view and saw ServerScriptService plus the coin respawning on its pad after 4 seconds",
+  "Stop restored edit mode with no floating coins left"
+]} hints={[
+  "Walk onto any of the six gold pads to collect its coin.",
+  "Click the Client/Server toggle on the mezzanine right after collecting it."
+]}>
+
+Collect a coin in client view, toggle to the green server view while the pad is waiting to respawn, watch the new coin appear, then press Stop.
+
+</Challenge>
+
+<Challenge id="playtesting" level={3} start="m03-coins-count" test="playtesting" criteria={[
+  "src/server/init.server.luau sets workspace attribute PlaytestMode to Server while RunService:IsServer() is true",
+  "The lines come before DataService.start()",
+  "The check passes in Play and fails in Run mode"
+]} hints={[
+  "Get RunService next to the other services. The attribute name is PlaytestMode and the value is the string Server.",
+  "A new file in src/server is a ModuleScript and never runs on its own; the lines belong in the boot script. On `m14-ship` that file calls DataService.start() in two branches (Lobby and Yard), so do not anchor on those calls."
+]} solution={`local RunService = game:GetService("RunService")
+
+if RunService:IsServer() then
+\tworkspace:SetAttribute("PlaytestMode", "Server")
+end`}>
+
+Mark the server during Play. For grading, add the lines to `src/server/init.server.luau` on `m14-ship`, straight after the `WorldLook.start()` line, which runs on every path (the file calls `DataService.start()` twice, once for the Lobby and once for the Yard, so do not use those). Put the `RunService` local next to the other service locals at the top. Sync, press Play rather than Run, and execute this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("playtesting")
+```
+
+It prints `TEST PASS playtesting_mode`. On the stock game it prints `TEST FAIL playtesting_mode`, and in Run mode `TEST FAIL playtesting_player`.
+
+</Challenge>
+
+<Ask id="mark-server" kind="mcq" skills={["playtesting", "client-server"]} data={{
+  prompt: "You put the PlaytestMode lines in a LocalScript instead of the server boot script. What does the check report?",
+  options: [
+    "TEST FAIL: the attribute is nil, because RunService:IsServer() is false on the client",
+    "TEST PASS, because the attribute replicates up",
+    "TEST PASS, because Workspace is shared",
+    "The check hangs forever"
+  ],
+  answer: 0,
+  why: [
+    "IsServer is false in a LocalScript, so the assignment never runs and the server reads nil.",
+    "The client fails the guard before writing anything, and a client attribute write would stay local anyway.",
+    "The server checks its own copy of Workspace, where the attribute is still missing.",
+    "The check can finish by reporting that the expected attribute is missing."
+  ],
+  hint: "Which side does a LocalScript run on, and which way does replication go?",
+  explain: "A LocalScript runs on the client, where IsServer() is false, so the lines do nothing. Even if a client set the attribute, it would not travel up to the server."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="playtest-rehearsal" stage="retire" />
+
+<Recap points={[
+  "Play (F5) inserts you, Run (F8) inserts nobody, Server & Clients (F7) gives each player a window and Team Test brings collaborators; Shift+F5 stops and resets the place.",
+  "Blue is the client view and green the server view; Output with Show Context says which side printed, and Pause does not stop Heartbeat.",
+  "Run Beacon Yard's suite with the RunGameTests bindable from the server command bar, because the command bar has its own require cache."
+]} analogies={["playtest-rehearsal"]} review={["run-no-character", "where-is-it", "client-edit", "suite-command"]} next="m2-luau/luau-basics-1" />
+
+<Narration>
+
+You press the wrong button on the coins milestone, and the yard appears with six glowing coins, no avatar and no player list. You file a bug against the coin script. But the script is fine. You pressed Run, which inserts nobody.
+
+Studio has several test modes. Play, on F5, inserts your avatar. Run, on F8, does not. Server and Clients, on F7, gives you a server window and a window for each player, so you can see what a second player sees. Team Test lets your collaborators join. Shift F5 stops, and everything created during the test is thrown away while static parts in the place file stay.
+
+In a solo test you actually get two simulations. A blue border means the client, your character and your screen. A green border means the server, with a free camera and the scripts clients never receive. Switch with the toggle before you decide something is missing.
+
+Think of Play as a dress rehearsal where the stage resets at Stop. And here is where that picture breaks. Studio shows both views in one window, which looks like one shared stage, but the client and server each hold their own copy of the world and a client edit never travels up to the server.
+
+Turn on Show Context in Output, so every line says client or server. Pause does not stop everything: Heartbeat callbacks keep firing.
+
+Finally, run the game's tests from the server with the RunGameTests bindable. The command bar has its own require cache, so calling the services from there gives you empty copies.
+
+</Narration>
+
+</Step>

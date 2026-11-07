@@ -1,0 +1,384 @@
+---
+title: "Plugins pros use, and writing your own"
+module: m1-studio
+order: 5
+kind: tool
+minutes: 65
+prereqs:
+  - m1-studio/building-in-studio
+objectives:
+  - Use Studio's built-in tag and attribute editing, and explain what each does for code
+  - Name the community plugins studios rely on for building, animation, sync and UI, and judge a plugin's safety before installing it
+  - Know how a local Studio plugin is saved, reloaded and made undoable
+  - Publish a plugin and share it free on the Creator Store, and know what selling one requires
+summary: "The Studio plugins professional Roblox developers use, from built-in tags and attributes to Archimedes, F3X, Moon Animator, Rojo and UI storybooks, how to check a plugin is safe, and an optional preview of writing your own."
+milestone: m02-the-pad
+---
+
+<Step id="stickers" title="Stickers on a pad">
+
+Open `m02-the-pad`, select `Workspace.Yard.CoinPads.Pad1` in Explorer (you do not even need to press Play), and scroll to the bottom of Properties. Two sections sit there: **Tags**, with one entry, `CoinPad`, and **Attributes**, with `PadIndex = 1`.
+
+Neither one does anything by itself. A tag is a label that code can search for: "give me everything tagged CoinPad". An attribute is a named value you invent and attach to any instance. Studio lets you edit both by hand in Properties<Cite id="rbx-properties" />; the old Tag Editor plugin became part of Studio in 2022<Cite id="devforum-tag-editor" />.
+
+<Shot id="tags-attributes" src="/media/studio-plugins/tags-attributes.webp" app="studio" hotspots="/media/studio-plugins/tags-attributes.hotspots.json" alt="Studio with a coin pad selected: the bottom of the Properties window shows a Tags section containing CoinPad and an Attributes section containing PadIndex.">
+A coin pad selected in Properties. Tags and Attributes sit at the bottom.
+</Shot>
+
+<Analogy id="tags-stickers" stage="introduce" />
+
+<Concept analogy="tags-stickers">
+
+A tag is a coloured sticker. You can put the same sticker on as many things as you like, and any script can ask for "everything with a green sticker".
+
+</Concept>
+
+<Ask id="tag-or-attribute" kind="match" skills={["studio", "tags"]} data={{
+  prompt: "Match each Beacon Yard need to the right tool.",
+  pairs: [
+    ["Find every coin pad at once", "A CoinPad tag"],
+    ["Remember which number a pad is", "A PadIndex attribute"],
+    ["Store how many coins a coin is worth", "A CoinValue attribute"],
+    ["Let the wrench's ray see only drones", "A Drone tag"]
+  ],
+  hint: "Tags answer \"which ones?\"; attributes answer \"how much?\" or \"which number?\".",
+  explain: "Tags group instances for CollectionService queries. Attributes hold values. Beacon Yard uses CoinPad and Drone tags, and PadIndex and CoinValue attributes."
+}} />
+
+</Step>
+
+<Step id="sticker-breaks" title="A sticker that nobody reads">
+
+Later in the course, at `m06-drone-wrench`, here is the code that makes the `Drone` tag matter. The wrench's ray asks CollectionService for every instance carrying that tag:
+
+<Analogy id="tags-stickers" stage="use" />
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start="local params = RaycastParams.new()" end="workspace:Raycast(" />
+
+Remove that filter line and the tag is still on the drone, doing nothing at all.
+
+Attributes behave like properties you made up. Scripts set and read them, and they replicate from the server to clients:
+
+<Run id="attributes" env="roblox-lite" expect={`Pad1 1
+Pad2 2
+Pad3 3
+missing: nil`}>
+
+```luau
+-- Luau with roblox-lite: Instance and attributes, no Studio needed.
+local pads = Instance.new("Folder")
+pads.Name = "CoinPads"
+for index = 1, 3 do
+	local pad = Instance.new("Part")
+	pad.Name = "Pad" .. index
+	pad:SetAttribute("PadIndex", index)
+	pad.Parent = pads
+end
+
+for _, pad in pads:GetChildren() do
+	print(pad.Name, pad:GetAttribute("PadIndex"))
+end
+print("missing:", pads.Pad1:GetAttribute("CoinValue"))
+```
+
+</Run>
+
+<Analogy id="tags-stickers" stage="break" />
+
+<Ask id="tag-does-nothing" kind="mcq" skills={["tags"]} data={{
+  prompt: "You tag a new crate \"Drone\" in Properties. What happens when a player swings the wrench at it?",
+  options: [
+    "The ray can now hit it, because CombatService only lets the ray see Drone-tagged instances, and the hit damages the drone",
+    "Nothing; tags never affect gameplay",
+    "The crate turns into a drone",
+    "Studio refuses the tag, because Drone is reserved"
+  ],
+  answer: 0,
+  why: [
+    "The tag adds the crate to the ray's filter, so a hit can trigger the code that damages the drone.",
+    "The tag matters because CombatService reads its tagged instances when it builds the filter.",
+    "The tag only changes which instances the ray can hit, so the crate stays a crate.",
+    "Drone is a game-defined tag, and applying it makes the crate eligible for this ray."
+  ],
+  hint: "Which code reads the Drone tag, and what does it do on a hit?",
+  explain: "The tag matters only because CombatService reads it: the ray includes every Drone-tagged instance. A hit on the crate counts as a drone hit, which is a bug. The sticker means whatever code decides it means."
+}} />
+
+<Ask id="coin-value-attr" kind="mcq" skills={["tags", "studio"]} data={{
+  prompt: "CoinService reads the CoinValue attribute on each coin and falls back to Config.COIN_VALUE if it is missing. You select a coin during Play in server view and set CoinValue to 20. What happens when a player collects it?",
+  options: [
+    "That coin pays 20, and the next coin the pad spawns pays 5 again",
+    "Every coin pays 20 from now on",
+    "The attribute is ignored, because only Config sets the value",
+    "The player is paid twice"
+  ],
+  answer: 0,
+  why: [
+    "The edit applies to this coin, and the next spawn gets its own default value of 5.",
+    "Each coin has its own attribute, so the edit does not change payouts on other coins.",
+    "CoinService reads the existing CoinValue and falls back to Config only when it is missing.",
+    "The attribute supplies the amount of one payout, rather than causing another payout."
+  ],
+  hint: "Attributes belong to one instance, and the pad makes a new coin after each pickup.",
+  explain: "The attribute lives on that one coin. When it is collected and destroyed, the pad spawns a fresh coin whose CoinValue is Config.COIN_VALUE, 5, again."
+}} />
+
+</Step>
+
+<Step id="pro-plugins" title="Plugins studios rely on">
+
+A **plugin** is a script that extends Studio itself: new buttons, windows and tools. You install them from the Creator Store through the Toolbox, and they appear on the Plugins tab<Cite id="rbx-plugins" />. These are the ones you will hear about in job posts and team chats:
+
+- **Rojo:** the sync plugin from the setup lessons. Every Rojo team has it.
+- **Archimedes:** builds smooth arcs and curves from parts, for round walls, bridges and tracks<Cite id="devforum-archimedes" />.
+- **Building Tools by F3X:** an alternative set of move, resize, rotate and paint tools that many builders prefer for fast, precise work. It also exists as an in-game tool.
+- **Moon Animator 2:** a paid animation suite with a timeline editor, popular for cutscenes, camera moves and prop animation.
+- **Hoarcekat** and **UI Labs:** *storybook* plugins that preview a piece of UI code inside Studio without pressing Play, for teams writing UI with React-lua or Fusion<Cite id="gh-hoarcekat" /><Cite id="devforum-ui-labs" />.
+
+<Alternatives title="Previewing UI while you write it" items={[
+  { name: "Press Play", what: "Run the game and look at the screen.", when: "Small projects and UI built with plain Instances, like Beacon Yard's ShopGui.", tradeoffs: "Every change costs a full test start, and reaching a deep menu takes clicks." },
+  { name: "Hoarcekat", what: "The original storybook plugin: each story file mounts one component in a Studio panel.", when: "Long-running React (Roact) codebases that already have Hoarcekat stories.", tradeoffs: "Older and simpler; fewer controls for props and no hot reload of its own.", link: "https://github.com/Kampfkarren/hoarcekat" },
+  { name: "UI Labs", what: "A newer storybook with hot reload, controls for changing props, and support for React, Fusion and Vide.", when: "Teams starting fresh with a declarative UI library.", tradeoffs: "A community plugin with a smaller maintainer team; stories follow its own format.", link: "https://github.com/PepeElToro41/ui-labs" }
+]} />
+
+<Ask id="pick-plugin" kind="match" skills={["plugins"]} data={{
+  prompt: "Match each Beacon Yard job to the plugin a studio would reach for.",
+  pairs: [
+    ["A curved walkway around the beacon", "Archimedes"],
+    ["A camera fly-through of the yard for a trailer", "Moon Animator 2"],
+    ["Previewing a React-lua shop panel without Play", "UI Labs"],
+    ["Syncing src/ into the place", "Rojo"]
+  ],
+  hint: "Arcs, cutscenes, UI previews, sync.",
+  explain: "Archimedes makes arcs, Moon Animator handles camera and cutscene animation, UI Labs previews UI components and Rojo syncs files."
+}} />
+
+</Step>
+
+<Step id="safety" title="Is this plugin safe?">
+
+A plugin runs with more power than a game script. It runs in Studio, on your computer, every time you open any place, and it can read and change everything in the place you have open, including your scripts. A malicious plugin can hide a backdoor in your game the same way a bad free model can, except it does it to every place you open.
+
+Before you install one, check:
+
+1. **Who made it.** A known developer or studio, a DevForum thread with real discussion, and a long history beat a new account with a perfect description.
+2. **Whether the source is public.** Rojo, Hoarcekat and UI Labs are open source on GitHub; you or others can read what they do.
+3. **What it asks for.** Studio asks you before a plugin talks to a new web domain, and remembers your choice in **Manage Plugins**<Cite id="devforum-plugin-http" />. A building tool that wants to contact an unknown server is a red flag.
+4. **Updates.** A plugin can change with every update. Remove plugins you no longer use.
+5. **Your place afterwards.** After trying a new plugin, search your place for scripts you did not write.
+
+<Pro>
+
+Studios keep a short approved-plugin list, install from the official listing or the author's GitHub release rather than a copy, and review a plugin's source before it touches a shared Team Create place. Many write small internal plugins for their own repetitive jobs instead of installing a large unknown one.
+
+</Pro>
+
+<Ask id="plugin-red-flag" kind="multi" skills={["plugins", "security"]} data={{
+  prompt: "Which of these are warning signs for a free \"Ultimate Building Tools\" plugin?",
+  options: [
+    "It asks to send requests to a domain unrelated to building",
+    "Its author's account is a week old and it has no discussion anywhere",
+    "Its source is on GitHub with an open issue tracker",
+    "After installing it, your place has a new Script you did not create"
+  ],
+  answer: [0, 1, 3],
+  hint: "Open source with an issue tracker helps you check it.",
+  explain: "Unexplained web access, no track record and scripts appearing in your place are all red flags. Public source is a good sign, not a warning."
+}} />
+
+</Step>
+
+<Step id="write-one" title="How local plugins work (and an optional preview)">
+
+You have not taken the Luau module yet, so you do not need to write plugin code from scratch today. What matters in Module 1 is the workflow: any Script can become a local plugin in three steps<Cite id="rbx-plugins" />.
+
+1. Turn on **Plugin Debugging Enabled** in Studio Settings (**Alt+S** / **Option+S**).
+2. Put the script in `ServerStorage`, select it in Explorer, and choose **Save as Local Plugin** from Studio's top **Plugins** menu (or right-click the script in Explorer and choose **Save as Local Plugin**).
+3. Delete the original Script in `ServerStorage`. From then on, edit the copy under `PluginDebugService`, and right-click it for **Save and Reload Plugin** after each change.
+
+Anything a plugin changes in your place should be undoable with **Ctrl+Z** (**Cmd+Z**), which plugins do by wrapping their edits in `ChangeHistoryService:TryBeginRecording()` and `FinishRecording()`.
+
+<Deeper title="Optional preview: write the Yard Ruler plugin (uses Module 2 Luau)">
+
+Come back to this block after <XRef to="m2-luau/events-and-tasks" /> if you prefer to learn events first, or try it right now by building it up in three small parts.
+
+1. **Create a toolbar button** using Studio's built-in `plugin` global:
+
+```luau
+local Selection = game:GetService("Selection")
+local toolbar = plugin:CreateToolbar("Beacon Yard")
+local button = toolbar:CreateButton("Yard Ruler", "Distance between two selected parts", "")
+button.ClickableWhenViewportHidden = true
+```
+
+2. **Read the selected parts** when the button is clicked, and warn if fewer than two parts are selected:
+
+```luau
+button.Click:Connect(function()
+	local selected = Selection:Get()
+	local a, b = selected[1], selected[2]
+	if not (a and b and a:IsA("BasePart") and b:IsA("BasePart")) then
+		warn("[Yard Ruler] Select two parts first")
+		return
+	end
+	local distance = (b.Position - a.Position).Magnitude
+	print(string.format("[Yard Ruler] %s to %s: %.2f studs", a.Name, b.Name, distance))
+end)
+```
+
+3. **Save and test:** put both blocks together in one Script in `ServerStorage`, choose **Plugins** menu -> **Save as Local Plugin**, delete the original Script, then select `Pad1` and `Spawn` in edit mode and click **Yard Ruler** on the Plugins tab.
+
+</Deeper>
+
+<BuildAlong from="m02-the-pad" files={[]}>
+
+<Do expect="Properties shows Tag CoinPad and Attribute PadIndex = 1 on Pad1; your temporary Note attribute appears and disappears when you delete it.">
+
+Open `m02-the-pad` in edit mode, select `Workspace.Yard.CoinPads.Pad1`, inspect its Tags and Attributes at the bottom of Properties, add a string attribute named `Note`, then delete `Note`.
+
+</Do>
+
+<Do expect="Optional: a Beacon Yard section with a Yard Ruler button appears on the Plugins tab, and clicking it with Pad1 and Spawn selected prints [Yard Ruler] Pad1 to Spawn: 52.09 studs.">
+
+If you want to try the preview above, enable plugin debugging, put the Yard Ruler code in a Script under `ServerStorage`, choose **Save as Local Plugin** from Studio's top **Plugins** menu, delete the Script from `ServerStorage`, select `Pad1` and `Spawn` in edit mode, and press **Yard Ruler**.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="share-one" title="Share the Yard Ruler on the Creator Store">
+
+A local plugin lives on one computer. **Publish as Plugin** uploads it to your inventory, so it follows you to every Studio you sign in to<Cite id="rbx-plugins" />. One more switch on the Creator Hub, **Distribute on Creator Store**, makes it public, free or for sale<Cite id="rbx-creator-store" />.
+
+Sharing has rules. Your account must be at least 2 days old, not recently banned, and verified with an age check or a government ID; a phone number does not count. Selling for US dollars needs a seller account on top: 18 or over (13 to 17 with a parent's consent), 2-Step Verification, a country the payments provider supports, and the asset owned by you, not a group. Only models and plugins can be sold.
+
+The store also restricts code that loads other code at run time, such as `require(assetId)`, `loadstring` and `InsertService:LoadAsset`, plus obfuscated scripts. That is the backdoor pattern from the safety step, banned for everything you share.
+
+<BuildAlong from="m02-the-pad" files={[]}>
+
+<Do expect="The Yard Ruler appears in the Toolbox under Inventory and Creations.">
+
+Select your Yard Ruler script in Explorer (keep a copy under `ServerStorage`), choose **Publish as Plugin** from the **Plugins** menu, fill in Name and Description, and click **Submit**.
+
+</Do>
+
+<Do expect="The plugin's Configure page shows Distribute on Creator Store switched on and USD Pricing left at Free.">
+
+On the Creator Hub, open **Development Items**, select the plugin, switch on **Distribute on Creator Store** in the **Distribution** section, leave the price at **Free**, and click **Save Changes**. If your account is not verified yet, stop here: the switch is refused, and that is the rule working.
+
+</Do>
+
+<Do expect="A short note lists each seller requirement and whether you meet it today.">
+
+Open the seller onboarding page linked from the Creator Store docs and compare it with the list above. Do not apply; this is to know the bar.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="ruler-remote" kind="mcq" skills={["studio", "security"]} data={{
+  prompt: "For Yard Ruler 2, someone suggests loading the plugin's code with require(assetId), so you can update it without republishing. What happens on the Creator Store?",
+  options: [
+    "It breaks the store's rules: requiring remote assets is a restricted practice, because the loaded code can change after review",
+    "Nothing; plugins may load any code they like",
+    "It is fine as long as the plugin is free",
+    "It is fine if the module is public"
+  ],
+  answer: 0,
+  why: [
+    "The Creator Store lists require(assetId), loadstring and asset loading among restricted practices for shared assets.",
+    "Shared plugins follow the store's safety rules, and loading remote code is one they restrict.",
+    "Free and paid assets follow the same restrictions.",
+    "A public module is exactly what lets the loaded code change under every user without review."
+  ],
+  hint: "Think back to the backdoor pattern.",
+  explain: "Publish a new version instead. Users then run the code that was reviewed, and you keep the store's trust."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="studio-plugins-ruler" level={2} start="The optional Yard Ruler plugin above, saved as a local plugin" criteria={[
+  "Pressing the button with fewer than two parts selected warns instead of erroring",
+  "The printed distance also says whether it is within the coin's 12 studs",
+  "You reloaded the plugin with Save and Reload Plugin, not by reinstalling"
+]} hints={[
+  "Compare distance with 12 and add \"in coin range\" or \"out of range\" to the message.",
+  "Right-click the plugin under PluginDebugService for Save and Reload Plugin."
+]}>
+
+Optional preview challenge (or come back after Module 2): extend the Yard Ruler so it also tells you whether the two parts are within the coin pickup range.
+
+</Challenge>
+
+<Challenge id="studio-plugins" level={3} start="m14-ship" test="studio-plugins" criteria={[
+  "Workspace has parts named RulerA and RulerB at least 4 studs apart",
+  "Your plugin creates Workspace.RulerMark exactly halfway between them",
+  "RulerMark has a RulerDistance attribute equal to the distance, and is anchored with CanCollide off",
+  "Self-check, the test cannot see it: running the plugin again replaces the older RulerMark, and Ctrl+Z undoes the change"
+]} hints={[
+  "a.Position:Lerp(b.Position, 0.5) is the midpoint; destroy any existing workspace:FindFirstChild(\"RulerMark\") first.",
+  "Wrap the insert in ChangeHistoryService:TryBeginRecording and FinishRecording."
+]} solution={`local recording = ChangeHistoryService:TryBeginRecording("Yard Ruler mark")
+if recording then
+\tlocal old = workspace:FindFirstChild("RulerMark")
+\tif old then
+\t\told:Destroy()
+\tend
+\tlocal mark = Instance.new("Part")
+\tmark.Name = "RulerMark"
+\tmark.Anchored = true
+\tmark.CanCollide = false
+\tmark.Size = Vector3.new(1, 1, 1)
+\tmark.Position = a.Position:Lerp(b.Position, 0.5)
+\tmark:SetAttribute("RulerDistance", distance)
+\tmark.Parent = workspace
+\tChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
+end`}>
+
+For this stretch challenge, start from `m14-ship` and use the Luau you learn in Module 2. In edit mode, select `RulerA` then `RulerB` and press the plugin button to make the mark. Press Play and run the check in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("studio-plugins")
+```
+
+</Challenge>
+
+<Ask id="ruler-predict" kind="number" skills={["plugins", "math-3d"]} data={{
+  prompt: "With the Yard Ruler, you select Pad1 at (22, 0, 0) and the shop at (28, 3, 28). To two decimal places, what does it print?",
+  answer: 28.79,
+  tolerance: 0.01,
+  unit: "studs",
+  hint: "√(6² + 3² + 28²).",
+  explain: "The offset is (6, 3, 28): √(36 + 9 + 784) = √829 ≈ 28.79 studs."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Tags group instances for CollectionService and attributes hold values; Studio edits both in Properties, and neither does anything until code reads it.",
+  "Studios rely on Rojo, Archimedes, F3X, Moon Animator and UI storybooks such as UI Labs or Hoarcekat; each plugin runs with full access to your place.",
+  "Check a plugin's author, source, web requests and effects before trusting it; save local plugins from Studio's Plugins menu and reload them from PluginDebugService.",
+  "Publish as Plugin puts a plugin in your inventory; Distribute on Creator Store shares it, which needs a verified account, and selling needs a seller account. Shared code must not load remote code."
+]} analogies={["tags-stickers"]} review={["tag-or-attribute", "tag-does-nothing", "plugin-red-flag", "ruler-predict"]} next="m1-studio/data-model" />
+
+<Narration>
+
+Open the second milestone, select Pad1, and look at the bottom of Properties. There is a tag, CoinPad, and an attribute, PadIndex. Studio lets you edit both by hand. These used to need a plugin. Now they are built in.
+
+A tag is like a coloured sticker. Any script can ask for everything with that sticker. And here is where the picture breaks: a sticker does nothing on its own. The Drone tag only matters because the wrench's raycast is told to see tagged things and nothing else. Tag a crate as a drone, and your wrench damages the drone when you hit the crate.
+
+Then the plugins that studios actually use. Rojo for syncing. Archimedes for smooth arcs. F3X for fast building. Moon Animator for cutscenes. Hoarcekat and UI Labs for previewing interface code without pressing Play.
+
+A plugin is powerful. It runs on your computer and can change every place you open. So check who made it, whether its source is public, which websites it wants to talk to, and whether new scripts appear in your place after you install it.
+
+Finally, you learn how local plugins are saved from Studio's Plugins menu, reloaded from PluginDebugService, and made undoable with ChangeHistoryService, with an optional Yard Ruler preview you can try now or after Module 2.
+
+</Narration>
+
+</Step>

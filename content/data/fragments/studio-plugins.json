@@ -1,0 +1,46 @@
+{
+  "citations": [
+    {
+      "id": "rbx-plugins",
+      "title": "Studio plugins",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/plugins",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "devforum-tag-editor",
+      "title": "Tag Editor Plugin for Studio",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/tag-editor-plugin-for-studio/2055202",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "devforum-archimedes",
+      "title": "Introducing Archimedes 3 - A building plugin",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/introducing-archimedes-3-a-building-plugin/1610366",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "gh-hoarcekat",
+      "title": "Kampfkarren/hoarcekat",
+      "publisher": "GitHub",
+      "url": "https://github.com/Kampfkarren/hoarcekat",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "devforum-ui-labs",
+      "title": "UI Labs - Modern Storybook Plugin for Roblox",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/ui-labs-modern-storybook-plugin-for-roblox/3109174",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "devforum-plugin-http",
+      "title": "Introducing Plugin HTTP Permissions",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/introducing-plugin-http-permissions/493269",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

@@ -1,0 +1,358 @@
+---
+title: "The data model: every service and where things live"
+module: m1-studio
+order: 6
+kind: concept
+minutes: 65
+prereqs:
+  - m1-studio/studio-tour
+objectives:
+  - Explain instances, services and GetService, and tell containers you fill from services you call
+  - Say which side runs a Script, a LocalScript and a ModuleScript in each container
+  - Map every entry in Beacon Yard's default.project.json to the instance it creates
+summary: "Roblox's data model explained through Beacon Yard: instances, services and GetService, which container runs which script, where ModuleScripts run, and how default.project.json maps folders onto the tree."
+milestone: m03-coins-count
+---
+
+<Step id="wrong-branch" title="Looking in the wrong drawer">
+
+A new teammate wants to change how many coins a pad pays. They open Workspace, expand everything, and find parts but no code. They decide the game must be broken.
+
+The coin code is right there, just not in Workspace. It is `ServerScriptService.Server.CoinService`, a module inside the server Script. The tree Explorer shows is the **data model**: every object in the place, and where it sits decides what it does<Cite id="rbx-data-model" />. This lesson walks the whole tree on `m03-coins-count`.
+
+<Shot id="service-roots" src="/media/data-model/service-roots.png" app="studio" hotspots="/media/data-model/service-roots.hotspots.json" alt="Studio's Explorer in edit mode on a later Beacon Yard build with the service roots expanded: ReplicatedFirst with Loading, ReplicatedStorage with Assets, Shared and GameTests, and ServerScriptService with Server and its modules.">
+The script homes in edit mode. This capture is from a later build, so it also shows Loading and Assets, which arrive after `m03-coins-count`; at m03 you see Shared, Server and Client.
+</Shot>
+
+<Ask id="where-coin" kind="mcq" skills={["data-model"]} data={{
+  prompt: "Where is Beacon Yard's CoinService in the data model?",
+  options: [
+    "ServerScriptService.Server.CoinService",
+    "Workspace.Yard.CoinPads",
+    "ReplicatedStorage.Shared.CoinService",
+    "StarterPlayer.StarterPlayerScripts.Client.CoinService"
+  ],
+  answer: 0,
+  why: [
+    "Rojo maps CoinService from src/server to the Server Script in ServerScriptService.",
+    "CoinPads contains the parts the service watches, while the service itself lives in ServerScriptService.",
+    "The Shared folder contains modules both sides can see, while CoinService is server code.",
+    "The client folder contains client modules, while CoinService lives under the server boot Script."
+  ],
+  hint: "Coins are paid by the server, and players must not see server code.",
+  explain: "Every file in src/server becomes a child module of the Server Script in ServerScriptService. Clients never receive ServerScriptService."
+}} />
+
+</Step>
+
+<Step id="instances" title="Instances and services">
+
+Every object in the tree is an <Term id="instance">instance</Term>: a Part, a Script, a Folder, a RemoteEvent. Each has a class, a Name, a Parent and properties. `Instance.new("Part")` makes one, but it is not in the world until you set its Parent.
+
+The top-level objects are <Term id="service">services</Term>. You never create them; you ask for them by name<Cite id="rbx-services" />:
+
+```luau
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+```
+
+Services come in two kinds: containers you put objects inside, and services whose methods and events you call. `Players` is a good example of the second kind: the engine adds a `Player` object when someone joins, and your code connects to `Players.PlayerAdded` instead of creating a `Player` itself.
+
+<Reference title="Every core service at a glance">
+
+| Service | Kind | What lives there or what it does |
+|---|---|---|
+| `Workspace` | Container | The simulated 3D world (parts, models, characters, terrain), replicated to clients |
+| `Lighting` | Container | Time of day (`ClockTime`), atmosphere, shadows and sky |
+| `ReplicatedFirst` | Container | Client loading scripts and assets sent to players before everything else |
+| `ReplicatedStorage` | Container | Shared modules, remotes and templates both server and clients can read |
+| `ServerScriptService` | Container | Server Scripts and modules; never replicated to clients |
+| `ServerStorage` | Container | Server-only templates and data; never replicated to clients |
+| `StarterPlayer` | Container | Holds `StarterPlayerScripts` (copied once per player) and `StarterCharacterScripts` (copied on every spawn) |
+| `StarterPack` | Container | Tools copied into each player's backpack when their character spawns |
+| `StarterGui` | Container | ScreenGuis copied into each player's `PlayerGui` |
+| `SoundService` | Container | Global audio settings and shared sound objects |
+| `MaterialService` | Container | Custom `MaterialVariant` overrides for built-in materials |
+| `Players` | Call | Tracks connected `Player` objects (`PlayerAdded`, `PlayerRemoving`) |
+| `DataStoreService` | Call | Server-only persistent storage across sessions |
+| `CollectionService` | Call | Queries instances by tag (`GetTagged`, `AddTag`) |
+| `RunService` | Call | Frame events (`Heartbeat`, `RenderStepped`) and `IsServer()` / `IsClient()` |
+| `TweenService` | Call | Smoothly animates properties over time |
+| `MarketplaceService` | Call | Passes, developer products and purchase receipts |
+
+</Reference>
+
+<Analogy id="services-departments" stage="introduce" />
+
+<Concept analogy="services-departments">
+
+Services are the departments of one company. Each has one front door, `game:GetService("Name")`, and you never open a second branch of the same department.
+
+</Concept>
+
+<Ask id="fill-or-call" kind="match" skills={["data-model"]} data={{
+  prompt: "Match each service to how Beacon Yard uses it.",
+  pairs: [
+    ["ReplicatedStorage", "Holds the Shared folder that both sides require"],
+    ["Players", "Fires PlayerAdded so DataService can set up coins"],
+    ["CollectionService", "Finds every instance tagged Coin or CoinPad"],
+    ["Lighting", "Holds ClockTime for the yard's time of day"]
+  ],
+  hint: "Two are containers with things inside; two are services you call.",
+  explain: "ReplicatedStorage and Lighting hold things. Players and CollectionService are called: one reports joins, the other answers tag queries."
+}} />
+
+</Step>
+
+<Step id="who-runs" title="Who runs which script">
+
+Where a script sits decides whether it runs, and on which side<Cite id="rbx-script-locations" />:
+
+- A **Script** with the default `Legacy` run context runs on the **server**, and only from server containers such as ServerScriptService or Workspace.
+- A **LocalScript** runs on a **client**, from containers copied to the player: StarterPlayerScripts, StarterCharacterScripts, StarterGui and StarterPack, plus ReplicatedFirst for loading screens.
+- A **ModuleScript** does not run by itself. It runs when something `require`s it, on the side that required it, and each side gets its own copy.
+
+That last point is why `Config` lives in `ReplicatedStorage.Shared`. The server requires it and gets a table; each client requires it and gets its own table with the same numbers. They do not share one table across the network, which is fine, because Config holds constants, not the live coin count.
+
+<Run id="module-copies" expect={`server pays 5
+same table? false`}>
+
+```luau
+-- Two sides each require the same module: they get equal values, not one shared table.
+local function loadConfig()
+	return { COIN_VALUE = 5, ROUND_SECONDS = 40 }
+end
+local serverConfig = loadConfig()   -- the server's require
+local clientConfig = loadConfig()   -- one client's require
+
+clientConfig.COIN_VALUE = 1000      -- a cheater edits their copy
+print("server pays", serverConfig.COIN_VALUE)
+print("same table?", serverConfig == clientConfig)
+```
+
+</Run>
+
+<Ask id="module-side" kind="mcq" skills={["data-model", "client-server"]} data={{
+  prompt: "A ModuleScript in ReplicatedStorage calls DataStoreService:GetDataStore when it is required. The HUD's LocalScript requires it. What happens?",
+  options: [
+    "It errors on the client, because DataStoreService is server-only",
+    "It works; modules always run on the server",
+    "The client gets the server's copy of the DataStore",
+    "Nothing; modules in ReplicatedStorage never run"
+  ],
+  answer: 0,
+  why: [
+    "The LocalScript runs the module on the client, where the DataStore call fails.",
+    "A module runs on the side that requires it, regardless of the shared location.",
+    "The client's require does not use the server's runtime or its DataStore access.",
+    "A module in ReplicatedStorage can run when a script on either side requires it."
+  ],
+  hint: "A module runs on the side that required it.",
+  explain: "Required by a LocalScript, the module runs on the client, where DataStores are not available. Keep such calls in modules only the server requires."
+}} />
+
+</Step>
+
+<Step id="project-map" title="The project file is the map">
+
+Beacon Yard never drags scripts around in Explorer. `default.project.json` says which disk folder becomes which instance, and Rojo builds the tree from it. At `m03-coins-count` it maps `Shared`, `GameTests`, `Server`, `Client` and `Workspace`. Here is how the same map looks by `m06-drone-wrench`, once loading screens, mesh assets and chat are added too:
+
+<Source at="m06-drone-wrench" file="game/default.project.json" start='"ReplicatedFirst": {' end='"Lighting": {' />
+
+- `src/loading` becomes `ReplicatedFirst.Loading`, a LocalScript that shows the loading screen first (added after `m03`).
+- `src/shared` becomes `ReplicatedStorage.Shared`, modules both sides can require.
+- `assets/roblox` becomes `ReplicatedStorage.Assets`, mesh templates synced from disk (added after `m03`).
+- `tests` becomes `ReplicatedStorage.GameTests`, and `challenges` its child.
+- `src/server` becomes `ServerScriptService.Server`: one Script from `init.server.luau`, with every other file as a child ModuleScript.
+- `TextChatService` sets `ChatVersion` to `TextChatService`, and `src/client` becomes `StarterPlayer.StarterPlayerScripts.Client`, a LocalScript copied to each player.
+
+The same file also sets properties that are not folders at all: `Workspace.Gravity` 196.2 (from `m00`), and later `Lighting.ClockTime` 17.4 and `Brightness` 2.6. If you only read `src/`, you miss those settings.
+
+<Clip src="/media/data-model/walk-the-tree.mp4" poster="/media/data-model/walk-the-tree-poster.jpg" transcript="/media/data-model/walk-the-tree.vtt" title="Walking the tree" beats={[
+  { t: 3, do: "Pause on ReplicatedFirst and name the disk folder it came from." },
+  { t: 12, do: "Count the child modules under Server." }
+]}>
+Expanding each script home in Explorer, then pressing Play to watch the tree come alive.
+</Clip>
+
+<Ask id="folder-to-instance" kind="match" skills={["data-model", "rojo"]} data={{
+  prompt: "Match each disk path to the instance Rojo makes from it.",
+  pairs: [
+    ["src/server/init.server.luau", "ServerScriptService.Server (a Script)"],
+    ["src/server/CoinService.luau", "ServerScriptService.Server.CoinService (a ModuleScript)"],
+    ["src/shared/Config.luau", "ReplicatedStorage.Shared.Config"],
+    ["src/client/init.client.luau", "StarterPlayer.StarterPlayerScripts.Client (a LocalScript)"]
+  ],
+  hint: "init files become the folder's own script; siblings become its children.",
+  explain: "An init.server.luau turns its folder into a Script; the other files become ModuleScripts under it. init.client.luau does the same as a LocalScript."
+}} />
+
+</Step>
+
+<Step id="require-paths" title="Finding a sibling module">
+
+Because Rojo turns `src/server` into one Script with children, the server entry finds its modules with `require(script.CoinService)`. `script.Parent` is ServerScriptService, the service, not the folder of modules, so `script.Parent.CoinService` finds nothing. Inside a module the rule flips: a module's siblings are `script.Parent.X`, because its parent is the Server Script.
+
+Shared code is reached through its service instead: `ReplicatedStorage:WaitForChild("Shared")`, because Config is not a child of the server Script.
+
+<Alternatives title="Where the client's entry script lives" items={[
+  { name: "LocalScript in StarterPlayerScripts", what: "Copied into each player when they join; what Beacon Yard's init.client.luau becomes.", when: "The classic pattern, and the one most existing games and tutorials use.", tradeoffs: "A copy per player; one more container to remember." },
+  { name: "Script with RunContext Client in ReplicatedStorage", what: "A Script set to run on clients, from a container clients already receive.", when: "Roblox's current recommendation for new projects: one client entry and one server entry.", tradeoffs: "Newer, so fewer tutorials show it; check how your sync tool sets RunContext before you switch." },
+  { name: "A framework such as Knit", what: "A library that boots services and controllers on each side.", when: "Teams that want a fixed structure across many games.", tradeoffs: "Another layer to learn; Beacon Yard shows the plain pattern frameworks are built on.", link: "https://create.roblox.com/docs/scripting/locations" }
+]} />
+
+<Ask id="require-fix" kind="fix" skills={["data-model"]} data={{
+  prompt: "This is src/server/init.server.luau at m03. Which line fails?",
+  lines: [
+    "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")",
+    "local DataService = require(script.Parent.DataService)",
+    "local CoinService = require(script.CoinService)",
+    "DataService.start()"
+  ],
+  answer: 1,
+  fixed: "local DataService = require(script.DataService)",
+  hint: "What is the parent of the Server Script?",
+  explain: "The entry Script's parent is ServerScriptService. Its modules are its own children, so require(script.DataService)."
+}} />
+
+</Step>
+
+<Step id="breaks" title="Where the pictures break">
+
+<Analogy id="services-departments" stage="use" />
+
+One extra detail about the department picture: a real company has one office per department, whereas many Roblox services (such as `Workspace`, `ReplicatedStorage` and `Players`) exist on both the server and every client, and each side knocks on its own copy via `game:GetService`. (Module 2's objects lesson revisits this picture when you compare services with classes.)
+
+The filing-cabinet picture from the Studio tour has an even sharper edge, and this lesson is where it bites hardest: in a real cabinet a folder does the same thing in any drawer, and in Studio location is behaviour.
+
+<Analogy id="instance-tree-cabinet" stage="break" />
+
+<Ask id="move-pad-storage" kind="mcq" skills={["data-model"]} data={{
+  prompt: "You move a pad Part from Workspace to ServerStorage without changing its properties. Can a player still see and stand on it?",
+  options: ["No. It is now a server-only asset, outside the running world.", "Yes. Moving a Part changes only how it is organized in Explorer."],
+  answer: 0,
+  why: [
+    "Moving the pad to ServerStorage removes it from the simulated world and hides it from clients.",
+    "Parenting controls whether the part is in the world, even when all its properties are unchanged."
+  ],
+  hint: "Which container holds the world the client sees?",
+  explain: "Parts in Workspace can render and collide in the world. ServerStorage keeps assets on the server until code moves or clones them into the world."
+}} />
+
+<Pro>
+
+Professional codebases keep one server entry and one client entry, each requiring modules and calling `start` in a fixed order. Nothing is dragged in Explorer: the project file is the map, it is reviewed like code, and a new container is a one-line change in a pull request.
+
+</Pro>
+
+<Ask id="stop-attribute" kind="mcq" skills={["data-model", "playtesting"]} data={{
+  prompt: "During Play you run workspace:SetAttribute(\"CourseCheck\", 1) on the server, then press Stop. Where is CourseCheck now?",
+  options: [
+    "Gone; it lived in the running copy, and the synced scripts are unaffected",
+    "Saved into default.project.json by Rojo",
+    "Still on Workspace in edit mode",
+    "Copied into ReplicatedStorage.Shared"
+  ],
+  answer: 0,
+  why: [
+    "The attribute belongs to the running copy of Workspace, which Stop discards.",
+    "Rojo syncs toward Studio and does not save a runtime attribute back into the manifest.",
+    "The edited place has a separate Workspace from the copy used while playing.",
+    "Stopping does not move runtime properties into shared storage."
+  ],
+  hint: "Stop restores the edit model; Rojo copies from disk to Studio only.",
+  explain: "Runtime changes disappear at Stop. Rojo does not write back to disk. To keep a value, put it in the project file, the way Workspace.Gravity is set there."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="data-model-homes" level={1} start="m03-coins-count, Rojo connected, Play stopped" criteria={[
+  "You found ReplicatedStorage.Shared, ReplicatedStorage.GameTests, ServerScriptService.Server and StarterPlayerScripts.Client",
+  "You named the disk folder each one came from"
+]} hints={[
+  "Search Explorer for each name and check its parent service, not only the name.",
+  "The folders are src/shared, tests, src/server and src/client."
+]}>
+
+In edit mode on `m03-coins-count`, find the four mapped code homes and pair each with its folder on disk, without pressing Play.
+
+</Challenge>
+
+<Challenge id="data-model-coursecheck" level={2} start="m03-coins-count" criteria={[
+  "CourseCheck was visible on Workspace during Play",
+  "It was gone after Stop, and the synced scripts were still there"
+]} hints={[
+  "Switch the command bar to the server before you run SetAttribute.",
+  "Select Workspace and look at the Attributes section of Properties."
+]}>
+
+Set a runtime attribute from the server command bar during Play, find it in Properties, press Stop and confirm it is gone.
+
+</Challenge>
+
+<Ask id="same-name" kind="mcq" skills={["data-model"]} data={{
+  prompt: "Can ReplicatedStorage have a Folder named Config while ReplicatedStorage.Shared has a ModuleScript named Config?",
+  options: [
+    "Yes; each Config has a different path",
+    "No; every name in a place must be unique",
+    "Only if one of them is renamed at runtime",
+    "Only on the server"
+  ],
+  answer: 0,
+  why: [
+    "The two Config instances can coexist because each is reached through its own path.",
+    "Roblox does not require a unique name across the place, so the two paths can end with the same name.",
+    "The two instances can use the same name from the moment you create them.",
+    "The two paths are distinct on either side where those objects are available."
+  ],
+  hint: "A path is the whole chain of parents.",
+  explain: "ReplicatedStorage.Config and ReplicatedStorage.Shared.Config are different paths. Duplicate names among siblings are allowed too, but make FindFirstChild ambiguous."
+}} />
+
+<Challenge id="data-model" level={3} start="m03-coins-count" test="data-model" criteria={[
+  "default.project.json maps a Folder named Config directly under ReplicatedStorage",
+  "ReplicatedStorage.Shared.Config is still the ModuleScript"
+]} hints={[
+  "Use \"$className\": \"Folder\", not a $path.",
+  "Put the key beside GameTests inside the ReplicatedStorage object, then sync."
+]} solution={`"ReplicatedStorage": {
+\t"Shared": { "$path": "src/shared" },
+\t"Config": { "$className": "Folder" },
+\t"GameTests": { "$path": "tests" }
+}`} solutionLang="json">
+
+Add an empty `Config` folder next to `Shared` through the project file. To get a pass code, sync your change on `m14-ship`, press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("data-model")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Everything is an instance in one tree; services are fetched with game:GetService, some to fill and some to call.",
+  "Scripts run on the server from server containers, LocalScripts on clients from Starter containers, and a ModuleScript runs on whichever side requires it, with its own copy.",
+  "default.project.json maps src/server, src/client, src/shared and tests onto the tree, and sets place properties such as Workspace.Gravity."
+]} analogies={["services-departments", "instance-tree-cabinet"]} review={["fill-or-call", "module-side", "folder-to-instance", "require-fix"]} next="m1-studio/playtesting" />
+
+<Narration>
+
+A new teammate opens Workspace looking for the coin code and finds only parts. The code is there, just not in that drawer. It is a module inside the server script in ServerScriptService.
+
+Everything in a place is an instance: a part, a script, a folder. The top of the tree is services. You never create a service; you ask for it by name with get service, like knocking on the one front door of a department. Some services are containers you fill, like Workspace and ReplicatedStorage. Others you call, like Players, which tells you when someone joins.
+
+Where a script sits decides who runs it. A Script runs on the server. A LocalScript runs on each player's device. A ModuleScript runs wherever it is required, and each side gets its own copy. That is why Config lives in shared storage: both sides read the same numbers, but a cheater changing their copy changes nothing on the server.
+
+Beacon Yard's project file is the map. Source server becomes the server script, source client becomes the client script, source shared becomes the shared folder.
+
+Remember that many Roblox services exist on both the server and every client, and each side has its own copy. And unlike a real filing cabinet, where a folder sits in Studio decides whether its scripts run at all.
+
+</Narration>
+
+</Step>

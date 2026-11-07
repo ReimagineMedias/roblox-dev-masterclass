@@ -1,0 +1,59 @@
+{
+  "glossary": [
+    {
+      "id": "terrain",
+      "term": "Terrain",
+      "short": "Roblox's voxel landscape: a grid of 4-stud cells with a material and fullness each.",
+      "thinkOfItAs": "Clay you sculpt rather than blocks you place.",
+      "body": "Terrain is not made of parts. The Terrain Editor draws, sculpts, smooths and paints it, and scripts can fill regions with Terrain:FillBlock. It lives at Workspace.Terrain, so code that rebuilds a folder of parts does not touch it.",
+      "related": [
+        "place-file"
+      ],
+      "docs": "https://create.roblox.com/docs/parts/terrain"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-terrain",
+      "title": "Environmental terrain",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/parts/terrain",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-terrain-editor",
+      "title": "Terrain Editor",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/terrain-editor",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-solid-modeling",
+      "title": "Solid modeling",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/parts/solid-modeling",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-toolbox",
+      "title": "Toolbox",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/assets/toolbox",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-third-party-vulnerabilities",
+      "title": "Vulnerabilities from third-party assets",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/security/third-party-vulnerabilities",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-packages",
+      "title": "Packages",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/assets/packages",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

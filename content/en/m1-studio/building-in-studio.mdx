@@ -1,0 +1,330 @@
+---
+title: "Building by hand: Terrain, solid modeling, Toolbox licensing, Packages"
+module: m1-studio
+order: 4
+kind: tool
+minutes: 55
+prereqs:
+  - m1-studio/math-3d
+objectives:
+  - Move, scale and rotate parts precisely with snapping, and know when hand-building beats code
+  - Shape terrain with the Terrain Editor and cut shapes with Negate and Union
+  - Judge a Toolbox asset's licence and scripts before it goes in your game, and share models as Packages
+summary: "Build by hand in Roblox Studio around Beacon Yard: transform tools and snapping, the Terrain Editor, solid modeling with Union and Negate, Toolbox and Creator Store licensing, backdoor risks, and Packages."
+milestone: m01-first-parts
+---
+
+<Step id="two-ways" title="Two ways to build a yard">
+
+Straight walls and exact circles suit typed numbers or code: later in the course, `MapBuilder` generates Beacon Yard's walls and pads in code so a reviewer can read "radius 22" in a diff. But open any popular game and you see hills, rocks, arches and props nobody would place by typing coordinates. Those are built by hand in Studio, by builders.
+
+In this lesson you add hand-built things around the `m01-first-parts` walled yard: a grass hill outside the west wall and a stone arch. They live in the place file, not in code files. That difference matters, and the lesson returns to it.
+
+<Ask id="code-or-hand" kind="multi" skills={["building"]} data={{
+  prompt: "Which of these are better built by hand in Studio than in MapBuilder's code?",
+  options: [
+    "Rolling hills outside the walls",
+    "Six pads on an exact 22-stud circle",
+    "A ruined archway with chipped edges",
+    "Walls whose sizes the team tunes in code review"
+  ],
+  answer: [0, 2],
+  hint: "Which shapes are easier to describe with numbers?",
+  explain: "Exact, rule-based layouts suit code. Organic shapes such as hills and ruins are faster and better by hand, which is why most games mix both."
+}} />
+
+</Step>
+
+<Step id="transform" title="Move, scale, rotate, snap">
+
+The Home and Model tabs share the transform tools<Cite id="rbx-parts" />. Their default keys are **2** for Move, **3** for Scale and **4** for Rotate. Drag a coloured handle to change one axis; after a move, a number box shows how far it went and you can type an exact value.
+
+**Snapping** makes moves and scales go in whole steps of studs and rotations in steps of degrees. Set the increments in the toolbar; **Shift+2** jumps to the move increment. Hold **Shift** while dragging to turn snapping off for that drag. **Ctrl+L** (**Cmd+L** on a Mac) switches the handles between world axes and the part's own axes, which matters once a part is rotated.
+
+Use snapping on purpose: walls on a 1-stud grid line up and never leave hairline gaps, and 15° or 45° rotation steps keep a build tidy. Turn it off for natural clutter, where perfect alignment looks fake.
+
+<Ask id="local-axes" kind="mcq" skills={["building"]} data={{
+  prompt: "You rotated a plank 30° and now want to slide it along its own length, not along the world X axis. What do you press?",
+  options: [
+    "Ctrl+L (Cmd+L on a Mac), to switch the Move handles to the part's local axes",
+    "Shift, to turn snapping off",
+    "F, to focus the camera",
+    "Ctrl+G, to group it"
+  ],
+  answer: 0,
+  why: [
+    "Toggling to local axes makes the Move handles follow the plank's rotation.",
+    "Changing snap only affects the size of each move, while local axes change its direction.",
+    "F moves the camera's focus without changing the Move handles.",
+    "Grouping changes the selection hierarchy without rotating the handles into local axes."
+  ],
+  hint: "World axes or local axes?",
+  explain: "Ctrl+L (Cmd+L) toggles between world and local orientation. In local mode the arrows follow the plank's own rotation."
+}} />
+
+</Step>
+
+<Step id="terrain" title="Terrain">
+
+<Term id="terrain">Terrain</Term> is not made of parts. It is a grid of 4-stud cells, *voxels*, each holding a material and how full it is. Roblox smooths between them, which is how terrain makes soft hills and water that parts cannot<Cite id="rbx-terrain" />.
+
+Open the **Terrain Editor** from the Home tab<Cite id="rbx-terrain-editor" />. Its tools come in two groups:
+
+- **Large areas:** Generate (random landscapes), Import (from a heightmap image, 1 pixel per 4 studs), Clear, Select, Transform, Fill and Sea Level.
+- **Detail:** Draw adds or removes terrain (hold **Ctrl** on Windows or **Cmd** on a Mac to subtract), Sculpt raises and lowers, Smooth rounds edges, Flatten levels, and Paint changes the material without changing the shape. Brushes are spheres, boxes or cylinders from 1 to 64 studs.
+
+Scripts can make terrain too: `workspace.Terrain:FillBlock(CFrame.new(0, 0, 0), Vector3.new(4, 4, 4), Enum.Material.Grass)` fills one block of grass. Most teams sculpt by hand and script only what must change during play.
+
+<Shot id="terrain-hill" src="/media/building-in-studio/terrain-hill.webp" app="studio" hotspots="/media/building-in-studio/terrain-hill.hotspots.json" alt="Studio in edit mode at golden hour with the Terrain Editor open on the Draw tool, Brush Size set to 16 and the Grass tile selected under Source Material, beside a grass hill outside the wall of Beacon Yard.">
+Painting a grass hill outside the west wall with Draw, then Sculpt and Smooth.
+</Shot>
+
+<Ask id="terrain-inside" kind="mcq" skills={["building", "terrain"]} data={{
+  prompt: "You paint grass inside Beacon Yard's walls, up to Y = 6. What goes wrong when you press Play?",
+  options: [
+    "The grass buries the baseplate and anything on it, so players walk on terrain instead of the yard",
+    "Nothing; Studio clears terrain inside walls when Play starts",
+    "The terrain is deleted at Play",
+    "Studio refuses to start the test"
+  ],
+  answer: 0,
+  why: [
+    "The terrain stays where you painted it, so it covers the yard floor during Play.",
+    "The walls do not define a region where Studio clears terrain.",
+    "Starting Play copies the edited terrain into the playtest world.",
+    "Studio can start the test, and the buried floor is visible once you play."
+  ],
+  hint: "Terrain lives in Workspace.Terrain, separate from Workspace.Yard.",
+  explain: "Terrain lives in Workspace.Terrain, so it stays right where you painted it, covering the yard floor and later burying the coin pads. Keep the play area clear."
+}} />
+
+</Step>
+
+<Step id="solid" title="Solid modeling: Union and Negate">
+
+Parts are boxes, balls, cylinders and wedges. **Solid modeling** combines them into new shapes inside Studio<Cite id="rbx-solid-modeling" />. The tools are on the Model tab:
+
+- **Union** (Shift+Ctrl+G): join parts into one solid shape.
+- **Negate** (Shift+Ctrl+N): mark a part as a hole; it turns translucent red.
+- Union a negated part with others and its shape is cut out of them. An arch is a block with a negated cylinder unioned in.
+- **Intersect** (Shift+Ctrl+I) keeps only the overlap. **Separate** (Shift+Ctrl+U) splits a result back into its parts.
+
+On a Mac, use Cmd instead of Ctrl. The result is a `UnionOperation` that takes its material and Anchored setting from the first part you selected. Studio preserves each input part's face colours by default; turn on `UsePartColor` in Properties if you want the first part's `Color` to override every face across the whole union. Results are capped at 20,000 triangles, and every union is a mesh Roblox has to store and collide with, so a building made of hundreds of unions costs memory.
+
+<Alternatives title="Ways to make a shape that is not a box" items={[
+  { name: "Solid modeling in Studio", what: "Union, Negate and Intersect on parts.", when: "Quick architectural shapes: arches, windows, holes in walls, during blockout or for simple final pieces.", tradeoffs: "Heavier than parts, rough collision by default, and hard to edit once nested deeply." },
+  { name: "Meshes from Blender", what: "Model in Blender, export FBX or glTF, import as MeshParts.", when: "Final art: anything detailed, textured or reused across the game. What studios use for props.", tradeoffs: "A second tool to learn and an import step; the art module teaches it.", link: "https://create.roblox.com/docs/art/modeling" },
+  { name: "Plain parts", what: "Boxes, wedges and cylinders placed side by side.", when: "Blockouts, low-detail styles and anything a script must build, as MapBuilder does.", tradeoffs: "Curves need many parts; plugins such as Archimedes help with arcs." }
+]} />
+
+<Ask id="arch-steps" kind="order" skills={["building"]} data={{
+  prompt: "Put the steps for cutting an archway into a wall in order.",
+  items: [
+    "Place a cylinder so it overlaps the bottom middle of the wall",
+    "Select the cylinder and press Negate",
+    "Select the wall first, then the negated cylinder",
+    "Press Union"
+  ],
+  hint: "The first part you select gives the result its material and Anchored setting.",
+  explain: "Negate marks the hole, then Union cuts it out. Selecting the wall first means the arch keeps the wall's material and Anchored setting."
+}} />
+
+</Step>
+
+<Step id="photocopier" title="Where hand-built work lives">
+
+You now have a hill and an arch in Studio. Save, close, and run `rojo build` again, and both are gone from the new place file.
+
+<Analogy id="rojo-photocopier" stage="use" />
+
+<Analogy id="rojo-photocopier" stage="break" />
+
+So a team chooses where each kind of work lives. Hand-built work stays in a place that is saved to Roblox (a published place, or Team Create), and code lives in Git. Rojo projects can also *include* hand-built models: save a model to a `.rbxmx` file and map it in `default.project.json`, as Beacon Yard does later for its mesh templates.
+
+<Ask id="hill-gone" kind="mcq" skills={["building", "rojo"]} data={{
+  prompt: "Your teammate rebuilt the place with rojo build and your hill is missing. What is the safest fix for next time?",
+  options: [
+    "Keep hand-built work in a saved or published place, or export it as a model file the project maps",
+    "Commit the .rbxl to Git so the hill is saved",
+    "Rebuild the hill in code by typing every voxel",
+    "Never run rojo build again"
+  ],
+  answer: 0,
+  why: [
+    "Save the hand-built terrain in a place or map a supported model file if the build needs to include it.",
+    "Committing a place preserves a snapshot, but a later build still needs a source for the hill.",
+    "Saving the terrain as an asset avoids reconstructing it voxel by voxel in code.",
+    "You can keep rebuilding after you give the hand-built work a persistent source."
+  ],
+  hint: "Rojo copies files into Studio. Is the hill a file?",
+  explain: "rojo build only writes what the project file describes. Hand-built work needs a home of its own: a saved or published place, or a model file the project maps."
+}} />
+
+</Step>
+
+<Step id="toolbox" title="The Toolbox, licences and backdoors">
+
+The **Toolbox** is Studio's window into the **Creator Store**: millions of models, meshes, images, audio, plugins and fonts made by Roblox and by creators<Cite id="rbx-toolbox" />. It is the fastest way to fill a world, and the most common way games get compromised.
+
+**Licences.** Under Roblox's Asset Privacy system, **Images, Decals and Meshes** are either **Open Use**, usable by anyone, or **Restricted**, usable only with the owner's permission (Audio, Video, Models, MeshParts, Animations and Packages have their own creation defaults)<Cite id="rbx-asset-privacy" />. A restricted asset you have no permission for will not load. You may redistribute a model containing other people's Open Use assets, but not their restricted ones. Open Use cannot be switched back to Restricted. Being on the Creator Store does not make an asset free of other people's rights: a model of a famous character is still someone's intellectual property.
+
+**Backdoors.** A free model can hide a script that gives its author control of your game's server: running their code, kicking players, or worse<Cite id="rbx-third-party-vulnerabilities" />. Such scripts often hide in innocent-looking models, behind long runs of spaces, or by loading code from elsewhere with `require(someAssetId)`, `loadstring` or `InsertService:LoadAsset`. The Creator Store's own rules forbid those patterns and obfuscated code, but moderation does not catch everything<Cite id="rbx-creator-store" />.
+
+<Ask id="restricted-asset" kind="mcq" skills={["building", "licensing"]} data={{
+  prompt: "You insert a free model and one of its meshes is Restricted for you. What does Studio do?",
+  options: [
+    "The mesh does not load, and Output shows a message about permission",
+    "It loads, with a watermark",
+    "It loads, but only on the server",
+    "Studio deletes the model"
+  ],
+  answer: 0,
+  why: [
+    "Studio leaves the restricted mesh unloaded and reports the missing permission in Output.",
+    "Missing permission stops the mesh from loading before it can display anything.",
+    "The mesh needs permission to load in the place, including on the server.",
+    "The permission error is for the restricted dependency, so it does not mean Studio deletes the entire model."
+  ],
+  hint: "Restricted means the owner has not given you permission.",
+  explain: "Without permission an asset cannot load in Studio or at runtime, and a clickable error in Output says so."
+}} />
+
+Before anything from the Toolbox stays in your game:
+
+1. Read the asset page: creator, ratings, and whether it contains scripts. The Toolbox marks models that do.
+2. After inserting, search inside it in Explorer for `Script`, `LocalScript` and `ModuleScript`. Right-click and **Disable Scripts** if you only want the shape.
+3. Read every script you keep. Scroll right. Search for `require(`, `loadstring`, `getfenv` and `InsertService`.
+4. Delete what you do not need. A tree does not need a script.
+
+<Pro>
+
+Review third-party assets in a scratch place. Remove scripts you do not need, read the ones you keep, then move the cleaned model into your game. Studio [automatically blocks high-risk script capabilities](https://devforum.roblox.com/t/protect-your-games-with-script-capabilities-sandboxing/4634642/1) on assets newly inserted from the Creator Store. The controls for manually choosing capabilities are in client beta<Cite id="rbx-script-capabilities" />.
+
+</Pro>
+
+<Ask id="spot-backdoor" kind="fix" skills={["building", "security"]} data={{
+  prompt: "This script came inside a free \"Oak Tree\" model. Which line should make you delete it at once?",
+  lines: [
+    "local tree = script.Parent",
+    "tree.Leaves.Color = Color3.fromRGB(60, 120, 50)",
+    "                                                                  require(<assetId>)",
+    "tree.Trunk.Anchored = true"
+  ],
+  answer: 2,
+  fixed: "Delete the script; a tree needs no code",
+  hint: "Which line loads code you cannot see, pushed far to the right?",
+  explain: "require with an asset id loads someone else's module at runtime, hidden off-screen with spaces. That is the classic backdoor pattern. The Creator Store forbids it; delete the script."
+}} />
+
+</Step>
+
+<Step id="packages" title="Packages: one model, many copies">
+
+You built a lamp post you like and placed twenty. Then you want to change its bulb. A **Package** turns a model into a shared asset with versions: right-click it, **Convert to Package**, and every copy carries a `PackageLink`<Cite id="rbx-packages" />. Edit one copy, publish the change, and the others can update, all at once or one by one. Set `AutoUpdate` on a copy's PackageLink and it updates whenever the place is opened.
+
+Packages are how Studio-first teams share work: a builder owns the lamp, everyone else uses it, and the version history shows who changed what. Two rules from the docs save pain: choose the owner (you or your group) carefully, because ownership cannot be transferred later, and never delete or move a copy's PackageLink, which turns it back into a plain model. A copy you modify locally also stops auto-updating until you publish or revert.
+
+<BuildAlong from="m01-first-parts" files={[]}>
+
+<Do expect="A grass mound at least 20 studs across rises outside the west wall, and nothing is inside the walls.">
+
+Open the `m01-first-parts` place (the walls are visible right away in edit mode). In the Terrain Editor, Draw grass west of X = −52, then Sculpt and Smooth it into a hill.
+
+</Do>
+
+<Do expect="A wall with a round opening, named YardArch, sits in Workspace and stays put when you press Play.">
+
+Insert a Block and set its Size to 12, 10, 2. Insert a Cylinder (its round faces look along X), rotate it 90 degrees so they look along Z, set its Size to 2, 8, 8 and move it so it overlaps the lower middle of the block. Negate the cylinder, select the block then the cylinder, Union, anchor the result and rename it `YardArch`.
+
+</Do>
+
+<Do expect="The lamp post has a chain-link icon in Explorer and a PackageLink child.">
+
+Optional, because it creates a real asset that you cannot give to anyone else later. Build a throwaway lamp post from a tall thin Part and a Ball, group them into a Model named `TestLamp`, and sign in with your own account (not a group). Right-click the model, choose Convert to Package, and set the PackageLink's AutoUpdate. Delete the scratch model afterwards.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="building-toolbox-review" level={1} start="Any place you can throw away" criteria={[
+  "You inserted one free model with scripts into a scratch place",
+  "You listed every script in it and what each one does",
+  "You removed every script the model does not need"
+]} hints={[
+  "Search Explorer inside the model for Script.",
+  "Scroll right in each script, and search for require(, loadstring and getfenv."
+]}>
+
+Pick a free model with scripts, insert it into a scratch place, and review it the way a studio would before it may enter the game.
+
+</Challenge>
+
+<Ask id="open-use" kind="mcq" skills={["building", "licensing"]} data={{
+  prompt: "You want to sell a model on the Creator Store that includes a mesh another creator uploaded as Restricted. Can you?",
+  options: [
+    "No; you cannot distribute assets with Restricted dependencies you did not upload",
+    "Yes, if you credit the creator in the description",
+    "Yes, because the Creator Store makes everything Open Use",
+    "Only if the model is free"
+  ],
+  answer: 0,
+  why: [
+    "A store listing cannot redistribute a Restricted dependency uploaded by another creator.",
+    "Credit identifies who made the mesh without changing its distribution permissions.",
+    "The mesh keeps its Restricted access setting when it is a dependency.",
+    "The dependency rule applies even to listings offered for free."
+  ],
+  hint: "What does Restricted mean for anyone but the owner?",
+  explain: "Open Use dependencies may be redistributed; Restricted ones may not, unless you uploaded them yourself."
+}} />
+
+<Challenge id="building-in-studio" level={3} start="m14-ship" test="building-in-studio" criteria={[
+  "At least 20 grass voxels sit west of X = −52",
+  "No terrain is inside the walls above the floor",
+  "Workspace.YardArch is an anchored Union"
+]} hints={[
+  "The test reads voxels at 4-stud resolution and counts cells at least half full; a thin smear of paint does not count.",
+  "Parent YardArch to Workspace, not Workspace.Yard, which MapBuilder rebuilds on every Play."
+]}>
+
+Start from `m14-ship`. Build the hill and the arch in edit mode and save the place. Press Play and run the check in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("building-in-studio")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Move, Scale and Rotate (2, 3, 4) with snapping build precisely; Ctrl+L (Cmd+L) switches to the part's own axes.",
+  "Terrain is 4-stud voxels shaped with the Terrain Editor; Negate plus Union cuts shapes; hand-built work lives in the place, not in Rojo's files.",
+  "Check every Toolbox asset's licence and scripts before it stays, and share reusable models as Packages with a deliberate owner."
+]} analogies={["rojo-photocopier"]} review={["local-axes", "terrain-inside", "arch-steps", "spot-backdoor"]} next="m1-studio/studio-plugins" />
+
+<Narration>
+
+Beacon Yard's straight walls and exact circles suit typed numbers and code. But hills, rocks and old archways are built by hand, and that is this lesson.
+
+Start with the transform tools. Two moves, three scales, four rotates. Snapping keeps things on a grid. Hold Shift to break free for one drag, and press Control L, or Command L on a Mac, to move along the part's own axes once it is rotated.
+
+Terrain is different from parts. It is a grid of four-stud blocks called voxels, smoothed into hills and water. In the Terrain Editor you draw, sculpt, smooth and paint. Keep it outside the walls, or it buries the yard floor.
+
+Solid modeling cuts shapes. Mark a cylinder as Negate, union it with a block, and you have an arch.
+
+Now the catch. Rojo is a photocopier from your files into Studio, and your hill is not a file. Rebuild the place and it is gone. Hand-built work needs its own home: a saved place, Team Create, or a model file the project includes.
+
+The Toolbox is the fastest way to fill a world and the most common way to get a backdoor: a hidden script that hands your server to a stranger. Read every script, look for require with a number, and delete what a tree does not need.
+
+Last, Packages. Make a model once, share it everywhere, and update every copy together.
+
+</Narration>
+
+</Step>

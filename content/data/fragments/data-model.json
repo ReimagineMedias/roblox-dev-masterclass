@@ -1,0 +1,25 @@
+{
+  "citations": [
+    {
+      "id": "rbx-data-model",
+      "title": "Data model",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/data-model",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-services",
+      "title": "Services",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/services",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-script-locations",
+      "title": "Script types and locations",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/locations",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

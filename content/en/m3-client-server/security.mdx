@@ -1,0 +1,533 @@
+---
+title: "Security: never trust the client"
+module: m3-client-server
+order: 4
+kind: concept
+minutes: 70
+prereqs:
+  - m3-client-server/remotes
+  - m2-luau/luau-types
+objectives:
+  - "Build a small threat model: what must stay true, and which entry points a client can reach"
+  - Validate a request on the server by shape, permission, distance and rate, using Beacon Yard's real checks
+  - Write a movement sanity check, and say why it is a heuristic
+  - Explain how a free model can hide a backdoor, how require-by-id malware works, and why client-side anti-cheat is weak
+  - Quarantine an untrusted model in a sandboxed container with the fewest script capabilities
+summary: Learn Roblox game security with Beacon Yard. Server validation, rate limits, movement sanity checks, Toolbox backdoors and require-by-id malware, the common exploit types, and why client anti-cheat is weak, with runnable checks.
+milestone: m06-drone-wrench
+---
+
+<Step id="forged-note" title="The note that says 9999 coins">
+
+Open the Studio command bar on the client during Play and run:
+
+`game.ReplicatedStorage.Remotes.ShopBuy:FireServer("Speed", 9999, "I am rich")`
+
+The shop never reads the 9999 or the claim. `ShopService.purchase` takes the player the engine supplied and the item, and nothing else. The price, the balance and the owner of the profile all come from the server's own tables.
+
+<Source at="m06-drone-wrench" file="game/src/server/ShopService.luau" start="function ShopService.purchase(player: Player, item: unknown)" end='feedback(player, "deny", "Unknown item")' />
+
+That is the whole idea of this lesson in three lines. The client can send anything. The server decides using only what the server already knows.
+
+<Ask id="forged-balance" kind="mcq" skills={["security", "beacon-yard"]} data={{
+  prompt: "A client fires ShopBuy with the arguments (\"Speed\", 9999) and has 3 coins. What does ShopService.purchase use to decide?",
+  options: [
+    "The item name, the price from Config (25), and the coins in the server's profile (3)",
+    "The 9999 in the packet, because it is the second argument",
+    "The coin number shown on the player's HUD",
+    "Whether the player is standing near the shop"
+  ],
+  answer: 0,
+  why: [
+    "The server looks up Speed's cost of 25 and checks the real profile balance of 3.",
+    "The extra number is outside the purchase handler's arguments and cannot set the balance.",
+    "The HUD displays a balance, while the shop uses the server's profile value.",
+    "This purchase decision uses the item and balance, with no proximity check in the handler."
+  ],
+  hint: "Look at what purchase's parameters are.",
+  explain: "purchase(player, item) never receives the 9999. It looks up Config.SPEED_PRICE (25) and trySpend checks the real balance, 3, so the buy is denied with Not enough coins."
+}} />
+
+</Step>
+
+<Step id="threat-model" title="A threat model in four columns">
+
+Security work starts with a list, before any code: what must stay true, and every door a client can reach it through. In Beacon Yard the things that must stay true are the profile's coins, the speed flag, the shield charge, the drone's health and the Coin Pack grant. The HUD number and the player's WalkSpeed are copies a client can write, so they are not assets.
+
+The doors are the entry points: `ShopBuy`, `Swing`, a `Touched` event on a coin, and the purchase-receipt callback. `ShopOpen` is not a door that changes coins; the prompt only asks the server to show a menu.
+
+<Analogy id="validation-clerk" stage="introduce" />
+
+<Concept analogy="validation-clerk">
+
+The server is a clerk who checks every note against the real scoreboard before acting on it. A note that says "give me 9999 coins" is just paper.
+
+</Concept>
+
+<Ask id="entry-points" kind="match" skills={["security", "beacon-yard"]} data={{
+  prompt: "Match each entry point to the server function that decides it.",
+  pairs: [
+    ["ShopBuy remote", "ShopService.purchase"],
+    ["Swing remote", "CombatService.trySwing"],
+    ["A part touching a coin", "The Touched handler in CoinService"],
+    ["A developer product purchase", "The receipt handler in MonetizationService"]
+  ],
+  hint: "Each handler lives in the service that owns the thing being changed.",
+  explain: "Every route that can change an asset ends in one server function. A new remote without a row in this list has no reviewed check."
+}} />
+
+</Step>
+
+<Step id="four-checks" title="Four checks: shape, permission, distance, rate">
+
+A good handler asks four questions, in order of cost:
+
+1. **Shape.** Is it the right kind of value, and a sane one? Beacon Yard's `trySwing` wants two `Vector3` values, both finite, with a direction longer than a thousandth of a stud.
+2. **Permission.** Is the sender allowed right now? The swing needs a Wrench equipped, not just owned.
+3. **Distance.** Is the claim physically possible? The origin must be within 8 studs of the head. A coin pays only if the player's root part is within 12 studs.
+4. **Rate.** Has the sender done this too often? Swings are 0.4 seconds apart at least.
+
+Only after all four does the server apply its own number, `WRENCH_DAMAGE` of 34. The client never supplied it.
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start="function CombatService.trySwing(player: Player, origin: unknown, direction: unknown): string" end="lastSwing[player] = now" />
+
+<Shot src="/media/security/swing-checks.png" app="studio" hotspots="/media/security/swing-checks.hotspots.json" alt="Roblox Studio with CombatService open: the constants ORIGIN_MAX_STUDS equals 8, DRONE_TAG, SWING_GAP equals 0.4, and the lastSwing table are visible.">
+CombatService's two constants. Neither is in Config, so a client reading Config learns nothing about them.
+</Shot>
+
+<Ask id="swing-numbers" kind="match" skills={["security", "beacon-yard"]} data={{
+  prompt: "Match each number to what it limits in Beacon Yard at m06.",
+  pairs: [
+    ["8 studs", "How far a swing's origin may be from the player's head"],
+    ["12 studs", "How far a player's root part may be from a coin when it pays"],
+    ["14 studs", "The length of the ray the server casts for a swing"],
+    ["0.4 seconds", "The minimum gap between two accepted swings"]
+  ],
+  hint: "Two are distances to the player, one is the ray, one is a time.",
+  explain: "ORIGIN_MAX_STUDS is 8, the coin's reach is a literal 12, WRENCH_RANGE in Config is 14 and SWING_GAP is 0.4. Three different distances protect three different claims."
+}} />
+
+</Step>
+
+<Step id="run-validate" title="Write the checks yourself">
+
+The cell below is a toy shop with the same four questions. Run it, then read the output against the code: every forged request is stopped by a different check.
+
+<Run id="toy-shop" expect={`ok Speed 5
+no Not enough coins
+no Unknown item
+no Unknown item
+no Too fast`}>
+
+```luau
+local PRICES = { Speed = 25, Shield = 40 }
+local profile = { coins = 30 }
+local lastBuy = nil
+
+local function purchase(item, now)
+	if lastBuy ~= nil and now - lastBuy < 0.5 then
+		return "no Too fast"
+	end
+	lastBuy = now
+	local price = PRICES[item] -- the table is the server's; item is only a key
+	if typeof(item) ~= "string" or price == nil then
+		return "no Unknown item"
+	end
+	if profile.coins < price then
+		return "no Not enough coins"
+	end
+	profile.coins -= price
+	return "ok " .. item .. " " .. profile.coins
+end
+
+print(purchase("Speed", 0)) -- 30 coins, price 25
+print(purchase("Shield", 1)) -- 5 coins left, price 40
+print(purchase("Free", 2)) -- not a real item
+print(purchase({ "Speed" }, 3)) -- a table, not a string
+print(purchase("Speed", 3.1)) -- 0.1 seconds after the last request
+```
+
+</Run>
+
+<Ask id="record-first" kind="mcq" skills={["security", "beacon-yard"]} data={{
+  prompt: "In the toy shop, lastBuy is written before the item is checked. Why not write it only after a successful purchase?",
+  options: [
+    "A burst of failing requests would never be slowed, because only successes would move the clock",
+    "It saves one line of code",
+    "Luau requires assignments to come first",
+    "The client can then see the time"
+  ],
+  answer: 0,
+  why: [
+    "Recording failed attempts too keeps the cooldown in effect when a sender submits bad requests.",
+    "The placement matters because failed requests should advance the cooldown too.",
+    "Luau allows the assignment later, but moving it would leave failed attempts outside the limit.",
+    "The timestamp lives on the server, where it limits attempts whether or not a purchase succeeds."
+  ],
+  hint: "What does an attacker send when they want to flood the shop?",
+  explain: "Spam is mostly failing requests. If only successes updated the clock, a flood of bad ones would run unlimited. Recording the attempt, whatever happens next, limits the sender, not just the buyer."
+}} />
+
+</Step>
+
+<Step id="movement" title="Movement: the part the client owns">
+
+Most checks work because the server owns the thing being changed. Movement is different: each client simulates its own character and sends the result up, otherwise walking would lag. A modified client can therefore report a position it never walked to, or set `WalkSpeed` to any value locally<Cite id="rbx-security-network-ownership" />.
+
+Roblox's guidance is plain: there is no universal solution. A server check compares where a player was with where they are, over the time between. Three details matter:
+
+- **Allow for latency.** Positions arrive late and in bursts, so average over time and add a tolerance, or honest players on bad connections get flagged.
+- **Measure on the ground plane.** Project onto X and Z so jumping and falling do not count as running.
+- **Exempt legitimate teleports.** A teleport pad or respawn is not cheating, so the game must tell the check.
+
+Beacon Yard does not have a movement check at m06. Its speed numbers (16 normally, 24 with the upgrade) are what a check would be built from. The cell below is such a check, as a heuristic.
+
+<Run id="movement-check" env="roblox-lite" expect={`ok true
+fast false
+teleport false
+ok after respawn true`}>
+
+```luau
+local WALK, BOOST, TOLERANCE = 16, 24, 1.5
+
+local function flat(from, to)
+	return Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
+end
+
+-- true when the move is believable for this player
+local function moveOk(from, to, seconds, hasBoost, justRespawned)
+	if justRespawned then
+		return true
+	end
+	local speed = if hasBoost then BOOST else WALK
+	return flat(from, to) <= speed * seconds * TOLERANCE
+end
+
+local a = Vector3.new(0, 3, 0)
+print("ok", moveOk(a, Vector3.new(18, 3, 0), 1, false, false)) -- 18 studs in 1 s, limit 24
+print("fast", moveOk(a, Vector3.new(30, 3, 0), 1, false, false)) -- 30 studs, limit 24
+print("teleport", moveOk(a, Vector3.new(200, 3, 0), 1, true, false)) -- 200 studs, limit 36
+print("ok after respawn", moveOk(a, Vector3.new(200, 3, 0), 1, true, true))
+```
+
+</Run>
+
+<Ask id="movement-limit" kind="number" skills={["security", "beacon-yard"]} data={{
+  prompt: "Using the cell's check with TOLERANCE 1.5: a player with the Speed upgrade (BOOST_SPEED 24) is measured over 2 seconds. What is the farthest flat distance, in studs, that still passes?",
+  answer: 72,
+  unit: "studs",
+  hint: "speed * seconds * tolerance.",
+  explain: "24 * 2 * 1.5 = 72 studs. The tolerance is the room you give honest players with laggy connections. It is also the room a cheater has."
+}} />
+
+</Step>
+
+<Step id="exploits" title="What attackers actually do">
+
+Cheaters are not one kind of person with one trick. A few families cover most of what you will meet:
+
+- **Remote abuse.** Fire a remote with forged, extreme or malformed arguments, or far too often. Defence: the four checks.
+- **Local tampering.** Change values on their own client: WalkSpeed, a fake coin count, a GUI. Harmless if the server ignores the copy, harmful if it believes it.
+- **Movement and physics exploits.** Teleport, fly, or take control of loose parts through network ownership. Defence: server movement checks, and anchoring or owning parts that matter.
+- **Reading the client.** Anything replicated can be read, and scripts that reach the client can be decompiled. Server-only scripts in ServerStorage or ServerScriptService never replicate, so they cannot be<Cite id="rbx-access-control" />.
+- **Backdoors.** Code hidden in something you installed yourself, which runs on your server with full power. The next step is about these.
+
+<Ask id="exploit-defence" kind="match" skills={["security"]} data={{
+  prompt: "Match each exploit to the defence that actually stops it.",
+  pairs: [
+    ["Firing ShopBuy 500 times a second", "A per-player rate limit on the server"],
+    ["Setting WalkSpeed to 100 on the client", "A server movement check, not trusting the client's speed"],
+    ["Reading your server-only logic from the client", "Keep it in ServerScriptService or ServerStorage"],
+    ["A hidden require in a free model", "Reading scripts before you install them"]
+  ],
+  hint: "Match the place the attack happens to the place the defence has to live.",
+  explain: "Remote floods need a server-side limit. Client speed values are only believable after a server check. Server-only code stays private because it never replicates. A backdoor is stopped before it ever runs, by inspecting what you install."
+}} />
+
+</Step>
+
+<Step id="backdoor" title="Toolbox backdoors and require-by-id">
+
+The Toolbox is full of free models, and many of them contain scripts. Most animate a door or play a sound. A few hide a **backdoor**: a short script that gives its author control of your game.
+
+The classic trick uses `require` with a number. A ModuleScript uploaded to Roblox with the name `MainModule` can be loaded with `require(assetId)`. That works on a **server** only and errors on a client, and other users can load it only when the model is public, which is why a backdoor author publishes theirs. The code then runs inside your game<Cite id="rbx-modulescript" />. A backdoor is one line, often hidden under a boring name in a model's deep folders, that requires someone else's uploaded module. Whatever that module contains now runs with the power of your own server scripts, and its author can change it later without touching your game.
+
+Defences, from cheapest to strongest:
+
+- Look at the scripts in anything you install: search the model for `require(` followed by a long number, and for scripts with strange names.
+- Install the model, then use **Disable Scripts** on it in Explorer, if you only need the parts<Cite id="rbx-toolbox" />.
+- Keep account ids and asset ids in one reviewed place, so an id anywhere else is a red flag. Beacon Yard does this and enforces it in CI.
+
+<Source at="m06-drone-wrench" file="game/scripts/check-ids.mjs" start="const LONG_NUMBER" end="const LONG_NUMBER" />
+
+The id guard was built so real account ids do not leak, but it works against backdoors too: a nine-digit number that is not in `Ids.luau` fails the build.
+
+The cell below scans lines of code for a numeric `require`. It is a toy version of what a reviewer, or a CI job, does.
+
+<Run id="backdoor-scan" expect={`line 3: require(123456789012)
+line 5: require( 4455667788 )
+2 suspicious`}>
+
+```luau
+local files = {
+	'local Config = require(script.Parent.Config)',
+	'local Remotes = require(script.Remotes)',
+	'task.spawn(function() require(123456789012).run() end)',
+	'local ok = pcall(function() return 1 end)',
+	'local m = require( 4455667788 )',
+}
+local found = 0
+for index, line in files do
+	local call = string.match(line, "require%s*%(%s*%d+%s*%)")
+	if call then
+		found += 1
+		print(`line {index}: {call}`)
+	end
+end
+print(found, "suspicious")
+```
+
+</Run>
+
+<Ask id="backdoor-why" kind="mcq" skills={["security"]} data={{
+  prompt: "A free model contains a script with require(<a long number>). Why is that more dangerous than a script that only plays a sound?",
+  options: [
+    "The required module's code is controlled by its uploader and runs in your server with your scripts' power, and can change after you install it",
+    "Numbers are slower than names",
+    "It makes the model bigger",
+    "require only works in Studio"
+  ],
+  answer: 0,
+  why: [
+    "The numeric module dependency can change outside your place and runs with the server's authority.",
+    "The issue is trust in the code being loaded, regardless of how the module is named.",
+    "The risk is running external code on your server, which is separate from the model's size.",
+    "The dependency can load when the game runs, so inspecting only Studio's visible model is insufficient."
+  ],
+  hint: "Whose code runs, and who can edit it later?",
+  explain: "The module lives on Roblox under its author's account. Your game loads whatever it contains at that moment, so you cannot read it by reading your own place, and it can change later."
+}} />
+
+</Step>
+
+<Step id="sandbox" title="A quarantine folder for free models">
+
+Read every script before using a free model. Studio also [blocks high-risk script capabilities on new Creator Store inserts](https://devforum.roblox.com/t/protect-your-games-with-script-capabilities-sandboxing/4634642/1). To configure your own **sandboxed container** or adjust its capabilities manually, enable the client-beta controls by setting `Workspace.SandboxedInstanceMode` to `Experimental`<Cite id="rbx-script-capabilities" />.
+
+Then a Model, Folder or Script has a `Sandboxed` property. Tick it, and scripts inside can do only what its `Capabilities` list allows. A few that matter for free models:
+
+- **RunServerScript**: without it, a server script inside does not start at all, and Output shows a warning.
+- **CreateInstances**: needed for `Instance.new` and `Clone`.
+- **LoadUnownedAsset**: needed for `require` with an asset id, the backdoor line from the last step.
+- **AccessOutsideWrite**: without it, a script can only reach instances inside its own container. The docs advise never granting it.
+
+A missing capability stops the call with an error that names it, such as `The current thread cannot call 'Clone' (lacking capability CreateInstances)`. Try it on a stand-in for a free model, in a copy of the yard you will not publish. Never test with a real backdoored model.
+
+<BuildAlong from="m14-ship" files={[]}>
+
+<Do expect="Workspace shows SandboxedInstanceMode Experimental, and a Folder named Quarantine has Sandboxed ticked and an empty Capabilities list.">
+
+Open a copy of the yard's place. Set `Workspace.SandboxedInstanceMode` to `Experimental`, add a Folder named `Quarantine` to Workspace, and tick its `Sandboxed` property.
+
+</Do>
+
+<Do expect="On Play, Output shows a warning that the script cannot start because it lacks RunServerScript, and nothing from the script runs.">
+
+Inside `Quarantine`, add a Model named `FreeCrate` with a Script: `print("free crate running")`, then `local part = Instance.new("Part")`, `part.Parent = workspace`, and `require(1234)`. Press Play.
+
+</Do>
+
+<Do expect="The print appears, then the Instance.new line stops with an error that names a missing capability, such as CreateInstances. No part appears and require never runs.">
+
+Stop, add only `RunServerScript` to the folder's `Capabilities`, and press Play again.
+
+</Do>
+
+<Do expect="The place is back as it was, with no Quarantine folder.">
+
+Delete the `Quarantine` folder and close the copy without publishing.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="sandbox-grant" kind="mcq" skills={["security"]} data={{
+  prompt: "A free windmill model only sets the AngularVelocity of a HingeConstraint motor inside its own model. Which capabilities do you grant its sandboxed container?",
+  options: [
+    "RunServerScript and Physics, and nothing that reaches outside the model",
+    "Every capability, so it cannot break",
+    "AccessOutsideWrite, so it can find the yard",
+    "LoadUnownedAsset, in case it needs a module"
+  ],
+  answer: 0,
+  why: [
+    "It must start, and HingeConstraint.AngularVelocity needs the Physics capability; anything more is power the model does not need.",
+    "Granting everything removes the reason for the sandbox; a backdoor would run as before.",
+    "The docs advise against AccessOutsideWrite, and a motor inside its own model needs nothing outside it.",
+    "That is exactly what the backdoor line needs: require with an asset id."
+  ],
+  hint: "Grant the least the model needs to do its one job.",
+  explain: "Least privilege: start with nothing, run it, and add only the capability each error names. A windmill that asks for network access or unowned assets is telling you something."
+}} />
+
+</Step>
+
+<Step id="client-anticheat" title="Why client-side anti-cheat is weak">
+
+A common first idea is a script on the client that watches for cheating: it checks WalkSpeed and kicks the player if it is too high. It feels safe. It is not, for one reason: the cheater controls the machine that script runs on.
+
+They can delete the script, stop it from running, change what it reads, or answer its questions with lies. Roblox's own security guide says client-side enforcement will eventually be bypassed, and that this is a basic fact of client-server design rather than a Roblox flaw<Cite id="rbx-security-tactics" />. A client check is only useful for friction and for reporting suspicious cases to the server. The decision has to be made where the cheater cannot reach.
+
+<Analogy id="validation-clerk" stage="use" />
+
+<Analogy id="validation-clerk" stage="break" />
+
+<Ask id="anti-cheat-where" kind="mcq" skills={["security", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's server checks every Swing. A teammate suggests also adding a LocalScript that stops the swing button when it detects a macro. What is that script worth?",
+  options: [
+    "Friction at best; a cheater can remove it, so the server checks must stay the real defence",
+    "It replaces the server checks, which can be deleted",
+    "Nothing, and it will break the swing",
+    "It makes the wrench safe from every exploit"
+  ],
+  answer: 0,
+  why: [
+    "A client-side check can discourage casual abuse, while the server must still enforce the rules.",
+    "Removing server checks would leave the decision on a client that can be modified.",
+    "A client check can add friction without deciding whether the server accepts a swing.",
+    "Swing safety still depends on the server validating requests and enforcing its limits."
+  ],
+  hint: "Who controls the machine the script runs on?",
+  explain: "A LocalScript runs on the player's machine, where the player controls it. It can slow down casual abuse, but trySpend, SWING_GAP and the distance checks on the server are what hold."
+}} />
+
+</Step>
+
+<Step id="approaches" title="Build it: close the shop's open door">
+
+Beacon Yard's honest gap at m06 is that `ShopBuy` has no rate limit, while `Swing` does. Studios choose from a few approaches to this whole problem.
+
+<Alternatives title="Ways to keep a game honest" items={[
+  { name: "Server-side validation", what: "Check every request against the server's own state. Beacon Yard's approach.", when: "Always. It is the foundation under every other option.", tradeoffs: "You must write and test a check for every entry point, and movement checks are heuristics that need tuning." },
+  { name: "Server authority model", what: "Roblox's documented architecture (Workspace.AuthorityMode = Server) where the server simulates characters from client input while clients predict and roll back.", when: "Competitive games where movement itself must not be faked.", tradeoffs: "Requires Deferred signals, Input Action System, StreamingEnabled and fixed simulation; physics and combat must be written for rollback.", link: "https://create.roblox.com/docs/projects/server-authority" },
+  { name: "Device Trust API", what: "IntegrityService.EvaluatePlayerDeviceTrust and Player.DeviceTrustLevel rate how tamper-resistant a player's device is (Pending, Unknown, None, Standard, Full).", when: "Gating sensitive features like trading or matching players of similar device trust, on top of server checks.", tradeoffs: "Optional and leaves all action to you; supported on Android, Chromebook and Meta Quest today (Web reports None; iOS, desktop and consoles currently report Unknown).", link: "https://create.roblox.com/docs/scripting/security/device-trust" },
+  { name: "Telemetry and moderation", what: "The server logs suspicious events (impossible speed, repeated denials) and a person or a rule reviews and acts.", when: "Games with a competitive economy or a community that reports cheaters.", tradeoffs: "Slow, needs people, and false positives hurt honest players." },
+  { name: "Client-side anti-cheat scripts", what: "Local scripts that look for cheating and report or kick.", when: "As friction on top of server checks, never alone.", tradeoffs: "The cheater controls the machine, so these can be removed, so they cannot be relied on." }
+]} />
+
+Two engine tools extend this foundation once a game grows. Roblox's **Server Authority** model moves simulation onto the server with client prediction and rollback<Cite id="rbx-server-authority" />, covered hands-on in [Server authority](/learn/m13-engineering-at-scale/server-authority/). The **Device Trust API** reports hardware and OS integrity on supported platforms without taking action itself<Cite id="rbx-device-trust" />, which you combine with a shared remote wrapper and cross-server strike sync in [Security at scale](/learn/m13-engineering-at-scale/security-at-scale/).
+
+<Pro>
+
+Professionals keep the threat model next to the code: a table of assets, entry points, existing checks and what the client must not decide, updated whenever a remote is added. A new remote without a row in that table is a review comment. They log denials, so a burst of rejected requests from one player becomes a signal, and they clear per-player limit tables when a player leaves.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/server/ShopService.luau"]}>
+
+<Do expect="The HUD at the bottom of the screen shows the usual deny or buy toast, and your coin count is unchanged by the 9999.">
+
+Check out `m06-drone-wrench`, run `rojo serve`, press **Play**, and in the client command bar run `game.ReplicatedStorage.Remotes.ShopBuy:FireServer("Speed", 9999, "I am rich")`.
+
+</Do>
+
+<Do expect="A Not enough coins or Already owned toast appears; no second purchase happens.">
+
+Run the same call twice in one line: `local r = game.ReplicatedStorage.Remotes.ShopBuy r:FireServer("Speed") r:FireServer("Speed")`. At m06, nothing slows the second call.
+
+</Do>
+
+<Do expect="Studio shows CombatService with ORIGIN_MAX_STUDS equal to 8 and SWING_GAP equal to 0.4.">
+
+Open `src/server/CombatService.luau` and find the two constants.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="security-threat-model" level={1} start="m06-drone-wrench" criteria={[
+  "A four-row table: swing, shop, coin, Coin Pack",
+  "Each row names the asset, the entry point, the existing control and what the client must not decide",
+  "Swing names the 8 stud cap and damage 34; the shop names prices 25 and 40; the coin names 12 studs and 5 coins"
+]} hints={[
+  "The asset column is the profile, the drone's health or the receipt record. The HUD is not an asset.",
+  "Use the numbers from Config and CombatService, and do not invent a remote."
+]}>
+
+Fill in the threat model for Beacon Yard's four entry points.
+
+</Challenge>
+
+<Run id="graded-move-ok" env="roblox-lite" exercise>
+
+```luau
+-- moveOk(from, to, seconds, speed) is true when the flat (X and Z) distance
+-- from -> to is at most speed * seconds * 1.5. Height must not count.
+local function moveOk(from, to, seconds, speed)
+	return true
+end
+```
+
+```luau tests
+local a = Vector3.new(0, 3, 0)
+assert(moveOk(a, Vector3.new(24, 3, 0), 1, 16) == true, "24 studs in 1 s at speed 16 is the limit")
+assert(moveOk(a, Vector3.new(25, 3, 0), 1, 16) == false, "25 studs is over the limit")
+assert(moveOk(a, Vector3.new(0, 100, 0), 1, 16) == true, "falling or jumping does not count as running")
+assert(moveOk(a, Vector3.new(36, 3, 0), 1, 24) == true, "boost speed has a higher limit")
+assert(moveOk(a, Vector3.new(48, 3, 0), 2, 16) == true, "twice the time, twice the distance")
+assert(moveOk(a, Vector3.new(49, 3, 0), 2, 16) == false, "just over for two seconds")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="security" level={3} start="m06-drone-wrench" test="security" criteria={[
+  "ShopService.purchase records workspace:GetServerTimeNow() per player before the item branches",
+  "A second purchase right after the first is denied with the Feedback text Too fast (self-check, the test cannot see it: the gap is 0.5 seconds)",
+  "Self-check, the test cannot see it: the shop_shield check in tests/init.luau waits out the new gap and still expects the shield to be bought",
+  "The Course Runner prints TEST PASS security_shop_rate and a pass code"
+]} hints={[
+  "Copy the shape of SWING_GAP in CombatService.",
+  "Store the time even when the buy later fails for coins, so a burst of failures is limited too.",
+  "The deny text has to be exactly Too fast. The test looks for that string on Feedback.",
+  "FireServer runs on the client and hits the live server module; a require of ShopService from the server command bar is a different copy with an empty table."
+]}>
+
+Rate-limit the shop on the server. The written solution, including the edit to the suite's shop_shield check, is `challenges/solutions/security.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="validation-clerk" stage="retire" />
+
+<Recap points={[
+  "A threat model lists what must stay true and every entry point that can change it. Each handler checks shape, permission, distance and rate, then applies its own numbers, never one the client sent.",
+  "The client owns its character, so movement checks on the server are heuristics: allow for latency, measure on the ground plane, and exempt real teleports. WalkSpeed on a client is only a copy.",
+  "Free models can hide backdoors such as require-by-id, which run with your server's power. Inspect what you install, keep ids in one guarded place, and remember a client-side anti-cheat can always be removed.",
+  "Studio blocks high-risk capabilities on new Creator Store inserts. The client-beta controls let you set capabilities on your own sandboxed container. Start with none and add only what your scripts need."
+]} analogies={["validation-clerk", "remote-event-desk"]} review={["forged-balance", "entry-points", "swing-numbers", "record-first", "movement-limit"]} next="m4-gameplay/core-loop-design" />
+
+<Narration>
+
+The client can ask. The server decides. Fire the shop remote with a note that says nine thousand coins, and nothing happens, because the shop never reads that field. It takes the item name, looks up the price in its own table, and checks the balance in its own profile.
+
+Start with a list. What must stay true, and every door a client can reach it through. In Beacon Yard the profile coins, the speed flag, the shield and the drone's health. The doors are the shop remote, the swing remote, a coin touch, and the purchase receipt. The server is a clerk who checks every note against the real scoreboard. One unchecked note is the exploit.
+
+A good handler checks shape, permission, distance and rate. The swing wants two real vectors, the wrench in hand, an origin within eight studs of the head, and at least four tenths of a second since the last swing. Only then does the server apply its own damage of thirty-four.
+
+Movement is the awkward one, because each client simulates its own character. The server compares where a player was with where they are, flat on the ground, with a tolerance for lag, and exempts real teleports. It is a heuristic, and it needs tuning.
+
+Beware free models. A script can hide a require with a long number that loads someone else's code into your server, and they can change it later. Read what you install, and keep ids in one guarded place.
+
+And never rely on a script that runs on the client to catch a cheater. They control that machine.
+
+</Narration>
+
+</Step>

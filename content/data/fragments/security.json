@@ -1,0 +1,90 @@
+{
+  "glossary": [
+    {
+      "id": "server-validation",
+      "term": "Server validation",
+      "short": "Checking every client request against the server's own state before acting on it.",
+      "thinkOfItAs": "A clerk who checks each note against the real scoreboard.",
+      "analogy": "validation-clerk",
+      "body": "A client can send any value on a remote. The server checks its shape (right type, finite, sane size), the sender's permission, the distance or timing that makes the claim possible, and the rate, then applies its own numbers. Prices, damage and balances come from server tables, never from the request.",
+      "related": [
+        "remote-event",
+        "server"
+      ],
+      "docs": "https://create.roblox.com/docs/scripting/security/security-tactics"
+    },
+    {
+      "id": "backdoor",
+      "term": "Backdoor",
+      "short": "Hidden code in something you installed that lets its author control your game.",
+      "thinkOfItAs": "A spare key the previous owner kept.",
+      "body": "A backdoor is usually a short script buried in a free model. A common form is require with a long asset id, which loads a module the author uploaded and can change later. It runs on the server with the power of your own scripts. You find it by reading the scripts in anything you install, and by keeping ids in one reviewed place.",
+      "related": [
+        "modulescript",
+        "server-validation"
+      ],
+      "docs": "https://create.roblox.com/docs/projects/assets/toolbox"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "validation-clerk",
+      "concept": "Server validation",
+      "says": "The clerk checks the scoreboard",
+      "side": "server",
+      "maps": [
+        {
+          "analogy": "A note arriving at the desk",
+          "real": "A remote event reaching OnServerEvent"
+        },
+        {
+          "analogy": "Checking the note against the real scoreboard",
+          "real": "Comparing the request with Config and the server's profile"
+        },
+        {
+          "analogy": "Refusing the note",
+          "real": "Returning early or sending a deny Feedback"
+        }
+      ],
+      "breaksWhen": "A clerk checks only what they remember to check, so every field of every note is a place a check can be missing; one unchecked note is the exploit. Some claims, such as a position the client simulated itself, cannot be checked against anything, only judged as plausible",
+      "trueModel": "Validation is a function per entry point: shape, permission, distance, rate, then the server's own numbers. Anything the client can both send and have believed is a hole. Where the client owns the state, as with its own movement, the server can only apply heuristics."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-security-network-ownership",
+      "title": "Network ownership, movement validation, and physics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/security/network-ownership",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-security-tactics",
+      "title": "Security and cheat mitigation tactics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/security/security-tactics",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-access-control",
+      "title": "Access control and confidentiality",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/security/access-control",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-script-capabilities",
+      "title": "Script capabilities",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/capabilities",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-device-trust",
+      "title": "Device trust",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/security/device-trust",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

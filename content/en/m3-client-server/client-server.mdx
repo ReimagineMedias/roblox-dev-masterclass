@@ -1,0 +1,401 @@
+---
+title: "Client and server: who owns what"
+module: m3-client-server
+order: 1
+kind: concept
+minutes: 70
+prereqs:
+  - m2-luau/luau-modules
+  - m1-studio/playtesting
+objectives:
+  - Say where Scripts, LocalScripts and ModuleScripts run, and which containers replicate to clients
+  - Predict whether a change made on one side shows up on the other
+  - Explain why coins live on the server and leaderstats are only a display copy
+summary: Learn the Roblox client-server model with Beacon Yard. Where each script runs, what replicates and what never travels back up, why the server owns coins, and how StreamingEnabled changes what a client can see.
+milestone: m03-coins-count
+---
+
+<Step id="two-programs" title="Press Play, start two programs">
+
+Press **Play** on the `m03-coins-count` build and look at Output. One line comes from the client: `[Beacon Yard] client started for` followed by your name. Every other line in the session comes from the server. Studio has started two separate programs on your computer, and they share no memory. On a real Roblox server they would be on different continents.
+
+<Source at="m03-coins-count" file="game/src/client/init.client.luau" start="local Players = game:GetService(&quot;Players&quot;)" end="print(" />
+
+<Ask id="who-printed" kind="mcq" skills={["client-server", "beacon-yard"]} data={{
+  prompt: "Two players join a Server & Clients test of the m03 build. How many client started lines appear across all Output windows?",
+  options: ["Two, one from each player's client", "One, from the server", "One, shared by both players", "None; LocalScripts cannot print"],
+  answer: 0,
+  why: [
+    "Each player's client runs its own startup script and prints once.",
+    "The client startup message comes from each client rather than the server.",
+    "Each player has an independent client simulation and startup log.",
+    "LocalScripts can print to Output in the client context."
+  ],
+  hint: "The LocalScript runs once for each player who joins.",
+  explain: "The client script lives in StarterPlayerScripts, so Roblox copies it to every player and runs it once on each player's device. Two players, two lines."
+}} />
+
+</Step>
+
+<Step id="referee" title="The referee and the screens at home">
+
+The <Term id="server">server</Term> is the machine Roblox runs for one copy of your game. It holds the real world: every part, every player's coins, the round timer. Each player's device is a <Term id="client">client</Term>: it draws the world, reads the keyboard and touch screen, and runs its own scripts<Cite id="roblox-client-server" />.
+
+<Concept analogy="server-referee">
+
+The server is the referee with the only real scoreboard. Players can shout requests from the stands, but only the referee changes the score.
+
+</Concept>
+
+<Analogy id="server-referee" stage="use" />
+
+<Analogy id="client-controller" stage="introduce" />
+
+<Ask id="who-decides" kind="match" skills={["client-server", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard job to the side that does it.",
+  pairs: [
+    ["Adding 5 coins when a coin is touched", "Server"],
+    ["Drawing the coin count on the HUD", "Client"],
+    ["Reading the mouse click for a wrench swing", "Client"],
+    ["Deciding whether the swing hit the drone", "Server"]
+  ],
+  hint: "Anything that changes the score belongs to the referee.",
+  explain: "Coins and hits change the game's state, so the server decides them. The client draws the HUD and reads input, then asks the server."
+}} />
+
+</Step>
+
+<Step id="where-scripts-run" title="Where each kind of script runs">
+
+Roblox decides where a script runs from its class and its container<Cite id="rbx-script-locations" />:
+
+- A **Script** in ServerScriptService runs on the server.
+- A **LocalScript** in StarterPlayerScripts is copied to each player and runs on their client. LocalScripts in ReplicatedStorage do not run at all.
+- A **ModuleScript** runs wherever it is required, on the side that required it.
+- A Script with its `RunContext` set to Client runs on clients even from ReplicatedStorage; Beacon Yard keeps to the classic layout.
+
+Beacon Yard's project file turns each `src` folder into one of these.
+
+<Source at="m03-coins-count" file="game/default.project.json" start="&quot;ServerScriptService&quot;: {" end="&quot;$path&quot;: &quot;src/server&quot;" />
+
+<Analogy id="client-controller" stage="use" />
+
+<Ask id="folder-sides" kind="match" skills={["client-server", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard source folder to where its code runs.",
+  pairs: [
+    ["src/server (ServerScriptService.Server)", "Only on the server"],
+    ["src/client (StarterPlayerScripts)", "On every player's client"],
+    ["src/shared (ReplicatedStorage.Shared)", "Wherever it is required, so both"],
+    ["src/loading (ReplicatedFirst, from m06)", "On each client, before the rest of the game arrives"]
+  ],
+  hint: "Shared modules do not run by themselves.",
+  explain: "The server folder is a Script in ServerScriptService. The client folder is a LocalScript copied to each player. Shared modules run on whichever side requires them. The loading script sits in ReplicatedFirst, which clients receive first."
+}} />
+
+</Step>
+
+<Step id="what-replicates" title="What gets sent to clients">
+
+<Term id="replication">Replication</Term> is the engine copying the server's world down to every client. It sends Workspace, ReplicatedStorage, ReplicatedFirst, Lighting, the Players service and each player's own PlayerGui and Backpack. It never sends ServerScriptService or ServerStorage, which is why server code and secret data live there: a client cannot read what it never receives.
+
+<Analogy id="replication-broadcast" stage="introduce" />
+
+<Shot src="/media/client-server/toggle-yard.webp" app="studio" hotspots="/media/client-server/toggle-yard.hotspots.json" alt="Roblox Studio during Play, switched to the Server view, with Workspace.Yard selected in Explorer.">
+The Server view during Play. The yard is built by the server and replicated to every client.
+</Shot>
+
+<Ask id="client-can-read" kind="multi" skills={["client-server", "replication"]} data={{
+  prompt: "Which of these can a LocalScript read during Play?",
+  options: [
+    "ReplicatedStorage.Shared.Config",
+    "The coin pads in Workspace",
+    "ServerScriptService.Server.DataService",
+    "Its own player's leaderstats",
+    "A part in ServerStorage"
+  ],
+  answer: [0, 1, 3],
+  hint: "Which containers are in the broadcast?",
+  explain: "ReplicatedStorage, Workspace and the player's own leaderstats folder are replicated. ServerScriptService and ServerStorage never reach a client, so DataService and anything in ServerStorage are invisible to it."
+}} />
+
+</Step>
+
+<Step id="one-way" title="Changes travel down, never up">
+
+When the server changes a part, every client sees the change. When a client changes a part, only that client sees it. The server keeps its own copy and never hears about the change. Try it in the simulation, then watch the same experiment in Studio.
+
+<Sim name="broadcast" poster="/media/m0-orientation/broadcast-poster.png" goal="Change a value on client A, then change it on the server, and see which change reaches client B.">
+Server on the left, two clients on the right. Change values on each side and watch what travels.
+</Sim>
+
+<Clip src="/media/client-server/replication-parts.mp4" poster="/media/client-server/replication-parts-poster.jpg" transcript="/media/client-server/replication-parts.vtt" title="A part on each side" beats={[
+  { t: 12, do: "The client made ClientOnly. Before the view switches, predict whether the server lists it." },
+  { t: 21, do: "Now the server made ServerMarker. Predict what the client view shows." }
+]}>
+The client command bar creates ClientOnly and the server command bar creates ServerMarker. Only one of them crosses.
+</Clip>
+
+<Ask id="paint-predict" kind="predict" skills={["client-server", "replication"]} data={{
+  prompt: "A LocalScript on Player1's device runs this during Play. What does Player2 see?",
+  code: "local pad = workspace.Yard.CoinPads.Pad1\npad.Color = Color3.new(1, 0, 0)",
+  options: [
+    "Pad1 keeps its old colour",
+    "Pad1 turns red a moment later",
+    "Pad1 turns red only if Player1 owns it",
+    "An error appears on Player2's screen"
+  ],
+  answer: 0,
+  why: [
+    "Player2 keeps the old colour because Player1's local property change never reaches the server.",
+    "Replication cannot forward the red colour because the server never received it from Player1.",
+    "Network ownership concerns physics simulation, so it does not send a local Color change to other players.",
+    "Player2 never runs this code, so the action does not produce an error on their screen."
+  ],
+  hint: "Which way does the broadcast flow?",
+  explain: "The change happened on Player1's client only. It never reaches the server, so it is never broadcast to Player2. Player1 sees red; everyone else, including the server, sees the old colour."
+}} />
+
+Notice where the referee picture stops fitting. A real referee watches the whole stadium. The Roblox server does not watch each player's screen: it is the field itself, and it cannot see anything a LocalScript creates on a client.
+
+<Analogy id="server-referee" stage="break" />
+
+<Ask id="referee-blind-spot" kind="mcq" skills={["client-server", "replication"]} data={{
+  prompt: "A LocalScript creates a Part named ClientOnly in Workspace and creates a new ShopFrame in PlayerGui. What can a server Script see?",
+  options: [
+    "Neither; anything created only on a client never replicates to the server",
+    "Both, because the server watches every client",
+    "ClientOnly, because it is in Workspace, but not ShopFrame",
+    "ShopFrame, because PlayerGui belongs to the player"
+  ],
+  answer: 0,
+  why: [
+    "Both objects were created only on one client, so the server never sees either addition.",
+    "The server does not receive instances created locally on a client's device.",
+    "Putting the part in local Workspace does not make it appear on the server.",
+    "A frame created only in the local PlayerGui does not appear on the server."
+  ],
+  hint: "Does client-created state ever travel up to the server?",
+  explain: "Replication runs only from server to client. The server is blind to parts, GUI changes and effects created locally on a player's device unless the client sends a remote."
+}} />
+
+</Step>
+
+<Step id="where-broadcast-breaks" title="Where the broadcast picture breaks">
+
+A broadcast is one-way and the viewers control nothing. Roblox is not quite that. Each client simulates its own character and sends the movement up, because waiting for the server would make walking feel laggy. That is why a modified client can teleport or run fast, and why the security lesson checks movement on the server.
+
+<Analogy id="replication-broadcast" stage="break" />
+
+<Analogy id="client-controller" stage="break" />
+
+<Ask id="walkspeed-copy" kind="mcq" skills={["client-server", "beacon-yard"]} data={{
+  prompt: "The shop's Speed upgrade sets the player's Humanoid.WalkSpeed to 24 on the server. Why is WalkSpeed a poor place to enforce what a player paid for?",
+  options: [
+    "The client controls its own character, so a modified client can set WalkSpeed to anything and move that fast",
+    "WalkSpeed does not replicate at all",
+    "The server cannot set WalkSpeed",
+    "WalkSpeed resets every frame"
+  ],
+  answer: 0,
+  why: [
+    "The setting is available to the client that simulates the character, so the server must keep purchase ownership separately.",
+    "The important gap is that client-simulated movement can differ from the server's intended speed.",
+    "The server can set WalkSpeed, but the value alone cannot enforce the player's entitlement.",
+    "A server purchase record is needed even when WalkSpeed has already been set on the Humanoid."
+  ],
+  hint: "Who simulates the player's own character?",
+  explain: "The server decides that speedOwned is true, and that is the real record. But movement is simulated on the client, so the speed a cheater actually moves at is under their control. Server-side movement checks, covered in the security lesson, are the answer."
+}} />
+
+</Step>
+
+<Step id="display-copy" title="leaderstats is a display copy">
+
+Coins live in a table on the server, inside DataService. The number in the player list and on the HUD is a copy: DataService writes it into an IntValue inside a folder called `leaderstats`, Roblox shows that folder in the player list, and the value replicates to clients so the HUD can read it<Cite id="rbx-leaderstats" />.
+
+<Source at="m03-coins-count" file="game/src/server/DataService.luau" start="-- DataService owns each player's coins" end="-- DataStore saving to this same module." />
+
+<Shot src="/media/client-server/hud-idle.webp" app="studio" hotspots="/media/client-server/hud-idle.hotspots.json" alt="Beacon Yard's HUD during Play: the coin count, the Idle phase and the objective line, with the beacon in the yard behind it.">
+The HUD reads the leaderstat. It never decides the number.
+</Shot>
+
+<Ask id="leaderstat-hack" kind="mcq" skills={["client-server", "beacon-yard"]} data={{
+  prompt: "A cheater sets their own leaderstats.Coins.Value to 9999 from a client script and opens the shop. What can they buy?",
+  options: [
+    "Only what their server-side profile can afford; the 9999 exists only on their screen",
+    "Everything, because the shop reads leaderstats",
+    "Everything, until the next save",
+    "Nothing; the server kicks them automatically"
+  ],
+  answer: 0,
+  why: [
+    "The server uses its own stored profile balance, so a local display edit cannot buy anything extra.",
+    "The purchase handler reads the server profile rather than the leaderstats display.",
+    "The next save does not matter because the real balance never changed.",
+    "The display change remains local, and the server still evaluates purchases against the real balance."
+  ],
+  hint: "Where does trySpend look for the balance?",
+  explain: "The client's change never travels up. DataService.trySpend checks profile.coins in the server's own table, so the purchase is decided on the real balance."
+}} />
+
+</Step>
+
+<Step id="streaming" title="StreamingEnabled: not everything arrives at once">
+
+In a big world, sending every part to every client wastes memory. With `Workspace.StreamingEnabled` on, the engine sends each client only the parts near its player, and removes far ones<Cite id="rbx-instance-streaming" />. Studio turns it on by default for new places, and the later Beacon Yard milestones set it explicitly (`m14-ship` uses a target radius of 512 studs), so the yard relies on it. Even in a small yard, write client code as if a part might not have arrived yet: wait for it with `WaitForChild`, or react when it appears.
+
+<Analogy id="streaming-stage-sets" stage="introduce" />
+
+<Analogy id="streaming-stage-sets" stage="use" />
+
+<Ask id="streaming-missing" kind="mcq" skills={["client-server", "streaming"]} data={{
+  prompt: "In a streamed place, a LocalScript runs workspace.Yard.CoinPads.Pad6.Color = ... before Pad6 has streamed to the player. What happens?",
+  options: [
+    "An error: Pad6 is not a valid member, because it has not streamed in on this client",
+    "Pad6 changes colour for everyone",
+    "The server streams Pad6 in first, then the line runs",
+    "Nothing; streaming only affects the server"
+  ],
+  answer: 0,
+  why: [
+    "The direct lookup can fail when the client's copy does not yet include the distant pad.",
+    "A local colour write cannot update everyone, even if Pad6 has already streamed in.",
+    "A direct lookup does not wait for a part to stream in.",
+    "Streaming controls which parts of Workspace are currently available to each client."
+  ],
+  hint: "Does the part exist on this client yet?",
+  explain: "Pad6 exists on the server but not on a client that is far away. Indexing it fails. WaitForChild, or code that reacts when the part streams in, is the safe pattern."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: one part on each side, then the HUD">
+
+Where should game logic run? Roblox gives you more than one answer, and it is worth knowing them before you choose.
+
+<Alternatives title="Where gameplay logic runs" items={[
+  { name: "Server-authoritative rules", what: "The server decides every outcome; clients send requests and draw results. Beacon Yard's model.", when: "Anything with currency, damage, progress or competition. Almost every Roblox game.", tradeoffs: "Every action waits a round trip, so feedback needs care." },
+  { name: "Client prediction plus server check", what: "The client shows the result at once (a swing animation, a coin sparkle) and the server confirms or corrects.", when: "Fast actions where waiting feels bad, such as combat.", tradeoffs: "You must handle the server saying no and roll the effect back." },
+  { name: "Server authority model", what: "Roblox's newer system where the server simulates characters from client inputs and clients predict and roll back.", when: "Competitive games that need movement the client cannot fake.", tradeoffs: "Newer and stricter: it needs Workspace.AuthorityMode set to Server and code written for rollback.", link: "https://create.roblox.com/docs/projects/server-authority" },
+  { name: "Client-only logic", what: "Purely visual or personal things: camera, UI animation, local sounds.", when: "Anything nobody else needs to see or trust.", tradeoffs: "Never for rules: a cheater controls their client completely." }
+]} />
+
+<Pro>
+
+Professional teams draw the line in the folder structure, as Beacon Yard does: everything in `src/server` is trusted, everything in `src/client` is presentation and requests, and `src/shared` holds only data both may read. Code review rejects anything in the client folder that changes a score.
+
+</Pro>
+
+<BuildAlong from="m03-coins-count" to="m04-two-sides" files={["src/client/Hud.luau", "src/server/Remotes.luau"]}>
+
+<Do expect="The server Explorer does not list ClientOnly. The client view does.">
+
+At `m03-coins-count`, press **Play**. In the client command bar run `local p = Instance.new("Part") p.Name = "ClientOnly" p.Anchored = true p.Parent = workspace`. Switch to the **Server** view and look for it in Workspace.
+
+</Do>
+
+<Do expect="The client view shows ServerMarker floating above the yard.">
+
+In the server command bar run `local p = Instance.new("Part") p.Name = "ServerMarker" p.Anchored = true p.Position = Vector3.new(0, 12, 0) p.Parent = workspace`. Switch back to the client view.
+
+</Do>
+
+<Do expect="Both parts are gone after Stop. git reports you are at m04-two-sides with Hud.luau and Remotes.luau added.">
+
+Stop, then run `git checkout m04-two-sides`.
+
+</Do>
+
+<Do expect="A +5 toast appears at the bottom of the screen and the coin count in the HUD rises by 5.">
+
+Press **Play** and collect a coin. The server paid you and then told your client through a remote, which the next lessons open up.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="client-server-sort" level={1} start="m06-drone-wrench" criteria={[
+  "You list three files in src/client and say what each one draws or reads",
+  "You find the comment in init.client.luau that says nothing there grants coins"
+]} hints={[
+  "Open src/client and read the comment at the top of each file.",
+  "init.client.luau starts Hud, ShopGui, CombatClient, SoundClient and CameraClient."
+]}>
+
+Prove to yourself that the client folder only draws and asks.
+
+</Challenge>
+
+<Challenge id="client-server-teamtest" level={2} start="m04-two-sides" criteria={[
+  "A two-player Server & Clients test is running",
+  "Player1 collects a coin; you report what Player1's and Player2's coin counts show",
+  "You explain why both players see the coin disappear"
+]} hints={[
+  "Open the test mode menu next to Play on the mezzanine, choose Server & Clients (F7), set 2 Players, and press Start.",
+  "The coin is a part the server destroys, so its removal replicates. The coin count is Player1's own leaderstat."
+]}>
+
+Watch replication with two real clients.
+
+</Challenge>
+
+<Ask id="marker-side" kind="mcq" skills={["client-server", "beacon-yard"]} data={{
+  prompt: "The level 3 challenge wants a part named ServerLesson under Workspace.Yard that every player can see. Where must the code that creates it run?",
+  options: ["In MapBuilder, on the server", "In Hud.luau, on each client", "In Config.luau", "In the command bar of each player"],
+  answer: 0,
+  why: [
+    "A marker created by MapBuilder on the server can replicate to the clients.",
+    "Hud would create local copies, leaving the server without the marker the challenge checks.",
+    "Config supplies settings, while MapBuilder creates the server's yard instances.",
+    "A player's local command bar can only add a local copy of the marker in that player's client."
+  ],
+  hint: "Which side's parts are broadcast?",
+  explain: "Only parts the server creates replicate to every client. MapBuilder builds the yard on the server, so the marker belongs there."
+}} />
+
+<Challenge id="client-server" level={3} start="m06-drone-wrench" test="client-server" criteria={[
+  "MapBuilder.build parents an anchored Part named ServerLesson, size 2, 1, 2, to the yard",
+  "Nothing on the client creates it",
+  "The Course Runner prints TEST PASS client_server_marker and a pass code"
+]} hints={[
+  "Add it after the yard folder exists, near where the pads are made.",
+  "The test looks up Workspace.Yard.ServerLesson and checks it is an anchored BasePart."
+]}>
+
+Add a server-created marker that every client can see. The solution is `challenges/solutions/client-server.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Play runs a server and one client per player, with no shared memory. Scripts in ServerScriptService run on the server, LocalScripts in StarterPlayerScripts on each client, ModuleScripts wherever they are required.",
+  "Replication copies the server's world down; a client's own changes never travel up. ServerScriptService and ServerStorage are never sent, which keeps server code and data private.",
+  "The server owns the rules and the real numbers; leaderstats and the HUD are display copies. Clients do simulate their own character, so movement needs server checks, and a streamed client may not have a part yet."
+]} analogies={["server-referee", "replication-broadcast", "client-controller", "streaming-stage-sets"]} review={["client-can-read", "paint-predict", "leaderstat-hack", "walkspeed-copy", "streaming-missing"]} next="m3-client-server/boot-order" />
+
+<Narration>
+
+Press Play and Studio starts two programs. A server, and a client for you. They share nothing. On a real Roblox server they would not even be on the same continent.
+
+The server is the referee with the only real scoreboard. It holds the world, every player's coins, the round timer. Your client is your screen and controller at home. It draws the world, reads your input, and sends requests.
+
+Where a script runs depends on what it is and where it lives. Scripts in Server Script Service run on the server. Local scripts in Starter Player Scripts run on every player's device. Module scripts run wherever they are required.
+
+Replication is the live broadcast. The server's world is copied down to every client. Server Script Service and Server Storage are never sent, which keeps server code and secrets private. And nothing a client changes travels back up. Paint a pad red from your client, and only you see red.
+
+The picture breaks in one important place. Your client simulates your own character, so movement starts on the client. That is why a cheater can run fast, and why movement needs checks on the server.
+
+In Beacon Yard the coins live in a table on the server. The number on your screen is a copy, written into leaderstats so the player list and the HUD can show it.
+
+Last, in big worlds with streaming on, a client only receives the parts near it. So client code waits for things to exist before it touches them.
+
+</Narration>
+
+</Step>

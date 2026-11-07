@@ -1,0 +1,497 @@
+---
+title: "Remotes: events, functions, unreliable, buffers"
+module: m3-client-server
+order: 3
+kind: concept
+minutes: 60
+prereqs:
+  - m3-client-server/boot-order
+  - m2-luau/luau-types
+objectives:
+  - Choose between RemoteEvent, RemoteFunction and UnreliableRemoteEvent for a message, and say what each promises
+  - Read a handler and say which argument the engine supplies and which ones the client can forge
+  - Pack a small payload into a buffer and compare its size with a plain table
+  - Name the engine's remote rate limit and write a per-player limit of your own
+summary: Learn Roblox remotes. RemoteEvent, RemoteFunction and UnreliableRemoteEvent, who creates them, what the server can trust, buffers for bandwidth, rate limiting, and what networking libraries like ByteNet, Zap and Warp add, using Beacon Yard's five remotes.
+milestone: m06-drone-wrench
+---
+
+<Step id="five-names" title="Five names that carry the whole game">
+
+Everything one side of Beacon Yard says to the other goes through five objects in `ReplicatedStorage.Remotes`: `RoundState`, `Feedback`, `ShopOpen`, `ShopBuy` and `Swing`. The server creates them, one list in one file. A client that wants the shop to sell it a Speed upgrade does exactly one thing: fire `ShopBuy` with the word `"Speed"`.
+
+<Source at="m06-drone-wrench" file="game/src/server/Remotes.luau" start='local REMOTE_NAMES: { string } = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing" }' end='local REMOTE_NAMES: { string } = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing" }' />
+
+<Shot src="/media/remotes/remotes-folder.webp" app="studio" hotspots="/media/remotes/remotes-folder.hotspots.json" alt="Roblox Studio in the Server view during Play: ReplicatedStorage is expanded to show the Remotes folder with Feedback, RoundState, ShopBuy, ShopOpen and Swing, and Swing is selected.">
+The server's view of ReplicatedStorage.Remotes during Play. Five RemoteEvents, all created by Remotes.init.
+</Shot>
+
+<Ask id="remote-count" kind="number" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "How many RemoteEvents does Beacon Yard's server create at m06?",
+  answer: 5,
+  unit: "remotes",
+  hint: "Count the strings in REMOTE_NAMES.",
+  explain: "RoundState, Feedback, ShopOpen, ShopBuy and Swing: five. The server owns the list, so a late-joining client and the server always agree on what exists."
+}} />
+
+</Step>
+
+<Step id="remote-event" title="RemoteEvent: a note to the front desk">
+
+A <Term id="remote-event">RemoteEvent</Term> carries one message, one way, and the sender does not wait. A client fires it with `remote:FireServer(...)`. The server listens with `remote.OnServerEvent:Connect(function(player, ...) end)`. To go the other way, the server calls `FireClient(player, ...)` for one player or `FireAllClients(...)` for everybody, and clients listen with `OnClientEvent`<Cite id="rbx-remote-events" />.
+
+<Analogy id="remote-event-desk" stage="introduce" />
+
+<Concept analogy="remote-event-desk">
+
+A RemoteEvent is a note handed to a clerk at the front desk. The clerk reads it later, and you do not stand there waiting for a reply.
+
+</Concept>
+
+Look at who is who in the handler's parameters. The engine puts the sender first, and everything after it is whatever the client wrote on the note.
+
+<Source at="m06-drone-wrench" file="game/src/server/ShopService.luau" start='Remotes.get("ShopBuy").OnServerEvent:Connect(function(player: Player, item: unknown)' end="end)" />
+
+The cell below fakes the desk with a Signal, so you can see the stamping rule. The `player` is added by the code that delivers the note, never by the sender.
+
+<Run id="stamped-sender" env="roblox-lite" expect={`ShopBuy from Ava asked for Speed
+ShopBuy from Ava asked for Shield`}>
+
+```luau
+local ShopBuy = Signal.new()
+-- The server's handler: the first argument is the sender.
+ShopBuy:Connect(function(player, item)
+	print("ShopBuy from " .. player .. " asked for " .. tostring(item))
+end)
+-- What the engine does when a client fires: it adds the real sender.
+local function fireServer(realPlayer, ...)
+	ShopBuy:Fire(realPlayer, ...)
+end
+fireServer("Ava", "Speed")
+-- A forged "name" in the payload cannot replace the sender.
+fireServer("Ava", "Shield", "I am really Ben")
+```
+
+</Run>
+
+<Ask id="sender-forge" kind="mcq" skills={["remotes", "security"]} data={{
+  prompt: "A modified client fires ShopBuy with the arguments (\"Speed\", \"I am Ben\"). In ShopService's handler function(player, item), who is player?",
+  options: [
+    "The client who really fired; the engine fills that slot",
+    "Ben, because the payload says so",
+    "Nobody; the call is rejected",
+    "Whoever is closest to the shop"
+  ],
+  answer: 0,
+  why: [
+    "OnServerEvent supplies the actual sender before the client-provided arguments.",
+    "A name in the payload cannot replace the engine-supplied Player.",
+    "The extra text does not change the sender slot, and the handler can ignore it.",
+    "The remote identifies the sender from the call rather than anyone's position."
+  ],
+  hint: "Which argument does the engine supply?",
+  explain: "OnServerEvent's first parameter is always the real sender, supplied by the engine. Everything after it, including a claim to be someone else, is text the client wrote."
+}} />
+
+</Step>
+
+<Step id="directions" title="Who fires what">
+
+Each of the five remotes has a direction. The server fires three of them to clients and listens to two.
+
+<Ask id="directions" kind="match" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard remote to what travels on it.",
+  pairs: [
+    ["RoundState", "Server to every client: the phase and when it ends"],
+    ["Feedback", "Server to one player, or to everyone for round events: a kind and some text, such as coin and +5"],
+    ["ShopOpen", "Server to the player who used the prompt: no arguments"],
+    ["ShopBuy", "Client to server: the item the player wants"],
+    ["Swing", "Client to server: an origin and a direction"]
+  ],
+  hint: "The client only sends two things: what it wants to buy and where it swung.",
+  explain: "RoundState, Feedback and ShopOpen are announcements from the server. ShopBuy and Swing are requests from the client. Neither request carries a price, a coin count or a damage number."
+}} />
+
+Notice what is missing from the two requests: a price, a damage number, a user id. They are not fields the server wants from a client, so they are not fields at all.
+
+<Source at="m06-drone-wrench" file="game/src/client/CombatClient.luau" start="swing:FireServer(origin, direction)" end="swing:FireServer(origin, direction)" />
+
+<Ask id="swing-payload" kind="mcq" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "CombatClient fires Swing with an origin and a direction. How much damage does a hit do, and where does that number come from?",
+  options: [
+    "34, from Config.WRENCH_DAMAGE on the server; the client never sends it",
+    "Whatever the client puts in a third argument",
+    "34, read from the client's own copy of Config",
+    "It depends on the direction vector's length"
+  ],
+  answer: 0,
+  why: [
+    "The server uses its own WRENCH_DAMAGE of 34 after it verifies and lands the hit.",
+    "The handler uses the origin and direction from the request, while the server supplies the damage.",
+    "The server has its own Config and does not read the calling client's copy.",
+    "Direction is used to aim the ray, and damage comes from the server's configured value."
+  ],
+  hint: "The client's message has exactly two fields.",
+  explain: "Swing carries only an origin and a direction. After the server's checks and a ray hit, CombatService applies Config.WRENCH_DAMAGE, 34, from its own copy of the number."
+}} />
+
+</Step>
+
+<Step id="remote-function" title="RemoteFunction: a phone call on hold">
+
+A RemoteFunction is a call that waits for an answer. `remoteFunction:InvokeServer(...)` pauses the calling script until the server's `OnServerInvoke` returns a value. It is the right shape for "give me a number and wait for it", such as a client asking for its own inventory.
+
+<Analogy id="remote-function-call" stage="introduce" />
+
+The danger is on the other side. If the server calls `InvokeClient`, it yields until the player's device answers. If that client disconnects, `InvokeClient` throws an error. Worse, if a hung or modified client never returns a value, the server yields forever<Cite id="rbx-remote-events" />. In practice the server rarely invokes a client: clients usually know nothing the server does not.
+
+Beacon Yard has no RemoteFunction at all. The result of a purchase comes back as a later `Feedback` event, so the shop never sits on hold.
+
+<Analogy id="remote-function-call" stage="use" />
+
+<Ask id="no-function" kind="mcq" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "ShopService decides whether a purchase worked. Why does it answer with a Feedback event instead of making ShopBuy a RemoteFunction that returns true or false?",
+  options: [
+    "An event never leaves a script waiting, and the server never depends on a client to keep a call alive",
+    "RemoteFunctions cannot return booleans",
+    "Events are faster by a factor of ten",
+    "RemoteFunctions only work in Studio"
+  ],
+  answer: 0,
+  why: [
+    "An event sends the request without waiting for a return, and Feedback carries the outcome separately.",
+    "RemoteFunctions can return a boolean, but the invoking thread must wait for that result.",
+    "The useful difference here is whether the caller waits, rather than a fixed speed multiplier.",
+    "RemoteFunctions can work outside Studio, but a call waits for the other side to return."
+  ],
+  hint: "Who waits in each design?",
+  explain: "With an event, the client fires and carries on, and the server answers whenever it is ready. Nothing blocks. A function would hold the client's script until the server replied."
+}} />
+
+A real phone call eventually times out or drops cleanly when the other side hangs up. Calling a client from the server does not protect you from a client that keeps the line open forever.
+
+<Analogy id="remote-function-call" stage="break" />
+
+<Ask id="invoke-client-break" kind="mcq" skills={["remotes", "security"]} data={{
+  prompt: "A server script calls remoteFunction:InvokeClient(player) on a modified client whose OnClientInvoke handler runs task.wait(math.huge) and never returns. What happens to the server thread?",
+  options: [
+    "It yields forever, waiting for a reply that never arrives",
+    "It times out after 5 seconds and returns nil",
+    "It throws the same disconnect error immediately",
+    "The engine kicks the client automatically"
+  ],
+  answer: 0,
+  why: [
+    "InvokeClient leaves that server thread waiting while a connected client fails to return.",
+    "There is no five-second fallback return for a client that stays connected and never replies.",
+    "The disconnect error needs the client to leave, and this client is still connected.",
+    "Failing to return leaves the caller waiting and does not itself kick the client."
+  ],
+  hint: "What happens if the client stays connected and never returns?",
+  explain: "A disconnect throws an error you can catch with pcall, but a connected client that refuses to return leaves InvokeClient yielding forever. Avoid invoking clients from the server."
+}} />
+
+</Step>
+
+<Step id="unreliable" title="UnreliableRemoteEvent: shouting across a noisy field">
+
+An UnreliableRemoteEvent is a RemoteEvent that drops two promises. Messages can be lost, and they can arrive out of order. In return it costs less to send, because the engine does not retry or queue. It suits things that are replaced a moment later: a stream of positions, a sparkle, a footstep sound. It must never carry anything that has to arrive once, such as a purchase<Cite id="rbx-unreliable" />.
+
+<Analogy id="unreliable-shout" stage="introduce" />
+
+There is a hard cap: a payload over 1000 bytes is dropped. The cell below sends a stream of positions and loses some, as the network might. Look at what a receiver sees.
+
+<Analogy id="unreliable-shout" stage="use" />
+
+<Run id="lossy-stream" env="roblox-lite" expect={`got x=0
+got x=1
+got x=3
+got x=4
+latest x=4`}>
+
+```luau
+local stream = Signal.new()
+local latest = nil
+stream:Connect(function(x)
+	latest = x
+	print("got x=" .. x)
+end)
+for x = 0, 4 do
+	if x ~= 2 then -- the network lost this one
+		stream:Fire(x)
+	end
+end
+print("latest x=" .. latest)
+```
+
+</Run>
+
+<Analogy id="unreliable-shout" stage="break" />
+
+<Analogy id="unreliable-shout" stage="retire" />
+
+<Ask id="unreliable-choice" kind="multi" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "Which of these could safely travel on an UnreliableRemoteEvent in Beacon Yard?",
+  options: [
+    "The drone's position, sent many times a second",
+    "The ShopBuy request for a Speed upgrade",
+    "A decorative spark where the wrench hit",
+    "The RoundState phase change from Active to Cooldown"
+  ],
+  answer: [0, 2],
+  hint: "Ask: if this one message vanished, would anything be wrong a moment later?",
+  explain: "The next drone position replaces a lost one, and a missing spark is invisible. A purchase and a phase change must arrive exactly once, so they stay on ordinary RemoteEvents."
+}} />
+
+</Step>
+
+<Step id="buffers" title="Buffers: fewer bytes for the same message">
+
+Roblox compresses what you send, but a table of named fields still carries names, types and structure. A <Term id="buffer">buffer</Term> is a fixed block of bytes you fill yourself, so you decide exactly how many bytes each value takes<Cite id="luau-buffer" />. Writing a number as one byte (`writeu8`), two (`writeu16`) or four (`writef32`) is how libraries cut bandwidth. The cost is that you now write the layout twice, once to pack and once to unpack, and both sides must agree.
+
+Here is a drone update packed into 15 bytes: a one-byte id, three four-byte floats for the position, and a two-byte heading. At `m06-drone-wrench`, the server updates the drone transform with `PivotTo` on `Heartbeat` while the drone is active and unstunned. Sending the 15-byte buffer at 10 Hz gives 150 bytes per second of raw payload per recipient, or 3,000 bytes per second for 20 recipients, before [Roblox encodes and transports it](https://create.roblox.com/docs/reference/engine/classes/UnreliableRemoteEvent). Measure actual traffic with Network Stats in Module 13, [The network budget](/learn/m13-engineering-at-scale/network-budget/).
+
+<Run id="pack-drone" expect={`15
+1 22.5 4 -10.25 90
+10 Hz raw payload: 150 B/s per player, 2.93 KiB/s for 20 players`}>
+
+```luau
+local function pack(id, x, y, z, headingDegrees)
+	local b = buffer.create(15)
+	buffer.writeu8(b, 0, id)
+	buffer.writef32(b, 1, x)
+	buffer.writef32(b, 5, y)
+	buffer.writef32(b, 9, z)
+	buffer.writeu16(b, 13, headingDegrees)
+	return b
+end
+local function unpack3(b)
+	return buffer.readu8(b, 0), buffer.readf32(b, 1), buffer.readf32(b, 5), buffer.readf32(b, 9), buffer.readu16(b, 13)
+end
+local packet = pack(1, 22.5, 4, -10.25, 90)
+local bytes = buffer.len(packet)
+local hz, players = 10, 20
+local perPlayer = bytes * hz
+local totalPayloadKiB = (perPlayer * players) / 1024
+print(bytes)
+print(unpack3(packet))
+print(string.format("10 Hz raw payload: %d B/s per player, %.2f KiB/s for %d players", perPlayer, totalPayloadKiB, players))
+```
+
+</Run>
+
+<Ask id="buffer-size" kind="number" skills={["remotes", "luau"]} data={{
+  prompt: "A packet holds a one-byte id, three four-byte floats and a two-byte heading. How many bytes is the buffer?",
+  answer: 15,
+  unit: "bytes",
+  hint: "1 + 3 * 4 + 2.",
+  explain: "1 + 12 + 2 = 15 bytes. Ten of these a second is 150 bytes a second per drone, a number you can reason about because you chose every byte."
+}} />
+
+</Step>
+
+<Step id="rate-limit" title="Rate limits: the engine's and yours">
+
+The engine already throttles each client: about 500 `FireServer` calls per second, shared by all RemoteEvents of the same type. What happens above that depends on the type. A RemoteEvent's excess calls are processed later, in order, not dropped. An UnreliableRemoteEvent's excess calls are dropped<Cite id="rbx-remote-events" />. That protects the engine, not your game. A player can still fire `ShopBuy` 400 times a second, and every one of them is a valid request.
+
+Your game's own rule goes on top. Beacon Yard's Swing handler remembers the server time of each player's last swing and refuses another within 0.4 seconds.
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start="local now = workspace:GetServerTimeNow()" end="lastSwing[player] = now" />
+
+The cell below is the same rule with a virtual clock. Notice that a refused attempt does not move the clock, so the window opens exactly once per allowed call.
+
+<Run id="gap-limiter" env="roblox-lite" expect={`true
+false
+false
+true
+false`}>
+
+```luau
+local last = {}
+local function allow(player, gap)
+	local now = time()
+	local previous = last[player]
+	if previous ~= nil and now - previous < gap then
+		return false
+	end
+	last[player] = now
+	return true
+end
+print(allow("Ava", 0.4))
+print(allow("Ava", 0.4))
+task.wait(0.2)
+print(allow("Ava", 0.4))
+task.wait(0.25)
+print(allow("Ava", 0.4))
+print(allow("Ava", 0.4))
+```
+
+</Run>
+
+<Ask id="shop-gap" kind="mcq" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "At m06, Swing has a 0.4 second gap and ShopBuy has none. Which statement is true?",
+  options: [
+    "A client can fire ShopBuy as fast as the engine allows; every request is still checked against the profile, but the handler adds no per-player cooldown",
+    "ShopBuy is safe because the engine rate limit covers it",
+    "ShopBuy cannot be fired more than once per second",
+    "The server ignores a second ShopBuy from the same player"
+  ],
+  answer: 0,
+  why: [
+    "Every purchase still gets a server-side balance check, but this handler adds no per-player cooldown.",
+    "An engine rate limit does not give ShopBuy the purchase-specific cooldown that Swing has.",
+    "ShopBuy does not enforce a one-second minimum between requests.",
+    "A second request can reach the handler, where the item and balance checks still apply."
+  ],
+  hint: "Which gap is in the code?",
+  explain: "Only CombatService has a gap. ShopBuy still checks the item and the balance on every request, so nothing is stolen, but a flood goes through. The rate limit is the level 3 challenge in the security lesson, which adds the missing gap."
+}} />
+
+</Step>
+
+<Step id="desk-breaks" title="Where the front desk breaks">
+
+<Analogy id="remote-event-desk" stage="use" />
+
+A clerk who reads a note with a name on it might believe the name. The engine does something stricter for you.
+
+<Analogy id="remote-event-desk" stage="break" />
+
+<Ask id="what-to-check" kind="multi" skills={["remotes", "beacon-yard"]} data={{
+  prompt: "ShopService receives ShopBuy(player, item). Which of these can the server trust without checking?",
+  options: [
+    "player, the sender",
+    "item being one of Speed, Shield or CoinPack",
+    "How many coins the player has, if the packet says so",
+    "That the player is allowed to buy right now"
+  ],
+  answer: [0],
+  hint: "Which argument does the engine supply?",
+  explain: "Only the sender is stamped by the engine. The item can be any value, a balance in the packet is a claim, and whether a buy is allowed depends on the server's own profile. ShopService compares the item and reads the profile."
+}} />
+
+</Step>
+
+<Step id="libraries" title="Build it: add a Ping, then meet the libraries">
+
+You can do everything in this lesson with the engine's own remotes, and Beacon Yard does. Large games often put a library over them. Here is what exists and when professionals reach for it.
+
+<Alternatives title="Remotes, or a networking library?" items={[
+  { name: "Plain RemoteEvents", what: "The engine's own objects. Beacon Yard uses these.", when: "Most games, especially small and mid-size ones, and everything you are still learning.", tradeoffs: "You write validation by hand, and tables are sent with names and structure, which costs bandwidth." },
+  { name: "Zap", what: "You describe events in a small schema file; a compiler generates typed Luau that packs data into buffers and validates what it receives.", when: "Games with many events or heavy traffic, and teams that want schema-checked, small packets.", tradeoffs: "A build step and a schema language. Its README calls it an early pre-release, so check the changelog before betting a game on it.", link: "https://github.com/red-blox/zap" },
+  { name: "ByteNet", what: "A library that serializes your data into buffers using type definitions you write in Luau.", when: "Teams that want buffer-sized packets without a separate compiler.", tradeoffs: "Another dependency, and your data must fit its supported types.", link: "https://github.com/ffrostfall/ByteNet" },
+  { name: "Warp", what: "A networking library that serializes dynamically, with optional schemas.", when: "Teams that want less bandwidth than plain remotes with little setup.", tradeoffs: "Dynamic packing gives up some of what a fixed schema saves.", link: "https://github.com/imezx/Warp" },
+  { name: "Red", what: "An older library that packs events through a single remote.", when: "You will meet it in existing games.", tradeoffs: "Its repository is archived, so do not start a new project on it.", link: "https://github.com/red-blox/Red" }
+]} />
+
+<Pro>
+
+Professionals decide on a network budget before choosing tools. They measure what a busy server actually sends, validate every received value whether or not a library does it too, keep client-to-server messages few and small, and treat a library as an optimization after the design works, not as the design.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/server/Remotes.luau", "src/server/init.server.luau"]}>
+
+<Do expect="Explorer, in the Server view during Play, lists five RemoteEvents under ReplicatedStorage.Remotes.">
+
+Check out `m06-drone-wrench`, run `rojo serve`, press **Play**, switch to the **Server** view and expand `ReplicatedStorage.Remotes`.
+
+</Do>
+
+<Do expect="An Unknown item toast appears at the bottom of the HUD, and your coin count does not change.">
+
+Switch to the **Client** view. In the command bar run `game.ReplicatedStorage.Remotes.ShopBuy:FireServer("Nope")`.
+
+</Do>
+
+<Do expect="A Speed purchase works when you have 25 coins, with no price in the message.">
+
+With at least 25 coins and no Speed upgrade yet, run `game.ReplicatedStorage.Remotes.ShopBuy:FireServer("Speed", 0, "free")`. Watch the coin count fall by 25, not by 0.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="remotes-names" level={1} start="m06-drone-wrench" criteria={[
+  "You list the five names from memory and mark ShopBuy and Swing as client to server",
+  "You check your list against REMOTE_NAMES"
+]} hints={[
+  "RoundState, Feedback and ShopOpen leave the server.",
+  "Open src/server/Remotes.luau and compare."
+]}>
+
+Name the five remotes and their directions before looking at the file.
+
+</Challenge>
+
+<Run id="graded-valid-swing" env="roblox-lite" exercise>
+
+```luau
+-- A swing is valid when origin and direction are both Vector3 values,
+-- every part is a finite number, and the direction is longer than 0.001.
+local function validSwing(origin, direction)
+	return true
+end
+```
+
+```luau tests
+assert(validSwing(Vector3.new(0, 3, 0), Vector3.new(0, 0, 1)) == true, "a normal swing is valid")
+assert(validSwing("here", Vector3.new(0, 0, 1)) == false, "a string origin is not a Vector3")
+assert(validSwing(Vector3.new(0, 3, 0), nil) == false, "nil direction")
+assert(validSwing(Vector3.new(0, 3, 0), Vector3.new(0, 0, 0)) == false, "a zero direction has no aim")
+assert(validSwing(Vector3.new(0 / 0, 3, 0), Vector3.new(0, 0, 1)) == false, "NaN origin")
+assert(validSwing(Vector3.new(0, 3, 0), Vector3.new(math.huge, 0, 0)) == false, "infinite direction")
+print("PASS")
+```
+
+</Run>
+
+<Challenge id="remotes" level={3} start="m06-drone-wrench" test="remotes" criteria={[
+  "REMOTE_NAMES gains a sixth name, Ping, and the server (not a client) creates it",
+  "After Remotes.init() in init.server.luau, the server answers Ping with FireClient and the string pong, ignoring the client's argument",
+  "The Course Runner prints TEST PASS remotes_ping and a pass code"
+]} hints={[
+  "FireServer only works on the client, so the test runs from the client command bar.",
+  "If you echo the client's argument, the test fails: it sends nope and wants the server's own word.",
+  "Remotes.init creates the instance; the OnServerEvent connection has to be on that instance."
+]}>
+
+Add a Ping remote end to end. The solution is `challenges/solutions/remotes.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="remote-event-desk" stage="retire" />
+
+<Analogy id="remote-function-call" stage="retire" />
+
+<Recap points={[
+  "A RemoteEvent is a one-way message; the engine supplies the sender as the first argument on the server, and everything after it is untrusted. RemoteFunction waits for a reply and can hang a server if it calls a client, so Beacon Yard uses events and answers with Feedback.",
+  "UnreliableRemoteEvent may lose or reorder messages and caps a payload at 1000 bytes, so it carries only things that are replaced a moment later. Buffers let you choose each byte, at the cost of writing the layout twice.",
+  "The engine allows about 500 client fires a second per remote type; a RemoteEvent delays the excess and an UnreliableRemoteEvent drops it. Your own rules, such as Swing's 0.4 second gap, go on top, and libraries like Zap, ByteNet and Warp are optimizations for heavy traffic."
+]} analogies={["remote-event-desk", "remote-function-call", "unreliable-shout"]} review={["sender-forge", "directions", "unreliable-choice", "buffer-size", "what-to-check"]} next="m3-client-server/security" />
+
+<Narration>
+
+Beacon Yard's server and clients talk through five objects. Round state, feedback, shop open, shop buy and swing. The server creates all five, from one list, so a client that joins late and the server always agree on what exists.
+
+A remote event is a note handed to the front desk. One way, and the sender does not wait. When a client fires it, the server's handler gets the player first. The engine fills that slot, so nobody can forge it. Everything after it is whatever the client wrote on the note, and that can be a lie.
+
+A remote function is a phone call on hold. The caller waits for an answer. That is dangerous when the server calls a client, because the client may never answer. So Beacon Yard has no remote functions. The result of a purchase comes back later, as feedback.
+
+An unreliable remote event is shouting across a noisy field. Messages can be lost or arrive out of order, and a payload over a thousand bytes is dropped. That is fine for a stream of positions and never fine for a purchase.
+
+A buffer is a block of bytes you fill yourself. One byte for an id, four for each float. Fifteen bytes for a drone update. You choose every byte, and write the layout twice.
+
+The engine allows about five hundred fires a second per client. Past that, a remote event delays the extra calls, and an unreliable one drops them. Your own rules sit on top, like the wrench's four tenths of a second. And libraries like Zap, ByteNet and Warp are for when the traffic gets heavy.
+
+</Narration>
+
+</Step>

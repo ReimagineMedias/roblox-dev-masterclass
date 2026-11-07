@@ -1,0 +1,328 @@
+---
+title: "Boot order: what runs first"
+module: m3-client-server
+order: 2
+kind: concept
+minutes: 65
+prereqs:
+  - m3-client-server/client-server
+  - m2-luau/luau-modules
+objectives:
+  - Read init.server.luau as two lists, the requires and the start calls, and say why they differ
+  - Explain why the wrench is created before any call that can yield
+  - Describe what the ReplicatedFirst loading script waits for, and how long it waits at most
+summary: Learn what runs first in a Roblox game. Beacon Yard's server entry script, its written start order, why the wrench exists before the map, how clients wait for the server, and the ReplicatedFirst loading screen.
+milestone: m06-drone-wrench
+---
+
+<Step id="empty-hotbar" title="The player who spawned with nothing in their hand">
+
+Imagine you join Beacon Yard a split second after the server starts. The map is still being built and the data store is still loading. Your character spawns. Roblox copies everything in StarterPack into your backpack when a character spawns. If the wrench was not in StarterPack yet, that character spawns with an empty hotbar, and nothing is wrong in any log. StarterPack is copied again on every respawn, so a missed tool costs one life, not forever.
+
+That is a boot-order bug: the right code, run in the wrong order. Beacon Yard's server avoids it with one short list. `CombatService.start` also has a repair: it gives the wrench to players already in the game and again on every `CharacterAdded`. Treat that as a safety net, since starting first means nobody ever needs it.
+
+<Source at="m06-drone-wrench" file="game/src/server/init.server.luau" start="Remotes.init()" end="PolicyProbe.start()" />
+
+<Ask id="first-spawn" kind="mcq" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "StarterPack copies its tools into a character's backpack when the character spawns. CombatService.start puts the Wrench into StarterPack. Where in the start list should it sit so the very first character already has the wrench?",
+  options: [
+    "Before any call that can yield, such as MapBuilder.build or DataService.start",
+    "After RoundService.start, because the round needs the wrench",
+    "Anywhere; the order cannot matter",
+    "On the client, in the HUD"
+  ],
+  answer: 0,
+  why: [
+    "Add the Wrench before anything yields so it is already in StarterPack if a character spawns.",
+    "Waiting for the round service could let a character spawn before the Wrench is ready.",
+    "The order matters for the first spawn. Beacon Yard's give loop repairs a missed player later, but it is a safety net, not a reason to start late.",
+    "The server adds the Tool to StarterPack, while the HUD only handles the client display."
+  ],
+  hint: "What if a player spawns while MapBuilder.build is still running?",
+  explain: "A call that yields lets the engine run other things, including a character spawning. If the wrench is not in StarterPack by then, that character spawns without it until the give loop or the next respawn fixes it. Starting CombatService first closes the gap."
+}} />
+
+</Step>
+
+<Step id="two-lists" title="Two lists: require, then start">
+
+The server entry script has a block of `require` lines at the top and a block of `start` calls below. You met the difference in the modules lesson: a require only runs a module's body, which defines functions and builds tables. A `start` call is where a service does anything at all: connects events, builds parts, opens the store.
+
+<Analogy id="boot-opening-checklist" stage="introduce" />
+
+<Concept analogy="boot-opening-checklist">
+
+Starting a game server is opening an arena for the evening. The checklist says which door to unlock first, which lights to turn on before the crowd enters, and who must be at their post before the referee blows the whistle.
+
+</Concept>
+
+The two lists are allowed to disagree. WorldLook is required tenth of fourteen and started second. MonetizationService is required last and started after DataService, not last.
+
+<Shot src="/media/boot-order/init-calls.png" app="studio" hotspots="/media/boot-order/init-calls.hotspots.json" tour alt="Roblox Studio with the Server script open: the require block, then Remotes.init, WorldLook.start, a comment about the wrench, CombatService.start, MapBuilder.build and DataService.start.">
+The Server script in Studio. Read down the start calls, not the require lines.
+</Shot>
+
+<Ask id="start-order" kind="order" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "Put these m06 calls in the order init.server.luau runs them.",
+  items: ["Remotes.init()", "WorldLook.start()", "CombatService.start()", "MapBuilder.build()", "DataService.start()", "CoinService.start(map.pads)"],
+  hint: "CoinService needs the pads that MapBuilder returns, and the profiles DataService opens.",
+  explain: "Remotes first so the folder exists, WorldLook second so the lighting is set before anything stores it, CombatService third for the wrench, then the map, then data, and coins last because they need both."
+}} />
+
+</Step>
+
+<Step id="simulate" title="Watch the two lists in a model">
+
+The cell below is a toy version of the boot script: three fake services that log when they are required and when they start. The log shows that the order of the requires does not decide the order of the work.
+
+<Run id="require-vs-start" expect={`required: Combat
+required: Remotes
+required: WorldLook
+started: Remotes
+started: WorldLook
+started: Combat`}>
+
+```luau
+local log = {}
+local function service(name)
+	table.insert(log, "required: " .. name)
+	return {
+		start = function()
+			table.insert(log, "started: " .. name)
+		end,
+	}
+end
+-- the require block: bodies run in this order
+local Combat = service("Combat")
+local Remotes = service("Remotes")
+local WorldLook = service("WorldLook")
+-- the start block: the work runs in this order
+Remotes.start()
+WorldLook.start()
+Combat.start()
+for _, line in log do
+	print(line)
+end
+```
+
+</Run>
+
+Now swap two of the start calls and run it again. The `required:` lines stay where they were, because only the start block decides the order of the work.
+
+<Ask id="late-require" kind="mcq" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "In m06, WorldLook is required near the end of the require block. What time does it run its work?",
+  options: [
+    "Second, at WorldLook.start(), because the work lives in start and start is called second",
+    "Tenth, when it is required",
+    "Whenever the first player joins",
+    "Never; it only defines functions"
+  ],
+  answer: 0,
+  why: [
+    "The module defines WorldLook.start during require, and the second start call sets up the lighting.",
+    "Requiring WorldLook makes the function available without running the lighting setup.",
+    "The boot script calls start directly, so it does not wait for a player join.",
+    "The require defines the function, and the next phase of boot calls it to do the work."
+  ],
+  hint: "Where does the work live: in the require, or in start?",
+  explain: "Requiring only runs the module body, which defines its functions. The lighting is set inside WorldLook.start, and the boot script calls that second."
+}} />
+
+</Step>
+
+<Step id="why-order" title="Each call earns its place">
+
+Every position in the list has a reason, usually "this needs that":
+
+- **Remotes.init first.** It creates the `ReplicatedStorage.Remotes` folder. Every later service fires remotes, and clients wait for that folder.
+- **WorldLook.start second.** It sets the dusk lighting. The round stores the current clock when it starts, so the lighting has to be right before then.
+- **CombatService.start before the map.** The wrench has to be in StarterPack before any yield.
+- **MapBuilder.build before the services that need the map.** It returns the pads, the prompts, the gates and the drone spawn.
+- **DataService.start before anything that reads profiles,** including coins, the shop and the receipt handler.
+- **DroneService.start before RoundService.start,** because the round receives the drone's `setActive` function.
+
+<Analogy id="boot-opening-checklist" stage="use" />
+
+<Ask id="needs-map" kind="match" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "Match each start call to the thing it must wait for.",
+  pairs: [
+    ["CoinService.start(map.pads)", "The pads MapBuilder.build returns"],
+    ["ShopService.start(map.shopPrompt)", "The shop prompt MapBuilder.build returns"],
+    ["RoundService.start({ ..., setDroneActive = drone.setActive })", "The drone service's setActive function"],
+    ["MonetizationService.start()", "DataService.start, so a receipt can find a profile"]
+  ],
+  hint: "Look at the arguments each call is given.",
+  explain: "Coins and the shop take parts from the map, the round takes a function from the drone, and receipts need profiles that DataService opens."
+}} />
+
+</Step>
+
+<Step id="loading-screen" title="The client waits for the server">
+
+The client has the same problem in mirror. Its scripts start while the server may still be setting up. Hud.luau does `ReplicatedStorage:WaitForChild("Remotes")`, and `WaitForChild` yields until the folder exists. A client script that skipped the wait would index a folder that is not there yet.
+
+Roblox also gives clients a head start: anything in `ReplicatedFirst` is sent before the rest of the game, so a loading screen can show while everything else arrives. Beacon Yard's loading script removes the default screen, shows its own, then polls until the game is loaded and the Remotes folder exists, for at most 8 seconds<Cite id="rbx-loading-screens" />.
+
+<Source at="m06-drone-wrench" file="game/src/loading/init.client.luau" start="local TIMEOUT_SECONDS = 8" end="gui:Destroy()" />
+
+<Ask id="loading-cap" kind="number" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "The loading script polls every 0.05 seconds with task.wait(0.05) and gives up after TIMEOUT_SECONDS. At most, how many polls can happen? (Assume each task.wait takes exactly 0.05 seconds.)",
+  answer: 160,
+  tolerance: 1,
+  unit: "polls",
+  hint: "8 seconds divided by 0.05 seconds per poll.",
+  explain: "8 / 0.05 is 160. In practice the screen closes much sooner: once the server has made the Remotes folder, the next poll finds it."
+}} />
+
+</Step>
+
+<Step id="hand-over" title="Where the checklist picture breaks">
+
+A real opening checklist is done by one person who walks through it. Server and client boot in parallel on two machines, and the engine can run other scripts at any yield. The client has no way to know the server finished its list; it can only wait for something observable.
+
+<Analogy id="boot-opening-checklist" stage="break" />
+
+<Ask id="wait-for-what" kind="mcq" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "Which of these is a signal the client can actually observe to know the server's Remotes.init has run?",
+  options: [
+    "The Remotes folder appears in ReplicatedStorage",
+    "The server prints a line",
+    "The server's require list finishes",
+    "game:IsLoaded() returns true"
+  ],
+  answer: 0,
+  why: [
+    "The client can observe the replicated Remotes folder and wait for it to appear.",
+    "A server log line is not a signal the client script can wait on.",
+    "The server's require sequence is internal, so the client needs a replicated object to observe.",
+    "IsLoaded does not confirm that the server has finished this custom setup."
+  ],
+  hint: "The client can only see what replicates.",
+  explain: "A folder in ReplicatedStorage replicates, so the client can wait for it. A server print never reaches the client's script, and IsLoaded only says the initial instances arrived, not that the server's own setup is done."
+}} />
+
+</Step>
+
+<Step id="ordering-tools" title="Build it: mark the order, then read it back">
+
+Pros keep boot order explicit and testable. Here are the shapes you will meet.
+
+<Alternatives title="Ways to order startup" items={[
+  { name: "One entry script with explicit start calls", what: "A written list, as in init.server.luau.", when: "Small and mid-size games, and any team that wants to read boot order in one file.", tradeoffs: "You maintain the list by hand; forgetting a start call fails quietly." },
+  { name: "Lifecycle hooks (Init, then Start)", what: "Frameworks such as the archived Knit call every service's Init first, then every Start.", when: "Codebases that grew many services with cross-dependencies.", tradeoffs: "Hides order behind conventions, and Knit is archived.", link: "https://github.com/Sleitnick/Knit" },
+  { name: "Dependency injection", what: "Each module declares what it needs and a loader starts things in dependency order.", when: "Large studios with many packages.", tradeoffs: "More machinery to learn and debug." },
+  { name: "Auto-load every ModuleScript in a folder", what: "A loop requires and starts everything it finds.", when: "Teams that want no boilerplate.", tradeoffs: "Start order becomes the order of children, which changes without warning." }
+]} />
+
+<Pro>
+
+Professionals write the start order once, comment every line whose position matters (as the wrench line is), and add a test for the dangerous ones. They also treat first-join timing as a bug class of its own: any code that assumes a player already has a character, a profile or a tool is reviewed for what happens when it does not.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/server/init.server.luau"]}>
+
+<Do expect="Studio shows the Server script under ServerScriptService, with the services as its children.">
+
+Check out the tag with `git checkout m06-drone-wrench`, run `rojo serve` and connect the plugin.
+
+</Do>
+
+<Do expect="Output shows boot remotes first and boot policy last, both from the server.">
+
+In `src/server/init.server.luau`, add `print("boot remotes")` on the line before `Remotes.init()` and `print("boot policy")` on the line after `PolicyProbe.start()`. Press **Play** and filter Output to the server.
+
+</Do>
+
+<Do expect="git status shows a clean working tree.">
+
+Stop and remove both prints with `git checkout -- src/server/init.server.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="boot-order-list" level={1} start="m06-drone-wrench" criteria={[
+  "You write the start list from Remotes.init through PolicyProbe.start from memory",
+  "You mark which calls have a comment explaining their position"
+]} hints={[
+  "Check your list against the Source block in this lesson.",
+  "Only the wrench has a comment in the m06 file."
+]} solution={`Remotes.init, WorldLook.start, CombatService.start, MapBuilder.build, DataService.start, MonetizationService.start, CoinService.start, ShopService.start, DroneService.start, RoundService.start, ExhibitService.start, TeamService.start, AnnounceService.start, PolicyProbe.start`}>
+
+Write the server start order from memory, then check it.
+
+</Challenge>
+
+<Ask id="client-wait" kind="fix" skills={["boot-order", "beacon-yard"]} data={{
+  prompt: "This client snippet works in Studio on your fast machine and fails for some real players. Which line is the bug?",
+  lines: [
+    "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")",
+    "local folder = ReplicatedStorage:FindFirstChild(\"Remotes\")",
+    "local shopBuy = folder:WaitForChild(\"ShopBuy\")",
+    "shopBuy:FireServer(\"Speed\")"
+  ],
+  answer: 1,
+  fixed: "local folder = ReplicatedStorage:WaitForChild(\"Remotes\")",
+  hint: "Which call gives up at once if the server has not created the folder yet?",
+  explain: "FindFirstChild returns nil immediately if the server's Remotes.init has not run, and the next line then indexes nil. WaitForChild yields until the folder appears."
+}} />
+
+<Challenge id="boot-order-client" level={2} start="m06-drone-wrench" criteria={[
+  "You open src/client/init.client.luau and src/client/Hud.luau",
+  "You find the line where the client waits for the Remotes folder",
+  "You explain what would happen if it used FindFirstChild instead of WaitForChild"
+]} hints={[
+  "Search Hud.luau for WaitForChild.",
+  "FindFirstChild returns nil at once if the folder is not there yet."
+]}>
+
+Find where the client waits for the server, and say what breaks without the wait.
+
+</Challenge>
+
+<Challenge id="boot-order" level={3} start="m06-drone-wrench" test="boot-order" criteria={[
+  "init.server.luau sets workspace attribute WrenchBeforeMap to true",
+  "Self-check, the test cannot see it: the attribute is set on the line after CombatService.start() and before MapBuilder.build(), and the wrench still starts before the map",
+  "The Course Runner prints TEST PASS boot_wrench_before_map and a pass code"
+]} hints={[
+  "workspace:SetAttribute(\"WrenchBeforeMap\", true) is visible from any side.",
+  "The test also checks a Wrench exists in StarterPack, the backpack or the character.",
+  "If you set it after MapBuilder.build you have missed the point of the comment."
+]}>
+
+Leave a mark in the live server that the wrench started before the map. The solution is `challenges/solutions/boot-order.md` in the game repo.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="boot-opening-checklist" stage="retire" />
+
+<Recap points={[
+  "init.server.luau has two lists. Requires only run module bodies; the start calls do the work, in an order written by hand, so WorldLook can be required late and started second.",
+  "Each position has a reason: Remotes before anything that fires, the wrench before any call that yields, the map before what needs its parts, data before anything that reads profiles.",
+  "The client cannot see the server's list. It waits for something that replicates, such as the Remotes folder, and ReplicatedFirst lets a loading screen run before the rest arrives, for at most 8 seconds."
+]} analogies={["boot-opening-checklist"]} review={["first-spawn", "start-order", "late-require", "needs-map", "wait-for-what"]} next="m3-client-server/remotes" />
+
+<Narration>
+
+Join Beacon Yard a split second after the server starts, and the map is still being built. Your character spawns, and Roblox copies the contents of StarterPack into your backpack at that exact moment. If the wrench is not there yet, you spawn with an empty hand for the rest of your session, and no log will tell you why.
+
+That is a boot-order bug, and the server entry script is written to avoid it. It has two lists. First, a block of requires, which only run each module's body. Then a block of start calls, which do the actual work in an order written by hand. They are allowed to disagree. The lighting module is required near the end and started second.
+
+Every position in the start list has a reason. Remotes first, because everything else fires them. The wrench before the map, because the map build can yield, and the engine can spawn a character at any yield. Data before the services that read profiles. The drone before the round, because the round is handed the drone's switch.
+
+The client has the mirror problem. It cannot see the server's list. It can only wait for something that replicates, so the HUD waits for the Remotes folder. And a loading script in ReplicatedFirst runs before everything else arrives, and gives up after eight seconds if the server never shows.
+
+Open the checklist, read each line, and ask what breaks if it moves.
+
+</Narration>
+
+</Step>

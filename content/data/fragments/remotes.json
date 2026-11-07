@@ -1,0 +1,77 @@
+{
+  "glossary": [
+    {
+      "id": "buffer",
+      "term": "Buffer",
+      "short": "A fixed block of bytes that you read and write yourself, used to send small, exact payloads.",
+      "thinkOfItAs": "A strip of numbered boxes where you decide what goes in each one.",
+      "body": "buffer.create(size) makes a block of zeroed bytes. buffer.writeu8, writeu16 and writef32 store a value in 1, 2 or 4 bytes at an offset, and the read functions take it back out. Networking libraries pack remote payloads into buffers to cut bandwidth. Both sides must agree on the layout.",
+      "related": [
+        "remote-event"
+      ],
+      "docs": "https://luau.org/library"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "remote-function-call",
+      "concept": "A RemoteFunction",
+      "says": "A phone call on hold",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "Dialling and waiting on the line",
+          "real": "InvokeServer yielding until the server returns"
+        },
+        {
+          "analogy": "The person answering",
+          "real": "The OnServerInvoke callback"
+        },
+        {
+          "analogy": "The answer you hear",
+          "real": "The value the callback returns"
+        }
+      ],
+      "breaksWhen": "If the server calls a player, the player controls the line: a disconnected client throws an error, and a hung or modified client that never returns leaves the server's script yielding forever",
+      "trueModel": "InvokeServer and InvokeClient yield until a response arrives. A server that invokes a client has no way to force an answer, so servers should avoid depending on clients and should answer with events instead."
+    },
+    {
+      "id": "unreliable-shout",
+      "concept": "An UnreliableRemoteEvent",
+      "says": "Shouting across a noisy field",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "Shouting a position",
+          "real": "FireServer or FireClient on an UnreliableRemoteEvent"
+        },
+        {
+          "analogy": "Some words get lost in the wind",
+          "real": "Dropped, unordered messages"
+        },
+        {
+          "analogy": "Shouting the latest again a moment later",
+          "real": "Streaming positions that replace each other"
+        }
+      ],
+      "breaksWhen": "Shouting is fine for a position that is replaced a moment later, never for anything that must arrive once; and a payload over 1000 bytes is dropped outright",
+      "trueModel": "UnreliableRemoteEvent skips resends and ordering to save latency and traffic. It is for continuously changing or short-lived data only; anything that changes game state exactly once belongs on a RemoteEvent."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-unreliable",
+      "title": "UnreliableRemoteEvent",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/UnreliableRemoteEvent",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "luau-buffer",
+      "title": "Luau standard library: buffer",
+      "publisher": "luau.org",
+      "url": "https://luau.org/library",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

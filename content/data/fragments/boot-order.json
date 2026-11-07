@@ -1,0 +1,39 @@
+{
+  "analogies": [
+    {
+      "id": "boot-opening-checklist",
+      "concept": "Boot order",
+      "says": "The opening checklist for the arena",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "Unlocking the doors first",
+          "real": "Remotes.init creating the folder everything else uses"
+        },
+        {
+          "analogy": "Lights on before the crowd enters",
+          "real": "WorldLook.start setting the lighting before the round stores it"
+        },
+        {
+          "analogy": "Staff at their posts before the whistle",
+          "real": "The wrench in StarterPack before any call that can yield"
+        },
+        {
+          "analogy": "The checklist itself",
+          "real": "The written start list in init.server.luau"
+        }
+      ],
+      "breaksWhen": "A real checklist is walked through by one person. The server and every client boot at the same time on different machines, the engine can run other scripts at any yield, and a client cannot see the server's list: it can only wait for something that replicates",
+      "trueModel": "Boot order is the order of start calls in one entry script per side. Any call that yields lets the engine run other work, including spawning characters, so what must exist early goes before the first yield, and clients wait on replicated signals such as a folder appearing."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-loading-screens",
+      "title": "Loading screens",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/players/loading-screens",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

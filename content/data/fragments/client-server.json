@@ -1,0 +1,98 @@
+{
+  "citations": [
+    {
+      "id": "rbx-leaderstats",
+      "title": "Leaderboards",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/players/leaderboards",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-instance-streaming",
+      "title": "Instance streaming",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/workspace/streaming",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "m3-review-require-cache",
+      "lesson": "m2-luau/luau-modules",
+      "kind": "mcq",
+      "skills": ["luau-modules"],
+      "data": {
+        "prompt": "Both CoinService and ShopService call require on DataService on the server. How many copies of DataService's module table exist in that server?",
+        "options": [
+          "One: require runs the ModuleScript once per side and caches the returned table",
+          "Two: one copy per script that calls require",
+          "One per player in the server",
+          "Zero until the first player leaves"
+        ],
+        "answer": 0,
+        "hint": "How does Luau handle repeated require calls on the same ModuleScript?",
+        "explain": "require runs a ModuleScript once in a given Luau context and hands the same cached table to every caller, which is why CoinService and ShopService share one DataService state."
+      }
+    },
+    {
+      "id": "m3-review-nil-lookup",
+      "lesson": "m2-luau/debugging-basics",
+      "kind": "predict",
+      "skills": ["luau-basics", "debugging"],
+      "data": {
+        "prompt": "What does this print?",
+        "code": "local prices = { Speed = 25 }\nprint(prices[\"speed\"])",
+        "options": ["nil", "25", "false", "An error on line 2"],
+        "answer": 0,
+        "hint": "Luau table keys are case-sensitive.",
+        "explain": "Reading a missing key from a Luau table returns nil quietly rather than throwing. Only indexing nil later throws an error."
+      }
+    },
+    {
+      "id": "m3-review-task-order",
+      "lesson": "m2-luau/events-and-tasks",
+      "kind": "predict",
+      "skills": ["events", "tasks"],
+      "data": {
+        "prompt": "In what order do these three lines print?",
+        "code": "print(\"A\")\ntask.defer(function()\n\tprint(\"B\")\nend)\nprint(\"C\")",
+        "options": ["A, C, B", "A, B, C", "B, A, C", "C, A, B"],
+        "answer": 0,
+        "hint": "Does task.defer run immediately or after the current thread finishes?",
+        "explain": "task.defer schedules the function for the next resumption point after the current thread finishes, so A and C print before B."
+      }
+    },
+    {
+      "id": "m3-review-server-storage",
+      "lesson": "m1-studio/data-model",
+      "kind": "mcq",
+      "skills": ["data-model"],
+      "data": {
+        "prompt": "Why does Beacon Yard map src/server into ServerScriptService instead of ReplicatedStorage?",
+        "options": [
+          "ServerScriptService never replicates to clients, keeping server code off players' devices",
+          "ReplicatedStorage cannot hold ModuleScripts",
+          "ServerScriptService runs faster on mobile devices",
+          "Rojo only syncs scripts into ServerScriptService"
+        ],
+        "answer": 0,
+        "hint": "Which services are visible to clients?",
+        "explain": "Everything in ReplicatedStorage is copied to every client. ServerScriptService stays strictly on the server."
+      }
+    },
+    {
+      "id": "m3-review-vector-dist",
+      "lesson": "m1-studio/math-3d",
+      "kind": "predict",
+      "skills": ["math-3d"],
+      "data": {
+        "prompt": "CoinService checks distance with (a - b).Magnitude. What does this print?",
+        "code": "local a = Vector3.new(0, 0, 0)\nlocal b = Vector3.new(3, 0, 4)\nprint((b - a).Magnitude)",
+        "options": ["5", "7", "12", "25"],
+        "answer": 0,
+        "hint": "Magnitude is the 3D length sqrt(dx^2 + dy^2 + dz^2).",
+        "explain": "The offset is (3, 0, 4), and sqrt(3*3 + 4*4) is sqrt(25) = 5 studs."
+      }
+    }
+  ]
+}

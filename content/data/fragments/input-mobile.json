@@ -1,0 +1,10 @@
+{
+  "citations": [
+    { "id": "rbx-mobile-input", "title": "Mobile input", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/input/mobile", "accessed": "2026-11-13" },
+    { "id": "rbx-cas", "title": "ContextActionService", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/ContextActionService", "accessed": "2026-11-25" },
+    { "id": "rbx-input", "title": "Input", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/input", "accessed": "2026-11-13" },
+    { "id": "rbx-input-action-system", "title": "Input Action System", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/input/input-action-system", "accessed": "2026-11-25" },
+    { "id": "rbx-guiservice", "title": "GuiService (SelectedObject and player preferences)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/GuiService", "accessed": "2026-11-13" },
+    { "id": "rbx-accessibility", "title": "Accessibility guidelines", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/publishing/accessibility", "accessed": "2026-11-13" }
+  ]
+}

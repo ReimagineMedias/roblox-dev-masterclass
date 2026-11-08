@@ -1,0 +1,483 @@
+---
+title: "Physics: constraints, assemblies, network ownership"
+module: m4-gameplay
+order: 9
+kind: concept
+minutes: 85
+prereqs:
+  - m4-gameplay/drone
+  - m4-gameplay/npc-pathfinding
+objectives:
+  - Join parts with HingeConstraint, RopeConstraint and WeldConstraint and predict how each moves
+  - Explain what an assembly is and why anchoring one part changes the whole assembly
+  - Decide which machine should simulate a part, and when to keep it on the server
+  - Filter collisions with collision groups, and let players drag a part with a DragDetector the server checks
+summary: Learn Roblox physics from Beacon Yard's exhibit. A hinged sign, a roped crate and welded meshes teach constraints, assemblies and network ownership, and why the drone stays anchored.
+milestone: m05-the-round
+---
+
+<Step id="push-the-sign" title="Push the sign">
+
+In the south-west corner of the yard there is a small exhibit: a wooden sign on a post, a crate tied to a metal hitch, and a lamp. Walk into the sign and it swings away from you, then settles. Shove the crate and it slides until the rope goes tight. No script moves either of them after Play starts.
+
+<Clip src="/media/physics/hinge-and-rope.mp4" poster="/media/physics/exhibit-still.webp" transcript="/media/physics/hinge-and-rope.vtt" title="The physics exhibit" beats={[
+  { t: 6, do: "Watch the sign. Does anything push it back to the middle?" },
+  { t: 13, do: "Watch the crate. What stops it?" }
+]}>
+The sign swings on a hinge with no motor; the crate stops when its 8-stud rope is tight.
+</Clip>
+
+The physics engine moved them. `ExhibitService` arrives at `m06-drone-wrench` (the milestone this lesson's BuildAlong moves you to from `m05-the-round`) and only builds the parts and the joints once at boot. This lesson is about those joints, called <Term id="constraint" />s, and about who runs the physics.
+
+<Ask id="who-moves-sign" kind="mcq" skills={["physics"]} data={{
+  prompt: "After Play starts, what moves the sign when you walk into it?",
+  options: [
+    "The physics engine, because the sign is unanchored and joined by a hinge",
+    "ExhibitService, which sets the sign's CFrame every frame",
+    "Your client, through a remote",
+    "A tween started by the round"
+  ],
+  answer: 0,
+  why: [
+    "The collision moves the unanchored sign through physics, and its hinge limits that movement.",
+    "ExhibitService builds the sign, then the solver moves it when you bump it.",
+    "A normal character collision can move the sign without a special remote.",
+    "The moving sign is a physics exhibit, independent of the round's timing."
+  ],
+  hint: "Search ExhibitService for anything that runs after start.",
+  explain: "ExhibitService builds the exhibit once. The sign is unanchored, so the solver moves it when your character collides with it, within the hinge's limits."
+}} />
+
+</Step>
+
+<Step id="hinge" title="A hinge: rotation around one axis">
+
+A `HingeConstraint` joins two attachments so the parts can only rotate around one shared axis: `Attachment0`'s X axis<Cite id="rbx-hinge" />. The post is anchored; the sign is not, so the sign is the part that turns.
+
+<Source at="m06-drone-wrench" file="game/src/server/ExhibitService.luau" start='local hinge = Instance.new("HingeConstraint")' end="hinge.Parent = post" />
+
+`ActuatorType` decides whether the hinge drives itself. `Motor` spins at an angular velocity, `Servo` turns to a target angle, and `None`, used here, does nothing on its own. Limits keep the swing between -55° and 55°, and `Restitution` 0.15 makes the sign bounce only a little off those stops.
+
+<Ask id="hinge-range" kind="number" skills={["physics"]} data={{
+  prompt: "LowerAngle is -55 and UpperAngle is 55. Through how many degrees can the sign swing from one stop to the other?",
+  answer: 110,
+  unit: "degrees",
+  hint: "From -55 up to 0, then from 0 up to 55.",
+  explain: "55 + 55 = 110 degrees. A gentle push stays well inside that; the limits only matter when someone runs into the sign."
+}} />
+
+</Step>
+
+<Step id="rope" title="A rope: a maximum, not a rod">
+
+A `RopeConstraint` keeps two attachments from getting **farther** apart than its `Length`. They may come closer; then the rope is slack<Cite id="rbx-rope" />. `CrateRope` ties the top of the hitch to the top of the crate with a length of 8.
+
+<Source at="m06-drone-wrench" file="game/src/server/ExhibitService.luau" start='local rope = Instance.new("RopeConstraint")' end="rope.Parent = hitch" />
+
+<Run id="rope-taut" expect={`slack
+taut`}>
+
+```luau
+local LENGTH = 8
+local function ropeState(hitch, crate)
+	local dx, dy, dz = crate[1] - hitch[1], crate[2] - hitch[2], crate[3] - hitch[3]
+	local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+	return if distance >= LENGTH then "taut" else "slack"
+end
+print(ropeState({ -23, 8, -24 }, { -19, 3.5, -20 }))
+print(ropeState({ -23, 8, -24 }, { -17, 3.5, -19 }))
+```
+
+</Run>
+
+<Ask id="anchor-crate" kind="predict" skills={["physics"]} data={{
+  prompt: "Someone sets crate.Anchored = true in ExhibitService. What happens when you shove the crate?",
+  code: "local crate = part(exhibit, \"Crate\", CRATE_SIZE, position, color, Enum.Material.WoodPlanks, true)",
+  options: [
+    "Nothing; anchored parts are not simulated, so the crate stays put",
+    "It slides until the rope is tight, as before",
+    "The rope pulls the hitch over",
+    "The rope breaks"
+  ],
+  answer: 0,
+  why: [
+    "Anchoring keeps the crate in place when you push against it.",
+    "The rope could go taut as an unanchored crate slid, but anchoring holds the crate still.",
+    "The shove cannot move the anchored crate, so the rope cannot transmit that movement to the hitch.",
+    "The shove leaves the crate fixed, so the rope never gets pulled farther by this push."
+  ],
+  hint: "Which parts does the physics engine move?",
+  explain: "The solver never moves an anchored part. The crate becomes a wall, and the rope can only ever be slack or exactly tight."
+}} />
+
+</Step>
+
+<Step id="assemblies" title="Welds and assemblies">
+
+A `WeldConstraint` holds two parts in the same position relative to each other, touching or not<Cite id="rbx-weld" />. Parts joined by welds move as one rigid body, an **assembly**. Movable joints such as hinges join assemblies into a bigger mechanism<Cite id="rbx-assemblies" />.
+
+Beacon Yard uses welds to hang uploaded meshes on gameplay parts. The coin, the drone and the beacon each clone their mesh, switch off its collision, touch and query, make it `Massless`, and weld it to the invisible part the game actually uses. The drone's root is anchored and its mesh copies `Anchored` from it, so that weld joins two anchored parts and is inactive. The mesh follows because `PivotTo` moves the whole model. A weld does its real work on unanchored parts, such as a crate.
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="descendant.Anchored = parent.Anchored" end="weld.Parent = descendant" />
+
+`Massless` matters: a heavy mesh welded to a light part would change how the assembly moves. Switching off `CanQuery` and `CanTouch` keeps the costume out of raycasts and touch events, so the art can change without changing the game.
+
+<Ask id="massless" kind="mcq" skills={["physics", "assemblies"]} data={{
+  prompt: "An unanchored crate has a large, decorative metal mesh welded to it, with Massless off. What changes?",
+  options: [
+    "The crate assembly gets much heavier and harder to push",
+    "Nothing; welded parts never add mass",
+    "The mesh falls off",
+    "The crate becomes anchored"
+  ],
+  answer: 0,
+  why: [
+    "The welded mesh contributes its mass to the assembly, making it harder to push.",
+    "The weld joins the parts, and the attached mesh still contributes mass with Massless off.",
+    "The weld holds the mesh in the assembly while the assembly gains mass.",
+    "Welding another unanchored part changes assembly mass without anchoring it."
+  ],
+  hint: "Welded parts become one assembly.",
+  explain: "An assembly's mass is the sum of its parts. Massless removes a decorative part from that sum, which is why the meshes in Beacon Yard set it."
+}} />
+
+</Step>
+
+<Step id="ownership" title="Who runs the physics">
+
+Physics in Roblox is shared out. The server always owns anchored parts. For unanchored parts, the engine gives the simulation to a nearby player's device, so pushing the crate feels instant for the player doing it<Cite id="rbx-network-ownership" />. That machine is the part's network owner.
+
+<Analogy id="network-ownership-ball" stage="use" />
+
+Through `m06-drone-wrench`, Beacon Yard never calls `SetNetworkOwner` (the scrap crawler at `m08-crawler` is the first to). The sign and the crate follow the default rule, and that is fine for loose props. The drone is the opposite case. Its root is anchored, so the server always owns it, and no client can ever move the part the wrench raycast is aimed at.
+
+<Shot src="/media/physics/exhibit-still.webp" app="studio" hotspots="/media/physics/exhibit-still.hotspots.json" tour alt="Roblox Studio during Play showing the physics exhibit in the yard: the hinged sign reading Physics, Push the sign, the wooden crate, the lamp post, and the HUD.">
+The exhibit at rest. Select a pin to see which constraint holds each part.
+</Shot>
+
+<Ask id="crate-owner" kind="mcq" skills={["physics", "network-ownership"]} data={{
+  prompt: "A player stands right next to the crate and nobody has called SetNetworkOwner. Which machine most likely simulates the crate?",
+  options: [
+    "That player's client",
+    "The server, always",
+    "Every client at once",
+    "Nobody until the crate is touched"
+  ],
+  answer: 0,
+  why: [
+    "Automatic ownership can give the unanchored crate to a nearby player's client.",
+    "With automatic ownership on, the server can transfer simulation to a nearby client.",
+    "One network owner simulates the crate at a time, while other clients receive its motion.",
+    "Automatic ownership can select a nearby client before anyone touches the crate."
+  ],
+  hint: "The engine hands unanchored parts near a character to that character's player.",
+  explain: "By default ownership follows proximity. The nearby player's device simulates the crate and its positions replicate to the server and to everyone else."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the ball picture breaks">
+
+Holding a ball means you control it, and that is the problem. Answer first, then open the breakdown.
+
+<Analogy id="network-ownership-ball" stage="break" />
+
+<Ask id="ownership-choice" kind="match" skills={["network-ownership", "security"]} data={{
+  prompt: "Match each object to the ownership it should have.",
+  pairs: [
+    ["The exhibit crate", "Default: a nearby client may own it"],
+    ["The drone's root", "Anchored, so always the server"],
+    ["The scrap crawler's root (from m08)", "Unanchored, kept on the server with SetNetworkOwner(nil)"],
+    ["A car the player drives", "The driver, with SetNetworkOwner(player)"]
+  ],
+  hint: "Ask: does it matter for gameplay if a cheater moves it?",
+  explain: "Props can follow the default. Anything that decides damage or score stays with the server, either anchored or with SetNetworkOwner(nil). A vehicle is given to its driver so steering feels instant."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: the exhibit">
+
+<Alternatives items={[
+  { name: "Constraints", what: "Hinge, rope, spring, prismatic and mover constraints solved by the physics engine.", when: "Doors, signs, ropes, vehicles: anything that should react to collisions. What the exhibit uses.", tradeoffs: "Behaviour depends on mass and ownership, and is harder to make exactly repeatable.", link: "https://create.roblox.com/docs/physics/mechanical-constraints" },
+  { name: "Tweens on anchored parts", what: "TweenService moves an anchored part along a fixed curve.", when: "Gates, lifts and anything that must end in an exact place, like Beacon Yard's gates.", tradeoffs: "No physical reaction; a player standing in the way is pushed or clipped." },
+  { name: "Scripted CFrame each frame", what: "The server sets a CFrame on Heartbeat, as the drone does.", when: "Enemies and hitboxes that must be server-authoritative.", tradeoffs: "You write the motion, and moving a part this way never fires Touched." }
+]} />
+
+<Pro>
+
+Professionals decide ownership on purpose for every moving thing, and write the decision down. Anything that hurts, scores or carries a player is either anchored or server-owned; props are left to the default for smoothness. They test physics with two clients and some lag, because ownership handovers only show up there.
+
+</Pro>
+
+<BuildAlong from="m05-the-round" to="m06-drone-wrench" files={["src/server/ExhibitService.luau", "src/server/init.server.luau"]}>
+
+<Do expect="ExhibitService.luau is new, and init.server.luau calls ExhibitService.start(map.yard) right after RoundService.start.">
+
+In the game repo, run `git diff m05-the-round m06-drone-wrench -- src/server/init.server.luau` and open `src/server/ExhibitService.luau` at `m06-drone-wrench`.
+
+</Do>
+
+<Do expect="Workspace.Yard.PhysicsExhibit holds SignPost, Sign, Hitch, Crate, LampPost and Lamp, with SignHinge under the post and CrateRope under the hitch.">
+
+Run `rojo serve`, connect Studio, press Play and expand the exhibit in Explorer.
+
+</Do>
+
+<Do expect="Pushing the sign makes it swing and settle; CurrentAngle on SignHinge changes in the Properties window and stays between -55 and 55.">
+
+Switch to the Server view, select `SignHinge`, then switch back and walk into the sign.
+
+</Do>
+
+<Do expect="The crate stops moving away once the rope is drawn as a straight line between the hitch and the crate.">
+
+Push the crate away from the hitch.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="collision-groups" title="Who blocks whom: collision groups">
+
+At `m14-ship` the yard has a drone and a scrap crawler. Before you change anything, predict what happens when they meet.
+
+<Ask id="drone-meets-crawler" kind="predict" skills={["physics"]} data={{
+  prompt: "The drone flies straight through the spot where the crawler is walking. What happens?",
+  code: "root.Anchored = true\nroot.CanCollide = false -- the drone's root, in DroneService",
+  options: [
+    "They pass through each other; the drone is not solid and is moved by PivotTo, so nothing blocks it",
+    "The crawler is knocked over by the drone",
+    "The drone stops in front of the crawler",
+    "Both stop, because two solid enemies cannot overlap"
+  ],
+  answer: 0,
+  why: [
+    "With CanCollide off the drone's root never blocks anything, and PivotTo places it without physics.",
+    "Knocking the crawler over needs a solid part pushing it, and the drone's root is not solid.",
+    "The drone's path is set by PivotTo each frame, which ignores what is in the way.",
+    "Only the crawler is solid here, so there is nothing for it to collide with."
+  ],
+  hint: "Look at CanCollide on the drone's root.",
+  explain: "The drone already passes through everything. A collision group would change nothing between these two. Groups matter for parts that are solid."
+}} />
+
+The crawler is solid, and so are players. Two problems follow. Players crowd the coin pads and block each other, and a few players standing in a gap between scrap stacks can wall the crawler in. A **collision group** fixes both. Every part has a `CollisionGroup` name, `"Default"` unless you change it, and a table of rules says which groups collide. Register groups and set rules with `workspace:RegisterCollisionGroup` and `workspace:CollisionGroupSetCollidable`; the old `PhysicsService` versions are deprecated. Do it from one script, because script order is not guaranteed. Studio shows the table in **Window ⟩ 3D ⟩ Collision Groups**<Cite id="rbx-collisions" />.
+
+```luau
+-- src/server/CollisionRules.luau, started first in init.server.luau
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+
+local CollisionRules = {}
+
+local function put(part: Instance, group: string)
+	if part:IsA("BasePart") then
+		part.CollisionGroup = group
+	end
+end
+
+function CollisionRules.start()
+	workspace:RegisterCollisionGroup("Players")
+	workspace:RegisterCollisionGroup("Crawler")
+	workspace:CollisionGroupSetCollidable("Players", "Players", false)
+	workspace:CollisionGroupSetCollidable("Players", "Crawler", false)
+
+	local function onCharacter(character: Model)
+		for _, part in character:GetDescendants() do
+			put(part, "Players")
+		end
+		character.DescendantAdded:Connect(function(part)
+			put(part, "Players")
+		end)
+	end
+	local function onPlayer(player: Player)
+		player.CharacterAdded:Connect(onCharacter)
+		if player.Character then
+			onCharacter(player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+
+	CollectionService:GetInstanceAddedSignal("Crawler"):Connect(function(root)
+		put(root, "Crawler")
+	end)
+end
+
+return CollisionRules
+```
+
+Both groups still collide with `Default`, so walls, scrap and the crate stop players and the crawler as before. The crawler can still bite you: its attack is a distance check, not a bump.
+
+<BuildAlong from="m14-ship" files={["src/server/CollisionRules.luau", "src/server/init.server.luau"]}>
+
+<Do expect="Window ⟩ 3D ⟩ Collision Groups during Play lists Default, Players and Crawler, with Players against Players and Players against Crawler unticked.">
+
+Add `CollisionRules.luau`, require it in `init.server.luau`, and call `CollisionRules.start()` before `CrawlerService` starts so the first crawler's root is caught by the tag signal.
+
+</Do>
+
+<Do expect="In a Server & Clients test with 2 clients, the two characters walk through each other but not through the scrap stacks or the shop walls.">
+
+Walk one player into the other, then into a wall.
+
+</Do>
+
+<Do expect="During a drill the crawler walks straight through a player standing in its way, and still bites when it is within reach.">
+
+Start a drill and stand still in the crawler's path.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="drag-crate" title="Drag the crate, with the server's permission">
+
+A `DragDetector` makes a part draggable with a mouse, a finger or a gamepad, with no input code<Cite id="rbx-drag-detectors" />. Put one in the exhibit crate. `DragStyle` `TranslatePlane` drags along the ground plane. `ResponseStyle` `Physical` moves an unanchored part with constraint forces, so the crate still slides, hits things and stops at the end of its 8-stud rope.
+
+Who may drag is a server decision. With `RunLocally` false, the default, the client only sends its input and the server performs the drag, and any permission or constraint function must live in a server script. Set `PermissionPolicy` to `Scriptable` and register a function that gets the player and returns true or false.
+
+```luau
+-- in ExhibitService, after the crate and its rope exist
+local REACH = 12
+
+local drag = Instance.new("DragDetector")
+drag.DragStyle = Enum.DragDetectorDragStyle.TranslatePlane
+drag.ResponseStyle = Enum.DragDetectorResponseStyle.Physical
+drag.PermissionPolicy = Enum.DragDetectorPermissionPolicy.Scriptable
+drag:SetPermissionPolicyFunction(function(player: Player, _part: BasePart?)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if root == nil or not root:IsA("BasePart") then
+		return false
+	end
+	return (root.Position - crate.Position).Magnitude <= REACH
+end)
+drag.Parent = crate
+```
+
+<BuildAlong from="m14-ship" files={["src/server/ExhibitService.luau"]}>
+
+<Do expect="Standing by the crate, you can drag it across the ground; it stops when the rope is straight and bumps into the hitch post.">
+
+Add the block to `ExhibitService.start`, run `rojo serve`, press Play and drag the crate.
+
+</Do>
+
+<Do expect="From more than 12 studs away the crate does not move when you drag it.">
+
+Walk away and try again.
+
+</Do>
+
+<Do expect="A second client can drag the crate too, and both see the same motion.">
+
+Run a Server & Clients test with 2 clients and drag from each one in turn.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="drag-run-locally" kind="predict" skills={["physics", "security"]} data={{
+  prompt: "To make dragging feel snappier, someone sets drag.RunLocally = true and keeps the permission function in ExhibitService. What happens?",
+  code: "drag.RunLocally = true",
+  options: [
+    "The server never hears about the drag, so its permission function no longer decides anything",
+    "Nothing changes; the server still checks the distance",
+    "The crate becomes anchored",
+    "Only players within 12 studs can drag, checked twice"
+  ],
+  answer: 0,
+  why: [
+    "With RunLocally true no drag events reach the server, and functions must be registered in client scripts, where a cheater can change them.",
+    "The server-side function only runs when the drag is performed on the server, which RunLocally true turns off.",
+    "RunLocally changes where the drag is computed, not the crate's Anchored property.",
+    "The server check is skipped entirely, so the distance is checked nowhere you control."
+  ],
+  hint: "Read what RunLocally does to replication.",
+  explain: "RunLocally true keeps the drag on the client. Permission checks then live in client scripts and changes must be sent to the server by remotes, which brings back every validation problem remotes have. Keep it false for anything that matters."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="physics-servo" level={1} start="m06-drone-wrench" criteria={[
+  "With ActuatorType Servo and TargetAngle 0, the sign swings back to the middle after a push",
+  "ActuatorType is None again afterwards"
+]} hints={["Servo needs ServoMaxTorque large enough to move the sign, and an AngularSpeed above zero.", "Change it on the server in Play to try values quickly, then put the code back."]}>
+
+Turn the sign into a self-closing door with a servo, then restore it.
+
+</Challenge>
+
+<Ask id="motor-vs-servo" kind="mcq" skills={["physics"]} data={{
+  prompt: "You want a turnstile that keeps spinning slowly forever. Which ActuatorType?",
+  options: ["Motor", "Servo", "None", "Rope"],
+  answer: 0,
+  why: [
+    "Motor aims for an angular speed and can keep driving the turnstile around.",
+    "Servo aims for an angle and holds near that target rather than spinning indefinitely.",
+    "None leaves the hinge unpowered, so it cannot drive a continuous spin.",
+    "A rope is a different constraint, while Motor is the hinge actuator that drives rotation."
+  ],
+  hint: "One type aims for a speed, the other for an angle.",
+  explain: "Motor drives toward an angular velocity, so it keeps turning. Servo drives toward an angle and stops there. Rope is not an actuator type."
+}} />
+
+<Challenge id="physics-ownership" level={2} start="m06-drone-wrench" criteria={[
+  "In a two-client Server & Clients playtest, the crate's owner changes as players walk up to it",
+  "After adding crate:SetNetworkOwner(nil) on the server, it stays with the server",
+  "The call is removed again afterwards"
+]} hints={["Open the viewport's Visualization Options and turn on Network owners to colour parts by owner.", "Call SetNetworkOwner only on the server, after the crate is in Workspace."]}>
+
+Watch ownership move between two clients, then pin the crate to the server.
+
+</Challenge>
+
+<Challenge id="physics-guide-rope" level={3} start="m06-drone-wrench" test="physics" criteria={[
+  "A RopeConstraint named GuideRope, Length 4, Visible = true, exists under Workspace.Yard.PhysicsExhibit",
+  "Both of its attachments are on anchored BaseParts",
+  "GuideRope is added as a separate RopeConstraint (do not rename CrateRope)",
+  "challenges/physics.luau prints TEST PASS guide_rope"
+]} hints={["ExhibitService already has part and pointAttachment helpers.", "Put two thin anchored pegs 4 studs apart and tie them."]}>
+
+Add a second rope between two anchored pegs.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="network-ownership-ball" stage="retire" />
+
+<Recap points={[
+  "Constraints join attachments: a hinge rotates around Attachment0's X axis (None, Motor or Servo), a rope is a maximum distance, a weld fixes two parts together.",
+  "Welded parts form one assembly that moves and weighs as one; Massless and query-off keep decorative meshes out of gameplay.",
+  "Unanchored parts are simulated by a nearby client by default; anything that decides gameplay is anchored or kept on the server with SetNetworkOwner(nil).",
+  "Collision groups decide which solid parts block each other (register them on workspace, not PhysicsService); a DragDetector with RunLocally off lets the server decide who may drag."
+]} analogies={["network-ownership-ball"]} review={["anchor-crate", "massless", "ownership-choice"]} next="m4-gameplay/players-teams-chat" />
+
+<Narration>
+
+In a corner of the yard there is a little physics exhibit. Walk into the wooden sign and it swings away, then settles. Shove the crate and it slides until its rope goes tight. No script is moving them. The physics engine is.
+
+The sign hangs on a hinge, a joint that only lets it turn around one axis. Its motor setting is none, so nothing pushes it back. Its limits stop it at fifty-five degrees either way. The crate is tied with a rope. A rope is a maximum, not a rod: the crate can come closer, but it can never get more than eight studs away. And if you anchor the crate, the rope can do nothing, because anchored parts are never simulated.
+
+Welds glue parts together into one assembly that moves and weighs as one. Beacon Yard welds its uploaded meshes onto simple invisible parts, and marks them massless and invisible to raycasts, so the art never changes how the game plays.
+
+Then there is the question of who runs the physics. The engine hands a loose part to the player standing next to it, like passing them the ball. That makes pushing the crate feel instant.
+
+But here the ball picture breaks. Whoever holds the ball controls it, and a cheater would happily carry it anywhere. That is fine for a crate. It is why the drone stays anchored, and why the crawler's body is kept on the server.
+
+</Narration>
+
+</Step>

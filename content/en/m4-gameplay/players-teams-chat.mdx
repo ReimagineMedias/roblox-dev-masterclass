@@ -1,0 +1,467 @@
+---
+title: "Players, characters, teams and chat"
+module: m4-gameplay
+order: 10
+kind: concept
+minutes: 75
+prereqs:
+  - m4-gameplay/coins
+  - m3-client-server/security
+objectives:
+  - Follow a player from PlayerAdded to a spawned character, and key saved data by UserId
+  - Create a Team under the Teams service and assign players to it
+  - Send system messages and add a chat command through TextChatService, and filter any text players write with TextService
+  - Explain the current chat age-check rules and check chat permissions before showing chat features
+summary: Players, characters, teams and chat in a Roblox game. Follow Beacon Yard's join flow and Drillers team, post system lines with TextChatService, filter player text, and meet today's chat age checks.
+milestone: m05-the-round
+---
+
+<Step id="two-players" title="Two players, one yard">
+
+Start a Studio **Server & Clients** playtest with 2 clients (from the playtest dropdown in the toolbar). Both windows show the cyan **Drillers** team in the player list. One player collects a coin and only their number goes up. One starts a drill, and both chat windows say `Drill started`.
+
+<Clip src="/media/players-teams-chat/two-clients.mp4" poster="/media/players-teams-chat/team-test.webp" transcript="/media/players-teams-chat/two-clients.vtt" title="Two clients in Server & Clients" beats={[
+  { t: 5, do: "Find the team row in the player list. What colour is it?" },
+  { t: 24, do: "Read the chat window. Who sent Drill started?" }
+]}>
+Two players join one server: same team, separate coins, one system line in both chats.
+</Clip>
+
+<Ask id="who-sent" kind="mcq" skills={["chat"]} data={{
+  prompt: "Who \"says\" Drill started in the chat window?",
+  options: [
+    "Nobody: each client draws a system message when the server tells it to",
+    "The player who held E",
+    "The server, as a player called Server",
+    "A bot account"
+  ],
+  answer: 0,
+  why: [
+    "The server sends an announcement, and each client shows it locally as a system line.",
+    "The player's press starts the sequence, but the displayed line does not come from that player's chat.",
+    "The server requests the announcement without creating a Player called Server.",
+    "The clients render a system message without needing a bot account."
+  ],
+  hint: "Read the comment at the top of AnnounceService.",
+  explain: "It is a system line, not a player speaking. The server fires Feedback with kind announce, and each client writes the text into its own chat window."
+}} />
+
+</Step>
+
+<Step id="join-flow" title="From joining to a body">
+
+The `Players` service holds a `Player` object for everyone in this server. `PlayerAdded` fires when someone joins; `PlayerRemoving` when they leave<Cite id="rbx-players" />. A player is not their body. The body is a separate `Model` with a `Humanoid`, the **character**, created when they spawn and replaced each time they respawn. `player.CharacterAdded` fires for each new one.
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="function DataService.applySpeed(player: Player)" end="humanoid.WalkSpeed = if profile.speedOwned then Config.BOOST_SPEED else Config.WALK_SPEED" />
+
+`DataService` keys every saved profile by `player.UserId`, a number that stays stable for that player in this game. The display name on the player list can change; a profile saved under it would be lost when it does<Cite id="rbx-users" />.
+
+<Ask id="join-order" kind="order" skills={["players"]} data={{
+  prompt: "Put a player's arrival in Beacon Yard in order.",
+  items: [
+    "Players.PlayerAdded fires on the server",
+    "TeamService sets player.Team to Drillers",
+    "The character spawns at the neutral Spawn",
+    "player.CharacterAdded fires, and DataService sets WalkSpeed from the profile"
+  ],
+  hint: "The team is a property of the Player, so it does not wait for a body.",
+  explain: "The Player object exists first. Its team is set straight away, then the character spawns, and anything about the body (WalkSpeed) waits for CharacterAdded."
+}} />
+
+</Step>
+
+<Step id="teams" title="A team is an instance under Teams">
+
+Teams are not a folder you invent. A `Team` instance must be a child of the `Teams` service; its `Name` and `TeamColor` show on the player list, and `AutoAssignable` places joiners on it<Cite id="rbx-teams" />. `TeamService` makes one team, Drillers, cyan, and assigns everyone.
+
+<Source at="m06-drone-wrench" file="game/src/server/TeamService.luau" start="function TeamService.start()" end="team.Parent = Teams" />
+
+The yard's `Spawn` is `Neutral`, so any team can spawn there, and its `Duration` is 0, so a fresh character gets no spawn `ForceField` that would block the drone.
+
+<Shot src="/media/players-teams-chat/leaderboard.webp" app="studio" hotspots="/media/players-teams-chat/leaderboard.hotspots.json" tour alt="Beacon Yard during Play with the player list open at the top right showing the Drillers team row and a player's coins, and the HUD at the top left.">
+The player list groups players under the Drillers team row.
+</Shot>
+
+<Ask id="team-in-workspace" kind="predict" skills={["teams"]} data={{
+  prompt: "A teammate refactors TeamService and parents the Team to Workspace instead. What does the player list show?",
+  code: "team.Parent = workspace",
+  options: [
+    "No team rows; a Team only counts under the Teams service",
+    "The same Drillers row",
+    "A Drillers row with no players",
+    "An error at boot"
+  ],
+  answer: 0,
+  why: [
+    "The player list gets its team rows from the Teams service, where this Team is now missing.",
+    "The Team still has its name, but its new parent keeps it out of the team list.",
+    "A Team under Workspace is outside the Teams service, so it cannot supply an empty row either.",
+    "The Team can exist under Workspace, but the player list ignores it there."
+  ],
+  hint: "Location is behaviour.",
+  explain: "The engine only treats Team instances under Teams as teams. In Workspace it is just an object, and players' Team property cannot point at a real team."
+}} />
+
+</Step>
+
+<Step id="chat" title="Chat goes through TextChatService">
+
+`TextChatService` runs in-game chat: the window, bubbles, channels, filtering, moderation and permissions<Cite id="rbx-text-chat" />. New experiences use `TextChatService` as their only chat system, enabled automatically, and it creates the `RBXGeneral` and `RBXSystem` channels. Beacon Yard still sets the `ChatVersion` property in two places. The project file writes `ChatVersion = TextChatService` into the place file that `rojo build` makes, as a guard for a place created before the switch. `AnnounceService.start` also tries to set it, inside `pcall`. That second attempt can never succeed, because game scripts are not allowed to write `ChatVersion`<Cite id="rbx-textchatservice" />; the `pcall` keeps it harmless. The property is deprecated for new experiences, so a place you create today needs neither line.
+
+`TextChannel:DisplaySystemMessage` only works on a client, and shows the line only to that user. So the server does not call it. `AnnounceService.say` fires the `Feedback` remote to every client with kind `announce`, and `SoundClient` on each client writes the line into `RBXGeneral`.
+
+<Source at="m06-drone-wrench" file="game/src/client/SoundClient.luau" start='if kind == "announce"' end="general:DisplaySystemMessage(text)" />
+
+<Ask id="system-line" kind="mcq" skills={["chat", "client-server"]} data={{
+  prompt: "Why does AnnounceService not call DisplaySystemMessage on the server?",
+  options: [
+    "DisplaySystemMessage only runs on a client and shows the line to that client only",
+    "The server has no chat window, but the call would reach everyone",
+    "System messages are banned on the server by the chat guidelines",
+    "It would be filtered into hashtags"
+  ],
+  answer: 0,
+  why: [
+    "DisplaySystemMessage is called locally, so each client displays the server's announcement on its own device.",
+    "The server needs to notify clients first because the method cannot be called there to broadcast the line.",
+    "The restriction is where this method runs, and the server can still send an announcement event.",
+    "Filtering is separate from the requirement to call this method on the client."
+  ],
+  hint: "Who can see a system message?",
+  explain: "It is a client-only method for that user's own window. To reach everyone, the server tells every client and each one displays it."
+}} />
+
+</Step>
+
+<Step id="filtering" title="Filter every word players write">
+
+Roblox filters messages that go through text chat for you. Anything else that players write and other players see, you must filter yourself: a crate name, a sign, a pet's name, a team motto. The docs are blunt: if Roblox finds a game that shows unfiltered text, the game is removed until it filters<Cite id="rbx-text-filtering" />.
+
+Filtering is a server job. The client sends the text in a remote; the server calls `TextService:FilterStringAsync(text, player.UserId)`, which yields and can fail, and then asks the result for the right version<Cite id="rbx-textservice" />:
+
+- `GetNonChatStringForBroadcastAsync()` for text everyone will see, such as a sign.
+- `GetNonChatStringForUserAsync(userId)` for text one particular user will see.
+
+```luau
+local TextService = game:GetService("TextService")
+
+local function filteredForEveryone(player: Player, text: string): string?
+	local ok, result = pcall(function()
+		return TextService:FilterStringAsync(text, player.UserId)
+	end)
+	if not ok then
+		return nil
+	end
+	local shown, filtered = pcall(function()
+		return result:GetNonChatStringForBroadcastAsync()
+	end)
+	return if shown then filtered else nil
+end
+```
+
+<Concept analogy="remote-event-desk">
+
+A crate name arrives at the server like a note at the front desk. The engine stamps who sent it, and every word on it is untrusted until the clerk has checked it.
+
+</Concept>
+
+<Analogy id="remote-event-desk" stage="use" />
+
+If either call fails, show nothing: never fall back to the raw text. Text players can edit is also a way to chat, so the chat guidelines require a rate limit of at least one minute between submissions per player, on top of filtering<Cite id="rbx-chat-guidelines" />. Text you write yourself, like `Drill started`, needs no filter.
+
+<Ask id="filter-fix" kind="fix" skills={["chat", "security"]} data={{
+  prompt: "This server code puts a player's crate name on a sign everyone can see. Which line breaks the rules?",
+  lines: [
+    "local ok, result = pcall(TextService.FilterStringAsync, TextService, name, player.UserId)",
+    "local label = sign.SurfaceGui.TextLabel",
+    "if not ok then",
+    "\tlabel.Text = name",
+    "else",
+    "\tlocal shown, text = pcall(result.GetNonChatStringForBroadcastAsync, result)",
+    "\tlabel.Text = if shown then text else \"\"",
+    "end"
+  ],
+  answer: 3,
+  fixed: "\tlabel.Text = \"\" -- show nothing when filtering fails",
+  hint: "What does everyone see when the filter call fails?",
+  explain: "Falling back to the raw name shows unfiltered text the moment the filter service hiccups. Show nothing, or a fixed placeholder, and try again later."
+}} />
+
+</Step>
+
+<Step id="age-checks" title="Chat and age checks today">
+
+As of November 2026, Roblox requires every user to complete an **age check**, by facial age estimation or ID verification, before they can use experience chat, voice chat or friends chat. Users without one have chat off. Age-checked users chat with people in similar age groups (5 to 8, 9 to 12, 13 to 15, 16 to 17, 18 to 20, 21 and over) and with Trusted Friends, and younger users need a parent's consent for some chat settings. The groups and settings can vary by region<Cite id="rbx-help-chat" /><Cite id="rbx-help-age-checks" />.
+
+For you as a developer, the rule is short: let `TextChatService` do this, and never build a way around it. The chat guidelines say chat must go through TextChatService, which applies privacy settings, age-based limits, filtering and reporting automatically. Before you show a chat button or a "message this player" feature, ask `TextChatService:CanUserChatAsync(userId)` or, for two players, `CanUsersChatAsync(fromId, toId)`, and hide it when the answer is false. Both methods are server-only and a chat button lives on the client, so ask on the server and send the answer to the client<Cite id="rbx-chat-guidelines" />.
+
+One more change is scheduled: from May 2027, **platform-integrated chat** will be required for all games. With it, Roblox renders all chat and your code can no longer read message text<Cite id="rbx-platform-chat" />. Beacon Yard only posts system lines, so it is ready.
+
+<Ask id="age-rules" kind="multi" skills={["chat", "safety"]} data={{
+  prompt: "Which of these are true for a Roblox game today?",
+  options: [
+    "A player without an age check has chat off, whatever your game does",
+    "CanUserChatAsync tells you whether to show chat features to a player",
+    "A text box that lets players message each other every few seconds, outside TextChatService, is allowed if you filter it",
+    "Your game must check players' ages itself before letting them chat"
+  ],
+  answer: [0, 1],
+  hint: "Who enforces age checks, and what counts as chat?",
+  explain: "Roblox enforces age checks inside TextChatService; your job is to route chat through it and respect CanUserChatAsync. Fast player-to-player text outside it is chat, and filtering alone does not make it allowed."
+}} />
+
+</Step>
+
+<Step id="commands-and-tags" title="A /crew command and a team tag">
+
+Two chat features most games have: a command players type, and a tag beside a name. Beacon Yard has neither yet, so you build both as an extension of `m14-ship`.
+
+A command is a `TextChatCommand` inside `TextChatService`. Its `PrimaryAlias` is what the player types, such as `/crew`. When someone sends it, the command's `Triggered` event fires with the sender's `TextSource` and the message, and a server script can answer<Cite id="rbx-chat-commands" />. The yard answers through its own `Feedback` remote, so the reply is a system line in the sender's window only, drawn the same way as `Drill started`.
+
+```luau
+-- src/server/CrewCommand.luau
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
+
+local CrewCommand = {}
+
+function CrewCommand.start()
+	local command = TextChatService:WaitForChild("CrewCommand") :: TextChatCommand
+	command.Triggered:Connect(function(source: TextSource, _message: string)
+		local player = Players:GetPlayerByUserId(source.UserId)
+		local team = if player then player.Team else nil
+		local feedback = ReplicatedStorage:WaitForChild("Remotes"):FindFirstChild("Feedback")
+		if player == nil or team == nil or feedback == nil or not feedback:IsA("RemoteEvent") then
+			return
+		end
+		local count = #team:GetPlayers()
+		feedback:FireClient(player, "announce", `{count} on {team.Name} right now`)
+	end)
+end
+
+return CrewCommand
+```
+
+A tag is a client job. `TextChatService.OnIncomingMessage` is a callback each client sets once. Return a `TextChatMessageProperties` with a new `PrefixText` and the name is drawn with it. The callback must not yield, so it reads the speaker's `Team`, which every client already knows<Cite id="rbx-chat-tags" />.
+
+```luau
+-- inside ChatTags.start() in src/client/ChatTags.luau
+TextChatService.OnIncomingMessage = function(message: TextChatMessage)
+	local source = message.TextSource
+	local player = if source then Players:GetPlayerByUserId(source.UserId) else nil
+	local team = if player then player.Team else nil
+	if team == nil then
+		return nil
+	end
+	local props = Instance.new("TextChatMessageProperties")
+	local hex = team.TeamColor.Color:ToHex()
+	props.PrefixText = `<font color="#{hex}">[{team.Name}]</font> {message.PrefixText}`
+	return props
+end
+```
+
+<BuildAlong from="m14-ship" files={["default.project.json", "src/server/CrewCommand.luau", "src/server/init.server.luau", "src/client/ChatTags.luau", "src/client/init.client.luau"]}>
+
+<Do expect="After rojo serve syncs, Explorer shows CrewCommand, a TextChatCommand with PrimaryAlias /crew, under TextChatService.">
+
+In `default.project.json`, add a child to the `TextChatService` entry: `"CrewCommand": { "$className": "TextChatCommand", "$properties": { "PrimaryAlias": "/crew" } }`.
+
+</Do>
+
+<Do expect="In a Server & Clients test with 2 clients, typing /crew shows 2 on Drillers right now as a system line in the sender's chat only; the other client sees nothing.">
+
+Add `CrewCommand.luau` from the first block, require it in `init.server.luau` and call `CrewCommand.start()` right after `TeamService.start()`.
+
+</Do>
+
+<Do expect="Ordinary messages from both players show a cyan [Drillers] before the name in both chat windows.">
+
+Add `ChatTags.luau` with a `start` function around the second block (plus `GetService` lines for `Players` and `TextChatService`), and call it from `init.client.luau`.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="crew-future" kind="mcq" skills={["chat"]} data={{
+  prompt: "From May 2027 platform-integrated chat is required. Which of the two features you just built keeps working?",
+  options: [
+    "The /crew command; the [Drillers] tag stops showing",
+    "The [Drillers] tag; the /crew command stops working",
+    "Both keep working unchanged",
+    "Neither; both read message text"
+  ],
+  answer: 0,
+  why: [
+    "Platform-integrated chat moves chat commands to TextChatCommand and lists chat prefixes as not supported.",
+    "The command is a TextChatCommand, the route platform-integrated chat keeps; the prefix is the part it drops.",
+    "The docs list PrefixText prefixes as not supported once platform-integrated chat is on.",
+    "The command never reads message text: Triggered hands the server the sender, and the reply is a system line."
+  ],
+  hint: "One feature uses the instance the migration guide points to. The other uses PrefixText.",
+  explain: "Platform-integrated chat keeps TextChatCommand and replaces the prefix system with roles Roblox renders. Build commands this way now, and treat a PrefixText tag as temporary."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the controller picture breaks">
+
+<Analogy id="client-controller" stage="use" />
+
+The client is your screen and controller at home. Controllers send requests; they do not move the real players. Except one: your own character. Answer first, then open the breakdown.
+
+<Analogy id="client-controller" stage="break" />
+
+<Ask id="walkspeed-local" kind="predict" skills={["client-server", "players"]} data={{
+  prompt: "An exploiter skips the shop and runs this on their client. What happens?",
+  code: "local humanoid = game.Players.LocalPlayer.Character.Humanoid\nhumanoid.WalkSpeed = 24",
+  options: [
+    "Their character really runs at 24, and everyone sees it move faster",
+    "Only their screen speeds up; others see them at 16",
+    "The server resets it at once",
+    "Nothing; clients cannot change WalkSpeed"
+  ],
+  answer: 0,
+  why: [
+    "With normal character ownership, the client simulates faster movement that other players can see.",
+    "The speed setting stays local, but the resulting character movement reaches other players.",
+    "An immediate reset would require server-side enforcement, which this example does not include.",
+    "The client can set its own Humanoid's speed and use it while simulating the character."
+  ],
+  hint: "Who simulates your own character?",
+  explain: "Each client simulates its own character and sends the movement up, so a local WalkSpeed change moves the real body. That is why speed boosts are sold on the server, and why serious games also check movement on the server."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: team and chat line">
+
+<Alternatives items={[
+  { name: "Default TextChatService window", what: "Roblox's chat window and bubbles, customised with properties and callbacks.", when: "Almost every game, including Beacon Yard.", tradeoffs: "Your styling options are limited to what the service exposes." },
+  { name: "TextChannelWindow", what: "A chat window you place in your own UI, rendered by Roblox, for platform-integrated chat.", when: "Games that want chat in a custom layout and are moving to platform-integrated chat.", tradeoffs: "Message text is not available to your code.", link: "https://create.roblox.com/docs/chat/platform-integrated-chat" },
+  { name: "Custom chat UI on TextChatService", what: "Your own UI that sends with TextChannel:SendAsync and reads incoming messages.", when: "Games that needed full control before platform-integrated chat.", tradeoffs: "Being phased out: from May 2027 platform-integrated chat is required and these APIs return empty strings." }
+]} />
+
+<Pro>
+
+Studios treat chat and user text as a compliance surface. One server module owns all filtering with pcall and a safe fallback, every editable text has a per-player rate limit, chat features are hidden with CanUserChatAsync, and nothing outside TextChatService lets players talk. Saved data is always keyed by UserId.
+
+</Pro>
+
+<BuildAlong from="m05-the-round" to="m06-drone-wrench" files={["src/server/TeamService.luau", "src/server/AnnounceService.luau", "src/client/SoundClient.luau", "default.project.json"]}>
+
+<Do expect="TeamService.luau and AnnounceService.luau are new, and default.project.json gains a TextChatService entry with ChatVersion set to TextChatService.">
+
+In the game repo, run `git diff --stat m05-the-round m06-drone-wrench -- src/server/TeamService.luau src/server/AnnounceService.luau default.project.json`.
+
+</Do>
+
+<Do expect="RoundService calls AnnounceService.say inside pcall with the text Drill started when the round goes Active.">
+
+Run `git diff m05-the-round m06-drone-wrench -- src/server/RoundService.luau` and find the announce call.
+
+</Do>
+
+<Do expect="Two windows open. Both player lists show the Drillers team in cyan with two players under it.">
+
+Build the place with `rojo build -o beacon-yard.rbxlx`, open that file (a session opened before ChatVersion was set cannot switch it), then open the playtest dropdown and start **Server & Clients** with 2 clients.
+
+</Do>
+
+<Do expect="Both clients' chat windows show Drill started as a system line.">
+
+Start a drill from either client.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="players-team-colour" level={1} start="m06-drone-wrench" criteria={[
+  "The Drillers row shows a different colour in the player list",
+  "TeamColor is Cyan again afterwards"
+]} hints={["TeamColor takes a BrickColor, such as BrickColor.new(\"Bright orange\").", "It is set in TeamService.start."]}>
+
+Recolour the team and see where the colour appears, then put it back.
+
+</Challenge>
+
+<Challenge id="players-crate-name" level={2} start="m06-drone-wrench" criteria={[
+  "A client can send a name for the exhibit crate through a remote",
+  "The server filters it with FilterStringAsync and GetNonChatStringForBroadcastAsync before showing it on a SurfaceGui",
+  "A failed filter shows nothing, and each player can rename at most once a minute"
+]} hints={[
+  "Add a remote name to Remotes.luau's list.",
+  "Keep a table of the last rename time per player on the server.",
+  "Wrap both filter calls in pcall."
+]}>
+
+Let players name the crate, safely and within the chat guidelines.
+
+</Challenge>
+
+<Ask id="userid-key" kind="mcq" skills={["players"]} data={{
+  prompt: "Why should a game identify each player by player.UserId instead of player.Name or player.DisplayName?",
+  options: [
+    "A user can change their username or display name; UserId stays fixed to the account",
+    "player.Name cannot be stored as a string",
+    "UserId is shorter to type",
+    "Usernames are hidden on the server"
+  ],
+  answer: 0,
+  why: [
+    "UserId persists across username and display-name changes, so the account keeps the same key.",
+    "Name is a string you can store, but it can change after you store it.",
+    "The stable link to the account is what matters, regardless of identifier length.",
+    "The server can read the name, but a name is a poor key because it can change."
+  ],
+  hint: "What happens after a player renames their account?",
+  explain: "Identifiers must not change. A renamed player would look like a brand-new account under the new name, and someone else who later claimed the old name would inherit their identity."
+}} />
+
+<Challenge id="players-spectators" level={3} start="m06-drone-wrench" test="players-teams-chat" criteria={[
+  "A second Team named Spectators exists under Teams with AutoAssignable = false and TeamColor = BrickColor.new(\"Really red\")",
+  "Every current player stays on Drillers and carries a YardTeam attribute set to \"Drillers\"",
+  "challenges/players-teams-chat.luau prints TEST PASS for spectators_team and yard_team"
+]} hints={[
+  "Create Spectators in TeamService.start next to Drillers with AutoAssignable = false and TeamColor = BrickColor.new(\"Really red\").",
+  "Set the YardTeam attribute to \"Drillers\" in assign, where player.Team is set."
+]}>
+
+Add a Spectators team that nobody joins automatically.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "A Player joins first and its character spawns later; save by UserId, change the body on CharacterAdded, and put Team instances under the Teams service.",
+  "Chat goes through TextChatService; system lines are drawn per client, and any player-written text others see is filtered on the server with FilterStringAsync and rate-limited.",
+  "Roblox requires an age check before anyone can chat and groups users by age; check CanUserChatAsync, never route around TextChatService, and plan for platform-integrated chat in May 2027.",
+  "A chat command is a TextChatCommand whose Triggered event runs on the server; a chat tag sets PrefixText in the client's OnIncomingMessage, and platform-integrated chat drops tags but keeps commands."
+]} analogies={["client-controller"]} review={["join-order", "filter-fix", "age-rules"]} next="m4-gameplay/input-mobile-1" />
+
+<Narration>
+
+Start a test with two players and watch. Both land on the cyan Drillers team. One picks up a coin and only their number goes up. One starts a drill, and both chat windows say Drill started.
+
+A player and a character are different things. The Player object arrives first, the moment someone joins. The character, the body you walk around in, spawns afterwards and is replaced every time you respawn. Saved coins are keyed by the user's id number, never their name, because names can change.
+
+A team is an instance that lives under the Teams service. Beacon Yard makes one, Drillers, and puts everyone on it.
+
+Chat runs through TextChatService. The drill message is a system line. The server tells every device, and each device writes it into its own chat window. A chat command, like slash crew, is a TextChatCommand: the server hears it and answers with a system line of its own.
+
+If players can type text that others see, like a name for the crate, you must filter it on the server with TextService before showing it, and limit how often they can change it. If the filter fails, show nothing.
+
+And chat itself has changed. Today, everyone needs an age check before they can chat, and they chat with people of a similar age. Your game does not check ages. TextChatService does. Your job is never to build a way around it.
+
+Last, a picture that breaks. Your device is a controller, sending requests. Except for your own character. Your device moves that body itself, so a cheater can change its speed.
+
+</Narration>
+
+</Step>

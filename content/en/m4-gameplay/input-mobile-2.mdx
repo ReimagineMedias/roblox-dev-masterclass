@@ -1,0 +1,200 @@
+---
+title: "Input everywhere, part 2: move the yard to the Input Action System"
+module: m4-gameplay
+order: 12
+kind: lab
+minutes: 40
+prereqs:
+  - m4-gameplay/input-mobile-1
+objectives:
+  - Build Beacon Yard's controls from an InputContext per context, an InputAction per control and an InputBinding per key
+  - Draw touch buttons and link them with UIButton, and keep a menu's keys out of gameplay with a higher, sinking context
+  - Move Controls.luau and CameraClient's zoom handler off ContextActionService without changing any other script
+summary: Move Beacon Yard's Controls.luau from ContextActionService to the Input Action System, with a play context, a higher sinking menu context, Pressed events and touch buttons you draw.
+milestone: m14-ship
+---
+
+<Step id="read-controls" title="What you are replacing">
+
+At `m14-ship`, `Controls.luau` still holds the one table of bindings from part 1 and turns it into `ContextActionService` calls. This is the pair of functions you will rewrite:
+
+<Source at="m14-ship" file="game/src/client/Controls.luau" start="-- Binds one action on keyboard" end="ContextActionService:UnbindAction(name)" />
+
+`CombatClient`, `CameraClient` and `ShopGui` never call `BindAction` themselves. They call `Controls.bind` with an action name and a handler, so the work sits in one file.
+
+<Ask id="migrate-files" kind="mcq" skills={["input"]} data={{
+  prompt: "You move Controls.bind from BindAction to the Input Action System. Which scripts need edits beyond Controls.luau?",
+  options: [
+    "Only CameraClient's zoom handler, which reads the input state; CombatClient and ShopGui keep calling Controls.bind",
+    "CombatClient, CameraClient and ShopGui, because each one binds its own action",
+    "None at all, including the camera, because Controls.bind hides every difference",
+    "Only the server scripts, because the swing remote changes"
+  ],
+  answer: 0,
+  why: [
+    "Controls.bind keeps its name and arguments, so only a handler that reads the input state has to change.",
+    "Those three scripts call Controls.bind and do not call BindAction themselves.",
+    "A Pressed event passes no input state, so the zoom handler that reads one has to change.",
+    "The swing remote and its arguments stay the same; only how the press is heard on the client changes."
+  ],
+  hint: "Which handler reads UserInputState?",
+  explain: "Everything binds through Controls.bind, so the move touches Controls.luau and the one handler that checks the input state."
+}} />
+
+</Step>
+
+<Step id="migrate" title="Move the yard to the Input Action System">
+
+In <XRef to="m4-gameplay/input-mobile-1" /> you bound the swing to every device, met the Input Action System's contexts, actions and bindings, and saw `Controls.luau` hold every binding in one table. Now you move the whole yard onto that system.
+
+At `m14-ship`, `Controls.luau` still calls `BindAction`. Every client script binds through `Controls.bind`, so the move touches two game files: `Controls.luau` itself, and `CameraClient`, whose zoom handler reads the input state. The public functions (`bind`, `unbind`, `onPress`, `inputs`) keep their names. What changes is behind them: two contexts, one action per control, and touch buttons you draw. One rule for later: under Server Authority, contexts must sit under the `Player` so the server knows whose input it is<Cite id="rbx-server-authority" />. The <XRef to="m12-advanced/custom-character-controllers" /> lesson clones them there.
+
+<Diagram id="yard-input-contexts" title="Beacon Yard's two input contexts" desc="A MenuContext box with CloseShop sits above a PlayContext box holding WrenchSwing, CameraFieldOfView and OpenSettings; an arrow from the menu down to play says B is sunk here while the shop is open." width={480} height={250} caption="MenuContext hears its keys first and stops them; it is on only while the shop is open.">
+<Node id="menu" x={110} y={20} w={260} h={70} side="client" label="MenuContext" sub="Priority 2000, Sink: CloseShop" />
+<Node id="play" x={110} y={160} w={260} h={70} side="client" label="PlayContext" sub="Priority 1000: Swing, Zoom, Settings" />
+<Edge from="menu" to="play" side="client" label="B stops here" />
+</Diagram>
+
+<BuildAlong from="m14-ship" files={["src/client/Controls.luau", "src/client/CameraClient.luau", "tests/client.luau"]}>
+
+<Do expect="During Play, Explorer shows ReplicatedStorage.Inputs with PlayContext (WrenchSwing, CameraFieldOfView, OpenSettings) and MenuContext (CloseShop), and each action holds one InputBinding per key.">
+
+In `Controls.luau`, keep the `BINDINGS` table and give each entry a `context`: `PlayContext` for the first three, `MenuContext` for `CloseShop`. Build an `InputContext` per context under a client-made `ReplicatedStorage.Inputs` folder, an `InputAction` of type `Bool` per action, and an `InputBinding` per key. Build all four actions on the first call, so `CloseShop` exists before the shop opens.
+
+</Do>
+
+<Do expect="In the device emulator on a phone, round Swing, Zoom and Settings buttons appear on the right, and tapping Swing swings. On a keyboard they are hidden.">
+
+Make a `TextButton` per touch action in a `TouchControls` ScreenGui, enabled only while `UserInputService.PreferredInput` is `Touch`, and add a binding whose `UIButton` points at it.
+
+</Do>
+
+<Do expect="With the Controller Emulator, B closes the open shop; with the shop closed, B does nothing of the yard's.">
+
+Make `bind` connect the handler to `Pressed` and set the action's `Enabled`, and `unbind` disconnect it. Switch a context on while one of its actions is bound. Give `MenuContext` `Priority` 2000 with `Sink` on, and `PlayContext` 1000.
+
+</Do>
+
+<Do expect="The default client suite passes again, and the level 3 check below prints TEST PASS for all seven checks.">
+
+Change `CameraClient`'s `onZoom` to take no arguments and drop its state check. Then update `tests/client.luau`, which reads bindings through `ContextActionService`, to read them from the actions instead. The challenge's solution has both blocks.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="menu-context" kind="mcq" skills={["input"]} data={{
+  prompt: "Why does CloseShop live in its own MenuContext with Sink on, instead of in PlayContext with the swing?",
+  options: [
+    "While the shop is open its B press is heard first and stopped there, and switching the context off on close removes it",
+    "An InputContext can only hold one action per gamepad button",
+    "ButtonB cannot be bound in a context that also holds ButtonR2",
+    "Sink is what makes an action's touch button visible"
+  ],
+  answer: 0,
+  why: [
+    "Priority orders the contexts and Sink keeps B from reaching anything below, which is the job ContextActionResult.Sink used to do.",
+    "A context holds many actions, and each action can have many bindings.",
+    "Bindings in one context can use any mix of buttons.",
+    "Touch buttons come from a binding's UIButton; Sink only decides whether lower contexts hear the key."
+  ],
+  hint: "What does a menu need to do to gameplay keys while it is open?",
+  explain: "Menus go in a higher context. When it is on, its keys are handled and sunk; when the menu closes, turning the context off hands every key back to play."
+}} />
+
+</Step>
+
+<Step id="same-note" title="The note at the front desk stays the same">
+
+<Analogy id="remote-event-desk" stage="use" />
+
+The migration changes how the client hears a press. The swing still ends in the same remote with the same arguments, a start point and a direction, and the server never learns which system heard the key. Answer first, then open the breakdown.
+
+<Analogy id="remote-event-desk" stage="break" />
+
+<Ask id="migrate-server" kind="mcq" skills={["input", "security"]} data={{
+  prompt: "After the move to the Input Action System, which server code in Beacon Yard has to change?",
+  options: [
+    "None: the Swing remote carries the same arguments and the server checks them the same way",
+    "The swing handler, which must now read the InputAction's state",
+    "The range check, which can trust the new Pressed event",
+    "The server must create the InputContexts so the client can use them"
+  ],
+  answer: 0,
+  why: [
+    "The remote's note is unchanged, and the server still checks range and cooldown as it did.",
+    "The server never sees an InputAction here; the client turns the press into the same remote call.",
+    "A client-side event is still the client's word, so the server keeps every check.",
+    "In this lesson the client builds its own contexts; the server has nothing to create."
+  ],
+  hint: "What does the clerk receive from the client?",
+  explain: "Only the client's way of hearing input changed. The note it sends, and the checks the server runs on it, are the same."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="input-actions" level={3} start="m14-ship" test="input-actions" criteria={[
+  "ReplicatedStorage.Inputs holds two InputContexts, PlayContext and MenuContext, and MenuContext has the higher Priority and Sink on",
+  "WrenchSwing (F, ButtonR2), CameraFieldOfView (Q, ButtonY) and OpenSettings (P, DPadUp) are Bool InputActions in PlayContext, each with a touch binding whose UIButton is set",
+  "CloseShop (ButtonB, no touch button) is in MenuContext, and no yard action is left in ContextActionService",
+  "challenges/input-actions.luau, run on the client, prints TEST PASS for all seven checks"
+]} hints={[
+  "Change only Controls.luau and CameraClient's zoom handler; every other script already calls Controls.bind.",
+  "Build all four actions on the first call, so CloseShop exists before the shop is ever opened.",
+  "Run the test from the client command bar during Play: require(game.ReplicatedStorage.GameTests.challenges[\"input-actions\"]).run(nil)"
+]}>
+
+Finish the migration from the build step: every yard control on the Input Action System, nothing left on `ContextActionService`.
+
+</Challenge>
+
+<Ask id="touch-buttons-input" kind="mcq" skills={["input"]} data={{
+  prompt: "A player on a phone connects a keyboard and presses F. The TouchControls ScreenGui is enabled only while UserInputService.PreferredInput is Touch. What do they see?",
+  options: [
+    "The touch buttons hide once the keyboard is the preferred input, and F still swings",
+    "The touch buttons stay, because the phone still has a touch screen",
+    "F does nothing, because the touch bindings own the swing action",
+    "The swing fires twice, once for F and once for the hidden button"
+  ],
+  answer: 0,
+  why: [
+    "PreferredInput follows the most recent input, so the buttons hide and the F binding on the same action still fires it.",
+    "The buttons follow PreferredInput, not whether a touch screen exists.",
+    "An action holds every binding at once; the keyboard binding works whether or not the touch buttons are visible.",
+    "One press is one Pressed event, and a hidden button sends no press."
+  ],
+  hint: "Which property follows the player's most recent input?",
+  explain: "The buttons show for touch and hide for everything else, while the action keeps its F and ButtonR2 bindings the whole time."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Only Controls.luau and CameraClient's zoom handler touch the input API, so the move to the Input Action System changes two files; every other script keeps calling Controls.bind.",
+  "The move means a play context and a higher, sinking menu context, Pressed instead of input states, and touch buttons you draw and link with UIButton.",
+  "Under Server Authority, contexts sit under the Player so the server knows whose input it is."
+]} analogies={["remote-event-desk"]} review={["migrate-files", "menu-context", "migrate-server", "touch-buttons-input"]} next="m5-ui-audio/ui" />
+
+<Narration>
+
+In the first part, Beacon Yard bound every control through one file, Controls dot luau, using the legacy binding call. Now you move that file onto the Input Action System.
+
+Only two game files change. Controls dot luau itself, and the camera's zoom handler, which used to read an input state. Every other script keeps calling the same four functions, so none of them notices. The server changes not at all: the note to the front desk is the same, and its checks are the same.
+
+Behind those functions there are now two contexts. Play holds the swing, the zoom and the settings button. Menu holds the shop's close button, and it sits above play with its sink switched on. While the shop is open, a press of B is heard by the menu first and stops there. When the shop closes, the menu context is switched off and every key goes back to play.
+
+Each control becomes an action with a type of bool, and each key becomes a binding under it. The handler connects to the pressed event, which fires once per press, so the old check for the begin state disappears. Build all four actions on the first call, so the close action exists before the shop is ever opened.
+
+The system draws no touch buttons for you. Make a button for each touch action, show them only while the player's preferred input is touch, and add a binding whose button points at yours.
+
+One rule for later. Under Server Authority, the contexts must live under the player, so the server knows whose input it is. The custom character controllers lesson clones them there.
+
+Finish with the challenge: every yard control on the Input Action System, and nothing left on the old service.
+
+</Narration>
+
+</Step>

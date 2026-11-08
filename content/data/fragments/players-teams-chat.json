@@ -1,0 +1,28 @@
+{
+  "glossary": [
+    {
+      "id": "text-filtering",
+      "term": "Text filtering",
+      "short": "Running player-written text through Roblox's filter before anyone else sees it.",
+      "thinkOfItAs": "A moderator who reads every sign before it goes up.",
+      "body": "Text chat is filtered for you. Any other text that players write and others see (names, signs, notes) must be filtered on the server with TextService:FilterStringAsync and then GetNonChatStringForBroadcastAsync or GetNonChatStringForUserAsync. If filtering fails, show nothing. Games that display unfiltered text are removed until they filter.",
+      "related": ["server"],
+      "docs": "https://create.roblox.com/docs/ui/text-filtering"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-players", "title": "Players", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/players", "accessed": "2026-11-13" },
+    { "id": "rbx-users", "title": "Users and scoped user IDs", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/players/users", "accessed": "2026-11-13" },
+    { "id": "rbx-teams", "title": "Teams", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/players/teams", "accessed": "2026-11-13" },
+    { "id": "rbx-text-chat", "title": "Text chat overview", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/chat/in-experience-text-chat", "accessed": "2026-11-13" },
+    { "id": "rbx-text-filtering", "title": "Text filtering", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/text-filtering", "accessed": "2026-11-13" },
+    { "id": "rbx-textservice", "title": "TextService (FilterStringAsync)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/TextService", "accessed": "2026-11-13" },
+    { "id": "rbx-chat-guidelines", "title": "Chat system guidelines", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/chat/guidelines", "accessed": "2026-11-13" },
+    { "id": "rbx-platform-chat", "title": "Platform-integrated chat", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/chat/platform-integrated-chat", "accessed": "2026-11-13" },
+    { "id": "rbx-chat-commands", "title": "Custom text chat commands", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/chat/examples/custom-text-chat-commands", "accessed": "2026-11-25" },
+    { "id": "rbx-chat-tags", "title": "Assign chat tags", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/chat/examples/group-chat-tags", "accessed": "2026-11-25" },
+    { "id": "rbx-textchatservice", "title": "TextChatService (ChatVersion, OnIncomingMessage)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/TextChatService", "accessed": "2026-11-25" },
+    { "id": "rbx-help-chat", "title": "How to chat on Roblox", "publisher": "Roblox Help Center", "url": "https://en.help.roblox.com/hc/en-us/articles/43611824582292-How-to-chat-on-Roblox", "accessed": "2026-11-13" },
+    { "id": "rbx-help-age-checks", "title": "Understanding Age Checks on Roblox", "publisher": "Roblox Help Center", "url": "https://en.help.roblox.com/hc/en-us/articles/39143693116052-Understanding-Age-Checks-on-Roblox", "accessed": "2026-11-13" }
+  ]
+}

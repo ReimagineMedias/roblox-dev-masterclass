@@ -1,0 +1,452 @@
+---
+title: "Input everywhere, part 1: keyboard, gamepad, touch and accessibility"
+module: m4-gameplay
+order: 11
+kind: concept
+minutes: 75
+prereqs:
+  - m4-gameplay/wrench
+  - m4-gameplay/animation
+objectives:
+  - Bind one action to keyboard, gamepad and touch, and pick an aim path from the player's input device
+  - Say what the Input Action System's contexts, actions and bindings are, and let players remap a binding safely
+  - Make menus work with gamepad selection
+  - Respect players' text size, transparency and reduced-motion settings, and never signal with colour alone
+summary: Make a Roblox game work on keyboard, gamepad and touch. Bind Beacon Yard's wrench swing everywhere, meet the Input Action System, add input remapping, gamepad UI selection, and accessibility for text size, colour and reduced motion.
+milestone: m06-drone-wrench
+---
+
+<Step id="three-devices" title="One swing, three devices">
+
+Open Studio's device emulator and pick a phone. A round **Swing** button appears on the right of the screen. Tap it and the wrench swings, exactly as `F` does on a keyboard and the right trigger does on a gamepad. The majority of Roblox sessions are played on phones and tablets<Cite id="rbx-mobile-input" />, so this button is not an extra.
+
+<Clip src="/media/input-mobile/touch-swing.mp4" poster="/media/input-mobile/device-emulator.png" transcript="/media/input-mobile/touch-swing.vtt" title="Swinging on a phone" beats={[
+  { t: 12, do: "Find the Swing button. Which side of the screen is it on?" },
+  { t: 16, do: "Which remote do you think the tap fires?" }
+]}>
+The emulated phone shows the WrenchSwing touch button; a tap fires the same remote as F.
+</Clip>
+
+<Ask id="same-remote" kind="mcq" skills={["input"]} data={{
+  prompt: "A phone player taps Swing, a PC player presses F. What reaches the server?",
+  options: [
+    "The same Swing remote with an origin and a direction, from both",
+    "A touch event from the phone and a key event from the PC",
+    "Different remotes, one per device",
+    "Only the PC player's swing; touch is client-only"
+  ],
+  answer: 0,
+  why: [
+    "Both controls call fireSwing and send the same two vectors through Swing.",
+    "Raw key and touch input stays on the client, which sends a common request.",
+    "The different bindings converge on the same remote.",
+    "A touch button can call the same client function to send Swing to the server."
+  ],
+  hint: "The device changes how the swing starts, not what is sent.",
+  explain: "Every device ends in fireSwing, which fires Swing with two vectors. The server never needs to know which device was used."
+}} />
+
+</Step>
+
+<Step id="bind-action" title="One action, many inputs">
+
+`CombatClient` binds a named action, `WrenchSwing`, with `ContextActionService:BindAction`. The third argument, `true`, asks Roblox to draw a touch button; the rest are the keys that trigger it<Cite id="rbx-cas" />.
+
+<Source at="m06-drone-wrench" file="game/src/client/CombatClient.luau" start="ContextActionService:BindAction(" end='ContextActionService:SetTitle("WrenchSwing", "Swing")' />
+
+The handler only acts on `UserInputState.Begin`, so one press is one swing, and returns `Sink` so the press does not also fall through to other bindings. The `Tool.Activated` event is a third door into the same `fireSwing`, for a click or tap while the tool is equipped.
+
+<Shot src="/media/input-mobile/device-emulator.png" app="studio" hotspots="/media/input-mobile/device-emulator.hotspots.json" tour alt="Roblox Studio's device emulator showing Beacon Yard on an emulated phone, with the HUD scaled down, a movement thumbstick at the bottom left and the Swing touch button at the bottom right.">
+The device emulator. Select the pins to find the Swing button and the scaled HUD.
+</Shot>
+
+<Ask id="pass-sink" kind="mcq" skills={["input"]} data={{
+  prompt: "The WrenchSwing handler returns Enum.ContextActionResult.Pass for every state except Begin. Why?",
+  options: [
+    "Releases and other states are not swings, so other bindings may use them",
+    "Pass makes the swing stronger",
+    "Pass is required or the button disappears",
+    "Pass sends the input to the server"
+  ],
+  answer: 0,
+  why: [
+    "Only Begin triggers a swing, so Pass leaves other states available to other bindings.",
+    "Pass controls local input handling, while damage is decided on the server.",
+    "The return value decides whether input is consumed, without changing how the touch button is created.",
+    "The remote call sends the swing, while Pass just leaves input available to other actions."
+  ],
+  hint: "Begin is the press. What are End and Cancel?",
+  explain: "Only the press is a swing. Passing the rest keeps the binding from swallowing input it does not use."
+}} />
+
+</Step>
+
+<Step id="aim" title="Aim depends on the device">
+
+A mouse can point anywhere on screen; a thumb on glass or a thumbstick cannot. `aim` picks a path with `UserInputService.MouseEnabled`. With a mouse, it casts a ray from the cursor. Without one, it uses the head and the camera's look direction.
+
+<Source at="m06-drone-wrench" file="game/src/client/CombatClient.luau" start="if not UserInputService.MouseEnabled then" end="return headPos, look" />
+
+It does not test `TouchEnabled`. Touch-screen laptops report `TouchEnabled` and still have a mouse, so "has touch" does not mean "is a phone"<Cite id="rbx-input" />. For UI that should change with the device the player is using right now, read `UserInputService.PreferredInput`, which follows the player's most recent input.
+
+<Ask id="laptop" kind="mcq" skills={["input"]} data={{
+  prompt: "A player on a touch-screen laptop swings with the mouse. Which aim path does Beacon Yard use?",
+  options: [
+    "The mouse ray, because MouseEnabled is true",
+    "The camera look vector, because TouchEnabled is true",
+    "Neither; the swing is rejected",
+    "Whichever input arrived first in the session"
+  ],
+  answer: 0,
+  why: [
+    "MouseEnabled selects cursor aim even on a device that also has a touch screen.",
+    "Touch support alone does not override the MouseEnabled branch.",
+    "The laptop can swing normally using the mouse ray.",
+    "The aim code checks the mouse capability when it runs, regardless of the first input."
+  ],
+  hint: "Which property does aim actually read?",
+  explain: "aim branches on MouseEnabled. A laptop with a mouse aims with the cursor even though it also has a touch screen."
+}} />
+
+</Step>
+
+<Step id="input-action-system" title="The newer way: the Input Action System">
+
+The ContextActionService reference now says `BindAction` is not recommended for new work and is planned for deprecation<Cite id="rbx-cas" />. Its replacement is the **Input Action System**: instead of calling a function, you create instances<Cite id="rbx-input-action-system" />.
+
+- An `InputContext` groups actions, such as `PlayContext` for gameplay and `MenuContext` for an open menu. `Enabled` switches the whole group. `Priority` decides which context hears a key first, and `Sink` stops that key from reaching contexts below it.
+- An `InputAction` is one thing the player does, such as `WrenchSwing`. With `Type` set to `Bool`, it fires `Pressed` once per press and `Released` once per release.
+- Each `InputBinding` under an action is one way to do it: a `KeyCode` such as `F` or `ButtonR2`, or a `UIButton` that points at a `GuiButton` for touch. The system draws no touch button for you. You make the button and link it.
+
+Here is the swing as instances, built from code in a client script:
+
+```luau
+local play = Instance.new("InputContext")
+play.Name = "PlayContext"
+play.Parent = inputsFolder -- ReplicatedStorage.Inputs, as the guide recommends
+
+local swing = Instance.new("InputAction")
+swing.Name = "WrenchSwing"
+swing.Type = Enum.InputActionType.Bool
+swing.Parent = play
+
+for _, key in { Enum.KeyCode.F, Enum.KeyCode.ButtonR2 } do
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = key
+	binding.Parent = swing
+end
+local touch = Instance.new("InputBinding")
+touch.UIButton = swingButton -- a TextButton you placed in a ScreenGui
+touch.Parent = swing
+
+swing.Pressed:Connect(fireSwing)
+```
+
+Open **Window > Input > Actions** to edit contexts, actions and bindings in the [Input Action Manager](https://devforum.roblox.com/t/full-release-input-action-manager/4965021). `InputActionLabel` is a [Studio beta](https://devforum.roblox.com/t/studio-beta-no-code-hotkey-hints-with-inputactionlabel/4779420/1). In a published game, use `InputAction.PreferredBinding` to get the current binding and render its key or button hint.
+
+<Ask id="pressed-handler" kind="predict" skills={["input"]} data={{
+  prompt: "The m06 WrenchSwing handler checks the input state and returns Pass or Sink. Connected to swing.Pressed instead, what does it need?",
+  code: "swing.Pressed:Connect(fireSwing)",
+  options: [
+    "Nothing extra: Pressed fires once per press with no state, so fireSwing is the whole handler",
+    "The same Begin check, because Pressed also fires on release",
+    "A return value of Sink, or the key reaches other actions",
+    "A BindAction call as well, to keep the touch button"
+  ],
+  answer: 0,
+  why: [
+    "Pressed only fires when a Bool action goes from not pressed to pressed, and it passes no state.",
+    "Release has its own event, Released, so Pressed never sees it.",
+    "Contexts handle sinking with their Sink property; an event handler's return value is ignored.",
+    "The touch button is an InputBinding whose UIButton points at your own GuiButton, so BindAction is not involved."
+  ],
+  hint: "Which event fires on release?",
+  explain: "Pressed and Released split the states for you, and Sink moved to the context. That is why the migration in part 2 deletes code from the handlers."
+}} />
+
+<Alternatives items={[
+  { name: "Input Action System", what: "InputContext, InputAction and InputBinding instances, set up in Studio or from code.", when: "New games and anything with menus that should switch controls, rebinding, or on-screen prompts.", tradeoffs: "Newer, so fewer tutorials and community examples, and you build your own touch buttons.", link: "https://create.roblox.com/docs/input/input-action-system" },
+  { name: "ContextActionService", what: "BindAction with a callback, keys and an optional touch button.", when: "Existing code such as Beacon Yard's Controls.luau, which still uses it at m14-ship.", tradeoffs: "Not recommended for new work and planned for deprecation." },
+  { name: "UserInputService events", what: "InputBegan and InputEnded for every raw input.", when: "Custom cameras, drag gestures and anything an action map cannot express.", tradeoffs: "You handle every device and every conflict yourself." }
+]} />
+
+<Ask id="which-api" kind="match" skills={["input"]} data={{
+  prompt: "Match each job to the tool that fits it best.",
+  pairs: [
+    ["A new Dash action on keyboard, gamepad and touch, rebindable", "Input Action System"],
+    ["Keep m06's WrenchSwing working while you migrate", "ContextActionService"],
+    ["A pinch-to-zoom gesture on the map screen", "UserInputService events"]
+  ],
+  hint: "One option is legacy, one is current, one is raw input.",
+  explain: "New actions belong in the Input Action System. Existing BindAction code keeps working until it is migrated. Gestures that are not simple presses use raw input events."
+}} />
+
+</Step>
+
+<Step id="remap" title="Let players remap">
+
+Many players need a different key: left-handed players, players with one hand, players whose keyboard has no easy `F`. With the Input Action System, remapping is changing a property. `InputBinding.KeyCode` is writable at runtime, so a settings menu can listen for the next key and assign it. Save the choice in the player's profile and apply it on join.
+
+Two rules keep remapping safe. Reserved inputs such as `Esc` and `F9` (an example list) cannot be bound. And a new key must not silently steal one that another action uses.
+
+<Run id="remap-conflict" expect={`false Q is already CameraFieldOfView
+false F9 is reserved
+true WrenchSwing is now G`}>
+
+```luau
+local bindings = { WrenchSwing = "F", CameraFieldOfView = "Q", Interact = "E" }
+local RESERVED = { Escape = true, F9 = true, F11 = true, F12 = true }
+
+local function remap(action, key)
+	if RESERVED[key] then
+		return false, key .. " is reserved"
+	end
+	for other, used in bindings do
+		if other ~= action and used == key then
+			return false, key .. " is already " .. other
+		end
+	end
+	bindings[action] = key
+	return true, action .. " is now " .. key
+end
+
+print(remap("WrenchSwing", "Q"))
+print(remap("WrenchSwing", "F9"))
+print(remap("WrenchSwing", "G"))
+```
+
+</Run>
+
+<Ask id="remap-q" kind="mcq" skills={["input", "accessibility"]} data={{
+  prompt: "A player rebinds WrenchSwing to Q and your menu allows it without a check. What breaks in Beacon Yard?",
+  options: [
+    "Q is already bound to the camera, so the actions compete for the same key",
+    "Nothing; actions can share keys",
+    "The server rejects swings from Q",
+    "Touch players lose the Swing button"
+  ],
+  hint: "What does CameraClient bind?",
+  answer: 0,
+  why: [
+    "Q is already assigned to the camera, so binding Swing to it creates a conflict.",
+    "Sharing a key can cause one action to take input from another, or trigger both depending on the bindings.",
+    "The server sees the Swing request without knowing which key started it.",
+    "The collision affects the Q binding and does not itself remove the touch button."
+  ],
+  explain: "CameraFieldOfView already uses Q. A remap screen must detect the clash and ask, or the player loses the zoom or gets two actions per press."
+}} />
+
+</Step>
+
+<Step id="gamepad-ui" title="Menus on a gamepad">
+
+A gamepad has no cursor. To use a menu, the player moves a **selection** from button to button with the stick or D-pad and presses a button to activate it. `GuiService.SelectedObject` is the element that currently has the selection<Cite id="rbx-guiservice" />. GuiButtons are selectable by default; `NextSelectionUp`, `Down`, `Left` and `Right` override where the stick goes.
+
+The m06 shop does not set a selection when it opens. A gamepad player has to press the Select button to enter UI navigation before they can buy anything. The m07 fix is three lines: when the shop opens, set `GuiService.SelectedObject` to the first button; when it closes, set it to nil; and let `ButtonB` close it.
+
+<Ask id="select-on-open" kind="fix" skills={["input", "ui"]} data={{
+  prompt: "A gamepad player opens the shop and can buy, but after closing it their thumbstick still moves an invisible selection instead of the character. Which line is missing its partner?",
+  lines: [
+    "local function openShop()",
+    "\tshop.Visible = true",
+    "\tGuiService.SelectedObject = speedButton",
+    "end",
+    "local function closeShop()",
+    "\tshop.Visible = false",
+    "end"
+  ],
+  answer: 5,
+  fixed: "\tshop.Visible = false\n\tGuiService.SelectedObject = nil",
+  hint: "What still holds the selection after the shop hides?",
+  explain: "Opening sets the selection; closing must clear it, or navigation stays on a hidden button. Set SelectedObject to nil when the menu closes."
+}} />
+
+</Step>
+
+<Step id="accessibility" title="Settings players already chose">
+
+Players set preferences in Roblox's own settings menu, and your UI can read them<Cite id="rbx-accessibility" />:
+
+- **Text size.** `GuiService.PreferredTextSize` grows text rendered at a fixed `TextSize`. Text with `TextScaled` on does not grow. Beacon Yard's HUD uses fixed sizes (22, 18, 16), so it follows the setting.
+- **Background transparency.** `GuiService.PreferredTransparency` is 1 by default and 0 for players who want solid panels. Multiply your `BackgroundTransparency` by it.
+- **Reduce motion.** `GuiService.ReducedMotionEnabled` is true for players who want less movement. `CameraClient` tweens the field of view over 0.35 seconds when you press `Q`; with reduced motion on, it should snap or fade instead.
+- **Colour.** Over 5% of people have some colour blindness. Never let colour alone carry meaning: a stunned drone turns white **and** gets an outline, and the shop's buttons are coloured **and** labelled.
+
+<Reference id="a11y-api" title="Player preference properties" api={[
+  { name: "GuiService.PreferredTextSize", signature: "Enum.PreferredTextSize", summary: "Medium by default; Large, Larger or Largest when the player wants bigger text." },
+  { name: "GuiService.PreferredTransparency", signature: "number, 0 to 1", summary: "1 by default; 0 when the player wants opaque backgrounds. Multiply BackgroundTransparency by it." },
+  { name: "GuiService.ReducedMotionEnabled", signature: "boolean", summary: "True when the player wants motion reduced or removed." },
+  { name: "GuiService.SelectedObject", signature: "GuiObject?", summary: "The element gamepad navigation has selected; set it when a menu opens, clear it when it closes." },
+  { name: "UserInputService.PreferredInput", signature: "Enum.PreferredInput", summary: "Touch, KeyboardAndMouse or Gamepad, following the player's most recent input." }
+]}>
+
+Listen with GetPropertyChangedSignal on each, because players can change them during a session.
+
+</Reference>
+
+<Ask id="a11y-check" kind="multi" skills={["accessibility"]} data={{
+  prompt: "Which of these respect the player's settings and needs?",
+  options: [
+    "TweenInfo.new(if GuiService.ReducedMotionEnabled then 0 else 0.35) for the FOV change",
+    "Labels with a fixed TextSize, so PreferredTextSize can grow them",
+    "Showing the drone's stun only by turning it white",
+    "TextScaled on every label, so text always fills its box"
+  ],
+  answer: [0, 1],
+  hint: "Two options ignore a setting or rely on colour alone.",
+  explain: "A zero-time tween snaps for reduced-motion players, and fixed text sizes follow the text-size setting. TextScaled ignores PreferredTextSize, and colour alone fails colour-blind players; Beacon Yard adds an outline."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the front desk picture breaks">
+
+<Analogy id="remote-event-desk" stage="use" />
+
+Three devices, one note to the front desk. The clerk does not care whether you wrote it with a pen, a keyboard or a thumb. Answer first, then open the breakdown.
+
+<Analogy id="remote-event-desk" stage="break" />
+
+<Ask id="device-claim" kind="mcq" skills={["input", "security"]} data={{
+  prompt: "Someone suggests letting touch players send a bigger WRENCH_RANGE in the Swing remote, because aiming on glass is harder. Why is that a bad idea?",
+  options: [
+    "The server cannot verify which device sent the note, so every cheater would claim to be on touch",
+    "Touch devices cannot send numbers",
+    "The range is already infinite on touch",
+    "Remotes cannot carry more than two arguments"
+  ],
+  answer: 0,
+  why: [
+    "A client-provided device label is not proof of device type, so it must not change the server's range check.",
+    "Touch clients can send numbers, which is why the server must decide which values to trust.",
+    "Touch controls still use the same finite range enforced on the server.",
+    "The protocol can carry arguments, but the server should keep range out of the client-controlled inputs."
+  ],
+  hint: "What does the engine stamp on the note, and what can lie?",
+  explain: "The server knows who sent a remote, not what they used. Make touch easier on the client (aim assist, a bigger button) and keep the server's checks the same for everyone."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: input and accessibility for m07">
+
+<Pro>
+
+Studios test every feature on a phone, a gamepad and a keyboard before calling it done, usually with the device emulator and a real phone. Bindings live in one place and are rebindable, every prompt shows the right glyph for the current device, and the settings menu covers text size, motion and colour. Accessibility settings are part of the definition of done, not a polish pass.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" to="m07-feel" files={["src/client/Controls.luau", "src/client/Accessibility.luau", "src/client/CombatClient.luau", "src/client/CameraClient.luau", "src/client/ShopGui.luau"]}>
+
+<Do expect="The emulator shows the phone layout with a Swing button; tapping it swings and the drone takes damage during a drill.">
+
+Press Play, open the device emulator from the **Test** tab and choose a phone.
+
+</Do>
+
+<Do expect="Controls.luau holds one BINDINGS table for WrenchSwing, CameraFieldOfView, OpenSettings and CloseShop, and wraps ContextActionService:BindAction so CombatClient, CameraClient and ShopGui all bind through Controls.bind.">
+
+Check out `m07-feel` and inspect `src/client/Controls.luau` and `git diff m06-drone-wrench m07-feel -- src/client/CombatClient.luau`. Notice that `m07-feel` puts every binding in `Controls.luau`. That one file is what keeps the move to the Input Action System small, as part 2 shows.
+
+</Do>
+
+<Do expect="Pressing Q (or Y on a gamepad, or Zoom on touch) with ReducedMotion on snaps camera.FieldOfView directly instead of tweening.">
+
+Open `src/client/Accessibility.luau` and `src/client/CameraClient.luau`. `Accessibility.start()` seeds the `ReducedMotion` player attribute from `GuiService.ReducedMotionEnabled`, and `CameraClient` checks `Accessibility.reducedMotion()` to snap instead of tweening. Toggle Reduce Motion in the Roblox settings menu or the yard's Settings panel and press `Q`.
+
+</Do>
+
+<Do expect="Opening the shop with a gamepad highlights the Speed button at once; ButtonB closes it via CloseShop and clears GuiService.SelectedObject so the thumbstick moves the character again.">
+
+Open `src/client/ShopGui.luau` and find where it sets `GuiService.SelectedObject = speedButton`, binds `CloseShop` (`ButtonB`) while open, and clears `SelectedObject` when closing.
+
+</Do>
+
+<Do expect="With LargeText on (or Roblox's Text Size raised), the registered HUD and shop labels scale up and still fit their panels.">
+
+Open the yard's Settings panel (`P` on keyboard, `DPadUp` on gamepad, or the Settings touch button) to toggle **Large text** and check how `Accessibility.text` rescales the HUD and shop.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="input-title" level={1} start="m06-drone-wrench" criteria={[
+  "In the device emulator, the touch button reads a new title",
+  "The title is Swing again afterwards"
+]} hints={["SetTitle is called right after BindAction.", "Do not add a second BindAction for the wrench."]}>
+
+Rename the touch button and find it in the emulator.
+
+</Challenge>
+
+<Challenge id="input-reduced-motion" level={2} start="m06-drone-wrench" criteria={[
+  "With Reduce Motion on, Q changes the field of view with no tween",
+  "With it off, the 0.35-second tween is unchanged",
+  "Changing the setting during Play takes effect on the next press"
+]} hints={["Read GuiService.ReducedMotionEnabled at the moment of the press, not once at start.", "A TweenInfo with time 0 snaps."]}>
+
+Make the field-of-view zoom respect Reduce Motion.
+
+</Challenge>
+
+<Ask id="preferred-input" kind="mcq" skills={["input"]} data={{
+  prompt: "A tablet player connects and starts using a Bluetooth gamepad. Which property tells your UI to show gamepad button prompts?",
+  options: ["UserInputService.PreferredInput", "UserInputService.TouchEnabled", "UserInputService.MouseEnabled", "GuiService.SelectedObject"],
+  answer: 0,
+  why: [
+    "PreferredInput tells the UI when active input has switched to the gamepad.",
+    "TouchEnabled reports a capability that can remain true while the player uses a controller.",
+    "MouseEnabled reports mouse capability rather than the currently preferred input method.",
+    "SelectedObject tells you what UI object has focus, without identifying the input method."
+  ],
+  hint: "Which property follows the player's most recent input?",
+  explain: "PreferredInput reports Gamepad once a gamepad is connected and used, even on a touch device. TouchEnabled would still be true."
+}} />
+
+<Challenge id="input-yard-hint" level={3} start="m06-drone-wrench" test="input-mobile" criteria={[
+  "A second action named YardHint is bound on the client with ContextActionService:BindAction",
+  "YardHint creates a touch button (createTouchButton = true) and binds Enum.KeyCode.G and Enum.KeyCode.ButtonL2",
+  "The WrenchSwing binding via ContextActionService is unchanged: touch button, F and ButtonR2",
+  "challenges/input-mobile.luau, run on the client, prints TEST PASS yard_hint"
+]} hints={[
+  "Bind YardHint in a new client module, not inside CombatClient, using ContextActionService:BindAction (the test reads ContextActionService:GetAllBoundActionInfo(), so an Input Action System binding will not be seen).",
+  "Pass true for createTouchButton, plus Enum.KeyCode.G and Enum.KeyCode.ButtonL2.",
+  "Run the check from the client command bar during Play."
+]}>
+
+Add a YardHint action with `ContextActionService` without disturbing the wrench. (Use `ContextActionService`: the test reads it.)
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "One named action takes keyboard, gamepad and touch, and every device sends the same Swing remote; aim branches on MouseEnabled, and PreferredInput follows the current device.",
+  "BindAction is legacy; the Input Action System's contexts, actions and bindings make remapping a property change, with reserved keys and conflicts checked.",
+  "Menus set and clear GuiService.SelectedObject for gamepads, and UI respects text size, transparency, reduced motion and never relies on colour alone.",
+  "Controls.luau holds every binding in one table, which is what keeps the move to the Input Action System in part 2 small."
+]} analogies={["remote-event-desk"]} review={["laptop", "remap-q", "a11y-check", "preferred-input"]} next="m4-gameplay/input-mobile-2" />
+
+<Narration>
+
+Open the device emulator, pick a phone, and a round Swing button appears. Tap it and the wrench swings, just as the F key does on a keyboard and the right trigger does on a gamepad. Most Roblox sessions are on phones and tablets, so that button matters.
+
+Beacon Yard binds one named action, WrenchSwing, to all three. However the swing starts, it ends in the same request to the server: a start point and a direction. Aiming is the only difference. With a mouse, the swing follows the cursor. Without one, it follows the camera. And notice it checks for a mouse, not for touch, because touch-screen laptops have both.
+
+The binding call Beacon Yard uses is now legacy. Roblox recommends the Input Action System, where actions and their keys are objects. In part 2 you move the yard onto it: one context for play, one for menus, an action per control, and touch buttons you draw yourself. Objects make remapping easy: a settings menu changes one property. Just never let a new key steal one that another action uses, like Q for the camera zoom.
+
+Gamepad players need a selection to use menus, so when the shop opens, select its first button, and when it closes, clear the selection.
+
+Players also choose settings for text size, background transparency and reduced motion. Read them. Snap the zoom instead of gliding it when motion is reduced, and never signal with colour alone.
+
+Last, the front desk picture breaks. The server knows who sent a note, not which device wrote it. So never trust a note that says, I'm on a phone, give me more range.
+
+</Narration>
+
+</Step>

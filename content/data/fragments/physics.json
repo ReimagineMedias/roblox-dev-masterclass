@@ -1,0 +1,20 @@
+{
+  "glossary": [
+    {
+      "id": "constraint",
+      "term": "Constraint",
+      "short": "A physics joint between two attachments, such as a hinge, rope, weld or spring.",
+      "thinkOfItAs": "A hinge, a rope or glue between two parts.",
+      "body": "Constraints connect Attachments on two parts and let the physics engine enforce a rule: rotate around one axis (HingeConstraint), stay within a length (RopeConstraint), stay fixed together (WeldConstraint). Mover constraints such as AlignPosition push parts toward a goal. They only move unanchored parts.",
+      "related": ["network-ownership"],
+      "docs": "https://create.roblox.com/docs/physics/mechanical-constraints"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-hinge", "title": "Hinge constraint", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/physics/constraints/hinge", "accessed": "2026-11-13" },
+    { "id": "rbx-rope", "title": "Rope constraint", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/physics/constraints/rope", "accessed": "2026-11-13" },
+    { "id": "rbx-weld", "title": "Weld constraint", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/physics/constraints/weld", "accessed": "2026-11-13" },
+    { "id": "rbx-assemblies", "title": "Assemblies", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/physics/assemblies", "accessed": "2026-11-13" },
+    { "id": "rbx-drag-detectors", "title": "3D drag detectors", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/3D-drag-detectors", "accessed": "2026-11-25" }
+  ]
+}

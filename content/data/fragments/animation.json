@@ -1,0 +1,138 @@
+{
+  "glossary": [
+    {
+      "id": "rig",
+      "term": "Rig",
+      "short": "A model whose parts are joined by movable joints, so an animation can pose it.",
+      "thinkOfItAs": "A puppet with hinges at every joint.",
+      "body": "Roblox characters are rigs: R15 has 15 body parts with elbows and knees, and the legacy R6 has 6. The joints are Motor6D instances or skinned bones. The Animation Editor only works on rigs, and an animation authored for one rig type does not drive the other's joints.",
+      "related": [
+        "animation-track"
+      ],
+      "docs": "https://create.roblox.com/docs/studio/rig-builder"
+    },
+    {
+      "id": "animation-track",
+      "term": "AnimationTrack",
+      "short": "A playable instance of an animation, returned by Animator:LoadAnimation.",
+      "thinkOfItAs": "A loaded tape you can play, stop, speed up and listen to.",
+      "body": "Play(fadeTime, weight, speed) starts it; Stop, AdjustWeight and AdjustSpeed change it; GetMarkerReachedSignal fires at animation event markers. Each LoadAnimation call makes a new track, so load once per Animator and keep it.",
+      "related": [
+        "rig"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/AnimationTrack"
+    }
+  ],
+  "tools": [
+    {
+      "id": "roblox-animation-editor",
+      "name": "Roblox Animation Editor",
+      "category": "Animation",
+      "what": "Studio's built-in keyframe editor for rigs, with easing, a curve editor, inverse kinematics and animation events.",
+      "why": "Most gameplay animations on Roblox are made here, and it publishes straight to an asset id.",
+      "cost": "Free",
+      "licence": "Proprietary (Roblox Corporation)",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://create.roblox.com/docs/animation/editor",
+      "alternatives": [
+        {
+          "name": "Moon Animator 2",
+          "what": "A paid Creator Store plugin for animating in Studio.",
+          "when": "Cutscenes with cameras and several rigs.",
+          "tradeoffs": "Third-party and maintained by one developer.",
+          "link": "https://create.roblox.com/store/asset/4725618216"
+        },
+        {
+          "name": "Blender",
+          "what": "Free, open-source 3D suite; export FBX and import with From FBX Animation.",
+          "when": "Teams with a 3D art pipeline.",
+          "tradeoffs": "Joint names must match Roblox's rig, and every change is a round trip.",
+          "link": "https://www.blender.org"
+        }
+      ]
+    },
+    {
+      "id": "moon-animator-2",
+      "name": "Moon Animator 2",
+      "category": "Animation",
+      "what": "A Studio plugin for keyframe animation of rigs, parts, cameras and lights on one timeline.",
+      "why": "Popular with Roblox animators for cutscenes and multi-rig scenes.",
+      "cost": "Paid (Robux)",
+      "licence": "Proprietary (third-party plugin)",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://create.roblox.com/store/asset/4725618216",
+      "alternatives": []
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-rig-builder",
+      "title": "Rig Generator",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/rig-builder",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-animation-editor",
+      "title": "Animation Editor",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/animation/editor",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-maya-export",
+      "title": "Export avatar animations from Maya (importing FBX into the Animation Editor)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/art/characters/export-avatar-animations-from-maya",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-use-animations",
+      "title": "Use animations",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/animation/using",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-animationtrack",
+      "title": "AnimationTrack",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/AnimationTrack",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-animator",
+      "title": "Animator (LoadAnimation and replication)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Animator",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-animation-priority",
+      "title": "AnimationPriority",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/enums/AnimationPriority",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-animation-events",
+      "title": "Animation events",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/animation/events",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-asset-privacy",
+      "title": "Asset privacy and permissions",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/assets/privacy",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

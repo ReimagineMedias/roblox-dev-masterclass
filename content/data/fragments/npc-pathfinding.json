@@ -1,0 +1,43 @@
+{
+  "glossary": [
+    {
+      "id": "pathfinding",
+      "term": "Pathfinding",
+      "short": "Finding a walkable route around obstacles from one point to another.",
+      "thinkOfItAs": "A sat-nav that plans around closed roads.",
+      "body": "PathfindingService:CreatePath describes the agent (radius, height, jumping, climbing, costs); Path:ComputeAsync searches a navigation mesh and GetWaypoints returns the route. Paths go stale when the world or the target moves, so NPCs re-path on Path.Blocked and when the target moves far enough.",
+      "related": ["network-ownership"],
+      "docs": "https://create.roblox.com/docs/characters/pathfinding"
+    },
+    {
+      "id": "network-ownership",
+      "term": "Network ownership",
+      "short": "Which machine, the server or one client, simulates the physics of an unanchored assembly.",
+      "thinkOfItAs": "Whoever is holding the ball.",
+      "body": "The server always owns anchored parts. The engine automatically gives unanchored parts near a player's character to that player's device, which makes pushing them feel instant but lets that device move them. BasePart:SetNetworkOwner(nil), called on the server, keeps ownership on the server for gameplay-critical objects.",
+      "analogy": "network-ownership-ball",
+      "related": ["server", "client", "replication"],
+      "docs": "https://create.roblox.com/docs/physics/network-ownership"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "network-ownership-ball",
+      "concept": "Network ownership",
+      "says": "Whoever holds the ball",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Holding the ball", "real": "Simulating an assembly's physics" },
+        { "analogy": "Passing to the nearest player", "real": "The engine's automatic ownership near a character" },
+        { "analogy": "The referee taking the ball back", "real": "SetNetworkOwner(nil) on the server" }
+      ],
+      "breaksWhen": "The server can take the ball back at any time and always keeps anchored parts, and the holder is trusted with positions it reports, so a cheating holder can move the ball anywhere",
+      "trueModel": "Each unanchored assembly is simulated by one machine. Clients near it usually own it for responsiveness; their simulated positions replicate to the server. Anything gameplay-critical is anchored or kept server-owned, and the server validates results instead of trusting the owner."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-pathfinding", "title": "Pathfinding", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/characters/pathfinding", "accessed": "2026-11-13" },
+    { "id": "rbx-humanoid", "title": "Humanoid (MoveTo and MoveToFinished)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/Humanoid", "accessed": "2026-11-13" },
+    { "id": "rbx-network-ownership", "title": "Network ownership", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/physics/network-ownership", "accessed": "2026-11-13" }
+  ]
+}

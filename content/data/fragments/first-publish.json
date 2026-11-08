@@ -1,0 +1,32 @@
+{
+  "glossary": [
+    {
+      "id": "universe-id",
+      "term": "Universe ID",
+      "short": "The unique number Roblox assigns to an entire experience (which can hold one or more places).",
+      "thinkOfItAs": "The street address of the whole campus, separate from each building's room number.",
+      "analogy": "experience-campus",
+      "body": "Publishing an experience for the first time creates its Universe ID (also read as game.GameId at runtime). Open Cloud APIs, DataStores and game passes belong to the universe, while each world inside it has its own Place ID.",
+      "related": ["experience", "place", "studio-api-access"],
+      "docs": "https://create.roblox.com/docs/production/publishing/publish-games-and-places"
+    },
+    {
+      "id": "studio-api-access",
+      "term": "Studio Access to API Services",
+      "short": "A per-experience Security toggle that lets Studio Play call cloud services such as DataStores.",
+      "thinkOfItAs": "A keycard letting your local test bench open the experience's real cloud vaults.",
+      "body": "Found in Studio under File > Experience Settings > Security. Because Studio hits the same DataStores as live players for that experience, enable it only on a private development experience, never on a live production game.",
+      "related": ["datastore", "universe-id"],
+      "docs": "https://create.roblox.com/docs/cloud-services/data-stores"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-cloud-messaging-guide",
+      "title": "Usage guide for messaging (Copying Universe ID)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud/guides/usage-messaging",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

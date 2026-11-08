@@ -1,0 +1,375 @@
+---
+title: "First publish: private cloud place, API access and Ids.local"
+module: m4-gameplay
+order: 6
+kind: tool
+minutes: 35
+prereqs:
+  - m4-gameplay/wrench
+objectives:
+  - Publish Beacon Yard to Roblox as a private place without releasing it publicly
+  - Enable Studio Access to API Services in Experience Settings so DataStores and cloud APIs work in Play
+  - Create a git-ignored Ids.local.luau with your own Universe ID and Place ID and verify it with scripts/check-ids.mjs
+  - Explain what scripts/gen-assets.mjs generates and why uploaded meshes need a place rebuild
+summary: "Publish Beacon Yard privately before uploading animations or testing DataStores. Enable Studio Access to API Services, configure Ids.local.luau, and run gen-assets and check-ids."
+milestone: m06-drone-wrench
+---
+
+<Narration>
+
+Up to now, Beacon Yard has lived only as a file on your own computer. That worked for parts, coins, the drone, and the wrench, but it hits a wall in the very next lesson. Animations only play when your account or group owns the uploaded asset, or its owner has granted your experience access, and DataStores are out of reach until the place is published.
+
+Today you connect your local repo to a private cloud place on Roblox. Publishing is not the same as going public. When you click File and Publish in Studio and save your game details, Roblox creates a private experience. You and collaborators with edit access can open it. For a group game, access depends on member permissions. Inviting early testers is a separate step. It gives your project two numbers: a Universe ID for the experience and a Place ID for its start place.
+
+Next you flip one switch in Studio's Experience Settings so Play can talk to Roblox's cloud APIs. Then you put your own numbers into a git-ignored file called Ids.local.luau, keeping real account ids completely out of Git. Beacon Yard even ships two Node scripts to help: gen-assets fills mesh and texture templates from your ids, and check-ids stops an account number from ever slipping into a commit. Let's set up your private cloud place.
+
+</Narration>
+
+<Step id="why-publish-now" title="Why a local file hits a wall">
+
+Press Play on `m06-drone-wrench` from a local `.rbxlx` file and look at Output. `DataService` may print a yellow `DataStore unavailable` warning and fall back to keeping profiles in memory:
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="local function getStore(): DataStore?" end="return store" />
+
+Cloud services such as <Term id="datastore">DataStores</Term> need a published <Term id="place" /> with Studio API access turned on<Cite id="rbx-data-stores" />. Even sooner, the next lesson (<XRef to="m4-gameplay/animation" />) uploads a wrench swing animation, and Roblox only lets an <Term id="experience" /> load animations owned by the same user or group, or ones the owner has granted that experience access to.
+
+<Concept analogy="experience-campus">
+
+An experience is a campus and each place is a building inside it. Until you publish once, your blueprints are still sitting on your desk with no campus address and no cloud vaults attached.
+
+</Concept>
+
+<Analogy id="experience-campus" stage="use" />
+
+<Ask id="local-place-limit" kind="mcq" skills={["publishing", "beacon-yard"]} data={{
+  prompt: "Why does DataService.getStore wrap DataStoreService:GetDataStore in pcall on an unpublished local place file?",
+  options: [
+    "The lookup can fail when the place is unpublished or Studio API access is off, so pcall lets the game warn once and stay playable in memory",
+    "GetDataStore only works in LocalScripts",
+    "Rojo deletes DataStores during rojo serve",
+    "pcall turns on Studio API access automatically"
+  ],
+  answer: 0,
+  why: [
+    "pcall lets Beacon Yard survive a failed DataStore lookup and fall back to in-memory profiles.",
+    "Data stores are accessed on the server, which can handle the failure without shutting down the game.",
+    "Rojo syncs project files, while the error concerns access to the Roblox DataStore service.",
+    "pcall catches the failure without changing the game's API access setting."
+  ],
+  hint: "Look at what getStore does inside if not ok then.",
+  explain: "Without a published place and Studio API access, Studio cannot reach data stores, and the lookup or a later call may fail. Wrapping the lookup in pcall lets Beacon Yard warn once and fall back to in-memory profiles."
+}} />
+
+</Step>
+
+<Step id="publish-privately" title="Publish privately without going public">
+
+Publishing uploads your start place to Roblox's cloud. The game gets a <Term id="universe-id">Universe ID</Term> and its start place gets a Place ID<Cite id="rbx-publish-games" />. The game starts **private**. You and collaborators with **Edit** access can open it. Members of a group game need the appropriate permissions<Cite id="rbx-publish-games" />. Public release, store icons, thumbnails and Version History wait until <XRef to="m11-shipping/publishing" />.
+
+To publish Beacon Yard privately for the first time<Cite id="rbx-publish-games" />:
+
+1. Build a fresh place file with `rojo build -o beacon-yard.rbxlx` and open it in Studio.
+2. Open **File > Publish** to bring up **Game details**.
+3. Enter a **Name**, such as `Beacon Yard Dev`, select a **Genre** and write a short **Description**.
+4. Click **Save** to publish the game privately. If Studio shows **Basic Info** as in the capture below, fill in the name and description and click **Create**.
+
+To share a preview, use **File > Invite early testers** after saving. Choose eligible friends in the dialog and click **Invite**<Cite id="rbx-publish-games" />.
+
+<Shot id="publish-game-details" src="/media/first-publish/publish-game-details.webp" app="studio" hotspots="/media/first-publish/publish-game-details.hotspots.json" alt="Roblox Studio's File > Publish to Roblox As window on the Basic Info step, with Name set to Beacon Yard, a short Description, Team Create off and the Create button.">
+This Studio capture shows **Basic Info** and **Create**. Roblox's current publishing guide calls those controls **Game details** and **Save**<Cite id="rbx-publish-games" />.
+</Shot>
+
+<Ask id="private-by-default" kind="mcq" skills={["publishing"]} data={{
+  prompt: "You save Beacon Yard Dev from Game details. Who has access by default, before you invite early testers?",
+  options: [
+    "You and collaborators with Edit access. In a group game, access follows group permissions.",
+    "Anyone searching Roblox",
+    "Every member of Roblox aged 16 and over",
+    "Nobody until you pay a publishing fee"
+  ],
+  answer: 0,
+  why: [
+    "The game starts private. Creator access, Edit access and group permissions determine who can open it by default.",
+    "Search does not make the newly published private game playable.",
+    "The game's audience remains private regardless of the would-be player's age.",
+    "You can already play or test with the right access without publicly releasing the game."
+  ],
+  hint: "Publishing creates the cloud place; releasing opens it to an audience.",
+  explain: "Saving creates a private cloud game. Invite early testers separately if you want friends to preview it."
+}} />
+
+</Step>
+
+<Step id="enable-studio-api" title="Turn on Studio Access to API Services">
+
+Even after publishing, Studio blocks cloud APIs such as DataStores by default so a playtest cannot touch live player data by mistake<Cite id="rbx-data-stores" />. Enable <Term id="studio-api-access">Studio Access to API Services</Term> for your private development place<Cite id="rbx-data-stores" />:
+
+1. Open **File > Experience Settings** in Studio.
+2. Click **Security** in the left sidebar.
+3. Turn on the **Enable Studio Access to API Services** toggle.
+4. Click **Save**.
+
+Roblox's documentation gives an important warning: Studio accesses the **same** DataStores as live servers for that experience<Cite id="rbx-data-stores" />. Never turn this toggle on for a live production game; keep it on a separate private development experience. When you later make this experience public (<XRef to="m11-shipping/publishing" />), turn the toggle off first, or release from a separate production experience.
+
+<Analogy id="experience-campus" stage="break" />
+
+<Ask id="published-yard-copies" kind="mcq" skills={["publishing"]} data={{
+  prompt: "Two groups join different servers of the same published Beacon Yard place. If one group starts a drill, does it start for the other group?",
+  options: ["No. Each server runs its own copy of the place.", "Yes. All players in a place share one running copy."],
+  answer: 0,
+  why: [
+    "Each running server keeps its own round state, so a drill on one leaves the other unchanged.",
+    "Players share a round only when they are in the same running server."
+  ],
+  hint: "Does publishing a single place mean Roblox runs it only once?",
+  explain: "A place is what you publish. Each server runs a separate copy with its own round state."
+}} />
+
+<Ask id="api-toggle-risk" kind="mcq" skills={["publishing", "datastores"]} data={{
+  prompt: "Why does Roblox warn against turning on Enable Studio Access to API Services for a live public game?",
+  options: [
+    "Studio playtests read and write the exact same DataStores as live players, so a test could corrupt real saves",
+    "It makes the game private again",
+    "It disables Rojo live sync",
+    "It charges Robux for every Play press"
+  ],
+  answer: 0,
+  why: [
+    "A Studio test against the live game's stores can overwrite real player data.",
+    "API access controls access to services from Studio without changing the game's audience.",
+    "Rojo's local file sync does not depend on this API toggle.",
+    "The concern is the effect of test writes on existing saves."
+  ],
+  hint: "Think about which cloud vault Studio connects to when the toggle is on.",
+  explain: "Studio shares the experience's real DataStores. Studios keep a separate private dev or staging experience with API access on, and leave it off in production."
+}} />
+
+</Step>
+
+<Step id="find-ids-creator-hub" title="Find your Universe ID and Place ID">
+
+Now collect the two numbers Roblox created for your private experience from the [Creator Dashboard](https://create.roblox.com/dashboard/creations):
+
+- **Universe ID**: hover over your game's thumbnail on the Creator Dashboard, click the **⋯** button, and choose **Copy Universe ID**<Cite id="rbx-cloud-messaging-guide" />.
+- **Place ID**: click your game's thumbnail, open **Configurations > Places** (or the **Places** tab) in the left navigation, click the start place (marked with a star icon), and read the number after `/places/` in the browser URL (`.../places/<PlaceId>/configure`)<Cite id="rbx-configure-games" /><Cite id="rbx-cloud-place-publishing" />.
+
+Menu locations, Output shortcuts and copy commands differ slightly between Windows and macOS:
+
+<Platforms>
+
+<Platform os="windows">
+
+- Studio's **File** menu sits in the top-left corner of the Studio window (**File > Publish** and **File > Experience Settings**).
+- Clear Studio's Output window with `Ctrl+K`<Cite id="rbx-output" />.
+- In PowerShell inside your `beacon-yard` folder, create your local ids file from the example:
+
+```powershell
+Copy-Item src\shared\Ids.local.example.luau src\shared\Ids.local.luau
+```
+
+</Platform>
+
+<Platform os="macos">
+
+- Studio's **File** menu sits in the macOS menu bar at the very top of your screen (**File > Publish** and **File > Experience Settings**).
+- Clear Studio's Output window with `Cmd+K`<Cite id="rbx-output" />.
+- In Terminal inside your `beacon-yard` folder, create your local ids file from the example:
+
+```sh
+cp src/shared/Ids.local.example.luau src/shared/Ids.local.luau
+```
+
+</Platform>
+
+</Platforms>
+
+<Ask id="creator-hub-paths" kind="match" skills={["publishing"]} data={{
+  prompt: "Match each setup task to its verified Studio or Creator Dashboard path.",
+  pairs: [
+    ["Publish privately using the Game details dialog", "Studio: File > Publish > Game details > Save"],
+    ["Enable DataStores in Studio Play", "Studio: File > Experience Settings > Security > Enable Studio Access to API Services"],
+    ["Copy your Universe ID", "Creator Dashboard: hover game thumbnail > ⋯ > Copy Universe ID"],
+    ["Find your start Place ID", "Creator Dashboard: game > Configurations > Places > click start place > read /places/<id>/ in URL"]
+  ],
+  hint: "Studio handles publishing and Security; Creator Dashboard shows Universe ID and Places.",
+  explain: "Every click path comes straight from current Studio and Creator Hub menus."
+}} />
+
+</Step>
+
+<Step id="ids-local-and-guards" title="Ids.local.luau, gen-assets and check-ids">
+
+Beacon Yard ships `src/shared/Ids.luau` with every account-bound number set to `0`. Your own numbers live in `src/shared/Ids.local.luau`, which `.gitignore` excludes so your account ids never enter Git. When any script requires `Ids`, `applyLocalOverrides` merges your file over the defaults and warns on typos or invalid numbers:
+
+<Source at="m06-drone-wrench" file="game/src/shared/Ids.luau" start="local function applyLocalOverrides()" end="applyLocalOverrides()" />
+
+Two Node scripts in `scripts/` work with the same file:
+
+- **`node scripts/gen-assets.mjs`** reads `Ids.luau` and `Ids.local.luau`, fills placeholders in `assets/templates/`, and writes models to git-ignored `assets/roblox/` and material variants to `assets/materials/`. Because Roblox does not let scripts change `MeshPart.MeshId` directly, and Rojo's live sync works through a script-driven plugin, `rojo serve` leaves MeshParts empty; rebuild with `rojo build -o beacon-yard.rbxlx` after generating meshes.
+- **`node scripts/check-ids.mjs`** scans every tracked or unignored file outside the three `Ids` files and fails if it sees a 9-or-more-digit number or an asset URL, stopping real ids from leaking into a commit:
+
+<Source at="m06-drone-wrench" file="game/scripts/check-ids.mjs" start="const ALLOWED = new Set" end="const LONG_NUMBER =" />
+
+Complete this Luau simulation of `applyLocalOverrides` so it skips unknown keys and non-whole or negative numbers.
+
+<Run id="ids-override-sim">
+
+```luau
+local function mergeIds(defaults, overrides)
+	local out = table.clone(defaults)
+	for key, value in overrides do
+		-- Only copy key when defaults[key] ~= nil and value is a
+		-- whole number of 0 or more (typeof(value) == "number", value >= 0, value % 1 == 0).
+		if defaults[key] ~= nil then
+			out[key] = value
+		end
+	end
+	return out
+end
+
+local merged = mergeIds({ UNIVERSE_ID = 0, PLACE_ID = 0 }, { UNIVERSE_ID = 4200, PLACE_ID = -3, TYPO = 99 })
+print(merged.UNIVERSE_ID, merged.PLACE_ID, merged.TYPO)
+```
+
+```luau tests
+local r = mergeIds(
+	{ UNIVERSE_ID = 0, PLACE_ID = 0 },
+	{ UNIVERSE_ID = 4200, PLACE_ID = -3, TYPO = 99 }
+)
+assert(r.UNIVERSE_ID == 4200, "Valid whole number should apply")
+assert(r.PLACE_ID == 0, "Negative number must be skipped")
+assert(r.TYPO == nil, "Unknown key must be ignored")
+local r2 = mergeIds({ PLACE_ID = 0 }, { PLACE_ID = 12.5 })
+assert(r2.PLACE_ID == 0, "Fractional number must be skipped")
+```
+
+</Run>
+
+<Ask id="predict-ids-warning" kind="predict" skills={["publishing", "beacon-yard"]} data={{
+  prompt: "In Beacon Yard's Ids.luau, what happens if Ids.local.luau sets UNIVERSE_ID = 4200, PLACE_ID = 1.5, and BAD_KEY = 10?",
+  code: "return {\n\tUNIVERSE_ID = 4200,\n\tPLACE_ID = 1.5,\n\tBAD_KEY = 10,\n}",
+  options: [
+    "UNIVERSE_ID becomes 4200; PLACE_ID stays 0 with an [Ids] warning; BAD_KEY is ignored with an [Ids] warning",
+    "The whole server crashes at boot",
+    "All three keys are copied into Ids",
+    "Ids.local.luau is ignored completely and UNIVERSE_ID stays 0"
+  ],
+  answer: 0,
+  why: [
+    "The override check accepts the whole-number universe ID and warns separately about the fractional place ID and unknown key.",
+    "The validator warns and skips invalid entries while the server continues to boot.",
+    "The copy is selective because each key must be recognized and each ID must be a valid whole number.",
+    "The bad entries are skipped individually, so the valid UNIVERSE_ID still applies."
+  ],
+  hint: "Look at the elseif branch inside applyLocalOverrides in Ids.luau.",
+  explain: "applyLocalOverrides checks each entry independently: valid whole numbers apply, while unknown keys and non-whole numbers log an [Ids] warning and are skipped."
+}} />
+
+</Step>
+
+<Step id="do-your-first-publish" title="Publish Beacon Yard and wire your IDs">
+
+<Alternatives items={[
+  { name: "Personal account", what: "Publish under your own Roblox account.", when: "Solo learning and course work like Beacon Yard.", tradeoffs: "Harder to share edit access and asset ownership if a team joins later." },
+  { name: "Roblox Group", what: "Publish under a Group you own, with role permissions.", when: "Any team project or game that may hire collaborators.", tradeoffs: "Requires creating a group and selecting it as Creator on every upload.", link: "https://create.roblox.com/docs/projects/groups" }
+]} />
+
+<Pro>
+
+Keep two separate cloud experiences for a real game: a private staging experience with **Enable Studio Access to API Services** turned on, and a production experience with that toggle turned off. Run `node scripts/check-ids.mjs` in CI so an account-specific id or asset URL never leaks into a public repository.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/shared/Ids.luau", "src/shared/Ids.local.example.luau", "scripts/gen-assets.mjs", "scripts/check-ids.mjs"]}>
+
+<Do expect="Studio saves the place privately to Roblox and Experience Settings saves with Enable Studio Access to API Services turned on.">
+
+Build `beacon-yard.rbxlx` (`rojo build -o beacon-yard.rbxlx`), open it in Studio, publish privately with **File > Publish**, then turn on **File > Experience Settings > Security > Enable Studio Access to API Services** and click **Save**.
+
+</Do>
+
+<Do expect="src/shared/Ids.local.luau holds your Universe ID and Place ID, and git status does not list it as untracked.">
+
+Copy your Universe ID and Place ID from the Creator Dashboard, copy `src/shared/Ids.local.example.luau` to `src/shared/Ids.local.luau`, and set `UNIVERSE_ID` and `PLACE_ID` (leave the remaining keys out or at `0`).
+
+</Do>
+
+<Do expect="check-ids prints clean, gen-assets reports 0 written and skips unset models cleanly, and Studio Play no longer prints DataStore unavailable.">
+
+Run `node scripts/check-ids.mjs` and `node scripts/gen-assets.mjs`, rebuild or connect Rojo, press **Play** in the published Studio place, and confirm Output no longer shows `DataStore unavailable`.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="mesh-live-sync" kind="mcq" skills={["publishing", "beacon-yard"]} data={{
+  prompt: "Later, when you add mesh ids to Ids.local.luau and run node scripts/gen-assets.mjs, why does rojo serve leave the MeshParts empty?",
+  options: [
+    "Scripts cannot change MeshPart.MeshId directly, so you must run rojo build and open the built place file",
+    "gen-assets.mjs only writes textures, never meshes",
+    "Rojo ignores the assets/roblox folder",
+    "Meshes only load when a game is released publicly"
+  ],
+  answer: 0,
+  why: [
+    "Rojo live sync cannot assign MeshPart.MeshId directly, so the built file is needed to carry that value.",
+    "The generator writes mesh entries, but scripts cannot apply that property directly.",
+    "Rojo can map the asset folder, while this specific property still needs the file build.",
+    "A permitted mesh can load in a private place once the built place supplies its ID."
+  ],
+  hint: "Roblox has to rebuild collision geometry when a mesh changes.",
+  explain: "Because scripts cannot change MeshPart.MeshId directly, rojo serve creates empty MeshParts. Running rojo build writes the mesh ids into the place file so Studio loads them."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+<Challenge id="ids-validator" level={1} runId="ids-override-sim" start="m06-drone-wrench" criteria={[
+  "Copy only keys that already exist in defaults",
+  "Reject negative numbers and non-whole numbers",
+  "All four assertions in ids-override-sim pass"
+]} hints={[
+  "Check typeof(value) == \"number\" and value >= 0 and value % 1 == 0.",
+  "Use an and chain inside the if statement."
+]} solution={`if defaults[key] ~= nil and typeof(value) == "number" and value >= 0 and value % 1 == 0 then
+	out[key] = value
+end`}>
+
+Finish the validation check in `ids-override-sim` above so it matches Beacon Yard's `Ids.luau` guard rules.
+
+</Challenge>
+
+<Challenge id="private-publish-check" level={2} start="m06-drone-wrench" criteria={[
+  "Your Beacon Yard copy is published privately in Studio with Enable Studio Access to API Services turned on",
+  "src/shared/Ids.local.luau contains your UNIVERSE_ID and PLACE_ID and is ignored by git status",
+  "node scripts/check-ids.mjs exits with 0 and reports all files clean"
+]} hints={[
+  "Use File > Experience Settings > Security in Studio after your first File > Publish.",
+  "Never put a real id in Ids.luau or Ids.local.example.luau; only Ids.local.luau is git-ignored."
+]}>
+
+Complete the private publish, enable Studio API access, create `src/shared/Ids.local.luau`, and confirm `git status` ignores it while `node scripts/check-ids.mjs` passes.
+
+</Challenge>
+
+<Ask id="check-ids-scope" kind="multi" skills={["publishing", "beacon-yard"]} data={{
+  prompt: "Which of these statements are true about scripts/check-ids.mjs in Beacon Yard?",
+  options: [
+    "It allows ids only inside Ids.luau, Ids.local.luau and Ids.local.example.luau",
+    "It fails if a 9-or-more-digit number appears in another tracked or unignored file",
+    "It fails if an asset URL appears outside the Ids files",
+    "It automatically uploads your place to Roblox"
+  ],
+  answer: [0, 1, 2],
+  hint: "Read the ALLOWED set and the two checks in scripts/check-ids.mjs.",
+  explain: "check-ids.mjs is a guard script: it checks tracked and unignored files outside the three Ids files for 9+ digit numbers and asset URLs, and never publishes anything."
+}} />
+
+<Recap points={[
+  "File > Publish in Studio creates a private cloud place with a Universe ID and Place ID without releasing publicly.",
+  "Turn on File > Experience Settings > Security > Enable Studio Access to API Services only on a private dev experience, never on a live game.",
+  "Store your real ids in git-ignored Ids.local.luau, run node scripts/gen-assets.mjs for templates (rebuilding for meshes), and run node scripts/check-ids.mjs to keep ids out of Git."
+]} analogies={["experience-campus"]} review={["local-place-limit", "api-toggle-risk", "predict-ids-warning", "mesh-live-sync"]} next="m4-gameplay/animation" />
+
+</Step>

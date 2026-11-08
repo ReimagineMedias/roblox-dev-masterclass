@@ -1,0 +1,495 @@
+---
+title: "NPCs and pathfinding: the scrap crawler"
+module: m4-gameplay
+order: 8
+kind: project
+minutes: 75
+prereqs:
+  - m4-gameplay/drone
+  - m4-gameplay/animation
+objectives:
+  - Compute a path with PathfindingService, tune the agent parameters, and walk a Humanoid along its waypoints
+  - Handle blocked paths and a moving target by re-pathing, without re-pathing every frame
+  - Steer paths with material costs, PathfindingModifier regions and links
+  - Drive an NPC with a small state machine and keep it cheap and server-owned
+summary: Make a Roblox NPC that walks around obstacles. Build Beacon Yard's scrap crawler with PathfindingService, waypoints, blocked events, re-pathing, costs and modifiers, a state machine, and server-side performance.
+milestone: m07-feel
+---
+
+<Step id="flying-is-easy" title="Flying is easy; walking is not">
+
+The drone has it easy. It hovers 4 studs up and glides in a straight line toward the nearest player, through anything in the way. It can do that because it is anchored, moved by the server, and nothing in the yard is tall enough to matter.
+
+<Shot src="/media/drone/chase.webp" app="studio" hotspots="/media/drone/chase.hotspots.json" alt="Beacon Yard during a drill: the hovering drone close behind a player, with the drone's health bar above it and the HUD at the top left.">
+The drone flies straight at you. The crawler added in m08-crawler walks, so it has to go around things.
+</Shot>
+
+Milestone `m08-crawler` adds a second enemy: the **scrap crawler**, a low ground robot that walks. It is a rig with a `Humanoid`, so it falls, collides and climbs like a character. Walking in a straight line, it would push into the first crate it met and stay there. It needs a plan.
+
+<Ask id="straight-line" kind="mcq" skills={["npc", "pathfinding"]} data={{
+  prompt: "Suppose the crawler copied the drone's movement: each frame, step straight toward the nearest player. A crate stands between them. What happens?",
+  options: [
+    "The crawler walks into the crate and stays stuck against it",
+    "It walks through the crate, like the drone",
+    "It jumps over automatically",
+    "It picks a different player"
+  ],
+  answer: 0,
+  why: [
+    "A physical crawler walking straight at the target can get blocked by the solid crate.",
+    "The scripted drone can move through the obstacle, while the physically moving crawler collides.",
+    "Straight-line steering has no route around or over the obstacle in this example.",
+    "The crate blocks the current target's route without changing which player is nearest."
+  ],
+  hint: "Unlike the anchored drone, a Humanoid collides with parts.",
+  explain: "A Humanoid is physically simulated and blocked by solid parts. Steering straight at a target only works when nothing is in the way; walking NPCs need a path."
+}} />
+
+</Step>
+
+<Step id="compute" title="Ask PathfindingService for a path">
+
+<Term id="pathfinding" /> is the job of finding a walkable route around obstacles. Roblox does it for you with `PathfindingService`<Cite id="rbx-pathfinding" />. You describe the walker, the **agent**, once with `CreatePath`, then call `ComputeAsync(start, goal)` whenever you need a route.
+
+| Agent parameter | What it means | Default |
+|---|---|---|
+| `AgentRadius` | How much room the agent needs from obstacles, in studs | 2 |
+| `AgentHeight` | Gaps lower than this are not walkable | 5 |
+| `AgentCanJump` | Whether the path may include jumps | true |
+| `AgentCanClimb` | Whether it may climb TrussParts | false |
+| `WaypointSpacing` | Distance between intermediate waypoints | 4 |
+| `Costs` | How much to avoid materials or labelled regions | none |
+
+```luau
+local PathfindingService = game:GetService("PathfindingService")
+
+local path = PathfindingService:CreatePath({
+	AgentRadius = 2,
+	AgentHeight = 3,
+	AgentCanJump = true,
+	AgentCanClimb = false,
+	WaypointSpacing = 4,
+})
+
+local ok = pcall(function()
+	path:ComputeAsync(root.Position, target.Position)
+end)
+if ok and path.Status == Enum.PathStatus.Success then
+	local waypoints = path:GetWaypoints()
+end
+```
+
+`ComputeAsync` yields and can fail, so it is wrapped in `pcall`, and `Status` says whether a path was found. In `m08-crawler`, `CrawlerBrain.agentParams()` returns those exact values: radius 2 and height 3, matching a low crawler that can still squeeze through the same gaps as a player, with jumping on and climbing off. You can also pass a `Costs` table (covered in a moment) when you want it to avoid a material or region.
+
+<Ask id="agent-radius" kind="mcq" skills={["pathfinding"]} data={{
+  prompt: "Two crates stand 4 studs apart. The crawler keeps trying to squeeze between them and getting wedged. Which parameter should you raise?",
+  options: ["AgentRadius", "AgentHeight", "WaypointSpacing", "AgentCanJump"],
+  answer: 0,
+  why: [
+    "Increasing AgentRadius tells the pathfinder to leave more clearance around the crates.",
+    "AgentHeight is about vertical clearance, while the width of this gap is the problem.",
+    "WaypointSpacing changes the space between waypoints, while AgentRadius accounts for the crawler's width.",
+    "Jump capability changes whether the agent can plan jumps, while this question asks how to avoid a narrow gap."
+  ],
+  hint: "Which parameter is about the agent's width?",
+  explain: "AgentRadius is the clearance the agent needs from obstacles. A radius that matches the crawler's real width makes the pathfinder route around the narrow gap instead."
+}} />
+
+</Step>
+
+<Step id="waypoints" title="Walk the waypoints">
+
+A path is a list of **waypoints**, each a `Position` plus an `Action`: `Walk`, or `Jump` where the route needs a hop. Roblox's pathfinding guide follows a path with `Humanoid:Move`: point the humanoid at the next waypoint, check every frame whether it has arrived, then move on. A jump waypoint calls `Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)`<Cite id="rbx-pathfinding" />.
+
+```luau
+local RunService = game:GetService("RunService")
+
+local REACH = 2 -- studs, measured on the ground plane
+local GIVE_UP = 8 -- seconds per waypoint
+
+local function follow(humanoid: Humanoid, waypoints: { PathWaypoint })
+	local root = humanoid.RootPart
+	if root == nil then
+		return false
+	end
+	for index = 2, #waypoints do
+		local waypoint = waypoints[index]
+		if waypoint.Action == Enum.PathWaypointAction.Jump then
+			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+		local started = os.clock()
+		while true do
+			local offset = waypoint.Position - root.Position
+			if Vector3.new(offset.X, 0, offset.Z).Magnitude < REACH then
+				break
+			end
+			if os.clock() - started > GIVE_UP then
+				humanoid:Move(Vector3.zero)
+				return false
+			end
+			humanoid:Move(offset)
+			RunService.Heartbeat:Wait()
+		end
+	end
+	humanoid:Move(Vector3.zero)
+	return true
+end
+```
+
+The loop starts at 2 because waypoint 1 is where the agent already stands.
+
+There is a second way to walk, and it is the one Beacon Yard's crawler uses. `Humanoid:Move` takes a **direction** and keeps walking that way until you call it again. `Humanoid:MoveTo` takes a **point**: the humanoid walks there and stops on arrival. `MoveTo` gives up after 8 seconds if the goal is never reached, and `MoveToFinished` then fires with `false`; calling `MoveTo` again resets that timer<Cite id="rbx-humanoid" />. `Move` has no timer, so the loop above brings its own.
+
+The crawler's loop runs ten times a second, not every frame. Between ticks a `Move` direction would carry it past a waypoint; a `MoveTo` point stops it there. So `CrawlerService.follow` calls `MoveTo` on each tick, never waits for `MoveToFinished`, and advances when it is within `CRAWLER_REACH` of the waypoint. For a jump waypoint it sets `Humanoid.Jump = true`, which does the same job as `ChangeState(Jumping)`.
+
+<Source at="m14-ship" file="game/src/server/CrawlerService.luau" start="local function follow(crawler: Crawler, target: Vector3)" end="crawler.humanoid:MoveTo(waypoint.Position)" />
+
+<Pro title="Move or MoveTo">
+
+Both are fine. The guide's `Move` loop suits a script that runs every frame and wants full control of the step. A `MoveTo` loop suits a budgeted tick like the crawler's, where the humanoid should hold its target between updates. Pick one per NPC and give it a stop rule you wrote yourself: a reach distance and a time limit.
+
+</Pro>
+
+<Deeper title="Why not MoveTo straight to the player?">
+
+`Humanoid:MoveTo` walks in a straight line toward one point. It does not plan, so it has the same problem as the drone: the first crate stops it. Pathfinding turns one far goal into many short straight walks that are each known to be clear.
+
+</Deeper>
+
+<Ask id="follow-order" kind="order" skills={["pathfinding"]} data={{
+  prompt: "Put one chase in order.",
+  items: [
+    "CreatePath with the crawler's agent parameters (once)",
+    "ComputeAsync from the crawler's root to the target",
+    "Check that Status is Success and read GetWaypoints",
+    "Walk toward the next waypoint (Move or MoveTo) until it is reached",
+    "Repeat until the last waypoint, or re-path if something changed"
+  ],
+  hint: "The agent is described once; paths are computed many times.",
+  explain: "Create the path object once per crawler, compute, check, then walk waypoint by waypoint, and go back to computing when the world or the target changes."
+}} />
+
+</Step>
+
+<Step id="grid" title="See the search">
+
+The path service searches a navigation mesh, a map of where an agent of your size can stand. You can see it in Studio: turn on **Navigation mesh** in the viewport's Visualization Options. The simulation below shrinks the idea to a grid so you can watch it work.
+
+<Sim name="pathfinding-grid" poster="/media/npc-pathfinding/pathfinding-grid-poster.png" goal="Drop a crate on the crawler's path while it walks, and watch it re-path around the crate without walking back to the start." share>
+A top-down grid of the yard. Drag crates, paint a costly strip, set the agent radius, and step the crawler along its waypoints. Each square shows the cost the search paid to reach it.
+</Sim>
+
+<Ask id="grid-radius" kind="mcq" skills={["pathfinding"]} data={{
+  prompt: "In the simulation, you raise the agent radius from 1 square to 2. A one-square gap between two crates was on the old path. What does the new path do?",
+  options: [
+    "It goes around both crates, because the gap is now too narrow",
+    "It still uses the gap",
+    "No path is found anywhere",
+    "The crates move apart"
+  ],
+  hint: "The radius grows the obstacles from the agent's point of view.",
+  answer: 0,
+  why: [
+    "The wider agent no longer fits the gap, so the simulation finds the route around the crates.",
+    "The gap was usable for the smaller agent and becomes blocked when the radius grows.",
+    "The blocked shortcut leaves the route around the crates available.",
+    "Increasing the radius changes walkable clearance without moving the obstacles."
+  ],
+  explain: "A bigger agent needs more clearance, so narrow gaps disappear from the walkable area and the search routes around them."
+}} />
+
+</Step>
+
+<Step id="repath" title="Blocked paths and moving targets">
+
+The yard changes while the crawler walks. A gate slides shut, a crate is knocked over, and the player keeps running. Two things trigger a new `ComputeAsync`:
+
+- **`path.Blocked`** fires with the index of a waypoint that something now covers. Re-path only if that index is at or ahead of the waypoint you are walking to; a block behind you does not matter<Cite id="rbx-pathfinding" />.
+- **The target moved.** A path to where the player *was* goes stale. Re-path when the target has moved far enough, but not more often than a minimum interval.
+
+<Run id="repath-throttle" expect={`re-path at 0.6
+re-path at 0.8
+re-path at 2.1
+paths 3`}>
+
+```luau
+local MIN_INTERVAL = 0.5
+local REPATH_DISTANCE = 6
+local lastPathAt = 0
+local paths = 0
+
+-- time, how far the target moved since the last path, blocked ahead?
+local frames = {
+	{ 0.1, 8, false }, { 0.6, 8, false }, { 0.7, 1, false },
+	{ 0.8, 0, true }, { 2.0, 2, false }, { 2.1, 7, false },
+}
+for _, f in frames do
+	local now, moved, blocked = f[1], f[2], f[3]
+	if blocked or (now - lastPathAt >= MIN_INTERVAL and moved >= REPATH_DISTANCE) then
+		lastPathAt = now
+		paths += 1
+		print("re-path at", now)
+	end
+end
+print("paths", paths)
+```
+
+</Run>
+
+<Ask id="every-frame" kind="fix" skills={["pathfinding", "performance"]} data={{
+  prompt: "With ten crawlers, the server's frame time spikes. Which line is the problem?",
+  lines: [
+    "RunService.Heartbeat:Connect(function()",
+    "\tfor _, crawler in crawlers do",
+    "\t\tcrawler.path:ComputeAsync(crawler.root.Position, crawler.target.Position)",
+    "\tend",
+    "end)"
+  ],
+  answer: 2,
+  fixed: "Re-path only when blocked or when the target moved far enough, at most every 0.5 seconds per crawler",
+  hint: "How often does Heartbeat fire, and how expensive is a path search?",
+  explain: "ComputeAsync is a search, and this asks for 600 a second. Re-path on events and with a throttle, and stagger crawlers so they do not all search on the same frame."
+}} />
+
+</Step>
+
+<Step id="costs" title="Costs, modifiers and links">
+
+By default the path service returns the shortest path. Usually you want the *sensible* one. Three tools steer it<Cite id="rbx-pathfinding" />:
+
+- **Material costs.** `Costs = { Neon = 4 }` makes walking on Neon four times as expensive, so the crawler prefers to go around it. Every material costs 1 by default, and `math.huge` makes one unwalkable.
+- **`PathfindingModifier`.** Put one inside an invisible, anchored, non-colliding part and give it a `Label`, such as `Hazard`. Add `Hazard = 10` to `Costs` and the whole region becomes expensive, whatever it is made of. With `PassThrough` on, the search treats a solid part, like a closed gate, as open.
+- **`PathfindingLink`.** Joins two attachments the agent cannot walk between, such as across a gap, with a `Label` your code reacts to when the agent reaches it.
+
+The yard already has a candidate: `MapBuilder` lays a 16-stud Neon `Hazard` stripe in front of the north gate.
+
+<Ask id="cost-choice" kind="number" skills={["pathfinding"]} data={{
+  prompt: "Think of cost as length × material cost. Route A crosses 10 studs of Neon (cost 4). Route B walks 30 studs of plain asphalt (cost 1). What is the cost of the cheaper route?",
+  answer: 30,
+  hint: "Route A is 10 × 4.",
+  explain: "A costs 40 and B costs 30, so the crawler takes the longer, cheaper route around the stripe. This is a mental model of what Costs does, not the engine's exact sum."
+}} />
+
+</Step>
+
+<Step id="state-machine" title="A crawler is a small state machine">
+
+Pathfinding answers *how* to get somewhere. The crawler also needs to decide *what* to do. Like the round, it is a state machine: `Idle`, `Chase`, `Attack` and `Stunned`, re-evaluated a few times a second on the server.
+
+<Analogy id="round-traffic-light" stage="use" />
+
+| State | Becomes | When |
+|---|---|---|
+| any | Stunned | A wrench hit lands |
+| Stunned | Idle | The stun time has passed |
+| Idle or Chase | Attack | A living player is within 4 studs |
+| Idle | Chase | A living player is within 40 studs and a path exists |
+| Chase | Idle | The target is gone, or no path can be found |
+
+Each transition has side effects. Entering Chase computes a path. Entering Stunned stops the walk in progress (calling `humanoid:Move(Vector3.zero)` in the `Move` pattern, or `humanoid:MoveTo(root.Position)` in `m08-crawler`'s `MoveTo` loop). Leaving Attack starts a damage cooldown, like the drone's.
+
+<Ask id="stun-first" kind="predict" skills={["npc", "state-machine"]} data={{
+  prompt: "The crawler is in Attack, a player is 2 studs away, and a wrench hit stuns it this tick. Using the table, what state is it in next?",
+  code: "-- facts this tick\nlocal stunned = true\nlocal targetDistance = 2",
+  options: ["Stunned", "Attack", "Chase", "Idle"],
+  answer: 0,
+  why: [
+    "The stun rule wins before the crawler checks the nearby player.",
+    "The target is in attack range, but the higher-priority stun rule takes over this tick.",
+    "Chasing requires the crawler to pass the stun check first.",
+    "The nearby target and the stun rule leave no reason to fall back to Idle."
+  ],
+  hint: "Read the first row of the table.",
+  explain: "Stunned wins from any state. The rule order is part of the design: check the strongest condition first, or a stunned crawler keeps biting."
+}} />
+
+</Step>
+
+<Step id="performance" title="Keep it on the server, and keep it cheap">
+
+The crawler's brain runs on the server, so its decisions cannot be faked. Its body is the catch. A `Humanoid` is unanchored, and the engine hands physics of unanchored parts near a player to that player's device<Cite id="rbx-network-ownership" />. That player could then move your NPC.
+
+<Analogy id="network-ownership-ball" stage="introduce" />
+
+<Concept analogy="network-ownership-ball">
+
+Network ownership is who is holding the ball. Whoever holds it decides where it goes. By default, the engine passes the ball of a loose part to the nearest player.
+
+</Concept>
+
+So the crawler's spawn code calls `root:SetNetworkOwner(nil)`: the server keeps the ball. The Roblox docs warn to do this sparingly because it can look less smooth for players, which is the right trade for an enemy.
+
+The rest is budget. Run every crawler from one Heartbeat loop instead of a script each. Re-think a few times a second, not every frame. Throttle and stagger `ComputeAsync`. Cap how many crawlers exist. Each Humanoid costs more than a plain part, so a crowd of fifty would use a lighter body.
+
+<Ask id="perf-choices" kind="multi" skills={["npc", "performance"]} data={{
+  prompt: "Which choices keep ten crawlers cheap and fair on the server?",
+  options: [
+    "One loop that updates every crawler, instead of one script per crawler",
+    "SetNetworkOwner(nil) on each crawler's root",
+    "Re-path on Blocked or when the target moves 6 studs, at most every 0.5 seconds",
+    "Compute a new path for every crawler on every Heartbeat",
+    "Let each client run the crawlers near it to save server time"
+  ],
+  answer: [0, 1, 2],
+  hint: "Two options either waste the server or hand control to players.",
+  explain: "One loop, server ownership and throttled re-pathing are the standard pattern. Path searches every frame waste the server, and client-run enemies can be cheated."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: the crawler in m08-crawler">
+
+<Alternatives items={[
+  { name: "PathfindingService", what: "Roblox's built-in navigation mesh and search.", when: "Most walking NPCs in most games. What the crawler uses.", tradeoffs: "A path search per request, and you write the following, re-pathing and stuck detection yourself." },
+  { name: "Steering only", what: "Move straight toward the target, maybe with raycasts to slide along walls.", when: "Flyers like the drone, open arenas, swarms of cheap enemies.", tradeoffs: "Gets stuck behind anything it cannot see around." },
+  { name: "A hand-rolled grid search (A*)", what: "Your own grid of the level and an A* search over it.", when: "Grid games, tower defence, or when you need full control over costs.", tradeoffs: "You keep the grid in sync with the world yourself." },
+  { name: "Community path-following modules", what: "Open-source wrappers that add waypoint following, re-pathing and stuck checks around PathfindingService.", when: "Teams that want the follow loop solved and reviewed.", tradeoffs: "Another dependency to vet; read the code before you trust it." }
+]} />
+
+<Pro>
+
+Studios keep NPC brains server-side, data-driven and few: one manager module updates every NPC on a budget, states are a table, and every tuning number is in Config. They debug with Studio's navigation mesh view on and log why a path failed, because `Status` tells you.
+
+</Pro>
+
+<BuildAlong from="m07-feel" to="m08-crawler" files={["src/server/CrawlerService.luau", "src/server/CrawlerBrain.luau", "src/server/MapBuilder.luau", "src/server/init.server.luau", "src/shared/Config.luau"]}>
+
+<Do expect="Studio's viewport shows coloured walkable areas across the yard floor, with gaps around the walls, gates, pedestal, shop and scrap stacks.">
+
+Check out `m08-crawler`, run `rojo serve`, press Play, open **Visualization Options** at the top right of the viewport, and turn on **Navigation mesh** and **Pathfinding modifiers**.
+
+</Do>
+
+<Do expect="CrawlerService.luau and CrawlerBrain.luau exist, and init.server.luau calls CrawlerService.start({ spawn = map.crawlerSpawn, container = map.yard }) after DroneService.">
+
+Inspect `git diff --stat m07-feel m08-crawler -- src` and open `src/server/init.server.luau`, `src/server/CrawlerBrain.luau` and `src/server/CrawlerService.luau`.
+
+</Do>
+
+<Do expect="During a drill, one crawler spawns in the south-west corner at CrawlerSpawn (-34, 2.5, -34), navigates around the scrap stacks and pedestal toward the nearest player, and stops in attack range.">
+
+Start a drill and watch the crawler spawn from the south-west corner with `SetNetworkOwner(nil)` on its root and follow waypoints from `CrawlerBrain.agentParams()`.
+
+</Do>
+
+<Do expect="Walking around a scrap stack makes the crawler re-path within about half a second without returning to its spawn.">
+
+Lead the crawler around the scrap stacks and watch `CrawlerBrain.shouldRepath` and `path.Blocked` trigger a fresh path without spamming every frame.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the traffic light breaks">
+
+A traffic light changes on a timer. The crawler's states change on events: a hit, a path that fails, a player who leaves. And some transitions do work as they happen. Answer first, then open it.
+
+<Analogy id="round-traffic-light" stage="break" />
+
+<Ask id="side-effect" kind="mcq" skills={["npc", "state-machine"]} data={{
+  prompt: "A bug report says a stunned crawler slides another few studs before stopping. Which side effect is missing on entering Stunned?",
+  options: [
+    "Cancelling the walk in progress (humanoid:Move(Vector3.zero), or MoveTo(root.Position) if using MoveTo)",
+    "Re-computing the path",
+    "Setting the network owner",
+    "Resetting the damage cooldown"
+  ],
+  answer: 0,
+  why: [
+    "Entering Stunned needs to cancel the move that the Humanoid is still carrying out.",
+    "Recomputing a path supplies another route instead of stopping the current movement.",
+    "Changing network ownership alone does not cancel a movement command.",
+    "The damage cooldown controls hits, while the transition needs to stop the outstanding walk."
+  ],
+  hint: "The Humanoid keeps following its last move command until told to stop.",
+  explain: "Changing a state variable does not stop the body. Entering Stunned has to cancel the walk; that is the side-effect half of a transition."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="npc-navmesh" level={1} start="m08-crawler" criteria={[
+  "You can show where an agent can and cannot walk in the yard",
+  "You can point to the gap the pedestal, scrap stacks and shop leave in the navigation mesh"
+]} hints={["Visualization Options is the icon at the top right of the viewport during Play.", "Turn on Navigation mesh."]}>
+
+Turn on the navigation mesh in Beacon Yard and find where a default-size agent cannot walk.
+
+</Challenge>
+
+<Challenge id="npc-hazard" level={2} start="m08-crawler" criteria={[
+  "A path computed across the Hazard stripe now goes around it",
+  "The modifier part is invisible, anchored and non-colliding",
+  "Removing Hazard from Costs makes the path cross the stripe again"
+]} hints={[
+  "m08-crawler ships the Neon Hazard stripe without a PathfindingModifier; add an invisible, anchored, CanCollide = false part over it with a PathfindingModifier labelled Hazard.",
+  "Compute a test path from the command bar between (0, 3, 30) and (0, 3, 44) with Costs = { Hazard = 10 } and print each waypoint's position."
+]}>
+
+Add a PathfindingModifier over the gate's Hazard stripe and show that a cost changes the route.
+
+</Challenge>
+
+<Ask id="passthrough" kind="mcq" skills={["pathfinding"]} data={{
+  prompt: "The gates are closed in Idle. You want the crawler to plan through the gate anyway and wait there until it opens. What do you add?",
+  options: [
+    "A PathfindingModifier with PassThrough on, in a part around the gate",
+    "Costs = { DiamondPlate = math.huge }",
+    "AgentCanJump = true",
+    "A larger AgentRadius"
+  ],
+  answer: 0,
+  why: [
+    "PassThrough lets the path search plan through the gate while your movement code waits for it to open.",
+    "Making a region prohibitively costly tells the search to avoid it rather than plan through it.",
+    "Jumping changes what the agent can step over, while the goal is a path through the gate.",
+    "A bigger radius makes the search demand more clearance without marking the gate passable."
+  ],
+  hint: "Which option makes the search ignore a solid part?",
+  explain: "PassThrough lets the search treat the gate as open, so the path goes through it. The crawler then has to wait at the gate until the round opens it."
+}} />
+
+<Challenge id="npc-pathfinding" level={3} start="m14-ship" test="npc-pathfinding" criteria={[
+  "challenges/npc_pathfinding_work.luau implements nextState(state, facts) for the crawler's state table (stun overrides all, finished stun recovers to Idle, Attack <= 4 studs, Chase <= 40 studs, failed path or missing target goes Idle)",
+  "Its shouldRepath(now, lastPathAt, targetMoved, blockedAhead) re-paths immediately when blockedAhead is true, or when now - lastPathAt >= 0.5 and targetMoved >= 6",
+  "challenges/npc-pathfinding.luau prints TEST PASS for every check"
+]} hints={[
+  "Check the strongest condition first: stunned beats everything.",
+  "A failed path means give up and go Idle.",
+  "Throttle first, then distance; a block ahead skips the throttle."
+]}>
+
+Write the crawler's brain as two pure functions matching `m08-crawler`'s `CrawlerBrain`. Start from the `m14-ship` tag in the game repo to get `challenges/npc_pathfinding_work.luau` and `challenges/npc-pathfinding.luau`, edit `challenges/npc_pathfinding_work.luau`, and run `game.ServerScriptService.RunGameTests:Invoke("npc-pathfinding")` from the command bar.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Describe the agent once with CreatePath, compute with ComputeAsync inside pcall, check Status, then walk to each waypoint until you reach it: Move with a direction every frame, or MoveTo with a point on a slower tick, as the crawler does.",
+  "Re-path when Blocked fires ahead of you or the target moves far enough, with a throttle; steer routes with Costs, PathfindingModifier regions and links.",
+  "The crawler is a server-side state machine whose transitions have side effects, with SetNetworkOwner(nil) on its root and one budgeted update loop."
+]} analogies={["round-traffic-light", "network-ownership-ball"]} review={["agent-radius", "every-frame", "stun-first"]} next="m4-gameplay/physics" />
+
+<Narration>
+
+The drone has it easy. It floats above everything and flies in a straight line. The scrap crawler walks. Put a crate in its way and a straight line means it pushes into the crate and stays there.
+
+So the crawler asks for a plan. PathfindingService takes a description of the walker, how wide it is, how tall, whether it can jump, and finds a route around the obstacles. The route comes back as waypoints. The crawler walks toward one, checks until it arrives, and moves on to the next.
+
+The yard keeps changing, though. A crate falls over, and the path fires a Blocked event. The player keeps running, and the old path points to where they used to be. So the crawler plans again, but not every frame. Path searches cost real time on the server, so it re-plans when something ahead is blocked, or when the target has moved six studs, and never more than twice a second.
+
+Costs make routes sensible. Tell it that neon is expensive and it walks around the hazard stripe instead of across it.
+
+Its decisions are a state machine: idle, chase, attack, stunned. That is a traffic light again, until it breaks. A light changes on a timer and nothing else happens. The crawler changes on events, and each change has to do work. When it is stunned, someone has to stop its legs.
+
+And because its body is a loose physics object, the server keeps hold of the ball, so no player can push it around.
+
+</Narration>
+
+</Step>

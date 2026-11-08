@@ -1,0 +1,442 @@
+---
+title: "Animation: the Animation Editor, Moon Animator, Animator"
+module: m4-gameplay
+order: 7
+kind: tool
+minutes: 80
+prereqs:
+  - m4-gameplay/wrench
+objectives:
+  - Author a short swing in the Studio Animation Editor and publish it to the right owner
+  - Load and play it from a LocalScript with Animator and AnimationTrack, and know when it replicates
+  - Choose a priority, blend with weights, and fire gameplay from an animation event marker
+  - Pick between the Animation Editor, Moon Animator 2 and Blender for a job
+summary: Learn Roblox animation from the wrench swing. Author keyframes in the Animation Editor, compare Moon Animator 2 and Blender, play tracks with Animator, set priorities and weights, use markers, and publish with the right owner.
+milestone: m06-drone-wrench
+---
+
+<Step id="the-swing" title="The swing you see is a separate thing">
+
+Swing the wrench and two different things happen. The server raycasts and decides the hit. Your own device plays an arm movement so the swing looks like a swing. The movement is decoration; the hit never waits for it.
+
+<Clip src="/media/wrench/swing-miss.mp4" poster="/media/wrench/held.webp" transcript="/media/wrench/swing-miss.vtt" title="A wrench swing" beats={[
+  { t: 1, do: "Watch the arm, not the drone. How long does the motion last?" }
+]}>
+A swing at m06. The arm motion is an animation played on the client.
+</Clip>
+
+At `m06-drone-wrench` the arm motion comes from an uploaded animation whose id lives in `Ids.WRENCH_ANIMATION_ID` (`m07-feel` renames this key to `WRENCH_SWING_ANIMATION`). The repo ships that id as 0, and then the swing plays no animation at all and prints one `[Ids]` warning. This lesson is how you make your own, and how `m07-feel` re-authors it.
+
+<Ask id="anim-optional" kind="mcq" skills={["animation"]} data={{
+  prompt: "You run Beacon Yard with WRENCH_ANIMATION_ID still 0. What happens when you swing?",
+  options: [
+    "The swing still fires and can hit; only the arm movement is missing",
+    "The wrench cannot swing until you upload an animation",
+    "The server rejects the swing",
+    "The default tool animation plays instead"
+  ],
+  answer: 0,
+  why: [
+    "A zero animation ID skips the visual track, while fireSwing still sends the gameplay request.",
+    "The missing animation ends playSwing early without ending fireSwing.",
+    "The server validates the swing independently of whether the client loaded an animation.",
+    "The code skips the custom track without substituting a default swing."
+  ],
+  hint: "Where does fireSwing call FireServer, and does it depend on the animation?",
+  explain: "fireSwing calls playSwing, which returns early when the id is missing, and then fires the Swing remote anyway. Gameplay never depends on an animation loading."
+}} />
+
+</Step>
+
+<Step id="rigs" title="Rigs, poses and keyframes">
+
+An animation moves the joints of a <Term id="rig" />: a model whose parts are connected by joints such as `Motor6D` or bones. Roblox characters come in two rigs. **R15** has 15 body parts, with elbows and knees. **R6** is the legacy rig with 6 parts. Studio's Rig Generator (**Avatar > Character** or **Home > Character**) inserts either, and only R15 can wear layered clothing<Cite id="rbx-rig-builder" />.
+
+An animation is a list of **poses** on a timeline. You pose the rig at one moment, move the scrubber, pose it again, and the editor fills the motion in between. Each stored pose of a part is a **keyframe**. Studio animates at 30 frames per second by default, so `0:15` on the timeline is half a second<Cite id="rbx-animation-editor" />.
+
+<Ask id="rig-pick" kind="mcq" skills={["animation"]} data={{
+  prompt: "Your game uses players' own avatars, many of which wear layered jackets. Which rig should you animate the swing on?",
+  options: ["R15", "R6", "Either; animations convert automatically", "A custom rig with one part"],
+  answer: 0,
+  why: [
+    "R15 matches the layered-clothing avatars and gives the swing the joints it was authored to move.",
+    "R6 has a different joint layout from the R15 avatars in this scenario.",
+    "A swing authored for one joint layout does not automatically drive the other layout.",
+    "A one-part rig has no arm joints for a character swing."
+  ],
+  hint: "Which rig supports layered clothing?",
+  explain: "Layered clothing works only on R15, and an animation authored on one rig type does not drive the other's joints. Beacon Yard keeps the platform avatar, which is R15 by default."
+}} />
+
+</Step>
+
+<Step id="editor" title="The Studio Animation Editor">
+
+The Animation Editor opens from Studio's **Avatar** tab (or **Window > Avatar**). Select a rig, then:
+
+1. Scrub to a frame and rotate a joint. A keyframe appears on that part's track. Press `R` to switch between move and rotate.
+2. Right-click keyframes to set an **easing style** (Linear, Constant, CubicV2, Elastic, Bounce) and **direction** (In, Out, InOut).
+3. Use **⋯ > Set Animation Priority** and the **Looping** button.
+4. **Save** keeps a `KeyframeSequence` in ServerStorage. That is your working file, not something the game should play.
+5. **⋯ > Publish to Roblox** uploads it and gives you an asset id. Pick the group in the **Creator** field if a group owns the game.
+
+<Shot src="/media/wrench/held.webp" app="studio" hotspots="/media/wrench/held.hotspots.json" alt="Beacon Yard during Play with the wrench held in the character's right hand at its resting pose before a swing.">
+The resting pose the swing starts from in Play. Your authored swing raises this arm back, snaps it forward to the Impact marker, and settles back here.
+</Shot>
+
+<Ask id="editor-order" kind="order" skills={["animation", "animation-editor"]} data={{
+  prompt: "Put the workflow for a new wrench swing in order.",
+  items: [
+    "Insert an R15 rig and select it in the Animation Editor",
+    "Pose the start, the wind-up and the impact on the timeline",
+    "Set easing on the keyframes and the priority to Action",
+    "Publish to Roblox under the experience's owner",
+    "Put the asset id in Ids.local.luau and press Play"
+  ],
+  hint: "You cannot publish what you have not posed, and the game needs the id last.",
+  explain: "Rig, poses, polish, publish, then point the game at the new id. Saving alone only stores a KeyframeSequence in ServerStorage."
+}} />
+
+</Step>
+
+<Step id="tools" title="Animation Editor, Moon Animator 2 or Blender">
+
+The built-in editor is enough for a 0.4-second swing. Studios also use two other tools, and pick by the job.
+
+<Alternatives title="Where Roblox animators work" items={[
+  { name: "Studio Animation Editor", what: "Roblox's built-in keyframe editor, with a curve editor, IK and animation events.", when: "Most gameplay animations: swings, emotes, idles. Free and always up to date with the engine.", tradeoffs: "Fewer layering and camera tools than dedicated packages.", link: "https://create.roblox.com/docs/animation/editor" },
+  { name: "Moon Animator 2", what: "A paid Creator Store plugin for animating inside Studio.", when: "Cutscenes and animations that move cameras, lights and several rigs together. Common among Roblox-native animators.", tradeoffs: "A one-person third-party plugin: you depend on it being maintained, and its project files are its own.", link: "https://create.roblox.com/store/asset/4725618216" },
+  { name: "Blender", what: "A free, open-source 3D suite; you animate a rig and export FBX.", when: "Studios with 3D artists, complex characters, and teams that also model in Blender.", tradeoffs: "The rig must match Roblox's joint names, and every change is an export and an import.", link: "https://www.blender.org" },
+  { name: "Maya", what: "Autodesk's commercial animation package, used across the games industry.", when: "Animators coming from console or film pipelines; Roblox documents a Maya export path.", tradeoffs: "A paid licence and the same FBX round trip as Blender.", link: "https://create.roblox.com/docs/art/characters/export-avatar-animations-from-maya" }
+]} />
+
+FBX animations from Blender or Maya come in through the editor's **⋯ > Import > From FBX Animation**, onto a rig whose joints use Roblox's names<Cite id="rbx-maya-export" />. After that they publish like anything made in Studio.
+
+<Pro>
+
+Small teams animate gameplay in the Animation Editor and keep Moon Animator for cinematics. Teams with a 3D art pipeline animate in Blender or Maya next to the models and treat Studio as the import step. Either way, the source file (the `.blend`, the `.ma`, or the saved KeyframeSequence) is kept with the project so the next animator can change it.
+
+</Pro>
+
+<Ask id="tool-pick" kind="match" skills={["animation"]} data={{
+  prompt: "Match each job to the tool most teams would reach for first.",
+  pairs: [
+    ["A 0.4-second wrench swing", "Studio Animation Editor"],
+    ["A 20-second intro cutscene with a moving camera", "Moon Animator 2"],
+    ["A rigged drone the art team modelled in Blender", "Blender, exported as FBX"]
+  ],
+  hint: "Think about where the rest of each asset already lives.",
+  explain: "Simple gameplay motion stays in Studio, cinematics suit Moon Animator's scene tools, and an asset built in Blender is animated where its rig lives."
+}} />
+
+</Step>
+
+<Step id="animator" title="Animator plays an AnimationTrack">
+
+To play an animation from code you need three objects. An `Animation` holds the asset id. The `Animator`, a child of the character's `Humanoid`, loads it and returns an `AnimationTrack`. The track is what you play, stop, speed up and listen to<Cite id="rbx-use-animations" />.
+
+<Source at="m06-drone-wrench" file="game/src/client/CombatClient.luau" start="local function playSwing(character: Model)" end="swingTrack:Play(0.05, 1, 1.35)" />
+
+`Play(fadeTime, weight, speed)` fades the track in over `fadeTime` seconds to `weight`, at `speed` times normal<Cite id="rbx-animationtrack" />. The wrench uses a 0.05-second fade, full weight and 1.35 times speed.
+
+<Ask id="swing-speed" kind="number" skills={["animation"]} data={{
+  prompt: "Suppose your swing animation is 0.6 seconds long at speed 1. playSwing plays it at speed 1.35. How long does one swing take, in seconds? Round to two decimals.",
+  answer: 0.44,
+  tolerance: 0.01,
+  unit: "seconds",
+  hint: "Higher speed means a shorter play time: length divided by speed.",
+  explain: "0.6 / 1.35 ≈ 0.44 seconds, just above the server's 0.4-second swing gap, so a fast clicker never outruns the animation by much."
+}} />
+
+</Step>
+
+<Step id="replication" title="Who sees your animation">
+
+Animations break a rule you learned early: that a client's changes never travel up. The `Animator` handles replication itself. If the Animator belongs to a player's character, animations that player's client plays are replicated to the server and to every other client. Anything else, such as an NPC, must be animated from the server<Cite id="rbx-animator" />.
+
+<Analogy id="replication-broadcast" stage="use" />
+
+There is one catch. The Animator itself must be created on the server. The Roblox docs say that tracks loaded on an Animator created locally do not replicate. Read `playSwing` again: when no Animator is found, it creates one on the client.
+
+<Ask id="local-animator" kind="mcq" skills={["animation", "replication"]} data={{
+  prompt: "playSwing runs on a character whose Humanoid has no Animator, so it creates one with Instance.new on the client. Who sees the swing?",
+  options: [
+    "Only the swinging player; tracks on a locally created Animator do not replicate",
+    "Everyone, because it is the player's own character",
+    "Nobody; the track errors",
+    "Only the server"
+  ],
+  answer: 0,
+  why: [
+    "An Animator created on the client can play locally, but its tracks do not replicate.",
+    "Character animation replication still needs an Animator that originated on the server.",
+    "The local Animator can play a valid track on that device.",
+    "The server cannot see a track played on an Animator it never received."
+  ],
+  hint: "Where was this Animator created?",
+  explain: "Replication runs through an Animator the server created. Default characters always get one, so this branch is a fallback; the m07 rewrite waits for the real Animator instead of creating one."
+}} />
+
+</Step>
+
+<Step id="priority" title="Priorities and blending">
+
+While you swing, the default walk or idle animation is also playing. Both want to move your arm. **Priority** settles it. From highest to lowest: `Action4`, `Action3`, `Action2`, `Action`, `Movement`, `Idle`, `Core`. Roblox's default character animations play at `Core`, and the rest are yours<Cite id="rbx-animation-priority" />. For each joint, the engine evaluates tracks from high priority to low and stops once the weights add up to 1. Tracks at the same priority blend by weight: two `Action` tracks that both move the same arm, at weights 0.5 and 0.5, give a half-and-half pose, and the level 3 test's `blend_same_rank` checks exactly this. The cell below only models the stop rule.
+
+<Run id="blend" expect={`Swing 1
+Walk ignored
+Idle ignored`}>
+
+```luau
+-- A simplified model of the documented rule, for one joint.
+local tracks = {
+	{ name = "Swing", rank = 4, weight = 1 },
+	{ name = "Walk", rank = 2, weight = 1 },
+	{ name = "Idle", rank = 1, weight = 1 },
+}
+table.sort(tracks, function(a, b) return a.rank > b.rank end)
+local used = 0
+for _, track in tracks do
+	if used >= 1 then
+		print(track.name, "ignored")
+	else
+		local share = math.min(track.weight, 1 - used)
+		used += share
+		print(track.name, share)
+	end
+end
+```
+
+</Run>
+
+<Ask id="half-weight" kind="predict" skills={["animation"]} data={{
+  prompt: "In the cell, change Swing's weight to 0.5. What does the model print for Walk?",
+  code: "{ name = \"Swing\", rank = 4, weight = 0.5 }",
+  options: ["Walk 0.5", "Walk ignored", "Walk 1", "Walk 0"],
+  answer: 0,
+  why: [
+    "Swing fills half the joint, so Walk takes the remaining 0.5.",
+    "Walk would be ignored if Swing filled the joint, but Swing now leaves half the weight free.",
+    "Walk can contribute only the 0.5 left after Swing takes its share.",
+    "The model gives Walk half the weight before it reaches Idle."
+  ],
+  hint: "After Swing, 0.5 of the joint is still free.",
+  explain: "Swing fills half the joint, so evaluation continues and Walk takes the remaining 0.5. Idle is then ignored. Lower weights let a swing blend with the walk instead of replacing it."
+}} />
+
+</Step>
+
+<Step id="markers" title="Animation events ring a doorbell">
+
+A swing has a moment that matters: the impact. You can mark it on the timeline as an **animation event**, say `Impact`. In code, `track:GetMarkerReachedSignal("Impact")` returns a signal that fires each time playback passes that marker, with an optional parameter string<Cite id="rbx-animation-events" />. Sound and sparks can wait for it.
+
+<Concept analogy="event-doorbell">
+
+A signal is a doorbell. `Connect` wires a function to it, and every ring runs the function. The animation rings the `Impact` bell when it reaches the marker.
+
+</Concept>
+
+<Analogy id="event-doorbell" stage="use" />
+
+Markers are for presentation. The server must never wait for an `Impact` marker to apply damage: the marker fires on the client, and a cheater's client can fire it whenever it likes, or never.
+
+<Ask id="marker-leak" kind="fix" skills={["animation", "events"]} data={{
+  prompt: "After twenty swings, each impact plays the clang twenty times. Which line causes it?",
+  lines: [
+    "local function playSwing()",
+    "\tlocal track = getTrack()",
+    "\ttrack:GetMarkerReachedSignal(\"Impact\"):Connect(playClang)",
+    "\ttrack:Play(0.05, 1, 1.35)",
+    "end"
+  ],
+  answer: 2,
+  fixed: "Connect the marker once, when the track is first loaded, not on every swing",
+  hint: "How many functions are wired to the bell after twenty calls?",
+  explain: "Every call adds another connection to the same cached track, so one marker runs every connected function. Connect once when you load the track, or keep the connection and disconnect it."
+}} />
+
+</Step>
+
+<Step id="publish" title="Uploading and ownership">
+
+A published animation is an asset with an owner, either you or a group. Roblox only plays it in a game that is allowed to use it: one owned by the same creator, or one you have granted permission to from the asset's **Permissions** page on the Creator Dashboard<Cite id="rbx-asset-privacy" />. If the game belongs to a group, publish the animation to that group. An animation published to your personal account will not play in a group's game unless you grant it.
+
+In Beacon Yard the id never goes in a commit. You put it in `src/shared/Ids.local.luau`, which Git ignores, and `Ids.luau` merges it over the default 0.
+
+<Ask id="owner" kind="mcq" skills={["animation", "publishing"]} data={{
+  prompt: "Your team's game is owned by a group. You paste in the ID of a Restricted personal animation without granting the game access. What do players see?",
+  options: [
+    "No swing: the group's game is not allowed to use your personal asset until you grant it",
+    "The swing, because you are a group member",
+    "The swing, but only in Studio",
+    "The default tool animation"
+  ],
+  answer: 0,
+  why: [
+    "Without permission, the group-owned game cannot load the personal animation.",
+    "Group membership does not automatically grant the game access to a personal animation.",
+    "The creator may be able to preview the animation, but the game still needs its own access to play it.",
+    "An asset permission failure skips the custom swing rather than selecting a replacement track."
+  ],
+  hint: "Who owns the game, and who owns the asset?",
+  explain: "Animations play where their owner allows. Publish to the group, or grant the game permission on the asset's Permissions page."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the doorbell picture breaks">
+
+A doorbell rings once per press and you hear it once. Signals are not that tidy. Answer first, then open the breakdown.
+
+<Analogy id="event-doorbell" stage="break" />
+
+<Ask id="respawn-track" kind="mcq" skills={["animation", "events"]} data={{
+  prompt: "CombatClient loads swingTrack the first time you swing and never clears it. You die and respawn with a new character. Which Animator does the next swing's track belong to?",
+  options: [
+    "The old character's Animator, destroyed with the old body",
+    "The new character's Animator",
+    "A new Animator the client creates",
+    "An Animator on the server"
+  ],
+  answer: 0,
+  why: [
+    "The cached track still refers to the old character's Animator after the player respawns.",
+    "A track must be loaded on the new Animator, since it does not move across characters by itself.",
+    "The cached track keeps this branch from loading or creating another Animator.",
+    "Even if the server provided the original Animator, that specific instance belonged to the old body."
+  ],
+  hint: "playSwing only loads a track when swingTrack is nil.",
+  explain: "After the first swing swingTrack is never nil again, so a respawn keeps the track from the destroyed Animator. The m07 rewrite keeps one track per Animator and loads a new one for each new character."
+}} />
+
+</Step>
+
+<Step id="build-along" title="Build it: re-author the swing for m07">
+
+<BuildAlong from="m06-drone-wrench" to="m07-feel" files={["src/client/CombatClient.luau", "src/shared/Ids.luau", "src/shared/Ids.local.example.luau"]}>
+
+<Do expect="An R15 rig named Rig appears at the origin of a new Baseplate.">
+
+In a new Baseplate, open **Avatar > Character** (or **Home > Character**) to launch the Rig Generator and insert a Block Rig, R15.
+
+</Do>
+
+<Do expect="Three keyframes on the RightUpperArm and RightLowerArm tracks: rest at 0:00, wind-up at 0:06, impact at 0:12. Playback swings the arm in under half a second.">
+
+Open the Animation Editor, select the rig and pose the right arm: rest, raised back, swung forward.
+
+</Do>
+
+<Do expect="A marker named Impact sits on the event track at 0:12.">
+
+Show animation events from the timeline settings, move the scrubber to 0:12, and add an event named `Impact`.
+
+</Do>
+
+<Do expect="The priority menu shows Action ticked.">
+
+Set the priority with **⋯ > Set Animation Priority > Action**.
+
+</Do>
+
+<Do expect="Asset Configuration closes and the editor shows the new asset id.">
+
+Publish with **⋯ > Publish to Roblox**, choosing the owner of your copy of Beacon Yard as the Creator.
+
+</Do>
+
+<Do expect="Ids.local.luau holds WRENCH_SWING_ANIMATION = your id, and git status does not list the file.">
+
+Check out `m07-feel`, copy `Ids.local.example.luau` to `Ids.local.luau` if you have not, and set `WRENCH_SWING_ANIMATION` (at `m06-drone-wrench` the key was named `WRENCH_ANIMATION_ID`; `m07-feel` renamed it).
+
+</Do>
+
+<Do expect="Swinging plays your new arm motion. After you reset your character, the next swing still animates.">
+
+Press Play and swing. Then reset your character from the Roblox menu and swing again. With the m06 code the cached track still belongs to the old character; m07 loads a fresh track per Animator so this step passes.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="animation-slow" level={1} start="m07-feel, with your own WRENCH_SWING_ANIMATION" criteria={[
+  "At speed 0.5 the swing is visibly slow, and hits still land at the same rate",
+  "The speed is 1.35 again afterwards"
+]} hints={["The third argument of Play is the speed.", "The server's swing gap does not read the animation."]}>
+
+Slow the swing to half speed and see that gameplay does not change.
+
+</Challenge>
+
+<Challenge id="animation-impact-sound" level={2} start="m06-drone-wrench, with your own swing published with an Impact marker" criteria={[
+  "The swing sound plays at the Impact marker, not at the click",
+  "Twenty swings still play one sound per swing",
+  "Damage is still decided by the server raycast"
+]} hints={["Connect GetMarkerReachedSignal once, when the track is loaded.", "SoundClient already knows how to play the swing sound."]}>
+
+Time the swing sound to the impact frame.
+
+</Challenge>
+
+<Ask id="marker-server" kind="mcq" skills={["animation", "security"]} data={{
+  prompt: "A teammate suggests applying wrench damage when the server hears that the Impact marker fired. Why is that a bad idea?",
+  options: [
+    "The marker fires on the client, so the client could report it at any time",
+    "Markers cannot carry parameters",
+    "Markers only work in Studio",
+    "The server cannot play sounds"
+  ],
+  answer: 0,
+  why: [
+    "A client report does not prove a valid hit, so damage must come from the server's own hit checks.",
+    "The relevant issue is who can send the report, regardless of marker parameters.",
+    "Markers can time effects in the running game without making those effects proof of a hit.",
+    "Playing a sound and deciding damage are separate jobs, so keep the hit decision on the server."
+  ],
+  hint: "Where does the swing animation play?",
+  explain: "Anything the client reports is a request. Damage stays with the server's own checks and raycast; the marker only times effects."
+}} />
+
+<Challenge id="animation" level={3} start="m14-ship" test="animation" criteria={[
+  "challenges/animation_work.luau caches one track per Animator and reloads for a new Animator",
+  "Its blend function follows the priority and weight rule from this lesson",
+  "challenges/animation.luau prints TEST PASS for track_cached, track_per_animator, blend_override, blend_share and blend_same_rank"
+]} hints={[
+  "Key the cache table by the Animator, not by the Animation.",
+  "Sort by rank, highest first, and stop handing out weight once the joint is full.",
+  "Tracks with the same rank share what is left in proportion to their weights."
+]}>
+
+Fix the respawn bug and model blending in `challenges/animation_work.luau` on `m14-ship`. The check models animation tracks without loading an animation. Press Play and run `game.ServerScriptService.RunGameTests:Invoke("animation")` in the server command bar.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "An animation is posed keyframes on a rig (R15 or legacy R6), authored in the Animation Editor, Moon Animator 2 or Blender, and published under the owner of the game.",
+  "Animator:LoadAnimation returns an AnimationTrack; tracks a player's client plays on its own character replicate, but only on a server-created Animator.",
+  "Priority decides which track moves a joint, weights blend tracks, and markers fire signals that time effects, never damage."
+]} analogies={["event-doorbell", "replication-broadcast"]} review={["local-animator", "half-weight", "marker-leak"]} next="m4-gameplay/npc-pathfinding" />
+
+<Narration>
+
+Swing the wrench and two things happen at once. The server decides whether you hit. Your own device plays an arm movement so it looks like a swing. That movement is an animation, and the game never waits for it.
+
+An animation moves the joints of a rig. Roblox characters use R15, with fifteen parts and real elbows, or the older R6 with six. You pose the arm at a few moments on a timeline, and the editor fills in the motion between those keyframes. You can do that in Studio's own Animation Editor, in Moon Animator 2, a paid plugin many cutscene animators love, or in Blender, if your art team already lives there.
+
+In code, an Animator loads the animation and hands you a track. You play the track with a fade time, a weight and a speed. Usually a client's changes never reach the server. Animations on your own character are the exception: they replicate to everyone, as long as the server created the Animator.
+
+Priority decides who moves a joint when the walk and the swing both want your arm. Weights let two tracks share it. And a marker on the timeline, like Impact, rings a doorbell your code can listen to, perfect for a clang.
+
+But a doorbell picture breaks. Connect it on every swing, and after twenty swings it rings twenty times.
+
+</Narration>
+
+</Step>

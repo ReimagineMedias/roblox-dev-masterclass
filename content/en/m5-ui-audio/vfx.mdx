@@ -1,0 +1,381 @@
+---
+title: "VFX: particles, beams, trails, lighting effects"
+module: m5-ui-audio
+order: 7
+kind: project
+minutes: 55
+prereqs:
+  - m5-ui-audio/audio
+  - m4-gameplay/world-building
+objectives:
+  - Tune a ParticleEmitter's rate, lifetime, speed, size and transparency, and choose between a running Rate and an Emit burst
+  - Use Attachments with Beams and Trails, and light a scene with lights, post-processing effects and Highlights
+  - Estimate a particle budget, use flipbooks carefully, and keep effects cheap on phones
+summary: Roblox visual effects from Beacon Yard's real code, covering particle emitters, bursts, beams, trails, attachments, lights, post-processing, flipbooks and the budgets that keep phones smooth.
+milestone: m06-drone-wrench
+---
+
+<Step id="motes" title="Look at the glow above the pads">
+
+Start a playtest at `m06-drone-wrench` and look past the coins. Tiny sparks rise above each yellow pad, a few more drift up from the beacon crystal, and the lamp in the physics exhibit sheds slow warm motes. None of them are parts. Each is a <Term id="particle-emitter" />, a single object that keeps spawning small images that move, shrink and fade.
+
+<Clip src="/media/audio/cues-and-motes.mp4" poster="/media/audio/cues-and-motes-poster.jpg" transcript="/media/audio/cues-and-motes.vtt" title="Motes and the drill in a playtest" beats={[
+  { t: 10, do: "Estimate how many motes rise from the lamp each second." },
+  { t: 17, do: "Name what changed in the lighting when the drill started." }
+]}>
+The exhibit lamp's motes, then the drill start and its lighting shift.
+</Clip>
+
+<Source file="game/src/server/ExhibitService.luau" at="m06-drone-wrench" start="motes.Name =" end="motes.Parent = lamp" />
+
+<Ask id="lamp-rate" kind="number" skills={["vfx"]} data={{
+  prompt: "LampMotes has Rate 8 and a Lifetime between 1.4 and 2.2 seconds. About how many motes are alive at once? Use the average lifetime.",
+  answer: 14.4,
+  tolerance: 1,
+  hint: "Alive at once is roughly rate times average lifetime.",
+  explain: "The average lifetime is 1.8 seconds, and 8 per second times 1.8 is about 14 motes on screen at any moment."
+}} />
+
+</Step>
+
+<Step id="emitter-props" title="What each property does">
+
+An emitter spawns particles inside its parent part's volume, or at an Attachment's point, and sends them out of the face named by `EmissionDirection`<Cite id="rbx-particle-emitters" />. The properties fall into three groups:
+
+- **How many:** `Rate` is particles per second. A single emitter can create up to 400 per second, or 100 on mobile.
+- **How long and how fast:** `Lifetime` is a range in seconds, capped at 20. `Speed` is a range in studs per second. `SpreadAngle` widens the cone, `Acceleration` and `Drag` bend and slow it.
+- **How it looks:** `Texture`, `Color`, `LightEmission` (how much it glows), and `Size` and `Transparency`, which are **sequences**: curves over the particle's life. The lamp's motes start at size 0.2 and 25 percent transparent and end at size 0.05 and invisible.
+
+<Ask id="props-match" kind="match" skills={["vfx"]} data={{
+  prompt: "Match each change to the property that makes it.",
+  pairs: [
+    ["Sparks fade out as they rise", "Transparency sequence ending at 1"],
+    ["A wider fountain", "SpreadAngle"],
+    ["Embers that glow in the dark", "LightEmission"],
+    ["Smoke that drifts upward on its own", "Acceleration with a positive Y"]
+  ],
+  hint: "Sequences change over a particle's life; ranges are picked once per particle.",
+  explain: "Transparency is a sequence over the lifetime, SpreadAngle opens the cone, LightEmission adds glow, and Acceleration pushes particles after they spawn. The lamp uses an Acceleration of 0.4 studs per second squared upward."
+}} />
+
+</Step>
+
+<Step id="bursts" title="Bursts: Emit instead of Rate">
+
+A running `Rate` is right for ambience. Feedback wants a **burst**: twelve sparks at once, then nothing. At `m07-feel`, Beacon Yard adds `VfxClient`, which builds a hidden anchor part where something happened, gives it an emitter with `Rate = 0`, calls `Emit(count)` once, and lets `Debris` remove the part after the last spark fades.
+
+<Source file="game/src/client/VfxClient.luau" at="m07-feel" start='local emitter = Instance.new("ParticleEmitter")' end="Debris:AddItem(anchor, LIFETIME + 0.5)" />
+
+The counts live in `Config`: 14 sparks for a coin, 18 for a hit on the drone, 10 when the wrench reaches its Impact frame. With reduced motion on, each burst keeps 30 percent (`VFX_REDUCED_SHARE`) and the sparks move slower. The bursts run on the client, because the server already told this player what happened on the `Feedback` remote.
+
+<Ask id="reduced-count" kind="number" skills={["vfx", "accessibility"]} data={{
+  prompt: "A player with reduced motion picks up a coin. How many sparks does VfxClient emit? (count = max(1, floor(14 * 0.3)))",
+  answer: 4,
+  hint: "14 times 0.3 is 4.2.",
+  explain: "floor(4.2) is 4, and max(1, 4) is 4. The max keeps at least one spark even for tiny counts."
+}} />
+
+</Step>
+
+<Step id="beams-trails" title="Attachments, beams and trails">
+
+An <Term id="attachment" /> is a point with an orientation, stuck to a part. On its own it draws nothing. Effects use attachments as anchors:
+
+- A **Beam** draws a textured strip between `Attachment0` and `Attachment1`. `CurveSize0` and `CurveSize1` bend it into a curve, `Segments` sets how smooth the curve is, and `FaceCamera` keeps it facing the viewer<Cite id="rbx-beams" />. Use it for lasers, ropes of light, a tether from the drone to its target.
+- A **Trail** draws a ribbon behind two attachments as they move; the distance between them is the ribbon's width, and `Lifetime` is how long it lingers<Cite id="rbx-trails" />. Use it for a sword slash, or the head of Beacon Yard's wrench.
+
+<Deeper title="Why a Trail needs two attachments">
+
+A trail is a ribbon, so it needs a width as well as a length. The distance between its two attachments is the ribbon's width, and the path they travel is its length. Attachments that sit closer together make a thinner trail.
+
+</Deeper>
+
+<Ask id="beam-or-trail" kind="mcq" skills={["vfx"]} data={{
+  prompt: "You want a short glowing arc behind the wrench head while it swings. Which effect fits?",
+  options: [
+    "A Trail between two attachments on the wrench head",
+    "A Beam between the player and the drone",
+    "A ParticleEmitter with Rate 400",
+    "A PointLight on the handle"
+  ],
+  answer: 0,
+  why: [
+    "The Trail draws a fading ribbon behind the wrench as its two attachments move.",
+    "A Beam joins two current positions, whereas the arc should follow where the wrench just moved.",
+    "Particles make separate sprites without drawing a continuous curved ribbon behind the head.",
+    "A light illuminates nearby objects without drawing a history of the wrench's motion."
+  ],
+  hint: "Which effect follows movement and leaves something behind?",
+  explain: "A Trail draws a ribbon behind moving attachments and fades after its Lifetime. Turn it on for the swing and off after, so it is not drawn while you walk."
+}} />
+
+</Step>
+
+<Step id="light" title="Light, post-processing and highlights">
+
+Light is the biggest effect in the yard. `MapBuilder` puts a `PointLight` on the beacon pedestal, the shop and each sign; the exhibit lamp's light has Brightness 1.4 and a Range of 14 studs. A PointLight shines in every direction, a SpotLight in a cone, a SurfaceLight from one face<Cite id="rbx-light-sources" />.
+
+On top of the lights sit **post-processing effects** under `Lighting`: `BloomEffect` makes bright things glow, `ColorCorrectionEffect` shifts contrast and tint, `SunRaysEffect` and `DepthOfFieldEffect` do what their names say<Cite id="rbx-post-processing" />. `WorldLook` adds an Atmosphere, a bloom and a colour correction for the dusk look, and the drill moves `ClockTime` to 18.4.
+
+A **Highlight** outlines a model through walls. The drone has one, `StunHighlight`, which turns on only while it is stunned. Each client draws at most 255 highlights; past that they are silently dropped<Cite id="rbx-highlighting" />. A disabled Highlight still holds one of those slots, so in a crowd of drones remove the Highlight instead of toggling `Enabled`.
+
+<Ask id="highlight-coins" kind="mcq" skills={["vfx", "performance"]} data={{
+  prompt: "A teammate wants a Highlight on every coin so players spot them. Why is that a poor idea?",
+  options: [
+    "Highlights are capped at 255 per client and cost rendering; the coins already glow with neon pads and motes",
+    "Highlights only work on the server",
+    "Highlights cannot be coloured gold",
+    "Highlights make parts uncollidable"
+  ],
+  answer: 0,
+  why: [
+    "The coins already stand out, so extra Highlights use rendering resources and the limited client slots without adding much.",
+    "Highlights are rendered for clients, where each coin's extra effect would add work.",
+    "Highlight colour can be configured, but the existing gold effects already identify the coins.",
+    "A Highlight decorates an object without changing its collision."
+  ],
+  hint: "Check the limit in the highlighting docs.",
+  explain: "Highlights are meant for a few important things at a time, like a stunned drone. Coins have neon pads and motes that already draw the eye."
+}} />
+
+</Step>
+
+<Step id="flipbooks" title="Flipbooks">
+
+A flipbook is one texture holding a grid of frames, played in order over a particle's life, so each spark can be a tiny animation such as a puff of smoke or an explosion. The layout is 2×2, 4×4, 8×8 or a custom grid; a 1024 by 1024 image in an 8×8 layout gives 64 frames. `FlipbookFramerate` goes up to 30 frames per second, and `FlipbookMode` picks Loop, OneShot, PingPong or Random<Cite id="rbx-particle-emitters" />.
+
+Flipbooks cost memory. When a device runs low, the client switches flipbooks off automatically, which is likely on older phones. Use a few, at the smallest texture that still reads, and leave spacing between frames so mipmaps do not bleed one frame into the next.
+
+<Deeper title="What fill-rate means">
+
+Fill-rate is how many pixels the GPU has to colour each frame. A few large, transparent particles that overlap can cost more than many small ones, because each overlapping layer is drawn again. Keep particles small, and give flipbook textures only as many pixels as the effect needs.
+
+</Deeper>
+
+<Ask id="flipbook-frames" kind="number" skills={["vfx"]} data={{
+  prompt: "A flipbook uses the Grid4x4 layout in OneShot mode on particles that live 0.8 seconds. How many seconds is each frame shown?",
+  answer: 0.05,
+  tolerance: 0.001,
+  hint: "OneShot spreads all the frames evenly over the lifetime.",
+  explain: "Grid4x4 has 16 frames. In OneShot mode the lifetime is divided evenly, so 0.8 / 16 = 0.05 seconds per frame, about 20 frames per second."
+}} />
+
+</Step>
+
+<Step id="budget" title="A budget for particles">
+
+Particles cost twice. Each one is drawn, and overlapping transparent particles make the GPU draw the same pixel many times, which is called **overdraw**. Big particles cost more than many small ones because they cover more pixels, which the docs call fill-rate<Cite id="rbx-particle-emitters" />. Phones feel this first.
+
+A simple budget is "particles alive at once", rate times average lifetime, summed over every emitter you can see.
+
+<Run id="yard-budget" expect={`pad motes 26.4
+beacon motes 11
+lamp motes 14.4
+alive at once 51.8`}>
+
+```luau
+-- m06 emitters: { name, count, rate, minLife, maxLife }
+local emitters = {
+	{ "pad motes", 6, 4, 0.8, 1.4 },
+	{ "beacon motes", 1, 10, 0.8, 1.4 },
+	{ "lamp motes", 1, 8, 1.4, 2.2 },
+}
+local total = 0
+for _, e in emitters do
+	local alive = math.round(e[2] * e[3] * (e[4] + e[5]) / 2 * 10) / 10
+	total += alive
+	print(e[1] .. " " .. alive)
+end
+print("alive at once " .. math.round(total * 10) / 10)
+```
+
+</Run>
+
+About fifty small, faint motes is a light load for the whole yard. A single explosion with a rate of 400 and a lifetime of 2 seconds would be 800 on its own, which is why bursts use `Emit` with a small count.
+
+<Ask id="mobile-cap" kind="mcq" skills={["vfx", "performance"]} data={{
+  prompt: "An emitter has Rate 300. What happens on a phone?",
+  options: [
+    "It emits at most 100 per second, so the effect looks thinner than on a PC",
+    "The phone crashes",
+    "It emits 300 per second like everywhere else",
+    "The emitter turns off completely"
+  ],
+  answer: 0,
+  why: [
+    "Mobile caps the emitter at 100 particles per second, so the same setting can look less dense.",
+    "The mobile limit reduces how many particles are emitted instead of requiring this effect to crash.",
+    "A rate of 300 exceeds the documented mobile ceiling of 100.",
+    "The emitter can still produce particles up to the mobile limit."
+  ],
+  hint: "Check the Rate limits per platform.",
+  explain: "The docs give 400 per second per emitter, and 100 per second on mobile. Design the effect so it still reads at the lower number."
+}} />
+
+</Step>
+
+<Step id="sticky-notes" title="Effects that follow the round">
+
+The lamp's motes could get busier during a drill. The server already writes the phase on a <Term id="attribute" />: `Workspace.RoundPhase`. Any script can listen for it to change and set the emitter's `Rate`.
+
+<Concept analogy="attributes-sticky-notes">
+
+An attribute is a sticky note on an instance. RoundService writes "Active" on Workspace's note, and every script that cares reads it. The lamp does not need to know RoundService exists.
+
+</Concept>
+
+<Analogy id="attributes-sticky-notes" stage="use" />
+
+The note picture breaks in two ways. A sticky note can hold anything you write; an attribute holds only some types (strings, numbers, booleans, Color3, Vector3 and a few more, never a table or an Instance). And a note written on the server is copied to every client, but a note a client writes stays on that client.
+
+<Analogy id="attributes-sticky-notes" stage="break" />
+
+<Ask id="client-note" kind="mcq" skills={["attributes", "replication"]} data={{
+  prompt: "A LocalScript sets Workspace's RoundPhase attribute to \"Active\". What happens?",
+  options: [
+    "Only that client sees Active; the server and other players keep the real phase",
+    "The round starts for everyone",
+    "The server throws an error",
+    "Every client's lamp gets busier"
+  ],
+  answer: 0,
+  why: [
+    "The attribute edit is local, so other players and the server keep the real phase.",
+    "The client write is never a signal for the server to start the round.",
+    "The LocalScript can edit its copy without running server code.",
+    "Only that player's local visuals can react to the edited attribute."
+  ],
+  hint: "Which way do attributes replicate?",
+  explain: "Attributes replicate from the server down. A client can change its own copy, which might fool its own lamp, but the round and every other player are untouched."
+}} />
+
+</Step>
+
+<Step id="tools" title="How studios make effects">
+
+<Alternatives items={[
+  { name: "Tune in Studio by hand", what: "Insert emitters, beams and lights in the editor and adjust them live.", when: "Ambient effects that never change, artists who are not scripters.", tradeoffs: "Lives in the place file; harder to review and reuse." },
+  { name: "Build in code", what: "Create effects from Luau with values in Config, as MapBuilder and VfxClient do.", when: "Effects that respond to gameplay, or a code-first repo like Beacon Yard.", tradeoffs: "Slow to tune; you edit a number, then press Play." },
+  { name: "Creator Store effects", what: "Ready-made emitters, beams and textures from the Toolbox.", when: "Prototypes, or a solo developer without an artist.", tradeoffs: "Check the licence and the scripts inside; common packs look like many other games." },
+  { name: "Rendered flipbooks and meshes", what: "Simulate smoke or fire in Blender or another tool, render a frame grid, use it as a flipbook texture.", when: "Hero effects such as explosions where quality matters.", tradeoffs: "Memory cost, and flipbooks switch off on low-memory phones." }
+]} />
+
+<Pro>
+
+VFX artists tune effects in Studio while the game runs, then copy the final numbers into code or a saved model. They give every effect a cost: a target count, a lifetime and a texture size, checked on the weakest phone the game supports. Feedback effects are short bursts on the client; anything every player must see the same way is decided by the server and only drawn by clients.
+
+</Pro>
+
+<Ask id="where-burst" kind="mcq" skills={["vfx", "client-server"]} data={{
+  prompt: "Why does VfxClient create its sparks on the client instead of the server?",
+  options: [
+    "The server already sent Feedback, and a local burst is instant and costs the server nothing",
+    "Clients are not allowed to receive particles from the server",
+    "ParticleEmitter only works in LocalScripts",
+    "So other players cannot see your coins"
+  ],
+  answer: 0,
+  why: [
+    "The receiving client can show the sparks from the existing feedback without another replicated effect.",
+    "A server emitter can replicate, but this effect already has a client-side cue.",
+    "ParticleEmitter can be used elsewhere, while this short pickup burst fits local rendering.",
+    "The goal is to show an immediate effect to the intended player from the existing event."
+  ],
+  hint: "What would a server-made spark cost in network traffic?",
+  explain: "Feedback is already on its way to the client. Making the burst there avoids replicating parts and emitters, and it appears with no extra delay."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: a wrench trail">
+
+<BuildAlong from="m06-drone-wrench" files={["src/client/CombatClient.luau"]}>
+
+<Do expect="Two Attachments named TrailTop and TrailBottom sit 1 stud apart on Wrench.Handle in Explorer during Play.">
+
+In a playtest, select the `Wrench` tool inside your character, and inside its `Handle` part (the single part `CombatService` builds at `m06-drone-wrench`) insert two Attachments 1 stud apart near the striking end.
+
+</Do>
+
+<Do expect="A ribbon follows the wrench head when you swing and fades within a quarter of a second.">
+
+Insert a `Trail` in the same part, set `Attachment0` and `Attachment1` to the two attachments, `Lifetime` to 0.2, and `Transparency` to a sequence from 0.2 to 1.
+
+</Do>
+
+<Do expect="The trail appears only during swings, not while you walk around.">
+
+Copy the numbers into `CombatClient.luau`: create the attachments and trail from code with `Enabled = false`, enable the trail when the swing starts and disable it 0.25 seconds later.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="vfx-beacon-beam" level={1} start="m06-drone-wrench" criteria={[
+  "A Beam joins the beacon crystal to a point 20 studs above it",
+  "It shows only while RoundPhase is Active",
+  "It uses a texture that ships with Studio, so it needs no id"
+]} hints={[
+  "Both ends need an Attachment.",
+  "Listen to the RoundPhase attribute.",
+  "FaceCamera keeps a thin beam visible from every side."
+]}>
+
+Add a vertical beam above the beacon while the drill runs.
+
+</Challenge>
+
+<Challenge id="vfx-busy-motes" level={3} start="m06-drone-wrench" test="audio-vfx" criteria={[
+  "LampMotes.Rate is 8 while RoundPhase is Idle or Cooldown",
+  "It is 30 while RoundPhase is Active",
+  "It returns to 8 when the phase is Idle again",
+  "challenges/audio-vfx.luau prints TEST PASS for lamp_rate_idle, lamp_rate_active and lamp_rate_restored"
+]} hints={[
+  "ExhibitService builds the lamp, so it can also listen.",
+  "workspace:GetAttributeChangedSignal(\"RoundPhase\")",
+  "Apply the rate once at start too, not only on change."
+]}>
+
+Make the lamp's motes busier during the drill. The test is `challenges/audio-vfx.luau` and the solution is `challenges/solutions/audio-vfx.md`.
+
+</Challenge>
+
+<Ask id="test-sets" kind="multi" skills={["testing"]} data={{
+  prompt: "The level 3 test shortens the round. Which test-only attributes does it set on Workspace?",
+  options: ["TestRoundSeconds", "TestCooldownSeconds", "TestCoinRespawnSeconds", "RoundPhase"],
+  answer: [0, 1],
+  hint: "It needs a short Active and a short Cooldown.",
+  explain: "The test sets TestRoundSeconds and TestCooldownSeconds to 1 so a round passes quickly, then clears them. RoundPhase is only written by RoundService."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="attributes-sticky-notes" stage="retire" />
+
+<Recap points={[
+  "A ParticleEmitter's Rate and Lifetime set how many particles live at once; feedback uses Emit bursts with small counts on the client.",
+  "Attachments anchor Beams and Trails; lights, post-processing and a few Highlights (255 per client at most) set the mood.",
+  "Budget particles as rate times lifetime, remember the 100 per second mobile cap and the memory cost of flipbooks."
+]} analogies={["attributes-sticky-notes"]} review={["lamp-rate", "reduced-count", "client-note"]} next="m6-data-multiplayer/datastores" />
+
+<Narration>
+
+Look past the coins in Beacon Yard. Sparks rise above each pad, the beacon crystal drifts a few more, and a lamp sheds slow warm motes. None of those are parts. Each is a particle emitter, one object that keeps spawning small images that move, shrink and fade.
+
+Two numbers matter most. Rate is how many per second. Lifetime is how long each one lives. Multiply them and you know how many are on screen. The lamp makes eight a second, each living about a second and three quarters, so around fourteen motes at once. The whole yard is about fifty.
+
+Feedback is different. A coin pickup wants a quick burst, not a fountain. So the game makes an emitter with a rate of zero and calls emit, fourteen sparks, once. With reduced motion, it keeps thirty percent.
+
+Attachments are points stuck to parts. A beam draws between two of them. A trail follows two of them as they move, like a slash behind the wrench. Lights and post effects such as bloom set the mood.
+
+Want the lamp to get busier in a drill? Read the round phase attribute. Think of it as a sticky note the server writes on the workspace. Here the note breaks: it only holds simple types, and a note a client writes stays on that client.
+
+</Narration>
+
+</Step>

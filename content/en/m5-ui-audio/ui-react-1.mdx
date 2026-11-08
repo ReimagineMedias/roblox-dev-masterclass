@@ -1,0 +1,397 @@
+---
+title: "UI frameworks, part 1: React-lua, elements, props and state"
+module: m5-ui-audio
+order: 4
+kind: project
+minutes: 35
+prereqs:
+  - m5-ui-audio/ui
+  - m2-luau/luau-modules
+objectives:
+  - Explain the difference between changing UI by hand and describing UI as a function of state
+  - Install React-lua with Wally and map its packages into the game with Rojo
+  - Write a component with createElement, pass it props and give it state with useState
+summary: Part 1 of 2 on Roblox UI frameworks, installing React-lua with Wally and learning elements, components, props and state by rebuilding pieces of Beacon Yard's shop.
+milestone: m08-crawler
+---
+
+<Step id="count-the-writes" title="Count the property writes">
+
+This lesson and the next are one 100-minute topic split in two. Part 1 teaches the ideas and installs the library. Part 2 rebuilds the whole shop.
+
+Open `src/client/ShopGui.luau` and find the Coin Pack button. Building that one button takes twelve property writes, a corner, and a click handler. Opening the shop is one more write, `panel.Visible = true`, in a handler at the bottom of the file. Closing it is another, in a different handler. Every change to the screen is a line someone had to remember.
+
+<Source file="game/src/client/ShopGui.luau" at="m06-drone-wrench" start="local packReady = Ids.COIN_PACK_PRODUCT_ID > 0" end="corner(pack, 10)" />
+
+The HUD works the same way. When the round changes phase, a handler rewrites the label text.
+
+<Clip src="/media/ui/hud-phases.mp4" poster="/media/ui/hud-phases-poster.jpg" transcript="/media/ui/hud-phases.vtt" title="The HUD follows the round" beats={[
+  { t: 3, do: "Say which value changed when the label switched to Active." },
+  { t: 11, do: "Count how many labels changed at once." }
+]}>
+The HUD through one drill. Each change is a handler writing a property.
+</Clip>
+
+<Ask id="writes-per-change" kind="mcq" skills={["ui", "ui-frameworks"]} data={{
+  prompt: "In ShopGui as it is, what happens to the Coin Pack label if Ids.COIN_PACK_PRODUCT_ID changes while the game runs?",
+  options: [
+    "Nothing; the label was written once at start and no code writes it again",
+    "It updates on the next frame",
+    "The button disappears",
+    "The server sends a new label"
+  ],
+  answer: 0,
+  why: [
+    "The label keeps the string written during startup because there is no later update for that value.",
+    "There is no frame loop that reads the ID and refreshes this label.",
+    "Changing the ID alone does not change the button's visibility.",
+    "The shown code has no server message that sends a replacement label."
+  ],
+  hint: "Find every line that sets pack.Text.",
+  explain: "pack.Text is set once, inside ShopGui.start. Hand-built UI only changes when some line of code changes it, so every new piece of state means new handler code."
+}} />
+
+</Step>
+
+<Step id="ui-from-state" title="UI as a function of state">
+
+A UI framework flips the job around. Instead of writing "change this label now", you write one function that says what the screen should look like for a given <Term id="ui-state" />, and the framework makes the real Instances match. Change the state and it works out which properties to update. That function is a <Term id="ui-component" />.
+
+<Run id="ui-function" expect={`false true
+Coin Pack
+50 coins`}>
+
+```luau
+-- Not React yet: the idea in plain Luau.
+-- A component is a function from state to a description.
+local function shop(state)
+	return {
+		visible = state.open,
+		packText = if state.packReady
+			then "Coin Pack\n" .. state.packCoins .. " coins"
+			else "Coin Pack\nset COIN_PACK_PRODUCT_ID",
+	}
+end
+
+local closed = shop({ open = false, packReady = false, packCoins = 50 })
+local open = shop({ open = true, packReady = true, packCoins = 50 })
+print(tostring(closed.visible) .. " " .. tostring(open.visible))
+print(open.packText)
+```
+
+</Run>
+
+<Ask id="who-diffs" kind="mcq" skills={["ui-frameworks"]} data={{
+  prompt: "In the cell above, what would a real framework do with the two descriptions?",
+  options: [
+    "Compare them and write only the properties that differ to the real Instances",
+    "Destroy every Instance and build the shop again",
+    "Send both to the server",
+    "Print them to Output"
+  ],
+  hint: "Rebuilding everything on every change would be slow.",
+  answer: 0,
+  why: [
+    "The framework compares the descriptions and updates the actual properties that changed.",
+    "The existing Instances can be reused when only their properties differ.",
+    "The diff updates the local UI without needing to send its descriptions to the server.",
+    "The framework applies the differences to the Instances for display."
+  ],
+  explain: "This is reconciliation: the framework keeps the last description, compares it with the new one, and updates only what changed, here Visible and the pack label."
+}} />
+
+</Step>
+
+<Step id="react-luau" title="React-lua">
+
+React is the most used UI library on the web. **React-lua** is a translation of React 17 into Luau. It is available on Wally in two compatible packages: the community distribution `jsdotlua/react` (17.2.1), which Beacon Yard pins at `m09-react-shop`<Cite id="jsdotlua-react-lua" />, and Roblox's own read-only mirror `Roblox/react-luau`, published on Wally as `roblox/react` and `roblox/react-roblox` under the MIT licence<Cite id="roblox-react-luau" /><Cite id="wally-roblox-react" />. Roact, the older library many tutorials still show, was archived in December 2023<Cite id="roblox-roact" />.
+
+Because React-lua follows React 17 closely, most React advice from the web applies, and the skills transfer directly to web work too.
+
+<Alternatives items={[
+  { name: "roblox/react (Roblox/react-luau)", what: "Roblox's official React-lua mirror, published as roblox/react and roblox/react-roblox on Wally.", when: "New projects that want the latest upstream Roblox releases.", tradeoffs: "A read-only mirror: you cannot open pull requests, and docs lean on the React website.", link: "https://github.com/Roblox/react-luau" },
+  { name: "jsdotlua/react (jsdotlua/react-lua)", what: "The community React-lua distribution on Wally (17.2.1), pinned in Beacon Yard's wally.toml.", when: "Existing projects and repos that already pin jsdotlua/react and jsdotlua/react-roblox.", tradeoffs: "Older release (17.2.1) behind Roblox's upstream mirror, though the component and hook API is the same.", link: "https://github.com/jsdotlua/react-lua" },
+  { name: "Roact", what: "Roblox's earlier React-like library.", when: "Only when maintaining old code.", tradeoffs: "Archived in December 2023. Do not start new work with it.", link: "https://github.com/Roblox/roact" },
+  { name: "@rbxts/react with roblox-ts", what: "The same React-lua runtime, written in TypeScript with JSX.", when: "Teams that write TypeScript and want JSX.", tradeoffs: "A whole extra toolchain; covered in the ecosystem tools lesson.", link: "https://roblox-ts.com" }
+]} />
+
+<Ask id="which-package" kind="mcq" skills={["ui-frameworks", "toolchain"]} data={{
+  prompt: "You want React-lua in a Roblox project managed with Wally. Which approach is right?",
+  options: [
+    "Add React and ReactRoblox through Wally (roblox/react for new projects, or jsdotlua/react as pinned in Beacon Yard)",
+    "Insert Roact from the Toolbox",
+    "Install react from npm",
+    "Copy a single LocalScript out of a 2019 tutorial"
+  ],
+  answer: 0,
+  why: [
+    "Wally installs the Luau React packages that this Roblox project can require.",
+    "Roact is the older library, while the project uses a Luau React dependency.",
+    "The npm package is JavaScript, while the Roblox project needs a Luau implementation.",
+    "The Wally dependencies supply the component and renderer code together."
+  ],
+  hint: "Which packages actually ship the Luau port of React 17 through Wally?",
+  explain: "Wally installs the Luau React and ReactRoblox packages (Beacon Yard pins jsdotlua/react@17.2.1; new projects can also pick Roblox's official roblox/react mirror). Roact is archived, and npm's react is JavaScript."
+}} />
+
+</Step>
+
+<Step id="install" title="Install it with Wally and Rojo">
+
+<Term id="wally" /> is a package manager: you list libraries in `wally.toml`, and `wally install` downloads them. Beacon Yard pins Wally 0.3.2 in `rokit.toml`, and the toolchain lesson covers it in depth. React-lua is two packages: `React`, the core, and `ReactRoblox`, the part that turns elements into Roblox Instances (the equivalent of ReactDOM on the web). You add them to `wally.toml`, run `wally install`, and map the `Packages` folder it creates into ReplicatedStorage so both client and server code can require it.
+
+<Source file="game/wally.toml" at="m09-react-shop" start="[dependencies]" end='ReactRoblox = "jsdotlua/react-roblox@17.2.1"' />
+
+```json
+"ReplicatedStorage": {
+  "Packages": { "$path": "Packages" },
+  "Shared": { "$path": "src/shared" }
+}
+```
+
+Beacon Yard pins `jsdotlua/react@17.2.1` and `jsdotlua/react-roblox@17.2.1` at `m09-react-shop`; on a brand-new project you can also pin Roblox's official `roblox/react` and `roblox/react-roblox` packages<Cite id="wally-roblox-react" />. Whichever you choose, pin an exact version, commit `wally.lock`, and keep `Packages/` out of Git, since anyone can rebuild it with `wally install`.
+
+<Deeper title="What wally.lock is for">
+
+`wally install` writes `wally.lock`, a record of the exact version of every package in the dependency tree, including the ones your packages depend on. Commit it. Everyone who runs `wally install` then gets the same versions, and a CI job can rebuild `Packages/` from it.
+
+</Deeper>
+
+<Ask id="install-order" kind="order" skills={["toolchain", "ui-frameworks"]} data={{
+  prompt: "Put the install steps in order.",
+  items: [
+    "Add React and ReactRoblox under [dependencies] in wally.toml",
+    "Run wally install in the repo folder",
+    "Map Packages into ReplicatedStorage in default.project.json",
+    "Restart rojo serve and check Packages appears in Explorer",
+    "require ReplicatedStorage.Packages.React from a LocalScript"
+  ],
+  hint: "Nothing can be required before it exists in the place.",
+  explain: "Declare, download, map, sync, use. Skipping the mapping is the most common mistake: wally install fills a folder on disk that Rojo never sends to Studio."
+}} />
+
+</Step>
+
+<Step id="elements" title="Elements and components">
+
+An **element** is a small table that describes one Instance: its class, its properties and its children. You make one with `React.createElement`, usually shortened to `e`. A component is a function that takes **props** and returns elements.
+
+```luau
+local React = require(ReplicatedStorage.Packages.React)
+local e = React.createElement
+
+local function BuyButton(props)
+	return e("TextButton", {
+		Size = UDim2.new(1, 0, 0, 84),
+		BackgroundColor3 = props.color,
+		Text = string.format("%s\n%d coins", props.name, props.price),
+		LayoutOrder = props.order,
+		[React.Event.Activated] = props.onBuy,
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0, 10) }),
+	})
+end
+```
+
+`[React.Event.Activated]` connects the button's Activated event. The keys of the children table become the children's `Name`, so this button gets a child called `Corner`<Cite id="react-luau-docs" />. ShopGui already has a `buyButton` helper for Speed and Shield. The difference is what happens later: the helper builds a button once, while a component is run again whenever its props or state change.
+
+<Ask id="props-in" kind="predict" skills={["ui-frameworks"]} data={{
+  prompt: "What text does this element show?",
+  code: "e(BuyButton, { name = \"Shield\", price = 40, order = 3,\n  color = Color3.fromRGB(36, 92, 168), onBuy = buy })",
+  options: ["Shield, then 40 coins on the next line", "Shield 40", "BuyButton", "Nothing until onBuy runs"],
+  answer: 0,
+  why: [
+    "The label uses the name and price props to put Shield above 40 coins.",
+    "The format inserts a newline and the word coins, so the text is more than two values on one line.",
+    "BuyButton is the component name, while its label uses the name prop Shield.",
+    "The label renders from props before anyone presses the button."
+  ],
+  hint: "Follow props.name and props.price into string.format.",
+  explain: "The component formats \"%s\\n%d coins\" with the props, so the label reads Shield, a line break, and 40 coins. Props flow in from the parent; the component never fetches them itself."
+}} />
+
+</Step>
+
+<Step id="state" title="State and the doorbell">
+
+Props come from the parent. **State** belongs to the component and changes over time. `React.useState(false)` returns the current value and a function that sets a new one. Calling the setter tells React to run the component again and update the Instances.
+
+```luau
+local function Shop(props)
+	local open, setOpen = React.useState(false)
+
+	React.useEffect(function()
+		local connection = props.shopOpen.OnClientEvent:Connect(function()
+			setOpen(true)
+		end)
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+
+	return e("Frame", { Visible = open, Size = UDim2.fromOffset(400, 480) })
+end
+```
+
+Both are **hooks**. The rule of hooks: call them at the top level of a component, never inside an `if`, a loop or a callback.
+
+<Concept analogy="event-doorbell">
+
+`ShopOpen.OnClientEvent` is a doorbell. When the server rings it, the handler opens the shop by setting state. `useEffect` is where a component hangs its doorbell wires: it runs after the component appears, and the function it returns runs when the component goes away.
+
+</Concept>
+
+<Analogy id="event-doorbell" stage="use" />
+
+<Ask id="setter-rerender" kind="mcq" skills={["ui-frameworks"]} data={{
+  prompt: "While the shop is closed, ShopOpen fires and the handler calls setOpen(true). What happens next?",
+  options: [
+    "React runs Shop again with open = true and sets the Frame's Visible to true",
+    "Nothing until the player clicks",
+    "React rebuilds the ScreenGui from scratch",
+    "The server sets Visible for the player"
+  ],
+  answer: 0,
+  why: [
+    "With open now true, React renders the new description and makes the Frame visible.",
+    "The setter schedules the update when the remote handler runs without requiring another click.",
+    "The existing UI can stay mounted, because only the changed property needs updating.",
+    "The server sends the open event and the client's React code updates Visible."
+  ],
+  hint: "A setter is a request to render again.",
+  explain: "The setter stores the new value and schedules a render. The new description says Visible = true, and React writes just that property."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the doorbell breaks">
+
+<Analogy id="event-doorbell" stage="break" />
+
+A doorbell you never disconnect keeps ringing after you moved out. If the effect above did not return the cleanup function, each time the shop component was removed and added again, a new connection would pile up, and an old one would try to set state on a component that no longer exists. Effects also give no promise about order between components, so never let one effect depend on another having run first.
+
+<Ask id="missing-cleanup" kind="fix" skills={["ui-frameworks", "events"]} data={{
+  prompt: "This effect has a leak. Which line is wrong?",
+  lines: [
+    "React.useEffect(function()",
+    "    props.shopOpen.OnClientEvent:Connect(function()",
+    "        setOpen(true)",
+    "    end)",
+    "end, {})"
+  ],
+  answer: 1,
+  fixed: "local connection = props.shopOpen.OnClientEvent:Connect(...) and return function() connection:Disconnect() end",
+  hint: "What is thrown away on line 2?",
+  explain: "The connection returned by Connect is dropped, so nothing can disconnect it. Keep it and return a cleanup function that calls Disconnect."
+}} />
+
+<Pro>
+
+React developers keep components small and pure: same props and state in, same elements out, no side effects in the body. Anything that touches the outside world, such as remotes, attributes and timers, goes in an effect with a cleanup. That rule is what makes a React UI easy to test.
+
+</Pro>
+
+</Step>
+
+<Step id="build-it" title="Build along: install React-lua and mount a portal">
+
+<BuildAlong from="m08-crawler" to="m09-react-shop" files={["wally.toml", "default.project.json", "src/client/ShopGui.luau", "src/client/ShopApp.luau"]}>
+
+<Do expect="wally.lock matches wally.toml and a Packages folder holds React and ReactRoblox.">
+
+Check out `m09-react-shop`, inspect `wally.toml` (`React = "jsdotlua/react@17.2.1"` and `ReactRoblox = "jsdotlua/react-roblox@17.2.1"`), and run `wally install` in the repo folder.
+
+</Do>
+
+<Do expect="ReplicatedStorage.Packages shows up in Studio's Explorer after Rojo syncs.">
+
+Inspect the `Packages` mapping under `ReplicatedStorage` in `default.project.json`, start `rojo serve`, and connect Studio.
+
+</Do>
+
+<Do expect="During Play, holding the quartermaster prompt opens BeaconShop mounted by ShopGui.luau through ReactRoblox.createRoot and createPortal.">
+
+Open `src/client/ShopGui.luau` and `src/client/ShopApp.luau` to see how `ShopGui.start()` builds the `BeaconShop` `ScreenGui` with `UiScale` and portals `ShopApp` into it, then press Play and open the shop.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ui-react-counter" level={1} start="m09-react-shop" criteria={[
+  "A CoinCounter component takes coins as a prop and shows Coins: 0",
+  "It is rendered through ReactRoblox.createRoot and createPortal into PlayerGui",
+  "Changing the prop in code changes the label on the next Play"
+]} hints={[
+  "Follow ShopGui.luau's createRoot + createPortal pattern in a small scratch module.",
+  "string.format(\"Coins: %d\", props.coins)",
+  "The parent passes the prop; the component does not read leaderstats itself."
+]}>
+
+Write a `CoinCounter` component that shows a coin count passed in as a prop.
+
+</Challenge>
+
+<Challenge id="ui-react-live-coins" level={2} start="m09-react-shop" criteria={[
+  "CoinCounter follows the real leaderstats Coins value",
+  "The connection is made in useEffect and disconnected in its cleanup",
+  "Picking up a coin updates the label without any manual property write"
+]} hints={[
+  "Hold the count in useState.",
+  "See how ShopApp.luau subscribes to leaderstats.Coins inside useEffect.",
+  "Return a function from the effect that disconnects."
+]}>
+
+Make the counter live: keep the coin count in state and update it from the leaderstats `Coins` value.
+
+</Challenge>
+
+<Ask id="dependency-array" kind="mcq" skills={["ui-frameworks"]} data={{
+  prompt: "Why does the shop's effect pass an empty table {} as the second argument to useEffect?",
+  options: [
+    "So it runs once when the component appears and cleans up when it goes away",
+    "So it runs on every render",
+    "So it never runs",
+    "Because useEffect requires at least two arguments"
+  ],
+  answer: 0,
+  why: [
+    "An empty dependency list lets the effect connect on mount and clean up on unmount.",
+    "Running on each render would require an effect without this dependency list.",
+    "The effect still runs when the component first appears.",
+    "The second argument controls when the effect reruns, and an empty list expresses no changing dependencies."
+  ],
+  hint: "The table lists values that, when they change, re-run the effect.",
+  explain: "An empty dependency list means nothing can make the effect run again, so it connects once on mount and disconnects on unmount."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="event-doorbell" stage="retire" />
+
+<Recap points={[
+  "Hand-built UI changes only where you write a property; a framework renders UI from state and updates only what differs.",
+  "React-lua is a Luau port of React 17; install React and ReactRoblox with Wally (jsdotlua/react in Beacon Yard, or roblox/react in new projects) and map Packages with Rojo.",
+  "Components take props, keep state with useState, and wire events in useEffect with a cleanup that disconnects."
+]} analogies={["event-doorbell"]} review={["who-diffs", "props-in", "missing-cleanup"]} next="m5-ui-audio/ui-react-2" />
+
+<Narration>
+
+Open Beacon Yard's shop script and count. The Coin Pack button alone takes twelve property writes. Opening the shop is one more line, closing it another. Every change on screen is a line someone had to remember to write.
+
+A UI framework turns that around. You write one function that says what the screen should look like for the current state. The framework compares that with what is on screen and changes only what differs. That function is a component.
+
+React is the most used way to do this on the web. React-lua is a translation of React seventeen into Luau. You install two packages through Wally, React and ReactRoblox, and map the Packages folder with Rojo. Roact, from older tutorials, is archived.
+
+An element describes one instance. A component takes props from its parent and returns elements. State belongs to the component. Call its setter and React-lua renders again.
+
+The shop listens for a remote event. Think of it as a doorbell. In React-lua you hang the doorbell in an effect, and the effect returns a cleanup that disconnects it. Here the picture breaks. A real doorbell does no harm when you move out. A connection you never disconnect keeps firing, piles up, and tries to update a shop that is gone.
+
+</Narration>
+
+</Step>

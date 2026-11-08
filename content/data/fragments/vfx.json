@@ -1,0 +1,70 @@
+{
+  "glossary": [
+    {
+      "id": "particle-emitter",
+      "term": "ParticleEmitter",
+      "short": "An object that keeps spawning small images that move, change size and fade.",
+      "thinkOfItAs": "A sprinkler for sprites.",
+      "body": "Rate sets particles per second, Lifetime how long each lives, and sequences such as Size and Transparency shape them over their life. Rate times average lifetime is roughly how many are alive at once. One emitter makes up to 400 particles per second, 100 on mobile.",
+      "related": [
+        "attachment"
+      ],
+      "docs": "https://create.roblox.com/docs/effects/particle-emitters"
+    },
+    {
+      "id": "attachment",
+      "term": "Attachment",
+      "short": "A point with an orientation, stuck to a part, that other objects can use as an anchor.",
+      "thinkOfItAs": "A pin with an arrow, fixed to a part.",
+      "body": "An Attachment draws nothing itself. Beams and Trails run between two of them, constraints such as hinges and ropes join them, and a ParticleEmitter can sit on one to spawn at an exact point.",
+      "related": [
+        "particle-emitter"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/Attachment"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-particle-emitters",
+      "title": "Particle emitters",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/effects/particle-emitters",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-beams",
+      "title": "Beams",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/effects/beams",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-trails",
+      "title": "Trails",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/effects/trails",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-light-sources",
+      "title": "Light sources",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/effects/light-sources",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-post-processing",
+      "title": "Post-processing effects",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/environment/post-processing-effects",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-highlighting",
+      "title": "Highlighting",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/effects/highlighting",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

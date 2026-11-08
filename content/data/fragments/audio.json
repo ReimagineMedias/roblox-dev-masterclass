@@ -1,0 +1,114 @@
+{
+  "glossary": [
+    {
+      "id": "audacity",
+      "term": "Audacity",
+      "short": "A free, open-source audio recorder and editor for Windows, macOS and Linux.",
+      "thinkOfItAs": "A pencil and eraser for sound.",
+      "body": "Audacity records, trims, fades, cleans and normalizes sounds and exports MP3, OGG, WAV or FLAC, the formats Roblox imports. REAPER and Ableton Live are paid alternatives; jsfxr generates retro effects in a browser.",
+      "related": [
+        "asset-privacy"
+      ],
+      "docs": "https://www.audacityteam.org/"
+    }
+  ],
+  "citations": [
+    {
+      "id": "audacity-site",
+      "title": "Audacity",
+      "publisher": "Audacity",
+      "url": "https://www.audacityteam.org/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "audacity-normalize",
+      "title": "Normalize (Audacity manual)",
+      "publisher": "Audacity",
+      "url": "https://manual.audacityteam.org/man/normalize.html",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-audio-assets",
+      "title": "Audio assets",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/audio/assets",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-sound-objects",
+      "title": "Sound objects (legacy)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/sound/objects",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-audio-objects",
+      "title": "Audio objects",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/audio/objects",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-sound-groups",
+      "title": "Sound groups (legacy)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/sound/groups",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-voice-chat",
+      "title": "Voice chat",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/chat/voice-chat",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-audio-effects",
+      "title": "Audio effects",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/audio/effects",
+      "accessed": "2026-11-25"
+    }
+  ],
+  "tools": [
+    {
+      "id": "audacity",
+      "name": "Audacity",
+      "category": "Audio",
+      "what": "Free, open-source recorder and editor for trimming, cleaning and normalizing sounds.",
+      "why": "The no-cost default for preparing sound effects before upload to Roblox.",
+      "cost": "Free",
+      "licence": "GPL (open source)",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "url": "https://www.audacityteam.org/",
+      "verify": "Open Audacity, record two seconds and use File, Export Audio.",
+      "alternatives": [
+        {
+          "name": "REAPER",
+          "what": "Full digital audio workstation, 60-day evaluation, $60 discounted licence.",
+          "when": "Serious sound design and mixing.",
+          "tradeoffs": "Dense interface.",
+          "link": "https://www.reaper.fm"
+        },
+        {
+          "name": "Ableton Live",
+          "what": "Commercial DAW for music, with a 30-day trial.",
+          "when": "Composing music and loops.",
+          "tradeoffs": "Paid; more than a sound effect needs.",
+          "link": "https://www.ableton.com/en/live/"
+        },
+        {
+          "name": "jsfxr",
+          "what": "Browser generator of retro sound effects.",
+          "when": "Placeholders and chiptune pickups.",
+          "tradeoffs": "A recognisable 8-bit sound.",
+          "link": "https://sfxr.me"
+        }
+      ]
+    }
+  ]
+}

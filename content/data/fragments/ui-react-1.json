@@ -1,0 +1,101 @@
+{
+  "glossary": [
+    {
+      "id": "ui-state",
+      "term": "UI state",
+      "short": "The data a screen shows right now, such as whether the shop is open or which item is waiting for the server.",
+      "thinkOfItAs": "The facts the screen is a picture of.",
+      "body": "A UI framework redraws from state: you change the state and the framework updates the Instances. In React-lua, state lives in a component with useState or useReducer, and values that come from the parent are props instead.",
+      "related": [
+        "ui-component"
+      ]
+    },
+    {
+      "id": "ui-component",
+      "term": "Component",
+      "short": "A function that takes inputs (props and state) and returns a description of some UI.",
+      "thinkOfItAs": "A stamp: same inputs, same picture.",
+      "body": "In React-lua a component returns elements made with React.createElement. Because the same props and state always give the same elements, components are easy to test and reuse. Beacon Yard's React-lua shop is mounted by ShopGui and built from ShopApp and ShopButton.",
+      "related": [
+        "ui-state"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "roblox-react-luau",
+      "title": "Roblox/react-luau (React Luau)",
+      "publisher": "GitHub",
+      "url": "https://github.com/Roblox/react-luau",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "jsdotlua-react-lua",
+      "title": "jsdotlua/react-lua",
+      "publisher": "GitHub",
+      "url": "https://github.com/jsdotlua/react-lua",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "roblox-roact",
+      "title": "Roblox/roact (archived)",
+      "publisher": "GitHub",
+      "url": "https://github.com/Roblox/roact",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "wally-roblox-react",
+      "title": "roblox/react on Wally",
+      "publisher": "Wally",
+      "url": "https://wally.run/package/roblox/react",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "react-luau-docs",
+      "title": "React-lua community documentation",
+      "publisher": "Community",
+      "url": "https://react-luau.dev/",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "tools": [
+    {
+      "id": "react-luau",
+      "name": "React-lua",
+      "category": "UI framework",
+      "what": "Luau port of React 17, installed as React and ReactRoblox from Wally (jsdotlua/react in Beacon Yard, or Roblox's official roblox/react mirror).",
+      "why": "Describes UI as a function of state, so large screens stay manageable; used by Roblox itself.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://github.com/Roblox/react-luau",
+      "verify": "wally install, then require ReplicatedStorage.Packages.React in a LocalScript.",
+      "alternatives": [
+        {
+          "name": "Fusion",
+          "what": "Reactive state and UI library.",
+          "when": "Luau-first teams who like fine-grained reactivity.",
+          "tradeoffs": "Pre-1.0; APIs have changed between versions.",
+          "link": "https://github.com/dphfox/Fusion"
+        },
+        {
+          "name": "Vide",
+          "what": "Small reactive library inspired by Solid.",
+          "when": "Performance-minded projects with strong types.",
+          "tradeoffs": "Smaller community.",
+          "link": "https://github.com/centau/vide"
+        },
+        {
+          "name": "Roact (archived)",
+          "what": "Roblox's older React-like library.",
+          "when": "Only for maintaining old code.",
+          "tradeoffs": "Archived in December 2023.",
+          "link": "https://github.com/Roblox/roact"
+        }
+      ]
+    }
+  ]
+}

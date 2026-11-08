@@ -1,0 +1,503 @@
+---
+title: "Audio: recording, editing, licensing, the audio graph"
+module: m5-ui-audio
+order: 6
+kind: tool
+minutes: 80
+prereqs:
+  - m5-ui-audio/ui
+  - m3-client-server/client-server
+objectives:
+  - Record, trim, clean up and export a sound effect in Audacity in a format Roblox accepts
+  - Explain who may use an uploaded sound, the upload limits, and what you may and may not upload
+  - Play sound with the classic Sound object and with the AudioPlayer, Wire, AudioEmitter and AudioListener graph, and mix it with faders
+  - Route players' voice chat through audio effects with the same graph
+summary: Make game audio for Roblox from zero, recording and editing in Audacity, uploading within the licensing and privacy rules, and wiring 2D and spatial sound with the new audio API.
+milestone: m06-drone-wrench
+---
+
+<Step id="listen" title="Seven sounds, all borrowed">
+
+Play Beacon Yard with your sound on. A ping when you collect a coin, a snap when you swing the wrench, a fanfare when the drill starts. Every one of those is a file that ships inside Studio itself, named in `Config.SOUNDS` with an `rbxasset://` path. None of them was recorded for this game.
+
+<Clip src="/media/audio/cues-and-motes.mp4" poster="/media/audio/cues-and-motes-poster.jpg" transcript="/media/audio/cues-and-motes.vtt" title="Beacon Yard's sound cues" beats={[
+  { t: 5, do: "Name the Config key whose sound you just heard." },
+  { t: 16, do: "Say which side of the game played the drill fanfare: server or client." }
+]}>
+A coin pickup and a drill start in a playtest, with their sound cues.
+</Clip>
+
+<Source file="game/src/shared/Config.luau" at="m06-drone-wrench" start="SOUNDS = {" end="deny = " />
+
+Built-in sounds are fine for a prototype, but they are the same ones every beginner's game uses. By the end of this lesson you will have recorded your own sound, uploaded it, and played it through the newer audio API.
+
+<Ask id="sound-source" kind="mcq" skills={["audio"]} data={{
+  prompt: "Where do Beacon Yard's current coin and swing sounds come from?",
+  options: [
+    "Files bundled with Studio, addressed with rbxasset:// paths in Config.SOUNDS",
+    "Sounds uploaded by the course account",
+    "The Creator Store, inserted with the Toolbox",
+    "Generated at runtime with AudioTextToSpeech"
+  ],
+  answer: 0,
+  why: [
+    "Config refers to the bundled sound files by local Roblox asset paths.",
+    "The lesson uses files included with Roblox, so the course account did not have to upload them.",
+    "The sounds are named by built-in paths in Config, without a Toolbox import.",
+    "The game loads existing audio clips instead of generating spoken audio."
+  ],
+  hint: "Look at the prefix of each path in the excerpt.",
+  explain: "rbxasset:// points at files that ship with Studio and the player. They need no upload and no id, which is why Config can list them directly."
+}} />
+
+</Step>
+
+<Step id="who-plays" title="Who plays the sound?">
+
+`SoundClient.luau` listens to the `Feedback` remote. When the server sends `coin`, the client creates a `Sound` under `SoundService`, sets `Volume = 0.7`, plays it and destroys it when it ends. The server never creates the sound.
+
+<Source file="game/src/client/SoundClient.luau" at="m06-drone-wrench" start="local function playFlat(soundIdValue: string, kind: FeedbackKind)" end="sound:Play()" />
+
+<Concept analogy="replication-broadcast">
+
+If the server played the coin ping, it would go out on the broadcast to every player, and everyone would hear your coin. The server sends one note to your client instead, and your client plays the ping on its own speakers.
+
+</Concept>
+
+<Analogy id="replication-broadcast" stage="use" />
+
+<Ask id="whose-ears" kind="mcq" skills={["audio", "replication"]} data={{
+  prompt: "Player A picks up a coin. Who hears the ping?",
+  options: [
+    "Only player A; Feedback goes to A and A's client plays the sound",
+    "Everyone in the server",
+    "Everyone within 12 studs",
+    "Nobody; sounds under SoundService are silent"
+  ],
+  answer: 0,
+  why: [
+    "CoinService sends the feedback only to A, whose client plays the pickup sound.",
+    "The effect is targeted at the collector instead of being broadcast to the server.",
+    "Pickup distance determines whether the server grants the coin, while the ping is sent to its collector.",
+    "A client can play its sound under SoundService for that player."
+  ],
+  hint: "fireClient sends to one player.",
+  explain: "CoinService calls Remotes.fireClient(\"Feedback\", player, \"coin\", ...). Only that player's SoundClient receives it."
+}} />
+
+</Step>
+
+<Step id="record" title="Record and edit in Audacity">
+
+<Term id="audacity" /> is a free, open-source audio editor for Windows, macOS and Linux<Cite id="audacity-site" />. Install it from audacityteam.org. A phone voice-memo app is enough to record; transfer the file to your computer, or plug in a USB microphone and record straight into Audacity.
+
+Record the sound of a metal spoon striking a pan, a few times, in a quiet room. Then edit in four moves:
+
+1. **Trim.** Select the silence before and after the best hit and delete it. Leave about 20 milliseconds before the hit, so it does not click.
+2. **Fade.** Select the last tenth of a second and apply *Effect → Fading → Fade Out*.
+3. **Clean.** Select a stretch of pure background hiss, choose *Effect → Noise Removal and Repair → Noise Reduction → Get Noise Profile*, then select everything and apply it gently.
+4. **Normalize.** *Effect → Volume and Compression → Normalize* to a peak of -1 dB, so every sound you make starts at the same level<Cite id="audacity-normalize" />.
+
+Export with *File → Export Audio* as **mono** WAV or OGG. A sound effect does not need stereo, and a mono file is half the size.
+
+<Ask id="edit-order" kind="order" skills={["audio-editing"]} data={{
+  prompt: "Put the edits in a sensible order.",
+  items: [
+    "Trim the silence around the best take",
+    "Fade out the tail",
+    "Reduce the background noise",
+    "Normalize the peak to -1 dB",
+    "Export as a mono WAV or OGG"
+  ],
+  hint: "Normalizing changes the level of everything, so do it after the cleanup.",
+  explain: "Cut first so you only process what you keep, clean before you normalize, and export last. Normalizing earlier would raise the noise along with the sound."
+}} />
+
+</Step>
+
+<Step id="rules" title="Formats, limits and licences">
+
+Roblox imports audio that is a single track in **MP3, OGG, WAV or FLAC**, under **20 MB** and **7 minutes**, at a sample rate of **48 kHz or less**, in mono, stereo, 3.0 or 5.1. You may import 100 audio files per 30 days, or 2,000 if your account is ID verified<Cite id="rbx-audio-assets" />.
+
+You must hold the rights to everything you upload<Cite id="rbx-audio-assets" />. Your own recordings are yours. A file from a free sound site is yours to use only under its licence, so keep a note of where each file came from. Commercial songs are not allowed unless you hold the rights. The Creator Store has more than 100,000 licensed effects and music tracks you can use in your games for free.
+
+Who can *use* an upload is separate. A new audio asset is private: at first only you can use it, and you grant other creators or specific experiences permission from the asset's **Permissions** page<Cite id="rbx-audio-assets" />. The Asset Privacy setting for images and meshes does not change audio, which has its own defaults<Cite id="rbx-asset-privacy" />.
+
+<Deeper title="Why mono, and why 48 kHz?">
+
+Roblox accepts mono, stereo, 3.0 and 5.1 channel layouts and a sample rate of 48 kHz or less. A sound effect has a single source, so mono carries everything it needs at half the size of stereo. Anything above 48 kHz is rejected at import, so export at 48 or 44.1 kHz.
+
+</Deeper>
+
+<Ask id="upload-ok" kind="multi" skills={["audio", "licensing"]} data={{
+  prompt: "Which of these may you upload to Roblox and use in Beacon Yard?",
+  options: [
+    "A wrench clank you recorded yourself",
+    "A CC0 sound from a free library, with its source noted",
+    "A chart song ripped from a streaming site",
+    "A 9-minute ambient loop you composed",
+    "A 48 kHz stereo WAV of your own drone hum, 3 MB"
+  ],
+  answer: [0, 1, 4],
+  hint: "Rights first, then the file limits.",
+  explain: "Your own work and properly licensed CC0 audio are fine. A ripped song breaks the rights rule, and a 9-minute file is over the 7-minute limit even though you own it."
+}} />
+
+</Step>
+
+<Step id="graph" title="Two ways to play a sound">
+
+The classic way is one object: a `Sound`, with a `SoundId`, a `Volume` and `Play()`. Parent it to a part and it comes from that point in the world; parent it to `SoundService` and it plays flat, as Beacon Yard does. Roblox's docs now call `Sound` a legacy object<Cite id="rbx-sound-objects" />.
+
+The newer way is an **audio graph**<Cite id="rbx-audio-objects" />. Each job is a separate object, joined by `Wire` instances that carry the sound from one to the next:
+
+- `AudioPlayer` loads and plays an asset.
+- `AudioEmitter` is a virtual speaker placed in the world.
+- `AudioListener` is a virtual microphone, usually on the camera or the character.
+- `AudioDeviceOutput` is the player's real speakers or headphones.
+- Effects such as `AudioEqualizer`, `AudioReverb` and `AudioFader` sit in between.
+
+For a flat sound, wire `AudioPlayer → AudioDeviceOutput`. For a sound in the world, wire `AudioPlayer → AudioEmitter`, and set `SoundService.DefaultListenerLocation` to `Enum.ListenerLocation.Camera` or `Enum.ListenerLocation.Character` (shown in Studio's Properties panel as ListenerLocation / DefaultListenerLocation) so the engine creates the listener and the output for you.
+
+<Run id="wire-chain" expect={`1: DroneHum (AudioPlayer) -> DroneSpeaker (AudioEmitter)
+2: CameraMic (AudioListener) -> Speakers (AudioDeviceOutput)
+emitter to listener: distance in the world`}>
+
+```luau
+-- A model of the audio graph: each wire joins a source to a target.
+local wires = {
+	{ "DroneHum (AudioPlayer)", "DroneSpeaker (AudioEmitter)" },
+	{ "CameraMic (AudioListener)", "Speakers (AudioDeviceOutput)" },
+}
+for i, w in wires do
+	print(i .. ": " .. w[1] .. " -> " .. w[2])
+end
+-- The emitter and the listener are joined by space, not by a wire.
+print("emitter to listener: distance in the world")
+```
+
+</Run>
+
+<Ask id="graph-match" kind="match" skills={["audio-api"]} data={{
+  prompt: "Match each audio object to its job.",
+  pairs: [
+    ["AudioPlayer", "Loads and plays the uploaded asset"],
+    ["AudioEmitter", "A virtual speaker at a place in the world"],
+    ["AudioListener", "A virtual microphone that hears emitters"],
+    ["Wire", "Carries the stream from a source to a target"]
+  ],
+  hint: "Think of a stage: player, speaker, microphone, cable.",
+  explain: "The graph splits one Sound's jobs into parts you can rearrange, which is how one sound can feed an effect chain, two emitters or a radio."
+}} />
+
+</Step>
+
+<Step id="spatial-and-mix" title="Spatial sound and the mix">
+
+A sound in the world is **spatial**: it gets quieter with distance and comes from the left or right. Put an `AudioEmitter` on the drone and its hum tells the player where the drone is without looking. The emitter's `DistanceAttenuation` curve sets how fast it fades<Cite id="rbx-audio-objects" />. Voice chat uses the same emitters and listeners.
+
+The **mix** is how loud each group of sounds is compared to the rest. With classic sounds you assign each `Sound` to a `SoundGroup` and change the group's volume. The docs now discourage SoundGroups in favour of the audio objects<Cite id="rbx-sound-groups" />. Beacon Yard itself takes the classic route at `m07-feel`: every cue goes through one SoundGroup named Effects, with `Config.SFX_VOLUME` at 0.7, and each play nudges the pitch by up to 8 percent (`SFX_PITCH_SPREAD`) so ten coins in a row do not sound like a loop. In the graph, a mix bus is an `AudioFader`: wire every effect's player into one fader, every music player into another, and both faders to the output. A settings slider then changes one `Volume`.
+
+<Ask id="mute-music" kind="mcq" skills={["audio-api", "ui"]} data={{
+  prompt: "The UI lesson's challenge toggles a MusicMuted attribute on the player. With the audio graph, what is the simplest way to apply it?",
+  options: [
+    "Set the music AudioFader's Volume to 0 on that player's client",
+    "Delete the music asset from Roblox",
+    "Stop the music on the server for everyone",
+    "Unplug the AudioListener"
+  ],
+  answer: 0,
+  why: [
+    "Turning down the local music fader silences that group for the player who chose mute.",
+    "The asset can stay available while one player mutes their local music group.",
+    "A server-wide stop would change everyone else's listening settings too.",
+    "Unplugging the listener would silence the whole graph instead of just music."
+  ],
+  hint: "Which object controls a whole group?",
+  explain: "One fader per group means one property to change. Doing it on the client affects only that player, which is what a personal setting should do."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the broadcast breaks">
+
+<Analogy id="replication-broadcast" stage="break" />
+
+Sound breaks the broadcast picture twice. First, a client can play any sound it likes and only that client hears it, because changes never travel back up to the server. Beacon Yard's project sets `SoundService.RespectFilteringEnabled = true`, which keeps it that way for sounds too. Second, a sound the server plays is not a frame-perfect copy on every screen: each client starts it when the change arrives, a little late and at a slightly different moment.
+
+<Ask id="client-sound" kind="mcq" skills={["audio", "replication"]} data={{
+  prompt: "With RespectFilteringEnabled on, a LocalScript plays a loud siren in Workspace. Who hears it?",
+  options: [
+    "Only the player whose client ran the LocalScript",
+    "Everyone near the siren",
+    "Everyone in the server",
+    "Nobody; clients cannot play sounds"
+  ],
+  answer: 0,
+  why: [
+    "Filtering keeps playback on the client that called Play on the sound.",
+    "Proximity can affect volume on that client, but it does not make other clients receive the playback.",
+    "A local Play call with filtering on is not a server broadcast.",
+    "A LocalScript can play a sound for its own player."
+  ],
+  hint: "Which way does replication flow?",
+  explain: "Client changes, including playing a sound, stay on that client. To make everyone hear something, the server has to play it or tell every client to."
+}} />
+
+</Step>
+
+<Step id="tools" title="The tools pros use">
+
+<Alternatives items={[
+  { name: "Audacity", what: "Free, open-source recorder and editor.", when: "Trimming, cleaning and normalizing effects; the default for this course.", tradeoffs: "Destructive editing by default and a basic mixer; not built for composing music.", link: "https://www.audacityteam.org" },
+  { name: "REAPER", what: "A full digital audio workstation with a 60-day evaluation and a $60 discounted licence.", when: "Serious sound design and mixing on a budget; many game audio freelancers use it.", tradeoffs: "Dense interface; you configure a lot yourself.", link: "https://www.reaper.fm" },
+  { name: "Ableton Live", what: "A commercial DAW known for music production, with a 30-day free trial.", when: "Composing music and loops for your game.", tradeoffs: "Paid licence, and more than you need for a coin ping.", link: "https://www.ableton.com/en/live/" },
+  { name: "jsfxr or BFXR", what: "Free browser generators of retro sound effects from sliders and presets.", when: "Jam games, placeholders and chiptune-style pickups and lasers.", tradeoffs: "A recognisable 8-bit sound that rarely fits a realistic game.", link: "https://sfxr.me" },
+  { name: "Creator Store audio", what: "Over 100,000 licensed effects and music tracks, free to use in Roblox games.", when: "Music and common effects when you have no composer.", tradeoffs: "Other games use the same tracks; you cannot take them off Roblox.", link: "https://create.roblox.com/docs/audio/assets" }
+]} />
+
+<Pro>
+
+Game audio teams keep a sound list: every file, where it came from, its licence and who owns it. They export at consistent loudness so no cue jumps out, keep effects mono and short, and route every sound through a few named buses (effects, UI, music, ambience) so the mix and the player's settings work everywhere at once.
+
+</Pro>
+
+<Ask id="pro-list" kind="mcq" skills={["licensing"]} data={{
+  prompt: "Why do studios keep a list of every sound's source and licence?",
+  options: [
+    "To prove the rights if an upload is challenged, and to know what can be reused elsewhere",
+    "Because Roblox requires a list with every upload",
+    "To make the files smaller",
+    "So the audio loads faster"
+  ],
+  answer: 0,
+  why: [
+    "The source and licence show what the studio has permission to upload and reuse.",
+    "The list is the team's record of rights, regardless of whether an upload asks for it.",
+    "Licence records describe permissions without changing the audio data.",
+    "Playback has no need to read the team's licence records to load the clip."
+  ],
+  hint: "Who is responsible for having the rights?",
+  explain: "The uploader must have the rights. A list answers a takedown quickly and tells the team which sounds they own outright."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: your own drone hum">
+
+<BuildAlong from="m06-drone-wrench" files={["src/shared/Ids.luau"]}>
+
+<Do expect="A mono WAV under 1 MB that loops without a click when you play it with looping on.">
+
+Record a low hum (a fan, a fridge, or your own voice), trim it to two seconds in Audacity, fade both ends very slightly, normalize to -1 dB and export as mono WAV.
+
+</Do>
+
+<Do expect="The Asset Manager shows the audio with a green check, and you can copy its id.">
+
+In Studio, open the Asset Manager, choose **Import**, and pick your file. When moderation finishes, right-click it and copy the asset id.
+
+</Do>
+
+<Do expect="In a new Baseplate, the hum gets louder as you walk to the part and quieter as you leave.">
+
+In a test Baseplate, insert a part. Inside it add an `AudioPlayer` (set `Asset` to a content URI built from your id (the `rbxassetid` scheme, a colon, two slashes, then the number), `Looping` on, `AutoPlay` on), an `AudioEmitter`, and a `Wire` with `SourceInstance` the player and `TargetInstance` the emitter. Set `SoundService.DefaultListenerLocation` to Character (in script: `Enum.ListenerLocation.Character`) and press Play.
+
+</Do>
+
+<Do expect="Ids.luau has a DRONE_HUM_ID entry defaulting to 0, and your id lives only in Ids.local.luau.">
+
+In the game repo, add `DRONE_HUM_ID = 0` to `Ids.luau` with a comment, copy `Ids.local.example.luau` to `Ids.local.luau` if you have not (at `m06-drone-wrench` only the example file exists, and the first-publish lesson shows the copy), and put your real id in `Ids.local.luau`, which Git ignores.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="voice" title="Voice through the same graph">
+
+Voice chat runs on the same audio objects when `VoiceChatService.UseAudioApi` is `Enabled`. With `EnableDefaultVoice` on, Roblox builds a default setup for every voice-eligible player: an `AudioDeviceInput` (their real microphone) under the `Player`, an `AudioEmitter` under their character, and an `AudioListener` under the camera. That is proximity voice: you hear a player from where their character stands<Cite id="rbx-voice-chat" />. Voice is for users 13 and over who pass an age or ID check and turn it on, so plan your tests with eligible accounts.
+
+Because the microphone is an object, you can wire it through effects<Cite id="rbx-audio-effects" />. A crew radio for Beacon Yard: each player's microphone also runs through a band-pass `AudioFilter` and a little `AudioDistortion` into one `AudioFader`, and from there to an `AudioDeviceOutput` every client plays. Teammates then hear each other across the yard with a walkie-talkie sound, and still hear each other normally up close.
+
+```luau
+-- src/server/CrewRadio.luau
+local Players = game:GetService("Players")
+
+local CrewRadio = {}
+
+local function wire(source: Instance, target: Instance)
+	local link = Instance.new("Wire")
+	link.Name = "CrewRadioWire"
+	link.SourceInstance = source
+	link.TargetInstance = target
+	link.Parent = source
+end
+
+function CrewRadio.start()
+	local bus = Instance.new("AudioFader")
+	bus.Name = "CrewRadio"
+	bus.Parent = workspace
+	local speakers = Instance.new("AudioDeviceOutput")
+	speakers.Parent = workspace
+	wire(bus, speakers)
+
+	local function onDevice(device: AudioDeviceInput)
+		local band = Instance.new("AudioFilter")
+		band.FilterType = Enum.AudioFilterType.Bandpass
+		band.Frequency = 1500
+		band.Parent = device
+		local crunch = Instance.new("AudioDistortion")
+		crunch.Level = 0.3
+		crunch.Parent = device
+		wire(device, band)
+		wire(band, crunch)
+		wire(crunch, bus)
+	end
+
+	local function onPlayer(player: Player)
+		player.ChildAdded:Connect(function(child)
+			if child:IsA("AudioDeviceInput") then
+				onDevice(child)
+			end
+		end)
+		local device = player:FindFirstChildWhichIsA("AudioDeviceInput")
+		if device then
+			onDevice(device)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+end
+
+return CrewRadio
+```
+
+Every client plays that output, your own included, so you would hear yourself on the radio. The voice guide's fix is a LocalScript that deletes, on your own client only, the wires under your own `Player`. Here it deletes only the ones named `CrewRadioWire`.
+
+<BuildAlong from="m14-ship" files={["src/server/CrewRadio.luau", "src/server/init.server.luau", "src/client/init.client.luau"]}>
+
+<Do expect="VoiceChatService shows UseAudioApi Enabled and EnableDefaultVoice ticked in the Properties window.">
+
+Select `VoiceChatService` in Explorer and check both properties. They may already be set for you.
+
+</Do>
+
+<Do expect="In Play, Workspace holds a CrewRadio AudioFader and an AudioDeviceOutput, and the Output shows no errors from CrewRadio.">
+
+Add `CrewRadio.luau`, require it in `init.server.luau` and call `CrewRadio.start()`. In `init.client.luau`, destroy every `Wire` named `CrewRadioWire` under `Players.LocalPlayer`, now and on `DescendantAdded`.
+
+</Do>
+
+<Do expect="Two voice-enabled accounts in the published test place hear each other across the yard with a thin, crackly radio sound, and neither hears their own voice back.">
+
+Publish to your test place, join with two voice-eligible accounts, walk to opposite ends of the yard and talk.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="radio-spectators" kind="mcq" skills={["audio"]} data={{
+  prompt: "After the players-teams-chat challenge, the yard can have a Spectators team. Which setting stops spectators hearing a Driller's microphone?",
+  options: [
+    "AudioDeviceInput.AccessType set to Allow, with SetUserIdAccessList listing the Drillers",
+    "A lower Volume on the CrewRadio AudioFader",
+    "A shorter DistanceAttenuation on the Driller's AudioEmitter",
+    "EnableDefaultVoice turned off on VoiceChatService"
+  ],
+  answer: 0,
+  why: [
+    "The access list decides which users can hear that microphone at all, on every path it is wired into.",
+    "The fader changes loudness for everyone who plays the radio, spectators included.",
+    "Attenuation only changes how the proximity voice fades with distance; the radio path ignores it.",
+    "That removes the default proximity setup for everyone, and the radio wiring still reaches every client."
+  ],
+  hint: "Which object decides who may hear a microphone?",
+  explain: "AccessType and SetUserIdAccessList on the AudioDeviceInput limit the microphone's audience. The voice guide's team chat sample does exactly this, updating the list when teams change."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="audio-replace-ping" level={1} start="m06-drone-wrench" criteria={[
+  "A coin sound you recorded or generated replaces electronicpingshort",
+  "The upload is under 20 MB, mono, and you hold the rights",
+  "Its id is in Ids.local.luau, not in Config or Git"
+]} hints={[
+  "jsfxr's Pickup/coin preset is a quick start.",
+  "Config.SOUNDS can stay as the fallback when your id is 0.",
+  "Build the content string the way Ids.asset does."
+]}>
+
+Replace the coin ping with your own sound without putting an id in a committed file.
+
+</Challenge>
+
+<Ask id="limit-number" kind="number" skills={["audio"]} data={{
+  prompt: "An account that is not ID verified uploaded 64 sounds in the last 30 days. How many more can it upload in that window?",
+  answer: 36,
+  hint: "The unverified limit is 100 per 30 days.",
+  explain: "100 minus 64 leaves 36. ID verification raises the limit to 2,000."
+}} />
+
+<Challenge id="audio-drone-spatial" level={2} start="m06-drone-wrench" criteria={[
+  "The drone carries a looping hum through an AudioEmitter",
+  "The hum fades with distance and stops when the drone is defeated",
+  "At DRONE_HUM_ID 0 the drone is silent and one [Ids] warning prints"
+]} hints={[
+  "The drone exists only in Play, so create the audio objects where DroneService builds it.",
+  "Stop the AudioPlayer when the drone's health reaches 0.",
+  "Follow the pattern of the other features that switch off at 0."
+]}>
+
+Give the drone a spatial hum built with the audio graph.
+
+</Challenge>
+
+<Challenge id="audio-mix-buses" level={3} start="m14-ship" test="audio" criteria={[
+  "challenges/work/audio_mix.luau exports bus(kind) and cueVolume(cue, busName, mix, master)",
+  "bus sorts buy, deny, toast and announce into \"ui\", and gameplay or unknown kinds into \"sfx\"",
+  "cueVolume multiplies the cue's own volume by its bus (defaulting to 1 if missing) and the master volume, and clamps the result between 0 and 1",
+  "challenges/audio.luau prints TEST PASS for every check"
+]} hints={[
+  "buy, deny, toast and announce are interface sounds.",
+  "Unknown kinds go to sfx.",
+  "A missing volume in the mix table means 1."
+]}>
+
+Plan the mix before you build it: start from the `m14-ship` tag in the game repo to get `challenges/work/audio_mix.luau` and `challenges/audio.luau`, then write the bus rules in `challenges/work/audio_mix.luau`. The written solution is `challenges/solutions/audio.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Beacon Yard's cues are built-in rbxasset files played by SoundClient on the one client that the server's Feedback names.",
+  "Record, trim, fade, clean and normalize in Audacity; upload MP3, OGG, WAV or FLAC under 20 MB and 7 minutes that you have the rights to.",
+  "The audio graph wires AudioPlayer to AudioEmitter or the output; AudioFader buses replace SoundGroups for the mix.",
+  "Voice uses the same graph: each eligible player's AudioDeviceInput can be wired through effects, and its access list decides who hears it."
+]} analogies={["replication-broadcast"]} review={["whose-ears", "upload-ok", "graph-match"]} next="m5-ui-audio/vfx" />
+
+<Narration>
+
+Play Beacon Yard with the sound on. A ping for a coin, a snap for the wrench, a fanfare for the drill. Every one of those ships inside Studio. None was made for this game.
+
+Who plays them? Not the server. If the server played your coin ping, it would go out on the broadcast and everyone would hear it. The server sends a note to your client, and your client plays the sound for you alone.
+
+To make your own, use Audacity. It is free. Record a spoon on a pan, trim the silence, fade the tail, reduce the hiss, and normalize to minus one decibel. Export mono. A sound effect does not need stereo.
+
+Roblox takes MP3, OGG, WAV and FLAC, under twenty megabytes and seven minutes. You must own the rights, so record it yourself or keep the licence. A new upload is private to you until you grant permission.
+
+There are two ways to play it. The classic Sound object does everything in one. The newer audio graph splits the jobs: an audio player, a speaker in the world called an emitter, a microphone called a listener, and wires between them. Faders make the mix.
+
+And here the broadcast picture breaks. A client can play any sound, and only that client hears it. Nothing travels back up.
+
+</Narration>
+
+</Step>

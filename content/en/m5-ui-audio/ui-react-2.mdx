@@ -1,0 +1,388 @@
+---
+title: "UI frameworks, part 2: the React-lua shop, Fusion, Vide and when to use one"
+module: m5-ui-audio
+order: 5
+kind: project
+minutes: 65
+prereqs:
+  - m5-ui-audio/ui-react-1
+objectives:
+  - Read Beacon Yard's m09-react-shop implementation (ShopGui, ShopApp, ShopButton and ShopLabels) and extend it with a pure reducer
+  - Keep purchases on the server while React-lua UI shows pending, bought and denied states
+  - Compare React-lua, Fusion, Vide, roblox-ts and plain Instances, and decide when a framework is worth it
+summary: Part 2 of 2 on Roblox UI frameworks, walking through Beacon Yard's m09-react-shop in React-lua, adding a pure reducer pattern, and comparing Fusion, Vide, roblox-ts and plain Instances honestly.
+milestone: m08-crawler
+---
+
+<Step id="the-plan" title="The shop, as a tree of components">
+
+Part 1 installed React-lua and introduced elements, props, state and effects. Now look at the whole shop in `m09-react-shop`. `init.client.luau` still calls `ShopGui.start()`, which builds the `BeaconShop` `ScreenGui`, attaches `UiScale`, and portals `ShopApp` into it. Inside `src/client/ShopApp.luau`, `ShopApp` owns the state (`open`, `coins`, `textScale`) with `React.useState` and renders a `Frame` with one `ShopButton` per item:
+
+```text
+ShopGui.start() -> ScreenGui "BeaconShop" (UiScale)
+└─ ShopApp (useState: open, coins, textScale; useRef: popRef, speedRef)
+   ├─ Title       "Quartermaster"
+   ├─ Wallet      ShopLabels.wallet(coins)
+   ├─ ShopButton  Speed     ShopLabels.item(...)
+   ├─ ShopButton  Shield    ShopLabels.item(...)
+   ├─ ShopButton  CoinPack  ShopLabels.pack(...)
+   └─ Close       TextButton
+```
+
+The prices still come from `Config`, the Coin Pack still checks `Ids.COIN_PACK_PRODUCT_ID`, and pure button text formatting lives in `src/shared/ShopLabels.luau`. Nothing about the server changes.
+
+<Source file="game/src/client/ShopApp.luau" at="m09-react-shop" start="local function ShopApp(props: ShopProps)" end="local speedRef = React.useRef(nil :: TextButton?)" />
+
+`ShopButton` in `ShopApp.luau` replaces the old hand-built `buyButton` helper from `m06-drone-wrench`, and adds a focus ring driven by its own `focused` state.
+
+<Ask id="who-owns-state" kind="mcq" skills={["ui-frameworks"]} data={{
+  prompt: "Which component owns the open flag in ShopApp.luau?",
+  options: [
+    "ShopApp, the top of the tree, because Close, CloseShop and the ShopOpen remote all change it",
+    "Each ShopButton separately",
+    "The Title",
+    "The server"
+  ],
+  answer: 0,
+  why: [
+    "ShopApp owns the shared flag because the frame and all the open and close controls depend on it.",
+    "A separate flag per button would give different answers about whether the one shop is open.",
+    "The title does not coordinate the controls that all read or write open.",
+    "The server can request that the shop open, while the local ShopApp owns its visible state."
+  ],
+  hint: "State lives in the closest common parent of everything that reads or writes it.",
+  explain: "The Close button, the gamepad CloseShop binding and the ShopOpen handler all change open, and the Frame reads it. Their common parent is ShopApp, so the state lives there and flows down as props."
+}} />
+
+</Step>
+
+<Step id="reducer" title="Growing past useState: one reducer for every shop change">
+
+`m09-react-shop` keeps `ShopApp` small with three `useState` calls (`open`, `coins`, `textScale`) and lets `SoundClient` show toast messages for `Feedback`. Once a screen also needs a **pending** state (disabling the button while waiting for the server) and an inline status message, several `useState` setters have to stay in sync. A **reducer** solves that: it is a pure function that takes the current state and an action and returns the next state. `React.useReducer` runs it for you, and because it is pure, you can test it without Studio (as you will in the challenges).
+
+<Run id="shop-reducer" expect={`Speed nil Not enough coins
+false true false`}>
+
+```luau
+-- The shop's reducer: (state, action) -> new state. Never edits the old one.
+local function reduce(state, action)
+	if action.type == "open" then
+		return { open = true, pending = nil, message = nil }
+	elseif action.type == "close" then
+		return { open = false, pending = nil, message = nil }
+	elseif action.type == "buy" then
+		return { open = state.open, pending = action.item, message = nil }
+	elseif action.type == "feedback" then
+		return { open = state.open, pending = nil, message = action.text }
+	end
+	return state
+end
+
+local s0 = { open = false }
+local s1 = reduce(s0, { type = "open" })
+local s2 = reduce(s1, { type = "buy", item = "Speed" })
+local s3 = reduce(s2, { type = "feedback", text = "Not enough coins" })
+local function show(...)
+	local parts = {}
+	for i = 1, select("#", ...) do
+		parts[i] = tostring((select(i, ...)))
+	end
+	print(table.concat(parts, " "))
+end
+show(s2.pending, s3.pending, s3.message)
+show(s0.open, s1.open, s1 == s0)
+```
+
+</Run>
+
+<Ask id="pending-after-deny" kind="predict" skills={["ui-frameworks"]} data={{
+  prompt: "After the four lines above, the player presses Close. What is pending?",
+  code: "local s4 = reduce(s3, { type = \"close\" })\nshow(s4.pending, s4.open)",
+  options: ["nil false", "Speed false", "nil true", "Speed true"],
+  answer: 0,
+  why: [
+    "The close action clears pending and sets open to false.",
+    "Speed was pending before feedback, and the close action returns no pending item.",
+    "Closing clears pending and also sets open to false.",
+    "Speed was pending while the shop was open, but feedback clears it and Close shuts the shop."
+  ],
+  hint: "Read the close branch.",
+  explain: "close returns a fresh table with open false and no pending item. The old states are untouched, which is what lets React compare them."
+}} />
+
+</Step>
+
+<Step id="wiring" title="Wiring remotes in effects">
+
+This is a sketch, not the repo's code: `m09-react-shop` has no `ShopScreen`, `Panel` or `useReducer`, and its `ShopApp` uses three `useState` calls. The sketch shows how the reducer version of the shop would connect two remotes in effects and send one. `reduce` is the function from the cell above, and `Panel` is a component you would write to draw the shop from `state`. `ShopOpen` dispatches `open`. `Feedback` dispatches `feedback` with the text the server sent. A click dispatches `buy` and fires `ShopBuy`.
+
+```luau
+-- Sketch: assumes `React`, `e = React.createElement`, `reduce` and `Panel` exist.
+local function ShopScreen(props)
+	local state, dispatch = React.useReducer(reduce, { open = false })
+
+	React.useEffect(function()
+		local opened = props.shopOpen.OnClientEvent:Connect(function()
+			dispatch({ type = "open" })
+		end)
+		local replied = props.feedback.OnClientEvent:Connect(function(kind, text)
+			if kind == "buy" or kind == "deny" then
+				dispatch({ type = "feedback", text = text })
+			end
+		end)
+		return function()
+			opened:Disconnect()
+			replied:Disconnect()
+		end
+	end, {})
+
+	local function buy(item)
+		dispatch({ type = "buy", item = item })
+		props.shopBuy:FireServer(item)
+	end
+
+	return e(Panel, { state = state, buy = buy, close = function()
+		dispatch({ type = "close" })
+	end })
+end
+```
+
+You would mount it once from the client entry script with `ReactRoblox.createRoot` and a portal into `PlayerGui`, the way `ShopGui.start()` mounts `ShopApp` in the build along of part 1.
+
+<Concept analogy="remote-event-desk">
+
+The buy button still only writes a note to the front desk. The reducer's `pending` state is the UI admitting it is waiting for the clerk. The coins on screen do not move until the server's reply arrives.
+
+</Concept>
+
+<Analogy id="remote-event-desk" stage="use" />
+
+<Ask id="feedback-kinds" kind="multi" skills={["remotes", "ui-frameworks"]} data={{
+  prompt: "The server's Feedback remote sends a kind and an optional text. Which kinds should end the pending state in the shop?",
+  options: ["buy", "deny", "coin", "swing", "start"],
+  answer: [0, 1],
+  hint: "Which kinds does ShopService send in reply to ShopBuy?",
+  explain: "ShopService answers a purchase with buy (and the item name) or deny (and the reason). coin, swing and start are other gameplay events that also travel on Feedback."
+}} />
+
+</Step>
+
+<Step id="trust" title="Where the front desk breaks, again">
+
+<Analogy id="remote-event-desk" stage="break" />
+
+A React UI is still a client. A cheater can call `dispatch`, fake a `bought` state, or fire `ShopBuy` with any string. None of that matters, because `ShopService` checks the item name, the price and the balance on the server. Moving the UI to React changes how the screen is drawn, never who decides.
+
+<Ask id="react-cheat" kind="mcq" skills={["security", "ui-frameworks"]} data={{
+  prompt: "An exploiter edits the React tree so the Speed button reads 0 coins and fires ShopBuy(\"Speed\"). What happens?",
+  options: [
+    "The server charges the real 25 coins, or denies the purchase if the balance is short",
+    "Speed is bought for free",
+    "React refuses to render the edited label",
+    "Every player's shop shows 0 coins"
+  ],
+  answer: 0,
+  why: [
+    "The server uses the real 25-coin price and can deny the request when funds are short.",
+    "A zero on the displayed label does not change the price used in trySpend.",
+    "React can render a local label, while purchase validation belongs to the server.",
+    "An edit to one client's UI stays on that client."
+  ],
+  hint: "Where does the price that is charged come from?",
+  explain: "buySpeed calls DataService.trySpend(player, Config.SPEED_PRICE). The label is decoration; the server reads the price from Config."
+}} />
+
+</Step>
+
+<Step id="others" title="Fusion, Vide, and plain Instances">
+
+React is not the only way to describe UI from state. Here is the same coin label in two other libraries.
+
+```luau
+-- Fusion 0.3: values live in a scope; Computed reads them with use().
+local scope = Fusion.scoped(Fusion)
+local coins = scope:Value(0)
+scope:New "TextLabel" {
+	Text = scope:Computed(function(use)
+		return "Coins: " .. use(coins)
+	end),
+}
+coins:set(5)
+
+-- Vide: a source is a value you call; a function prop re-runs when it changes.
+local coins = vide.source(0)
+vide.create "TextLabel" {
+	Text = function()
+		return "Coins: " .. coins()
+	end,
+}
+coins(5)
+```
+
+Fusion and Vide are **reactive**: they track which values each property reads and update only that property, with no tree comparison. React re-runs components and compares descriptions. Both work well; they suit different teams<Cite id="fusion-repo" /><Cite id="vide-repo" />.
+
+<Alternatives items={[
+  { name: "React-lua", what: "A Luau port of React 17 (Roblox/react-luau and jsdotlua/react-lua): components, hooks, reconciliation.", when: "Large UIs, teams with web React experience, Roblox's own tooling and testing.", tradeoffs: "Heaviest of the four; React concepts to learn; re-renders need care in hot paths.", link: "https://github.com/Roblox/react-luau" },
+  { name: "Fusion", what: "A reactive state and UI library; version 0.3 introduced scopes for cleanup.", when: "Luau-first teams who like fine-grained reactivity and declarative Instances.", tradeoffs: "Pre-1.0, and APIs have changed between versions.", link: "https://github.com/dphfox/Fusion" },
+  { name: "Vide", what: "A small reactive library inspired by Solid, fully type-checkable.", when: "Performance-minded projects that want minimal API and strong types.", tradeoffs: "Smaller community and fewer learning resources.", link: "https://github.com/centau/vide" },
+  { name: "roblox-ts with @rbxts/react", what: "TypeScript compiled to Luau, with JSX for React-lua.", when: "Studios that hire web developers or want npm-style packages.", tradeoffs: "A second language and compiler between you and Roblox.", link: "https://roblox-ts.com" },
+  { name: "Plain Instances", what: "Instance.new and property writes, as Beacon Yard's HUD still does.", when: "A HUD of a few labels, a prototype, or one screen that rarely changes.", tradeoffs: "Every state change is a handwritten update, and it grows messy fast." }
+]} />
+
+<Ask id="pick-a-tool" kind="match" skills={["ui-frameworks"]} data={{
+  prompt: "Match each situation to the most sensible choice.",
+  pairs: [
+    ["A 5-label HUD that changes twice per round", "Plain Instances"],
+    ["A 30-screen inventory and trading UI built by a team with web React experience", "React-lua"],
+    ["A solo Luau developer who wants fine-grained reactivity and strict types", "Vide"],
+    ["A studio whose whole codebase is TypeScript", "roblox-ts with @rbxts/react"]
+  ],
+  hint: "Size of the UI and the team's background decide most of it.",
+  explain: "A framework pays for itself when there is a lot of state and many screens. A tiny HUD does not need one, and the team's existing skills often decide between the frameworks."
+}} />
+
+</Step>
+
+<Step id="worth-it" title="When a framework is worth it">
+
+Beacon Yard keeps the HUD hand-built and moves only the shop to React. That is deliberate. The HUD has a handful of labels driven by one remote, and rewriting it would add a dependency for no gain. The shop has items, prices, a pending state, denial messages and, later, a game pass, which is where hand-built code starts to tangle.
+
+A useful rule: reach for a framework when the same piece of state appears in more than one place on screen, or when you catch yourself writing "update the label" in several handlers.
+
+<Pro>
+
+Professional teams pick one UI framework per project and stick with it, so components can be shared and reviewed. They put the pure parts (reducers, formatting, price display) in plain modules with unit tests, and keep the framework code thin. They also profile a heavy screen before blaming the framework.
+
+</Pro>
+
+<Ask id="hud-or-shop" kind="mcq" skills={["ui-frameworks"]} data={{
+  prompt: "Why does Beacon Yard leave the HUD hand-built?",
+  options: [
+    "It is small and driven by a single remote, so a framework would add cost without saving code",
+    "React cannot render TextLabels",
+    "The HUD must run on the server",
+    "Hand-built UI is faster to load on every device"
+  ],
+  answer: 0,
+  why: [
+    "A few labels with one update source are simple enough to maintain directly.",
+    "React can render TextLabels, but the HUD has little state to coordinate.",
+    "The HUD displays information on the player's client.",
+    "The lesson's trade-off is complexity for a small UI, rather than a universal load-speed rule."
+  ],
+  hint: "Compare the amount of state in the HUD and in the shop.",
+  explain: "The HUD has a few labels and one source of updates. The cost of a framework (a dependency, new concepts) only pays off when state is spread across many parts of a screen."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: the React-lua shop in m09-react-shop">
+
+<BuildAlong from="m08-crawler" to="m09-react-shop" files={["wally.toml", "default.project.json", "src/client/ShopGui.luau", "src/client/ShopApp.luau", "src/shared/ShopLabels.luau"]}>
+
+<Do expect="git lists ShopApp.luau and ShopLabels.luau as new files, wally.toml adds React and ReactRoblox, and ShopGui.luau shrinks from about 370 lines to a thin mount wrapper.">
+
+In the game repo, run `git diff --stat m08-crawler m09-react-shop -- src wally.toml default.project.json`.
+
+</Do>
+
+<Do expect="init.client.luau still calls ShopGui.start(), and ShopGui.luau creates BeaconShop with UiScale and mounts ShopApp through ReactRoblox.createRoot and createPortal.">
+
+Check out `m09-react-shop`, run `wally install`, and read `src/client/init.client.luau` and `src/client/ShopGui.luau`.
+
+</Do>
+
+<Do expect="ShopApp.luau holds open, coins and textScale with React.useState, subscribes to ShopOpen, leaderstats.Coins and Accessibility in React.useEffect with cleanups, and formats button text through ShopLabels.">
+
+Open `src/client/ShopApp.luau` and `src/shared/ShopLabels.luau` and trace how `ShopButton` renders each item and dims buttons you cannot afford.
+
+</Do>
+
+<Do expect="Holding the quartermaster prompt opens BeaconShop, collecting coins updates the Wallet and item labels live, and ServerScriptService.RunGameTests:Invoke() still passes.">
+
+Run `rojo serve`, connect Studio, press Play, open the shop, buy an item, and run `game.ServerScriptService.RunGameTests:Invoke()` from the server command bar.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ui-react-pending" level={2} start="m09-react-shop" criteria={[
+  "ShopApp tracks a pending item (with useReducer or useState) and listens to the Feedback remote for buy and deny",
+  "While an item is pending, its ShopButton shows Waiting and ignores clicks (Active = false)",
+  "A buy or deny Feedback ends the pending state, and closing the shop clears pending"
+]} hints={[
+  "Pass a Feedback RemoteEvent into ShopApp from ShopGui.luau, just like shopOpen and shopBuy.",
+  "Pass pending down to each ShopButton as a prop and set Active = false while it matches.",
+  "Disconnect the Feedback connection in the effect's cleanup."
+]}>
+
+Extend `ShopApp.luau` with the reducer pattern from this lesson: show a pending state on the button that was pressed, clear it on `Feedback`, and block double clicks while it waits.
+
+</Challenge>
+
+<Challenge id="ui-react-reducer" level={3} start="m14-ship" test="ui-react" criteria={[
+  "challenges/work/ui_react.luau exports reduce(state, action) and label(name, price, pending, packReady)",
+  "reduce(state, action) returns a state shaped { open, pending, message } and handles open, buy, feedback, close; unknown actions return the same table, and the input state is never mutated",
+  "buy sets pending to the item and clears any old message; feedback clears pending and sets message; close clears open, pending and message",
+  "label returns \"Name\\nWaiting\" when pending == name, \"Coin Pack\\n50 coins\" or \"Coin Pack\\nset COIN_PACK_PRODUCT_ID\" for CoinPack, and \"Name\\n<price> coins\" otherwise",
+  "challenges/ui-react.luau prints TEST PASS for every check"
+]} hints={[
+  "Build a new table in every branch instead of assigning to state (the test freezes input tables with table.freeze).",
+  "Unknown actions return the same state table.",
+  "Check challenges/ui-react.luau for the exact strings: \"Speed\\n25 coins\", \"Shield\\nWaiting\", \"Coin Pack\\n50 coins\", \"Coin Pack\\nset COIN_PACK_PRODUCT_ID\"."
+]}>
+
+Write the shop's reducer and its label function in the learner file `challenges/work/ui_react.luau` (start from the `m14-ship` tag in the game repo to get `challenges/work/ui_react.luau` and `challenges/ui-react.luau`). The test needs no React-lua runtime and runs on pure Luau. The written solution is `challenges/solutions/ui-react.md`.
+
+</Challenge>
+
+<Ask id="why-pure" kind="mcq" skills={["ui-frameworks", "testing"]} data={{
+  prompt: "Why can the level 3 test check the shop without React or a player?",
+  options: [
+    "The reducer and label are pure functions: same inputs, same outputs, no Instances",
+    "The test starts a hidden copy of Studio",
+    "React has a built-in test mode that runs on the server",
+    "The test only checks that the file exists"
+  ],
+  answer: 0,
+  why: [
+    "Both functions return results from their arguments without needing Roblox Instances or a player.",
+    "The test calls the functions directly without needing to start another play session.",
+    "Their inputs and outputs make them testable without React at all.",
+    "The test exercises the results of actions and label formatting, rather than checking for a file."
+  ],
+  hint: "What does reduce need to run?",
+  explain: "Pure functions only need their arguments. Keeping the logic out of the component is what makes it testable outside Studio, and the same idea drives Jest-Lua unit tests later in the course."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="remote-event-desk" stage="retire" />
+
+<Recap points={[
+  "In m09-react-shop, ShopGui.start() mounts ShopApp via ReactRoblox.createRoot and createPortal; ShopApp owns open, coins and textScale with useState and wires remotes and leaderstats in useEffect.",
+  "When a screen grows to need pending states and inline messages, a pure reducer with useReducer keeps every transition in one testable function.",
+  "React-lua, Fusion, Vide, roblox-ts and plain Instances all work; pick by UI size and team skills, and keep a small HUD hand-built."
+]} analogies={["remote-event-desk"]} review={["who-owns-state", "pending-after-deny", "pick-a-tool"]} next="m5-ui-audio/audio" />
+
+<Narration>
+
+Now the whole shop. Draw the hand-built version as a tree and the components fall out: a screen that owns the state, a panel with the layout, one buy button per item, and a close button.
+
+The shop has more state than open and closed. After a click, the item is pending until the server answers. A reducer handles that. It takes the current state and an action, and returns a new state, without touching the old one. Because it is a pure function, you can test it without Studio.
+
+The screen connects two remotes in an effect. Shop open sets open. Feedback ends the pending state with the server's message. A click marks the item pending and fires the buy request.
+
+The button is still a note to the front desk. Here the picture breaks again. A cheater can edit the React tree, change a label to zero coins, and fire any request. It does not matter. The server reads the price from the config and checks the balance itself.
+
+React is not the only choice. Fusion and Vide are reactive: they track which values each property reads, and update just that property. Roblox TS lets you write the same React in TypeScript. And a small HUD is fine as plain instances. Reach for a framework when the same state shows up in more than one place on screen.
+
+</Narration>
+
+</Step>

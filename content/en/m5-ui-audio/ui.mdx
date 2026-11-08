@@ -1,0 +1,333 @@
+---
+title: "UI fundamentals: ScreenGui, UDim2, layouts"
+module: m5-ui-audio
+order: 1
+kind: concept
+minutes: 60
+prereqs:
+  - m3-client-server/remotes
+  - m4-gameplay/input-mobile
+objectives:
+  - Explain where a ScreenGui lives, who can see it, and how DisplayOrder stacks the HUD under the shop
+  - Read and write UDim2 sizes and positions in scale and offset, and predict their pixel size on a given screen
+  - Lay out a panel with UIListLayout, UIPadding and UIScale, and keep it inside the safe area on a phone
+summary: Learn Roblox UI from Beacon Yard's real HUD and shop, from ScreenGui and DisplayOrder to UDim2 scale and offset, list layouts, UIScale and phone safe areas.
+milestone: m06-drone-wrench
+---
+
+<Step id="open-the-shop" title="Open the shop and look closely">
+
+Walk up to the quartermaster in Beacon Yard and hold the prompt. A dark panel with a gold edge appears in the middle of the screen: a title, three coloured buttons and a Close button. The HUD in the corner is still there underneath it. Everything you see on that screen is one kind of thing: a GUI object inside a <Term id="screen-gui" />.
+
+<Shot src="/media/ui/shop-open.webp" app="studio" hotspots="/media/ui/shop-open.hotspots.json" tour alt="Beacon Yard in a Studio playtest with the Quartermaster shop panel open in the centre, showing Speed, Shield, Coin Pack and Close buttons, and the coins HUD in the top-left corner.">
+The shop over the HUD in a playtest. Select the pins to see which line of code made each part.
+</Shot>
+
+Both panels are built in code, in `src/client/ShopGui.luau` and `src/client/Hud.luau`. Neither one exists in the place file. A LocalScript creates them for one player when that player joins.
+
+<Ask id="who-sees-shop" kind="mcq" skills={["ui", "client-server"]} data={{
+  prompt: "Two players are in the yard. Player A opens the shop. What does player B see?",
+  options: [
+    "Nothing changes on B's screen; A's ScreenGui exists only on A's device",
+    "The same panel, because GUIs replicate like parts",
+    "A smaller copy of the panel in B's corner",
+    "The panel, but greyed out"
+  ],
+  answer: 0,
+  why: [
+    "A's client creates the shop only for A, so B sees no change.",
+    "A's LocalScript creates this screen on A's client and does not replicate it to the others.",
+    "B has no copy of the panel opened by A.",
+    "B's shop visibility remains independent of A's action."
+  ],
+  hint: "Which script made the panel, and where does that script run?",
+  explain: "ShopGui runs in a LocalScript on each player's own device and parents the ScreenGui to that player's PlayerGui. Nothing about it is sent to anyone else."
+}} />
+
+</Step>
+
+<Step id="screen-at-home" title="A screen that belongs to one player">
+
+A ScreenGui is a container that draws 2D objects on top of the 3D world. All of it is stored and changed on the client<Cite id="rbx-ui-on-screen-containers" />. You can make one in two ways. Put it in `StarterGui` and Roblox copies it into each player's `PlayerGui` when they spawn. Or create it from a LocalScript and parent it to `PlayerGui` yourself, which is what Beacon Yard does.
+
+<Concept analogy="client-controller">
+
+The shop is drawn on one player's screen at home. The server never sees it. When a player presses Buy, the button is the controller: it can only send a request to the arena, and the server decides.
+
+</Concept>
+
+<Analogy id="client-controller" stage="use" />
+
+Two settings matter on every ScreenGui. `ResetOnSpawn = false` keeps it alive when the character respawns, since the LocalScript that built it does not run again. `DisplayOrder` stacks ScreenGuis: higher draws on top. The HUD uses 10 and the shop uses 20.
+
+<Source file="game/src/client/ShopGui.luau" at="m06-drone-wrench" start="screen.ResetOnSpawn = false" end="screen.IgnoreGuiInset = false" />
+
+<Ask id="hud-order" kind="number" skills={["ui"]} data={{
+  prompt: "The HUD's ScreenGui has DisplayOrder 10. What is the smallest whole-number DisplayOrder a new settings menu needs so it always draws above the shop?",
+  answer: 21,
+  hint: "Find the shop's DisplayOrder in the excerpt above.",
+  explain: "The shop is 20. Anything at 21 or more draws above it. Do not rely on the order of two ScreenGuis with the same value, so 20 is not enough."
+}} />
+
+</Step>
+
+<Step id="scale-and-offset" title="UDim2: a fraction plus some pixels">
+
+Every GUI object has a `Size` and a `Position`, and both are a <Term id="udim2" />. A UDim2 holds two numbers per axis: a **scale**, which is a fraction of the parent's size, and an **offset**, which is a number of pixels added on top<Cite id="rbx-ui-position-and-size" />. `UDim2.new(1, 0, 0, 84)` means "full parent width, plus nothing; zero parent height, plus 84 pixels". That is exactly how every shop button is sized.
+
+`UDim2.fromScale(0.5, 0.5)` and `UDim2.fromOffset(400, 480)` are shortcuts for "scale only" and "offset only". The shop panel uses both: its position is half the screen in each direction, its size is a fixed 400 by 480 pixels, and `AnchorPoint = Vector2.new(0.5, 0.5)` makes the position refer to the panel's centre instead of its top-left corner.
+
+<Run id="udim2-math" expect={`button width 364
+button height 84
+centre x 640`}>
+
+```luau
+-- A UDim2 axis is scale * parentSize + offset.
+local function axis(scale, offset, parent)
+	return scale * parent + offset
+end
+
+-- A shop button: UDim2.new(1, 0, 0, 84) inside a panel
+-- whose inner width is 400 - 18 - 18 pixels of padding.
+local inner = 400 - 18 - 18
+print("button width " .. axis(1, 0, inner))
+print("button height " .. axis(0, 84, 480))
+
+-- The panel's centre on a 1280 x 720 screen.
+print("centre x " .. axis(0.5, 0, 1280))
+```
+
+</Run>
+
+<Ask id="predict-phone-width" kind="predict" skills={["ui"]} data={{
+  prompt: "A label is sized UDim2.new(0.5, -20, 0, 40) inside a frame 300 pixels wide. How wide is it?",
+  code: "label.Size = UDim2.new(0.5, -20, 0, 40)\n-- parent frame is 300 x 200 pixels",
+  options: ["130 pixels", "150 pixels", "170 pixels", "280 pixels"],
+  answer: 0,
+  why: [
+    "Half of the 300-pixel parent is 150 pixels, and subtracting the 20-pixel offset leaves 130.",
+    "150 pixels accounts for the scale and leaves out the negative offset.",
+    "The offset is -20, so it shrinks the scaled width instead of growing it.",
+    "The width starts at half of 300, so the offset is subtracted from 150 rather than 300."
+  ],
+  hint: "Half the parent, then add the offset. The offset can be negative.",
+  explain: "0.5 times 300 is 150, and the -20 offset takes it to 130. Negative offsets are a common way to leave a gap."
+}} />
+
+</Step>
+
+<Step id="layouts" title="Let a layout place the children">
+
+Placing every child by hand breaks the moment you add one. A <Term id="ui-layout" /> object does it for you. Put a `UIListLayout` inside a frame and it stacks every sibling in a row or a column, in `LayoutOrder` order, with a fixed gap<Cite id="rbx-ui-list-flex-layouts" />. A `UIPadding` keeps the children away from the frame's edges. The shop uses both, which is why its buttons have no `Position` at all.
+
+<Source file="game/src/client/ShopGui.luau" at="m06-drone-wrench" start="padding.PaddingTop" end="layout.Parent = panel" />
+
+At `m06` the order of the buttons comes from `LayoutOrder`: Title 1, Speed 2, Shield 3, Coin Pack 4, Close 5. Change Shield to 6 and it drops to the bottom. Other modifiers do similar jobs. `UIGridLayout` makes a grid of equal cells, `UIFlexItem` lets one child grow or shrink to fill the leftover space, and `UIAspectRatioConstraint` keeps a frame's shape when its size is in scale.
+
+<Ask id="layout-order-match" kind="match" skills={["ui"]} data={{
+  prompt: "Match each instance to its job in the shop panel.",
+  pairs: [
+    ["UIListLayout", "Stacks the buttons in a column with a 12 pixel gap"],
+    ["UIPadding", "Keeps 18 pixels between the edge and the content"],
+    ["UICorner", "Rounds the corners of the panel and the buttons"],
+    ["UIStroke", "Draws the gold outline around the panel"]
+  ],
+  hint: "Each one is a child of the object it changes.",
+  explain: "These are modifiers: invisible children that change their parent or arrange its siblings. None of them draw anything on their own except UIStroke's outline."
+}} />
+
+</Step>
+
+<Step id="phones" title="The same panel on a phone">
+
+A panel that is 400 by 480 pixels fills a third of a laptop screen and most of a phone held sideways. Beacon Yard solves this with one shared module, `UiScale`, that adds a `UIScale` to each ScreenGui. A UIScale multiplies the size of everything under it, children and strokes included<Cite id="rbx-ui-size-modifiers" />.
+
+<Source file="game/src/shared/UiScale.luau" at="m06-drone-wrench" start="local function apply(camera: Camera)" end="uiScale.Scale = math.clamp" />
+
+The module divides the shorter side of the screen by 720 and keeps the result between 0.65 and 1.4. Phones also have notches, rounded corners and the Roblox top bar. `ScreenInsets` on a ScreenGui decides whether your UI stays inside that safe area, and `IgnoreGuiInset = false`, which both panels use, keeps them below the top bar.
+
+<Sim name="udim2-phone" poster="/media/ui/udim2-phone-poster.png" goal="Resize the device until the shop panel touches the screen edge, then fix it with a UIScale clamp or a scale-based size.">
+A phone frame you can resize. Pick Scale, Offset or UIScale for the shop panel and watch where each one breaks.
+</Sim>
+
+<Ask id="uiscale-phone" kind="number" skills={["ui", "mobile"]} data={{
+  prompt: "A phone's screen is 844 by 390 pixels in landscape. What UIScale does UiScale.attach set? Round to two decimals.",
+  answer: 0.65,
+  tolerance: 0.005,
+  hint: "Take the shorter side, divide by 720, then apply the clamp.",
+  explain: "390 / 720 is about 0.54, which is below the 0.65 floor, so the clamp sets 0.65. The shop then draws at 260 by 312 pixels."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the screen picture breaks">
+
+<Analogy id="client-controller" stage="break" />
+
+A screen at home only shows things. But the client in Roblox runs code: it builds the GUI, reads clicks and can change any of it. An exploiter can make the Speed button say "free" or fire `ShopBuy` a hundred times a second. That is why the button only sends a request, and why `ShopService` on the server checks the price and the balance.
+
+<Ask id="button-spends" kind="fix" skills={["ui", "security"]} data={{
+  prompt: "This is a beginner's version of the Speed button. Which line is the bug?",
+  lines: [
+    "button.Activated:Connect(function()",
+    "    local coins = player.leaderstats.Coins",
+    "    coins.Value -= 25",
+    "    shopBuy:FireServer(\"Speed\")",
+    "end)"
+  ],
+  answer: 2,
+  fixed: "-- remove it: the server's trySpend takes the coins",
+  hint: "Which side owns the coin count?",
+  explain: "Line 3 subtracts coins on the client. That change never reaches the server, so the player's screen and the real balance disagree. In Beacon Yard the button only fires ShopBuy, and DataService.trySpend takes the coins on the server."
+}} />
+
+</Step>
+
+<Step id="pros" title="How studios build UI">
+
+Beacon Yard builds its UI with `Instance.new` so every property is in a file you can read and diff. That is one of several common ways, and studios mix them.
+
+<Alternatives items={[
+  { name: "Studio's UI tools", what: "Draw frames and buttons in the viewport, set properties in the Properties window, save them in StarterGui.", when: "Static menus, fast iteration with a designer, learning what each property does.", tradeoffs: "The layout lives in the place file, so Git cannot diff it unless you export it as a model.", link: "https://create.roblox.com/docs/ui" },
+  { name: "Instance.new in Luau", what: "Build the tree in a LocalScript, as ShopGui and Hud do.", when: "Small UIs in a code-first repo, UI generated from data.", tradeoffs: "Verbose, and every state change is a manual property write you must not forget." },
+  { name: "A UI framework", what: "React-lua, Fusion or Vide describe the UI as a function of state.", when: "Large UIs with many screens, lists and state, and teams that share components.", tradeoffs: "A dependency to learn and update. The next lesson compares them.", link: "https://github.com/Roblox/react-luau" },
+  { name: "UI styling", what: "StyleSheets with rules, tokens and themes, edited in the Style Editor.", when: "Shared colours and fonts across many screens, light and dark themes.", tradeoffs: "Newer engine feature; teams still settle on conventions.", link: "https://create.roblox.com/docs/ui/styling" }
+]} />
+
+<Pro>
+
+Professional UI code keeps three things apart: the layout (what goes where), the state (what is true now, such as the coin count or whether the shop is open) and the requests (what the player asked the server to do). The client never decides a purchase, and every screen is checked on the smallest phone the game supports before it ships.
+
+</Pro>
+
+<Ask id="pro-split" kind="multi" skills={["ui", "security"]} data={{
+  prompt: "Which of these belong in client UI code in Beacon Yard?",
+  options: [
+    "Showing the prices from Config on the buttons",
+    "Hiding the panel when Close is pressed",
+    "Subtracting 25 coins when Speed is pressed",
+    "Firing ShopBuy with the item name",
+    "Deciding whether the player can afford Shield"
+  ],
+  answer: [0, 1, 3],
+  hint: "The client may display and request. It may not decide.",
+  explain: "Prices on labels, closing a panel and sending a request are all display or input. Taking coins and checking the balance are the server's job, in ShopService and DataService."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: a coins pill that fits a phone">
+
+You will add a small, empty coins pill to the top-right corner (putting the coin count inside it is wiring for later; here you practise sizing), sized in scale so it grows with the screen, and check it in the device emulator. Work on your own branch of the game repo. The game's own next step, the `m07-feel` milestone, polishes the shop instead: it pops in with a tween, shows your coins and dims what you cannot afford. Compare with `git diff m06-drone-wrench m07-feel -- src/client/ShopGui.luau` when you are done.
+
+<BuildAlong from="m06-drone-wrench" files={["src/client/Hud.luau"]}>
+
+<Do expect="Studio opens the place and the Rojo plugin says Connected.">
+
+Check out `m06-drone-wrench`, run `rojo serve`, open the place and connect the Rojo plugin.
+
+</Do>
+
+<Do expect="A yellow-edged empty frame appears in the top-right corner during Play, about a fifth of the screen wide.">
+
+In `Hud.start`, after the panel, create a `Frame` named `CoinsPill` with `AnchorPoint = Vector2.new(1, 0)`, `Position = UDim2.new(1, -16, 0, 16)` and `Size = UDim2.fromScale(0.2, 0.08)`. Add a `UIStroke` to it with `Color = Color3.fromRGB(255, 200, 40)` and `Thickness = 2` for the yellow edge. Parent the frame to `screen`. Press Play.
+
+</Do>
+
+<Do expect="The pill keeps the same shape when you switch devices in the emulator. At 1280 by 720 it narrows to about 173 pixels wide, roughly 13% of the screen, because the aspect ratio caps the width at three times the height.">
+
+Add a `UIAspectRatioConstraint` with `AspectRatio = 3` to the pill. In the Test tab, open the device emulator and switch between a laptop and a phone in landscape.
+
+</Do>
+
+<Do expect="The pill sits fully inside the screen on the phone, clear of the notch and the top bar.">
+
+Check that the HUD ScreenGui has `IgnoreGuiInset = false` and `ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets` (the default when `IgnoreGuiInset` is false), and check the phone again.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ui-resize-shop" level={1} start="m06-drone-wrench" criteria={[
+  "The shop panel is sized in scale, not offset",
+  "On a 1280 by 720 window the panel is still about 400 by 480 pixels",
+  "On a phone in the emulator the panel fits on screen"
+]} hints={[
+  "400 divided by 1280 is the X scale you need.",
+  "A UIAspectRatioConstraint keeps the panel from stretching on wide screens.",
+  "UiScale still multiplies the result; check both together."
+]}>
+
+Change the shop panel from `UDim2.fromOffset(400, 480)` to a size in scale that matches on a laptop and still fits on a phone.
+
+</Challenge>
+
+<Challenge id="ui-settings-menu" level={3} start="m14-ship" test="ui" criteria={[
+  "A ScreenGui named BeaconSettings lives in LocalPlayer.PlayerGui with ResetOnSpawn = false and DisplayOrder > 20 (above the shop)",
+  "BeaconSettings contains a UIListLayout (or UIGridLayout) and a TextButton named MuteButton; use a Frame for tidy layout (self-check: the test accepts any layout under the gui)",
+  "The MusicMuted boolean attribute on LocalPlayer is what the UI follows, and MuteButton.Text updates whenever it changes (self-check: the test sets the attribute directly, so clicking the button is yours to try in Play)",
+  "challenges/ui.luau, run on the client, prints TEST PASS for ui_settings_gui, ui_settings_button and ui_settings_toggle"
+]} hints={[
+  "Add MuteButton after the existing accessibility toggles in src/client/SettingsGui.luau. Keep the existing ScreenGui and its start() call.",
+  "Use LocalPlayer:GetAttributeChangedSignal(\"MusicMuted\") to refresh MuteButton.Text (for example \"Music: Off\" when true and \"Music: On\" when false).",
+  "This challenge is client-only on purpose: Module 6 will teach DataStores so the choice survives a rejoin."
+]}>
+
+Start from `m14-ship`. Add a music mute toggle to the existing `BeaconSettings` accessibility panel in `src/client/SettingsGui.luau`. The panel already draws above the shop. Have the button write and read `LocalPlayer`'s `MusicMuted` attribute.
+
+Press Play and run this in the **client** command bar. Copy the `BY-` code from `PASS CODE:` in Output when the checks pass.
+
+```luau
+require(game.ReplicatedStorage.GameTests.RunChallenge)("ui", "ui-settings-menu")
+```
+
+</Challenge>
+
+<Ask id="test-reads" kind="mcq" skills={["ui", "client-server"]} data={{
+  prompt: "Why does the client-only settings challenge run on the client instead of the server?",
+  options: [
+    "BeaconSettings lives in LocalPlayer.PlayerGui on the client, and a client-set attribute stays on that client",
+    "The server cannot read player attributes",
+    "ScreenGuis only work in the command bar",
+    "TextButtons replicate their clicks to the server automatically"
+  ],
+  answer: 0,
+  why: [
+    "The test needs the local player's GUI and the local value of the setting to check what the player sees.",
+    "The server can read its own attributes, but it cannot see an attribute change made only on the client.",
+    "A ScreenGui can run during normal play, where this test finds it in PlayerGui.",
+    "Button events run locally, and a remote is needed to send a choice to the server."
+  ],
+  hint: "Where does PlayerGui live, and which way do client attribute writes travel?",
+  explain: "LocalScript UI lives in LocalPlayer.PlayerGui on the client, and setting an attribute locally only updates that client. Saving a setting across sessions needs a server remote and a DataStore, which Module 6 adds."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "A ScreenGui lives in one player's PlayerGui; DisplayOrder stacks the HUD (10) under the shop (20).",
+  "UDim2 is scale times the parent plus an offset in pixels; AnchorPoint picks which point of the object the position refers to.",
+  "Layouts, padding and one UIScale clamped between 0.65 and 1.4 keep the same panel usable from a phone to a monitor."
+]} analogies={["client-controller"]} review={["who-sees-shop", "predict-phone-width", "button-spends"]} next="m5-ui-audio/ui-design" />
+
+<Narration>
+
+Open the shop in Beacon Yard. A dark panel with a gold edge appears over the game, with the coin counter still showing in the corner. Every piece of that is a GUI object inside a ScreenGui.
+
+A ScreenGui belongs to one player. Think of it as your screen at home. Beacon Yard builds the shop in a LocalScript on your own device, and nobody else ever sees it. The HUD sits at display order ten and the shop at twenty, so the shop draws on top.
+
+Sizes use a UDim2. Each axis has a scale, which is a fraction of the parent, and an offset, which is a number of pixels. A shop button is the full width of the panel and eighty-four pixels tall. A list layout stacks the buttons, and padding keeps them off the edges.
+
+Phones need more. Beacon Yard adds one UIScale that divides the shorter side of the screen by seven hundred and twenty, and keeps it between point six five and one point four. On a small phone the whole shop shrinks to sixty-five percent.
+
+Now the place where the picture breaks. A screen at home only shows things. A Roblox client runs code, and a cheater can change any button. So the Speed button never takes your coins. It sends a request, and the server checks the price and your balance. Display and ask on the client. Decide on the server.
+
+</Narration>
+
+</Step>

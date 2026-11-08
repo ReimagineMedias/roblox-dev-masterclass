@@ -1,0 +1,106 @@
+{
+  "glossary": [
+    {
+      "id": "screen-gui",
+      "term": "ScreenGui",
+      "short": "A container that draws 2D interface objects over one player's view of the game.",
+      "thinkOfItAs": "A sheet of glass in front of one player's screen.",
+      "analogy": "client-controller",
+      "body": "A ScreenGui lives in a player's PlayerGui and is stored and changed on that player's client. Put one in StarterGui and Roblox copies it to each player on spawn, or build it from a LocalScript as Beacon Yard's Hud and ShopGui do. DisplayOrder decides which ScreenGui draws on top, and ResetOnSpawn decides whether it is rebuilt when the character respawns.",
+      "related": ["client", "udim2", "ui-layout"],
+      "docs": "https://create.roblox.com/docs/ui/on-screen-containers"
+    },
+    {
+      "id": "udim2",
+      "term": "UDim2",
+      "short": "A 2D size or position made of a scale (a fraction of the parent) and an offset (pixels) on each axis.",
+      "thinkOfItAs": "Half the table, plus two fingers.",
+      "body": "UDim2.new(xScale, xOffset, yScale, yOffset). The pixel result on each axis is scale times the parent's size plus the offset. UDim2.fromScale and UDim2.fromOffset are shortcuts. Beacon Yard's shop buttons are UDim2.new(1, 0, 0, 84): the full width of the panel and 84 pixels tall.",
+      "related": ["screen-gui", "ui-layout"],
+      "docs": "https://create.roblox.com/docs/ui/position-and-size"
+    },
+    {
+      "id": "ui-layout",
+      "term": "UI layout",
+      "short": "An invisible child such as UIListLayout or UIGridLayout that positions its sibling GUI objects for you.",
+      "thinkOfItAs": "A shelf with fixed gaps: you add items and they line up.",
+      "body": "A UIListLayout stacks siblings in a row or column by LayoutOrder with a fixed Padding. UIGridLayout makes equal cells, and UIFlexItem lets one child grow or shrink. With a layout in charge, the children's own Position values are ignored. Modifiers such as UIPadding, UICorner, UIStroke, UIScale and UIAspectRatioConstraint change their parent instead of drawing anything.",
+      "related": ["udim2", "screen-gui"],
+      "docs": "https://create.roblox.com/docs/ui/list-flex-layouts"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-ui-on-screen-containers", "title": "On-screen UI containers", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/on-screen-containers", "accessed": "2026-11-23" },
+    { "id": "rbx-ui-position-and-size", "title": "Position and size UI objects", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/position-and-size", "accessed": "2026-11-23" },
+    { "id": "rbx-ui-list-flex-layouts", "title": "List and flex layouts", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/list-flex-layouts", "accessed": "2026-11-23" },
+    { "id": "rbx-ui-size-modifiers", "title": "Size modifiers and constraints", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/size-modifiers", "accessed": "2026-11-23" },
+    { "id": "rbx-ui-styling", "title": "UI styling", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ui/styling", "accessed": "2026-11-23" }
+  ],
+  "quizReview": [
+    {
+      "id": "m5-review-remote-sender",
+      "lesson": "m3-client-server/remotes",
+      "kind": "mcq",
+      "skills": ["remotes", "security"],
+      "data": {
+        "prompt": "ShopBuy arrives on the server with the arguments (player, \"Speed\"). Which of them can the server trust without a check?",
+        "options": ["Only player, which the engine fills in", "Only \"Speed\"", "Both", "Neither"],
+        "answer": 0,
+        "hint": "Who writes each argument?",
+        "explain": "The engine stamps the sending player. Every other argument comes from the client and is checked: the item name against the known items, the price against Config."
+      }
+    },
+    {
+      "id": "m5-review-replication",
+      "lesson": "m3-client-server/client-server",
+      "kind": "mcq",
+      "skills": ["replication"],
+      "data": {
+        "prompt": "A LocalScript sets the beacon's colour to green. Who sees green?",
+        "options": ["Only that player", "Everyone, after a short delay", "Only the server", "Nobody; clients cannot change parts"],
+        "answer": 0,
+        "hint": "Which way does replication flow?",
+        "explain": "Changes a client makes stay on that client. Replication runs from the server down."
+      }
+    },
+    {
+      "id": "m5-review-round-attribute",
+      "lesson": "m4-gameplay/round-loop",
+      "kind": "mcq",
+      "skills": ["attributes", "round-loop"],
+      "data": {
+        "prompt": "RoundService publishes each phase change in two ways. Which pair is it?",
+        "options": ["Workspace attributes RoundPhase and RoundEndsAt, and the RoundState remote the HUD listens to", "A RemoteFunction the HUD polls, and leaderstats", "A BindableEvent and a DataStore key", "Only a chat message"],
+        "answer": 0,
+        "hint": "Look at publish in RoundService.",
+        "explain": "publish sets the RoundPhase and RoundEndsAt attributes on Workspace and fires RoundState to the clients. The HUD redraws its phase label when RoundState arrives."
+      }
+    },
+    {
+      "id": "m5-review-wrench-range",
+      "lesson": "m4-gameplay/wrench",
+      "kind": "number",
+      "skills": ["wrench", "security"],
+      "data": {
+        "prompt": "In studs, how long is the ray the server casts when a player swings the wrench?",
+        "answer": 14,
+        "unit": "studs",
+        "hint": "It is WRENCH_RANGE in Config.",
+        "explain": "Config.WRENCH_RANGE is 14. CombatService casts its own ray of that length on the server instead of trusting the client's claim of a hit."
+      }
+    },
+    {
+      "id": "m5-review-coin-distance",
+      "lesson": "m4-gameplay/coins",
+      "kind": "number",
+      "skills": ["coins", "security"],
+      "data": {
+        "prompt": "CoinService ignores a touch when the player's root part is more than how many studs from the coin?",
+        "answer": 12,
+        "unit": "studs",
+        "hint": "Look for Magnitude in CoinService.",
+        "explain": "The server rejects a pickup when the root part is more than 12 studs from the coin, so a forged touch from across the yard does not pay."
+      }
+    }
+  ]
+}

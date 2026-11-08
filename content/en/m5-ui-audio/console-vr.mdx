@@ -1,0 +1,445 @@
+---
+title: "Console, VR and the 10-foot screen"
+module: m5-ui-audio
+order: 3
+kind: lab
+minutes: 60
+prereqs:
+  - m5-ui-audio/ui-design
+  - m4-gameplay/input-mobile
+objectives:
+  - Size Beacon Yard's text and margins for a TV about 3 metres away, using GuiService.ViewportDisplaySize and the TV-safe area
+  - Find and fix gamepad dead ends with selection groups and a Back button, and test them in Controller Emulator
+  - "Name what a console release needs: content ratings, no chat window, the console device setting"
+  - Run a short VR check and switch off what makes a headset uncomfortable
+summary: "Get a Roblox game ready for Xbox, PlayStation and VR: 10-foot text, the TV-safe area, gamepad menus with no dead ends, Controller Emulator, console release rules and a VR comfort check on Beacon Yard."
+milestone: m14-ship
+---
+
+<Narration>
+
+Picture Beacon Yard on a big TV. You are on the sofa, three metres away, with a controller in your hands. The coin counter is a smudge in the top left corner, and on some TVs the edge of it is cut off. You open the settings panel with the D-pad, and there is no obvious way to back out of it.
+
+This lesson makes the finished yard work from the sofa. First, size. Text that reads well on a laptop looks almost a third smaller from across the room, and Beacon Yard's own scaling cannot tell a laptop from a TV, because both have 1080 rows of pixels. Roblox gives you a better signal: the display size, which reads Large on most TVs.
+
+Second, the edges. Some TVs crop the outside of the picture, so anything you need stays out of the outer five percent.
+
+Third, the menus. With a gamepad you walk a menu one press at a time, so every button needs a way out. You will map the shop and the settings panel as a little graph, find the dead ends, and fix them with a selection group and the B button.
+
+Then the rules for a console release, and a short virtual reality check: what makes a headset player feel sick, and the one Beacon Yard feature to switch off for them. You test it all in Studio's Controller Emulator, no console needed.
+
+</Narration>
+
+<Step id="from-the-sofa" title="Three metres from the TV">
+
+Open the finished game at `m14-ship` and look at how Beacon Yard sizes its interface. Every screen calls one helper:
+
+<Source at="m14-ship" file="game/src/shared/UiScale.luau" start="local shorter = math.min(size.X, size.Y)" end="uiScale.Scale = math.clamp(shorter / 720, 0.65, 1.4)" />
+
+It reads the shorter side of the viewport in pixels and divides by 720. That was the right fix for phones in <XRef to="m5-ui-audio/ui" />. Now think about two players. One has a 15.6 inch laptop, 60 cm from their eyes. The other has a 55 inch TV, 3 metres from the sofa. Both screens are 1080 pixels tall.
+
+Console players sit 8 to 10 feet (2.4 to 3 metres) from the screen, and Roblox's console guidelines ask you to build for that <Term id="ten-foot-ui">ten-foot experience</Term><Cite id="rbx-console-guidelines" />.
+
+<Ask id="same-scale" kind="predict" skills={["ui", "console", "beacon-yard"]} data={{
+  prompt: "UiScale.luau runs on the laptop (1920 by 1080) and on the TV (1920 by 1080). What does this print?",
+  code: "local function scale(x, y)\n\treturn math.clamp(math.min(x, y) / 720, 0.65, 1.4)\nend\nprint(scale(1920, 1080), scale(1920, 1080))",
+  options: [
+    "1.4 1.4",
+    "1.5 1.5",
+    "1.4 2.1",
+    "1 1.4"
+  ],
+  answer: 0,
+  why: [
+    "Both shorter sides are 1080. 1080 / 720 is 1.5, and the clamp caps it at 1.4 on both screens.",
+    "1080 / 720 is 1.5, but math.clamp stops it at the 1.4 ceiling.",
+    "The helper never sees the distance or the screen's size in centimetres, so it cannot give the TV a bigger number.",
+    "Both viewports are 1080 tall, so both get the same scale. Only a phone-sized viewport would land lower."
+  ],
+  hint: "The function only knows pixels.",
+  explain: "Pixels alone cannot tell a laptop from a TV. Both get UiScale 1.4, so the TV shows the same pixel sizes to a player five times further away."
+}} />
+
+</Step>
+
+<Step id="text-size" title="How big text looks from the sofa">
+
+What your eye sees is the angle a letter covers. A pixel on the 55 inch TV is bigger than a pixel on the laptop, but the TV is five times further away. Divide the height of one pixel by the distance and you can compare any two screens.
+
+<Analogy id="menu-board-across-room" stage="introduce" />
+
+<Concept analogy="menu-board-across-room">
+
+A phone or laptop is the menu in your hand. A console is the menu board on the wall across the café: the same words need bigger letters, because you read them from the back of the room.
+
+</Concept>
+
+Run the cell. The heights are the picture heights of a 16:9 screen: 19.4 cm for the 15.6 inch laptop and 68.5 cm for the 55 inch TV.
+
+<Run id="sofa-math" expect="TV needs 1.42 times the pixels">
+
+```luau
+local function pixelLooks(heightCm, rows, distanceCm)
+	-- how tall one pixel looks: centimetres of screen per centimetre away
+	return heightCm / rows / distanceCm
+end
+
+local laptop = pixelLooks(19.4, 1080, 60)
+local tv = pixelLooks(68.5, 1080, 300)
+print(string.format("TV needs %.2f times the pixels", laptop / tv))
+```
+
+</Run>
+
+Beacon Yard already has a lever for this. The **Larger text** setting multiplies every registered label by `Config.LARGE_TEXT_SCALE`, which is `1.3`. That is close to the 1.42 the distance asks for. A good default for a TV is to start with Larger text on, and let the player turn it off.
+
+<Ask id="shop-text-on-tv" kind="number" skills={["ui", "console", "beacon-yard"]} data={{
+  prompt: "The shop buttons use 24 px text. Using the 1.42 factor from the cell, how many pixels should that text be on the TV to look as big as it does on the laptop? Round to a whole pixel.",
+  answer: 34,
+  tolerance: 0.5,
+  unit: "px",
+  hint: "Multiply 24 by 1.416.",
+  explain: "24 × 1.416 is about 34 px. Larger text at 1.3 gives 31 px, which is close; a studio would check it on a real TV before shipping."
+}} />
+
+</Step>
+
+<Step id="safe-area" title="The edges a TV may cut">
+
+Roblox has a better signal than pixel counts. `GuiService.ViewportDisplaySize` is `Small` on most phones and tablets, `Medium` on most laptops and monitors, and `Large` on most TVs<Cite id="rbx-cross-platform" />. The older `GuiService:IsTenFootInterface()` is superseded: it returns true on any console, however the player is using it<Cite id="rbx-guiservice" />.
+
+Size is half the problem. Some TVs do not show the picture all the way to the edges, so the guidelines ask you to keep UI inside the <Term id="tv-safe-area">TV-safe area</Term><Cite id="rbx-console-guidelines" />. They give no number. Microsoft's guidance for Xbox apps does: keep essential UI out of the outer 5 percent of each edge<Cite id="ms-designing-for-tv" />. On a 1920 by 1080 picture that is 96 px from the sides and 54 px from the top and bottom.
+
+Now read where Beacon Yard puts its stats panel:
+
+<Source at="m14-ship" file="game/src/client/Hud.luau" start="panel.AnchorPoint = Vector2.new(0, 0)" end="panel.Size = UDim2.fromOffset(460, 0)" />
+
+The panel sits 16 px from the left edge, and the toasts sit 20 px above the bottom edge. `ScreenGui.ScreenInsets` keeps UI clear of phone notches and the Roblox top bar, but its documentation says nothing about TV overscan, so do not count on it here.
+
+<Ask id="hud-margin" kind="number" skills={["ui", "console", "beacon-yard"]} data={{
+  prompt: "On a 1920 px wide picture, the safe area starts 96 px in. Beacon Yard's stats panel starts 16 px in. How many pixels further right must it move?",
+  answer: 80,
+  tolerance: 0,
+  unit: "px",
+  hint: "96 minus 16.",
+  explain: "80 px. Placing it at a scale of 0.05 instead of a 16 px offset keeps it 5 percent in on every screen width."
+}} />
+
+</Step>
+
+<Step id="walk-the-menu" title="A menu you walk one step at a time">
+
+<Analogy id="menu-board-across-room" stage="use" />
+
+On the café board, big letters and a clear margin are all you need. Look at the board idea a little longer, though, because a console player does not only read the menu. They drive it with four directions, select and back, one press at a time, and Roblox asks that every interactive element be reachable that way<Cite id="rbx-console-guidelines" />.
+
+Draw Beacon Yard's two menus as gamepad links. The shop is a column (Speed, Shield, Coin Pack, Speed Pass, Close). When it opens on a gamepad it selects Speed, and B closes it through the `CloseShop` action. The settings panel is different:
+
+<Source at="m14-ship" file="game/src/client/SettingsGui.luau" start='"OpenSettings",' end="GuiService.SelectedObject = nil" />
+
+<Diagram id="settings-dead-end" title="The settings panel as gamepad links" desc="Two cyan client boxes, Reduced motion and Larger text, joined by up and down links. A dashed link from Larger text to a Close box is missing, and nothing is bound to B." width={480} height={200} caption="Two toggles that link to each other and to nothing else. No Close button, and nothing listens for B.">
+<Node id="reduced" x={20} y={24} w={180} h={56} side="client" label="Reduced motion" sub="selected on open" />
+<Node id="large" x={20} y={124} w={180} h={56} side="client" label="Larger text" sub="toggle" />
+<Node id="closed" x={300} y={124} w={160} h={56} side="shared" label="Panel closed" sub="B? none bound" />
+<Edge from="reduced" to="large" side="client" label="down / up" />
+<Edge from="large" to="closed" side="shared" label="missing" dashed />
+</Diagram>
+
+There is no Close button and nothing bound to B. The only way out is the same D-pad up that opened the panel, and while a menu holds the selection, the D-pad is also what moves the highlight. That is a <Term id="gamepad-dead-end">dead end</Term> a player should never have to puzzle out.
+
+<Ask id="settings-back" kind="mcq" skills={["input", "console", "beacon-yard"]} data={{
+  prompt: "Which change makes Beacon Yard's settings panel work like its shop for a gamepad player?",
+  options: [
+    "Bind a CloseSettings action to ButtonB while the panel is open, unbind it on close, and clear the selection",
+    "Make the two toggle buttons bigger",
+    "Set GuiService.AutoSelectGuiEnabled to false",
+    "Move OpenSettings from DPadUp to ButtonA"
+  ],
+  answer: 0,
+  why: [
+    "That is the shop's own pattern: CloseShop on B while open, unbound and selection cleared on close.",
+    "Size helps reading, but a bigger button is still a button with no way out.",
+    "That only stops the Select button from starting navigation. It adds no way to close the panel.",
+    "A jumps in Beacon Yard, and the problem is leaving the panel, not opening it."
+  ],
+  hint: "Find how the shop closes on a gamepad.",
+  explain: "Copy the shop: bind B while the panel is open, and on close unbind it and clear GuiService.SelectedObject so the stick moves the character again."
+}} />
+
+</Step>
+
+<Step id="selection-groups" title="Fence the highlight in">
+
+A second guard keeps the highlight inside a panel. Any frame can become a <Term id="selection-group">selection group</Term>: set `SelectionGroup = true` and its `SelectionBehaviorUp`, `Down`, `Left` and `Right` properties apply. `Escape`, the default, looks inside the group first and leaves when nothing fits. `Stop` keeps the selection inside<Cite id="rbx-guibase2d" />. For a modal panel such as settings, Stop on all four sides is the usual choice.
+
+Roblox also offers a virtual cursor as an alternative to directional selection, and the guidelines suggest bespoke navigation for unusual layouts<Cite id="rbx-console-guidelines" />. For a column of buttons, directional selection is the better fit.
+
+<Ask id="stop-today" kind="mcq" skills={["input", "console", "beacon-yard"]} data={{
+  prompt: "You set SelectionGroup = true and every SelectionBehavior to Stop on the settings panel, then press down on Larger text. Nothing looks different from before. Why?",
+  options: [
+    "No other selectable button is on screen, so even Escape found nowhere to go; Stop protects the panel when one is added later",
+    "Stop only works when GuiService.AutoSelectGuiEnabled is false",
+    "SelectionGroup is ignored on frames that use UIListLayout",
+    "SelectionBehavior only applies on PlayStation controllers"
+  ],
+  answer: 0,
+  why: [
+    "Escape leaves the group only when it finds a button outside. With the shop closed, the HUD has only labels, so there is none yet.",
+    "The two settings are independent. AutoSelectGuiEnabled is about the Select button starting navigation.",
+    "Layouts position children. They do not change how selection groups behave.",
+    "Selection works the same for any gamepad. Controller Emulator offers Xbox, PS4, PS5 and generic pads."
+  ],
+  hint: "What else on screen can be selected while only the settings panel is open?",
+  explain: "Today Escape and Stop behave the same, because nothing else is selectable. The fence matters the day someone adds a button to the HUD."
+}} />
+
+
+Now test the café analogy against the last two steps. The board picture explained text size and margins well. Answer before you open the breakdown.
+
+<Analogy id="menu-board-across-room" stage="break" />
+
+<Ask id="board-breaks" kind="mcq" skills={["console", "ui"]} data={{
+  prompt: "Which console problem does the café menu board picture not explain at all?",
+  options: [
+    "A settings panel the player cannot get out of with a gamepad",
+    "A coin counter too small to read from the sofa",
+    "A stats panel cut off by the edge of some TVs",
+    "Text that needs about 1.4 times more pixels on the TV"
+  ],
+  answer: 0,
+  why: [
+    "A board is only read. Nobody walks through a menu board step by step, so it has no idea of focus, dead ends or a Back button.",
+    "That is the board's strong point: letters read from far away need to be bigger.",
+    "The pillar hiding the edge of the board maps to TV overscan.",
+    "Bigger letters for a far reader is exactly what the board explains."
+  ],
+  hint: "What does a console player do with a menu that a café customer never does with the board?",
+  explain: "The board covers distance. Navigation (focus, selection groups, dead ends and Back) needs its own model: a graph of buttons you walk one press at a time."
+}} />
+
+</Step>
+
+<Step id="release-rules" title="Before you switch Console on">
+
+Console reach is opt-in. Which devices can play is a setting of your experience, and the Creator Hub's activity history logs every change to its playable devices<Cite id="rbx-activity-history" />. Before you turn Console on:
+
+- **Content ratings.** Games designed for consoles always need content ratings, or they risk being removed from consoles<Cite id="rbx-console-guidelines" />.
+- **No chat window.** Roblox asks you to disable the chat window for console games, however you customise chat. The chat window and input bar can be switched off in Studio or from a script<Cite id="rbx-chat-window" />.
+- **Button icons that match the pad.** `UserInputService:GetImageForKeyCode()` returns Roblox's Xbox or PlayStation icon for a key code, so a hint never shows the wrong button<Cite id="rbx-console-guidelines" />.
+- **Haptics, sparingly.** A `HapticEffect` can rumble the pad for the drone's hit<Cite id="rbx-gamepad-input" />. Constant vibration annoys players, so keep it for moments that matter<Cite id="rbx-console-guidelines" />.
+
+Beacon Yard uses chat for one game message. When a drill starts, `RoundService` asks `AnnounceService` to post a system line:
+
+<Source at="m14-ship" file="game/src/server/RoundService.luau" start='pcall(AnnounceService.say, "Drill started")' end='pcall(AnnounceService.say, "Drill started")' />
+
+<Ask id="drill-without-chat" kind="mcq" skills={["console", "beacon-yard"]} data={{
+  prompt: "RoundService announces \"Drill started\" through AnnounceService, which writes a system line in the chat window. With the chat window off on console, how does a console player know the drill began?",
+  options: [
+    "The HUD's Phase stat changes from Idle, because the HUD reads the round phase separately",
+    "They don't; AnnounceService must be rewritten before console launch",
+    "Roblox shows system messages as pop-ups when the chat window is off",
+    "The beacon's ProximityPrompt reads the chat line aloud"
+  ],
+  answer: 0,
+  why: [
+    "Hud.luau has its own Phase stat fed by the round state, so the chat line is a second channel, not the only one.",
+    "The HUD already carries the phase, so the drill start is not lost. Moving important lines out of chat is still good practice.",
+    "Nothing in the docs or the code says hidden chat lines turn into pop-ups.",
+    "Prompts show an action and a key. They do not read chat."
+  ],
+  hint: "Look at the HUD's stat rows.",
+  explain: "Never make chat the only place important news appears. In Beacon Yard the Phase stat already covers the drill start."
+}} />
+
+</Step>
+
+<Step id="vr-check" title="A short VR check">
+
+Roblox runs VR through OpenXR, so Quest headsets and PC VR headsets share one implementation<Cite id="rbx-vr-guidelines" />. You will not build a VR mode here. You will check what a headset player meets in Beacon Yard.
+
+- **Scale feels real.** In VR one stud is `0.3 m / Camera.HeadScale`<Cite id="rbx-camera-class" />. The drone's 12 studs per second becomes a speed a player feels in their stomach.
+- **The camera belongs to the player's head.** Roblox's default camera scripts support the comfort options (vignette, stepped rotation, a fixed third-person camera), and replacing them opts you out of those updates<Cite id="rbx-vr-guidelines" />. Tilting or rolling a VR player's view can make them dizzy<Cite id="rbx-camera-class" />.
+- **Beacon Yard's Zoom.** `CameraClient` tweens `FieldOfView` between 70 and 50 when you press Q or Y. That is a deliberate change to what the player sees, the kind of camera motion comfort settings exist to soften. Turn it off when `VRService.VREnabled` is true (a property you can only read in a LocalScript)<Cite id="rbx-vrservice" />.
+- **Performance.** Quest's Auto Quality Mode aims for at least 72 frames a second, and the guidelines recommend streaming, fewer draw calls and fewer transparent parts<Cite id="rbx-vr-guidelines" />.
+
+<Ask id="drone-in-vr" kind="number" skills={["console", "vr", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's drone moves at DRONE_SPEED = 12 studs per second. With HeadScale = 1, one stud is 0.3 m in VR. How fast does the drone come at a headset player, in metres per second?",
+  answer: 3.6,
+  tolerance: 0.05,
+  unit: "m/s",
+  hint: "12 × 0.3.",
+  explain: "3.6 m/s, a fast run. On a flat screen the drone is a threat; in a headset it is a thing rushing at your face, which is worth testing on a real headset before you enable VR."
+}} />
+
+</Step>
+
+<Step id="choices" title="Choices, and what studios do">
+
+<Alternatives items={[
+  { name: "Default directional selection", what: "Roblox moves the highlight to the nearest selectable button in the pressed direction.", when: "Simple columns and grids, like Beacon Yard's shop.", tradeoffs: "Odd layouts can jump to a surprising button; test every direction.", link: "https://create.roblox.com/docs/production/publishing/console-guidelines" },
+  { name: "Explicit NextSelection links", what: "Set NextSelectionUp, Down, Left and Right on each button.", when: "Layouts where the nearest button is not the logical next one.", tradeoffs: "Every new button needs its links updated, or it becomes unreachable.", link: "https://create.roblox.com/docs/reference/engine/classes/GuiObject" },
+  { name: "Selection groups with Stop", what: "Fence the highlight inside a panel with SelectionGroup and SelectionBehavior.", when: "Modal panels: shop, settings, dialogs.", tradeoffs: "Every fenced panel needs a Close button or a bound Back action.", link: "https://create.roblox.com/docs/reference/engine/classes/GuiBase2d" },
+  { name: "Virtual cursor", what: "A pointer the stick moves, built into Roblox.", when: "Dense or free-form UI such as maps and inventories.", tradeoffs: "Slower than directional moves for a simple list.", link: "https://create.roblox.com/docs/production/publishing/console-guidelines" }
+]} />
+
+<Pro>
+
+Console-ready studios keep a controller on every desk and play each new menu with the pad before anyone reviews it. They write the navigation down the way you will in the challenge, as a graph, and treat "unreachable" and "no way back" as bugs that block a release. Display-size rules live in one place (a helper like `UiScale`, or Style Editor queries on `ViewportDisplaySize`<Cite id="rbx-cross-platform" />), never in each screen. And they test on a real TV and a real headset before ticking Console or VR, because Studio can emulate the input but not the sofa or the stomach.
+
+</Pro>
+
+<Ask id="detect-tv" kind="mcq" skills={["console", "ui"]} data={{
+  prompt: "You want Beacon Yard to start with Larger text on when it runs on a TV. Which value should the client read?",
+  options: [
+    "GuiService.ViewportDisplaySize, and treat Large as a TV",
+    "GuiService:IsTenFootInterface()",
+    "UserInputService.GamepadEnabled",
+    "workspace.CurrentCamera.ViewportSize.Y >= 1080"
+  ],
+  answer: 0,
+  why: [
+    "The docs describe Large as most TVs or larger, and recommend it for adapting UI to display size.",
+    "Superseded: it is hard-coded true on any console and says nothing about how far away the screen is.",
+    "A laptop player can plug in a gamepad. That changes the input, not the distance to the screen.",
+    "A 1080p laptop passes that test too, which is the problem this lesson started with."
+  ],
+  hint: "Which property names a display category instead of a pixel count?",
+  explain: "Read GuiService.ViewportDisplaySize. Large covers most TVs, whatever input the player uses."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: menus with a way out">
+
+Open your own copy of the finished game. Choose **Test > Device Simulator** to show the toolbar above the viewport. The toolbar is available in the [full release](https://devforum.roblox.com/t/full-release-new-device-simulator-toolbar-and-network-simulator/4861695/1). The Controller Emulator can emulate Xbox, PS4 and PS5 pads, Quest controllers and an Android TV remote<Cite id="rbx-controller-emulator" />.
+
+<Shot id="console-shop-selected" src="/media/console-vr/console-shop-selected.webp" app="studio" hotspots="/media/console-vr/console-shop-selected.hotspots.json" alt="Roblox Studio playing Beacon Yard at sunset with Device Simulator set to Xbox One and the Controller Emulator showing its Xbox button map on the right. The shop is open in the middle of the screen with the Speed button selected by a bright selection ring.">
+Beacon Yard on a simulated console: the shop opened with the X button, Speed selected, and the Controller Emulator lighting up the pad.
+</Shot>
+
+<BuildAlong from="m14-ship" files={["src/client/SettingsGui.luau", "src/client/Controls.luau"]}>
+
+<Do expect="X at the Quartermaster opens the shop with Speed selected, and B closes it. D-pad up opens Settings with Reduced motion selected, and B leaves the panel open.">
+
+In the Device Simulator toolbar, pick a **Console** device. Open **Virtual controller** from the toolbar or **Controller** in the **Emulation** tab, then choose **Xbox**. Press **Play**, click the emulator so it has focus, and drive everything from the pad: walk to the Quartermaster, open the shop, close it, then open Settings and try to back out. Also note what D-pad up does now.
+
+</Do>
+
+<Do expect="Pressing down on Larger text keeps the highlight on Larger text, and B closes the Settings panel and clears the selection so the stick moves the character again.">
+
+In `SettingsGui.luau`, set `panel.SelectionGroup = true` and all four `SelectionBehavior` properties to `Enum.SelectionBehavior.Stop`. In `Controls.luau`, add a `CloseSettings` action on `Enum.KeyCode.ButtonB` with no touch button (copy `CloseShop`, and add the name to `ActionName`). Bind it when the panel opens; unbind it and clear `GuiService.SelectedObject` when it closes.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="build-screen" title="Build along: text, margins and VR">
+
+Now the screen itself. Keep the console device and the Xbox pad from the last step.
+
+<BuildAlong from="m14-ship" files={["src/client/Accessibility.luau", "src/client/Hud.luau", "src/client/CameraClient.luau"]}>
+
+<Do expect="The Output shows the display size. When it reads Large, Settings already shows Larger text: on when you open it, and the shop's 24 px button text becomes 31 px.">
+
+In `Accessibility.start`, next to the line that seeds ReducedMotion from `GuiService.ReducedMotionEnabled`, read `GuiService.ViewportDisplaySize` inside a `pcall`, print it, and when it is `Enum.DisplaySize.Large` request `LargeText` once, with the same "only send a true" rule. The docs do not say which size Device Simulator reports for a console, so if yours reads Medium, test the branch by comparing against Medium for one run, then put Large back.
+
+</Do>
+
+<Do expect="The stats panel starts 5 percent in from the left and top edges, and the toasts sit above the bottom 5 percent, on every simulated device.">
+
+In `Hud.luau`, change the stats panel's position from `UDim2.fromOffset(16, 16)` to `UDim2.fromScale(0.05, 0.05)`, and the toasts' from `UDim2.new(0.5, 0, 1, -20)` to `UDim2.fromScale(0.5, 0.95)`. Switch between a phone, a desktop and a console device and check each.
+
+</Do>
+
+<Do expect="On your desktop, Q still zooms between 70 and 50, because VREnabled is false there.">
+
+In `CameraClient.luau`, read `game:GetService("VRService").VREnabled` and skip binding the `CameraFieldOfView` action when it is true. Leave everything else alone. If you have a headset, try a drill in it before you change anything else.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="playable-devices-order" kind="order" skills={["console", "beacon-yard"]} data={{
+  prompt: "Put the steps to take Beacon Yard to consoles in a sensible order.",
+  items: [
+    "Fix dead ends and text size, and test with Device Simulator and Controller Emulator",
+    "Turn off the chat window for console players and move anything important out of chat",
+    "Complete the content ratings questionnaire",
+    "Test on a real console and TV, then turn on Console in the experience's playable devices"
+  ],
+  hint: "The setting that exposes the game to console players comes last.",
+  explain: "Fix and test in Studio, remove console blockers, get rated, then verify on real hardware before players can see it."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+Fix `sameLookPx` so it compares how big a pixel looks from each seat, not only the distances. The laptop and TV are the ones from this lesson.
+
+<Run id="sofa-check">
+
+```luau
+local LAPTOP = { heightCm = 19.4, rows = 1080, distanceCm = 60 }
+local TV = { heightCm = 68.5, rows = 1080, distanceCm = 300 }
+
+local function sameLookPx(px, from, to)
+	-- Bug: this only compares distances. A pixel's look depends on
+	-- its height (heightCm / rows) divided by the distance.
+	local factor = to.distanceCm / from.distanceCm
+	return math.round(px * factor)
+end
+
+print("24 px on the laptop is", sameLookPx(24, LAPTOP, TV), "px on the TV")
+```
+
+```luau tests
+assert(sameLookPx(24, LAPTOP, TV) == 34, "24 px on the laptop needs 34 px on the TV")
+assert(sameLookPx(18, LAPTOP, TV) == 25, "18 px on the laptop needs 25 px on the TV")
+assert(sameLookPx(20, TV, TV) == 20, "the same screen needs the same size")
+```
+
+</Run>
+
+<Challenge id="console-tv-text" level={1} runId="sofa-check" start="m14-ship" criteria={[
+  "sameLookPx uses each screen's heightCm / rows / distanceCm",
+  "24 px on the laptop gives 34 px on the TV, and 18 gives 25",
+  "All three assertions in sofa-check pass"
+]} hints={[
+  "Work out how tall one pixel looks on each screen (heightCm / rows / distanceCm); the factor is from divided by to.",
+  "math.round(24 * 1.416) is 34."
+]} solution={`local factor = (from.heightCm / from.rows / from.distanceCm) / (to.heightCm / to.rows / to.distanceCm)`}>
+
+Fix `sameLookPx` in the `sofa-check` cell so all three tests pass.
+
+</Challenge>
+
+<Challenge id="console-vr-nav" level={3} start="m14-ship" test="console-vr" criteria={[
+  "reachable walks up, down, left and right links from the start, ignores links to missing buttons, and returns the names sorted",
+  "deadEnds lists every reachable button that cannot reach a closer, and nothing when B closes the menu",
+  "The real m14-ship settings panel reports both toggles as dead ends, and the shop reports none",
+  "sameLookPx and inSafeArea match the lesson's laptop, TV and 5 percent rules",
+  "challenges/console-vr.luau prints TEST PASS for every check"
+]} hints={[
+  "reachable is a breadth-first walk: keep a seen set and a queue, and skip a link whose name is not in menu.buttons.",
+  "For deadEnds, run reachable again from each reachable button and look for any name in menu.closers.",
+  "inSafeArea: x and y at least 5 percent of the screen, and x + w and y + h at most 95 percent."
+]}>
+
+Write the four rules in `challenges/work/console_nav.luau`. The test draws Beacon Yard's real shop and settings panels as gamepad links, plus a pause menu with a dead end and a link to a missing button. The written solution is `challenges/solutions/console-vr.md`. In Play, run `game.ServerScriptService.RunGameTests:Invoke("console-vr", "console-vr-nav")` and paste the pass code here.
+
+</Challenge>
+
+<Analogy id="menu-board-across-room" stage="retire" />
+
+<Recap points={[
+  "A TV is read from about 3 metres away: pixel-based scaling cannot see that, so read GuiService.ViewportDisplaySize and treat Large as a TV.",
+  "Text needs about 1.4 times the pixels on a 55 inch TV at 3 m; Beacon Yard's Larger text (1.3) is the lever, switched on by default for Large.",
+  "Keep essential UI out of the outer 5 percent of a TV picture: scale positions, not 16 px offsets.",
+  "Every menu needs a way out from every button: a Close button reachable by D-pad, or B bound while it is open, and a selection group with Stop for modal panels.",
+  "Console needs content ratings and no chat window; VR needs a comfortable camera, so Beacon Yard skips its FOV zoom when VREnabled is true."
+]} analogies={["menu-board-across-room"]} review={["same-scale", "hud-margin", "settings-back", "stop-today", "detect-tv"]} next="m5-ui-audio/ui-react-1" />
+
+</Step>

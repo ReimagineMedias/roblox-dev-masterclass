@@ -1,0 +1,145 @@
+{
+  "glossary": [
+    {
+      "id": "contrast-ratio",
+      "term": "Contrast ratio",
+      "short": "A number from 1 to 21 that compares how bright two colours are; text needs 4.5 to 1, or 3 to 1 when large.",
+      "thinkOfItAs": "How far apart the text and its background look to a tired eye.",
+      "body": "The WCAG accessibility guideline defines the ratio from each colour's relative luminance: (lighter + 0.05) divided by (darker + 0.05). Normal text should reach 4.5 to 1. Large text (about 24 pixels, or 18.66 pixels and bold) needs 3 to 1. White on Beacon Yard's gold Coin Pack button measures about 4.2 to 1.",
+      "related": [
+        "udim2"
+      ],
+      "docs": "https://www.w3.org/TR/WCAG22/#contrast-minimum"
+    },
+    {
+      "id": "figma",
+      "term": "Figma",
+      "short": "A browser and desktop design tool for screens: frames, auto layout, components and variables.",
+      "thinkOfItAs": "A whiteboard where every shape knows how to resize.",
+      "body": "Studios use Figma to design game screens before anyone writes UI code, then hand the scripter frames, components and exported images. Its free Starter plan includes unlimited drafts. Penpot is an open-source alternative.",
+      "related": [
+        "ui-layout",
+        "udim2"
+      ],
+      "docs": "https://www.figma.com"
+    },
+    {
+      "id": "design-token",
+      "term": "Design token",
+      "short": "A named value, such as a colour or a size, that many UI pieces share.",
+      "thinkOfItAs": "A paint colour with a label on the tin instead of a swatch on the wall.",
+      "body": "Instead of writing #A8701C on every button, a design names it price/pack and refers to the name. Change the name's value once and every button follows. Figma has variables and Roblox has tokens in a StyleSheet, edited in the Style Editor.",
+      "related": [
+        "figma",
+        "ui-layout"
+      ],
+      "docs": "https://create.roblox.com/docs/ui/styling"
+    }
+  ],
+  "citations": [
+    {
+      "id": "w3c-wcag22",
+      "title": "Web Content Accessibility Guidelines (WCAG) 2.2",
+      "publisher": "W3C",
+      "url": "https://www.w3.org/TR/WCAG22/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "figma-pricing",
+      "title": "Figma pricing",
+      "publisher": "Figma",
+      "url": "https://www.figma.com/pricing/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "figma-frames",
+      "title": "Frames in Figma Design",
+      "publisher": "Figma Help Center",
+      "url": "https://help.figma.com/hc/en-us/articles/360041539473-Frames-in-Figma-Design",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "figma-auto-layout",
+      "title": "Guide to auto layout in Figma",
+      "publisher": "Figma Help Center",
+      "url": "https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout-in-Figma",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "figma-components",
+      "title": "Guide to components in Figma",
+      "publisher": "Figma Help Center",
+      "url": "https://help.figma.com/hc/en-us/articles/360038662654-Guide-to-components-in-Figma",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "figma-export",
+      "title": "Export static designs from Figma",
+      "publisher": "Figma Help Center",
+      "url": "https://help.figma.com/hc/en-us/articles/360040028114-Export-static-designs-from-Figma",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-ui-9-slice",
+      "title": "9-slice",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/ui/9-slice",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-ui-ux-design",
+      "title": "UI and UX design",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/ui-ux-design",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-style-rule",
+      "title": "StyleRule (selectors and combinators)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/StyleRule",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-style-editor",
+      "title": "Style Editor",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/ui/styling/editor",
+      "accessed": "2026-11-25"
+    }
+  ],
+  "tools": [
+    {
+      "id": "figma",
+      "name": "Figma",
+      "category": "UI design",
+      "what": "Browser and desktop design tool with frames, auto layout, components, variables and Dev Mode.",
+      "why": "The default in most studios for designing game screens and handing them to a UI scripter.",
+      "cost": "Free Starter plan; paid seats for teams",
+      "licence": "Proprietary (Figma, Inc.)",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Browser"
+      ],
+      "url": "https://www.figma.com",
+      "verify": "Open figma.com, create a design file and press F to draw a frame.",
+      "alternatives": [
+        {
+          "name": "Penpot",
+          "what": "Open-source design tool with flex and grid layouts.",
+          "when": "You want an open format or to self-host.",
+          "tradeoffs": "Fewer plugins; fewer studios use it.",
+          "link": "https://penpot.app"
+        },
+        {
+          "name": "Photopea",
+          "what": "Free browser image editor that opens PSD files.",
+          "when": "Painting individual UI images and icons.",
+          "tradeoffs": "Not a layout tool.",
+          "link": "https://www.photopea.com"
+        }
+      ]
+    }
+  ]
+}

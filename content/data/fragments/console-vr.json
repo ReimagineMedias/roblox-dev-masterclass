@@ -1,0 +1,154 @@
+{
+  "glossary": [
+    {
+      "id": "ten-foot-ui",
+      "term": "Ten-foot UI",
+      "short": "An interface built to be read and used from a sofa, about 3 metres from a TV, with a gamepad.",
+      "thinkOfItAs": "The menu board on the wall of a café, not the menu in your hand.",
+      "body": "Console players sit 8 to 10 feet from the screen, so text that is fine on a laptop looks small, and every action costs button presses instead of one tap. Roblox's console guidelines ask for relative sizes, larger layouts when GuiService.ViewportDisplaySize is Large, important UI inside the TV-safe area, and menus that work with four directions, select and back.",
+      "related": [
+        "tv-safe-area",
+        "selection-group",
+        "udim2"
+      ],
+      "docs": "https://create.roblox.com/docs/production/publishing/console-guidelines"
+    },
+    {
+      "id": "tv-safe-area",
+      "term": "TV-safe area",
+      "short": "The part of the picture every TV shows. Some TVs cut off the outer edges, so essential UI stays inside.",
+      "thinkOfItAs": "The part of the wall a pillar never hides.",
+      "body": "Roblox's console guidelines say to keep UI in TV-safe areas without giving a size. Microsoft's Xbox app guidance keeps essential UI out of the outer 5 percent of each edge: 96 by 54 pixels on a 1920 by 1080 picture. ScreenGui.ScreenInsets covers device cutouts and the Roblox top bar; it says nothing about TV overscan.",
+      "related": [
+        "ten-foot-ui"
+      ],
+      "docs": "https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/designing-for-tv"
+    },
+    {
+      "id": "selection-group",
+      "term": "Selection group",
+      "short": "A GUI container with SelectionGroup set to true, whose SelectionBehavior properties decide whether gamepad selection may leave it.",
+      "thinkOfItAs": "A fenced pen: the highlight can move freely inside, and the gate decides whether it can wander out.",
+      "body": "SelectionGroup lives on GuiBase2d and is false by default. When true, SelectionBehaviorUp, Down, Left and Right apply: Escape (the default) looks inside the group first and leaves it if nothing fits; Stop keeps the selection inside the group.",
+      "related": [
+        "gamepad-dead-end",
+        "ten-foot-ui"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/GuiBase2d"
+    },
+    {
+      "id": "gamepad-dead-end",
+      "term": "Dead end (gamepad menu)",
+      "short": "A menu button from which a gamepad player has no way to close the menu.",
+      "thinkOfItAs": "A corridor with no exit sign and a door that only opens from the other side.",
+      "body": "A console player moves one step at a time, so a menu needs a path from every button to a close button, or a Back (B) button that closes it from anywhere. Test it with Controller Emulator: anything you cannot reach, or cannot leave, is a gap.",
+      "related": [
+        "selection-group"
+      ],
+      "docs": "https://create.roblox.com/docs/studio/controller-emulator"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "menu-board-across-room",
+      "concept": "A ten-foot console screen",
+      "says": "The menu board on the wall across a café, instead of the menu in your hand",
+      "side": "client",
+      "maps": [
+        {
+          "analogy": "Reading the board from the back of the café",
+          "real": "Reading the TV from a sofa about 3 metres away, so the same pixels look smaller"
+        },
+        {
+          "analogy": "Bigger letters on the board",
+          "real": "Larger text when GuiService.ViewportDisplaySize is Large, such as Beacon Yard's Larger text setting"
+        },
+        {
+          "analogy": "A pillar that hides the edge of the board",
+          "real": "A TV that crops the outer edges of the picture, so essential UI stays in the TV-safe area"
+        }
+      ],
+      "breaksWhen": "A menu board is only read. A console menu is also walked one step at a time with a D-pad, so it can trap the player in a dead end and needs a way back, which no board has",
+      "trueModel": "A console screen is read from far away and driven by sequential gamepad navigation. Size and margins answer the distance; selection links, selection groups and a Back button answer the navigation."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-console-guidelines",
+      "title": "Console development guidelines",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/console-guidelines",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-vr-guidelines",
+      "title": "VR guidelines",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/vr-guidelines",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-controller-emulator",
+      "title": "Controller Emulator",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/controller-emulator",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-cross-platform",
+      "title": "Cross-platform design",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/cross-platform",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-guibase2d",
+      "title": "GuiBase2d (SelectionGroup and SelectionBehavior)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/GuiBase2d",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-gamepad-input",
+      "title": "Gamepad input",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/input/gamepad",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-vrservice",
+      "title": "VRService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/VRService",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-camera-class",
+      "title": "Camera (HeadScale, VRTiltAndRollEnabled, FieldOfView)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Camera",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-chat-window",
+      "title": "Chat window configuration",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/chat/chat-window",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "ms-designing-for-tv",
+      "title": "Designing for Xbox and TV",
+      "publisher": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/designing-for-tv",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-activity-history",
+      "title": "Activity history",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/activity-history",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

@@ -1,0 +1,549 @@
+---
+title: "MemoryStore and MessagingService: matchmaking across servers"
+module: m6-data-multiplayer
+order: 5
+kind: project
+minutes: 80
+prereqs:
+  - m6-data-multiplayer/lobby-and-teleport
+  - m6-data-multiplayer/datastores
+objectives:
+  - Choose between DataStore, MemoryStore and MessagingService for a given piece of cross-server state
+  - Build a matchmaking queue with MemoryStoreQueue, and explain invisibility timeouts, expiry and why a server can only teleport its own players
+  - Use MessagingService for announcements and match-ready hints, treating delivery as best effort, and budget requests against the documented quotas
+  - Decide when Roblox's built-in matchmaking with a server attribute is enough, and when you need your own queue
+summary: Match Beacon Yard players across lobby servers with a MemoryStore queue and MessagingService, with the documented quotas worked out and the failure cases a real queue must survive.
+milestone: m10-memory
+---
+
+<Step id="two-lobbies" title="Two lobby servers, one queue">
+
+At the `m11-two-places` milestone, Beacon Yard splits into Lobby and Yard places. Three players stand in lobby server A and two in lobby server B. A yard needs four. Each lobby has a Lua table of waiting players, and neither can see the other's. Five players are waiting and nobody can start a match.
+
+The lesson uses a yard of four so the arithmetic is easy to see. The repo is smaller: `Config` at `m11-two-places` has `MATCH_SIZE = 2`, `QUEUE_HIDE_SECONDS = 10` and `MATCH_WAIT_SECONDS = 20`. Read the lesson's 4 and 30 as teaching numbers. The idea is the same, and the diff shows the repo's values.
+
+The fix is a place that every server can read and write: a queue outside any single server. Roblox gives you three cross-server services, and they are for different jobs.
+
+<Diagram id="cross-server-flow" title="Cross-server matchmaking flow" desc="Lobby servers add and read tickets in a MemoryStore queue, announce formed groups on MessagingService, teleport their own players to a reserved Yard server, and persist profiles in DataStore." width={480} height={188} caption="MemoryStore holds short-lived tickets, MessagingService broadcasts match-ready hints, and DataStore keeps durable profiles.">
+<Node id="lobbies" x={16} y={16} w={132} h={58} side="server" label="Lobby servers" sub="AddAsync / poll" />
+<Node id="queue" x={174} y={16} w={132} h={58} side="data" label="MemoryStore" sub="yard-queue" />
+<Node id="topic" x={332} y={16} w={132} h={58} side="shared" label="Messaging" sub="match-ready" />
+<Node id="ds" x={16} y={114} w={132} h={58} side="data" label="DataStore" sub="profiles, board" />
+<Node id="yard" x={332} y={114} w={132} h={58} side="server" label="Yard server" sub="reserved match" />
+<Edge from="lobbies" to="queue" side="data" label="tickets" />
+<Edge from="queue" to="topic" side="shared" label="match" />
+<Edge from="topic" to="yard" side="server" label="teleport own" />
+<Edge from="lobbies" to="ds" side="data" dashed={true} label="save" />
+</Diagram>
+
+<Ask id="three-services" kind="match" skills={["memorystore", "messaging"]} data={{
+  prompt: "Match each need to the service that fits it.",
+  pairs: [
+    ["A player's coins, kept for years", "DataStore (through ProfileStore)"],
+    ["A queue of players waiting for a match, gone in minutes", "MemoryStore queue"],
+    ["Tell every server a team just finished a 10-round streak", "MessagingService"],
+    ["A global top-100 board that must survive restarts", "OrderedDataStore"]
+  ],
+  hint: "Ask: how long must it live, and who needs to hear about it now?",
+  explain: "Durable data goes in DataStores. Short-lived shared state goes in MemoryStore. A one-off message to other servers goes through MessagingService, which keeps nothing."
+}} />
+
+</Step>
+
+<Step id="whiteboard" title="MemoryStore: the lobby whiteboard">
+
+MemoryStore is a fast, in-memory service that every server in the experience can reach. It is meant for frequent, short-lived data, and entries vanish when they expire<Cite id="rbx-memory-stores" />. It has three data structures: a **sorted map** (keys with a sort order), a **hash map** (plain key-value, spread over many partitions) and a **queue**.
+
+<Analogy id="memorystore-whiteboard" stage="introduce" />
+
+<Concept analogy="memorystore-whiteboard">
+
+MemoryStore is the whiteboard in the lobby. Anyone can walk up and write a name on it, and the janitor wipes it on a schedule. Never keep your only copy of anything on the whiteboard.
+
+</Concept>
+
+Every item has an **expiration** in seconds, up to a maximum of 45 days (3,888,000 seconds), which is also the default. The docs recommend the shortest one that works, and explicit deletion for freeing space<Cite id="rbx-memory-stores" />. A matchmaking ticket that is still waiting after two minutes is probably stale, so it should expire after two minutes.
+
+<Ask id="whiteboard-coins" kind="mcq" skills={["memorystore", "datastores"]} data={{
+  prompt: "Why must the queue never be the only place a player's coins live?",
+  options: [
+    "Entries expire and can be lost, while a DataStore profile is durable",
+    "MemoryStore cannot hold numbers",
+    "Queues only work for strings",
+    "Coins are too large for a queue"
+  ],
+  answer: 0,
+  why: [
+    "Queue entries can expire, so the durable coin balance belongs in a DataStore profile.",
+    "A queue can hold a numeric value, but its lifetime is too short for a saved balance.",
+    "The queue can hold ticket data, while a persistent profile survives between sessions.",
+    "The problem is that the entry can disappear, even if the coin data is small."
+  ],
+  hint: "What happens when an item's expiration passes?",
+  explain: "Expiry is part of the design, and the memory quota can reject writes. Anything that must survive is saved through DataStores, and the queue holds only a ticket that points at it."
+}} />
+
+</Step>
+
+<Step id="queue" title="The queue API">
+
+A queue is first in, first out, with an optional priority per item. The calls you need<Cite id="rbx-memory-queue" />:
+
+<Reference id="queue-api" title="MemoryStoreQueue, the calls matchmaking uses" api={[
+  { name: "GetQueue", signature: "MemoryStoreService:GetQueue(name, invisibilityTimeout?)", summary: "A queue shared by every server, by name. The invisibility timeout defaults to 30 seconds." },
+  { name: "AddAsync", signature: "queue:AddAsync(value, expiration, priority?)", summary: "Adds a ticket that disappears after expiration seconds. Higher priority is read first; equal priority is first in, first out." },
+  { name: "ReadAsync", signature: "queue:ReadAsync(count, allOrNothing?, waitTimeout?) -> (items, id)", summary: "Reads up to 100 items and hides them from other readers for the invisibility timeout. With waitTimeout 0 it returns at once." },
+  { name: "RemoveAsync", signature: "queue:RemoveAsync(id)", summary: "Permanently removes the items a read returned. Do it before the timeout ends." }
+]}>
+
+Reading does not remove. Removing is a separate, explicit step.
+
+</Reference>
+
+The invisibility timeout is what stops two lobby servers reading the same four tickets. A read hides the items from other readers. If the reader crashes before `RemoveAsync`, the items reappear after the timeout, so no ticket is lost.
+
+```luau
+local queue = MemoryStoreService:GetQueue("yard-queue", 30)
+
+-- A lobby server adds a player who stepped on the pad.
+queue:AddAsync({ userId = player.UserId }, 120)
+
+-- One server forms matches. waitTimeout 0 means do not wait.
+local items, readId = queue:ReadAsync(4, false, 0)
+if items and #items >= MIN_PLAYERS then
+	-- start a match, then:
+	queue:RemoveAsync(readId)
+end
+```
+
+<Ask id="crash-reader" kind="mcq" skills={["memorystore"]} data={{
+  prompt: "A server reads 4 tickets, then crashes before RemoveAsync. Their expiration is later than the invisibility timeout. What happens to the tickets?",
+  options: [
+    "They become visible again after the invisibility timeout, so another server can match them",
+    "They are deleted at once",
+    "They stay hidden forever",
+    "They move to a DataStore"
+  ],
+  answer: 0,
+  why: [
+    "A read hides the tickets temporarily, so without removal they can become visible again before they expire.",
+    "Reading hides the items instead of removing them immediately.",
+    "The invisibility period ends and other readers can see the unexpired entries.",
+    "The tickets stay in MemoryStore and become readable there again."
+  ],
+  hint: "The timeout exists for exactly this case.",
+  explain: "The invisibility timeout guarantees that every ticket can be processed even if a reader fails. The same rule means a slow reader that removes late can be duplicated: finish within the timeout."
+}} />
+
+</Step>
+
+<Step id="own-players" title="A server can only teleport its own players">
+
+Here is the catch that shapes the whole design. `TeleportAsync` takes `Player` objects, and a server only has Player objects for players who are in it. The server that reads the queue forms a match of four players, but those four may be spread over three lobby servers. It cannot teleport the other servers' players.
+
+So the matcher does two things. It creates the match, picking a `ReservedServerId`, and it tells everyone. Then each lobby server teleports **its own** players with that same id. Here MessagingService enters<Cite id="rbx-messaging-service" />.
+
+<Analogy id="memorystore-whiteboard" stage="use" />
+
+The whiteboard holds the tickets. The matcher posts "match 7f3c: players 11, 12, 13, 14" and each lobby server looks for names it knows.
+
+<Source file="game/src/server/DataService.luau" at="m10-memory" start="local session = playerStore:StartSessionAsync(" end="})" />
+
+On arrival in the yard, the same call loads the profile. It waits while the lobby server still holds the lock, which is why the lobby ends its session before the teleport.
+
+<Ask id="who-teleports" kind="order" skills={["memorystore", "teleport", "messaging"]} data={{
+  prompt: "Put the matchmaking steps in order.",
+  items: [
+    "Players step on the pad; their lobby server adds tickets to the queue",
+    "One server reads 4 tickets and creates a match with a new ReservedServerId",
+    "The matcher records the match and publishes a message that it is ready",
+    "Each lobby server finds its own players in the match and calls TeleportAsync with that id",
+    "The matcher removes the tickets from the queue"
+  ],
+  hint: "Nobody can teleport players who are in another server.",
+  explain: "Queue, match, announce, every server teleports its own, then clean up. Removing the tickets last in this version keeps them safe if the matcher dies early, at the cost of finishing within the invisibility timeout."
+}} />
+
+</Step>
+
+<Step id="messaging" title="MessagingService: the PA system">
+
+MessagingService lets one server publish a message to a **topic**, and every server subscribed to that topic runs its callback. Nothing is stored. A server that is not listening at that moment never hears it. Delivery is **best effort and not guaranteed**, so Roblox says to design the experience so that failed deliveries are not critical<Cite id="rbx-messaging-service" />.
+
+<Analogy id="messaging-pa" stage="introduce" />
+
+<Concept analogy="messaging-pa">
+
+MessagingService is the PA system across arenas. An announcement goes out once, to whoever is listening. If you were in the restroom, you missed it.
+
+</Concept>
+
+<Analogy id="messaging-pa" stage="use" />
+
+```luau
+MessagingService:SubscribeAsync("match-ready", function(message)
+	local data = message.Data -- a table, at most 1 kB
+	for _, userId in data.userIds do
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			-- teleport this server's own players with data.serverId
+		end
+	end
+end)
+
+MessagingService:PublishAsync("match-ready", { serverId = id, userIds = ids })
+```
+
+<Analogy id="messaging-pa" stage="break" />
+
+The PA picture breaks on trust. A real PA announcement is heard by everyone and loud. A message here can be late, dropped, or arrive in a different order than it was sent, so it can only be a **hint**. The match record has to live somewhere a lobby server can look it up, so a server that missed the message still finds its players. MemoryStore is the place: write `userId → serverId` entries with a short expiry, and have every lobby poll for its own players every few seconds as a backup.
+
+<Ask id="missed-message" kind="mcq" skills={["messaging", "memorystore"]} data={{
+  prompt: "Lobby server B was restarting when match-ready was published. How does its player still get teleported?",
+  options: [
+    "B polls the match records in MemoryStore for its own players, so the missed message only delays things",
+    "Roblox replays the message when B starts",
+    "The player is stuck in the lobby forever",
+    "B teleports everyone in the queue"
+  ],
+  answer: 0,
+  why: [
+    "The lobby can recover from the missed notification by polling its player's match record.",
+    "MessagingService does not replay a publish to a server that missed it.",
+    "Polling gives the lobby another way to discover the match before its record expires.",
+    "The lobby looks up records for its own players rather than teleporting every queued player."
+  ],
+  hint: "What did the design say about best-effort messages?",
+  explain: "MessagingService stores nothing, so a missed message is gone. The short-lived match record stays in MemoryStore long enough for lobbies to poll it, and polling is the backup that makes the system correct rather than merely fast."
+}} />
+
+</Step>
+
+<Step id="quotas" title="Limits and quotas, worked out">
+
+Cross-server services have budgets like DataStores do. The numbers below were checked against the documentation on 2026-11-23, and the docs say MessagingService's limits are subject to change<Cite id="rbx-messaging-service" />.
+
+<Reference id="quotas" title="Documented limits used in this lesson" api={[
+  { name: "MemoryStore memory quota", signature: "64 KB + 1.2 KB × users", summary: "Per experience, not per server. Writes that add memory fail with TotalMemoryOverLimit when it is full." },
+  { name: "MemoryStore request units", signature: "1000 + 120 × concurrent users per minute", summary: "Queue and sorted-map range reads cost units by items returned, with a minimum of 1. Queue reads add 1 unit every 2 seconds spent waiting." },
+  { name: "Queue or sorted map size", signature: "1,000,000 items, 100 MB", summary: "Per data structure. A sorted map or queue lives on one partition." },
+  { name: "Per-partition throttling", signature: "about 30,000 request units per minute", summary: "A safeguard, not a quota. Shard hot structures across several queues or keys." },
+  { name: "Sorted map key and value", signature: "128 characters, 32 KB", summary: "Sorted maps only." },
+  { name: "Message size", signature: "1 kB", summary: "Per MessagingService message." },
+  { name: "Messages sent per server", signature: "600 + 240 × players per minute", summary: "Per game server." },
+  { name: "Messages received per topic", signature: "40 + 80 × servers per minute", summary: "Per topic. Across the whole game: 400 + 200 × servers." },
+  { name: "Subscriptions per server", signature: "20 + 8 × players", summary: "Plus 240 subscribe requests per minute per server." }
+]}>
+
+Memory stores are separate in Studio and in live servers, and Extended Services can raise the defaults for a fee.
+
+</Reference>
+
+<Run id="queue-budget" expect={`budget 5800 units/min
+polling 240 units/min
+share 4.1%
+topic limit 840 messages/min`}>
+
+```luau
+-- 40 players online, 5 lobby servers polling the queue every 5 seconds,
+-- each read returning up to 4 tickets (each ticket costs 1 unit).
+local ccu = 40
+local budget = 1000 + 120 * ccu
+local polls = 5 * (60 / 5)
+local units = polls * 4
+print("budget " .. budget .. " units/min")
+print("polling " .. units .. " units/min")
+print("share " .. math.round(units / budget * 1000) / 10 .. "%")
+
+-- Ten lobby servers each listening to one topic.
+local servers = 10
+print("topic limit " .. 40 + 80 * servers .. " messages/min")
+```
+
+</Run>
+
+<Ask id="partition-limit" kind="number" skills={["memorystore"]} data={{
+  prompt: "A single queue sits on one partition that throttles at about 30,000 request units a minute. 30 lobby servers each poll it once a second, and each read immediately returns one ticket. How many units per minute is that?",
+  answer: 1800,
+  hint: "30 servers × 60 reads a minute × 1 unit.",
+  explain: "30 × 60 × 1 = 1,800 units a minute, about 6 percent of the partition. These reads return immediately, so they incur no waiting charges. Queues hit limits when many servers read very often, so poll every few seconds, or split the queue by region or skill band."
+}} />
+
+Here is where the lobby whiteboard picture stops fitting. A physical whiteboard runs out of ink gradually and never refuses a name on its own. MemoryStore enforces a hard experience-wide memory cap and automatic expiry: when the quota fills, new writes fail with `TotalMemoryOverLimit`, and old entries disappear whether or not anyone finished using them.
+
+<Analogy id="memorystore-whiteboard" stage="break" />
+
+<Ask id="whiteboard-breaks" kind="mcq" skills={["memorystore", "datastores"]} data={{
+  prompt: "Your experience hits its MemoryStore memory quota (64 KB + 1.2 KB × users) during a traffic spike, and a lobby server tries to AddAsync a new ticket. What happens?",
+  options: [
+    "The write fails with TotalMemoryOverLimit, which is why code must wrap calls in pcall and never treat MemoryStore as durable storage",
+    "MemoryStore automatically moves older tickets into a DataStore",
+    "The quota doubles for free until the spike ends",
+    "The write waits silently until a player leaves"
+  ],
+  answer: 0,
+  why: [
+    "The write can fail with TotalMemoryOverLimit, so the lobby needs to handle the error from AddAsync.",
+    "MemoryStore does not move old tickets into durable storage to make room.",
+    "The spike can exceed the experience's quota, so callers must handle a rejected write.",
+    "The over-quota call can fail immediately rather than waiting for a player to leave."
+  ],
+  hint: "Check the memory quota row in the reference table above.",
+  explain: "MemoryStore rejects writes that exceed the quota with TotalMemoryOverLimit, and entries also vanish when their expiration passes. Always wrap calls in pcall and keep anything durable in DataStores."
+}} />
+
+</Step>
+
+<Step id="matchmaking-sim" title="Try the queue">
+
+<Sim name="matchmaking-queue" poster="/media/memorystore-messaging/matchmaking-queue-poster.png" goal="Fill the queue from two lobby servers, crash the matcher before it removes the tickets, and see them come back; then drop the match-ready message and watch the polling backup teleport the stragglers." share>
+Two lobby servers, one matcher, a shared queue with an invisibility timeout and a lossy message channel. Add players, start a match, and turn on crashes and message loss.
+</Sim>
+
+<Ask id="sim-lesson" kind="multi" skills={["memorystore", "messaging"]} data={{
+  prompt: "What does the simulation show a real matchmaker must handle?",
+  options: [
+    "Tickets that expire before a match forms",
+    "A matcher that dies after reading but before removing",
+    "A match-ready message that never arrives",
+    "A player who leaves the lobby while waiting",
+    "A DataStore write that lands twice"
+  ],
+  answer: [0, 1, 2, 3],
+  hint: "Which of these involve the queue or the message channel?",
+  explain: "Expiry, matcher crashes, lost messages and leavers are all queue and message cases. A double DataStore write is a different problem, handled by session locks and UpdateAsync."
+}} />
+
+</Step>
+
+<Step id="choices" title="What studios use">
+
+<Alternatives items={[
+  { name: "MemoryStore queue plus MessagingService", what: "A shared queue for tickets and messages to announce matches.", when: "Most Roblox matchmaking, from simple party queues to skill bands.", tradeoffs: "Best-effort messages mean you also need a polling backup; budgets to watch.", link: "https://create.roblox.com/docs/cloud-services/memory-stores/queue" },
+  { name: "MemoryStore sorted map", what: "Tickets keyed by player, sorted by skill or join time.", when: "Skill-based matchmaking that needs to pick the closest players, not just the oldest.", tradeoffs: "One partition per map; you write the matching code.", link: "https://create.roblox.com/docs/cloud-services/memory-stores/sorted-map" },
+  { name: "DataStore as a queue", what: "Tickets as keys in a DataStore.", when: "Almost never. Very slow changes only.", tradeoffs: "Slow, throttled, and last write wins; use MemoryStore for short-lived shared state.", link: "https://create.roblox.com/docs/cloud-services/data-stores-vs-memory-stores" },
+  { name: "Open Cloud and an external service", what: "A server outside Roblox owns the queue and calls Open Cloud to teleport.", when: "Large studios with their own matchmaking backend and analytics.", tradeoffs: "You run and secure infrastructure; much more to build." }
+]} />
+
+<Pro>
+
+Studios treat every cross-server message as a hint and every shared record as expiring. They shard queues by region and skill band, keep match records short-lived, add jitter to polling so servers do not all read at once, log queue length and wait time as analytics, and keep a kill switch, usually a MessagingService message backed by a polled config, that can pause matchmaking in a bad moment.
+
+</Pro>
+
+<Ask id="jitter" kind="mcq" skills={["memorystore"]} data={{
+  prompt: "Thirty lobby servers all poll the queue exactly on the minute. What is the likely problem?",
+  options: [
+    "A burst of requests that hits the same partition at once; add a random delay to each server's polling",
+    "The queue empties itself",
+    "MessagingService stops working",
+    "Players are teleported twice"
+  ],
+  answer: 0,
+  why: [
+    "Starting polls together concentrates the requests, while jitter spreads that work across time.",
+    "Reading together adds load without emptying the queue by itself.",
+    "The pressure is on the targeted MemoryStore partition, not the messaging service.",
+    "Duplicate matching depends on how tickets are claimed, while this pattern directly causes a load spike."
+  ],
+  hint: "Think of 30 people pressing the same button at the same second.",
+  explain: "Synchronised polling creates spikes against one partition. A little random jitter spreads the same number of requests across the minute."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: a queue and a match">
+
+The `m11-two-places` milestone is tagged, so you can compare your work with `git diff m10-memory m11-two-places`.
+
+<BuildAlong from="m10-memory" to="m11-two-places" files={["src/server/QueueService.luau", "src/server/MatchRules.luau", "src/server/MatchService.luau"]}>
+
+<Do expect="Stepping onto the lobby queue prompt adds your ticket to Config.QUEUE_NAME with Config.QUEUE_ITEM_SECONDS expiry and shows the queued toast.">
+
+In `src/server/QueueService.luau`, call `MemoryStoreService:GetQueue(Config.QUEUE_NAME, Config.QUEUE_HIDE_SECONDS)` inside `pcall` and add `{ userId = player.UserId, at = os.time() }` with `AddAsync` when a player triggers the queue prompt.
+
+</Do>
+
+<Do expect="With enough tickets queued, QueueService.tryMatch forms a group via MatchRules.plan with a fresh ReservedServerId.">
+
+Add `src/server/MatchRules.luau` and the match loop in `QueueService.luau`: every `Config.MATCH_TICK_SECONDS` (add a little random jitter in larger games), read up to `Config.MATCH_SIZE` tickets with `waitTimeout 0` and call `MatchRules.plan`.
+
+</Do>
+
+<Do expect="In the published Lobby with two servers running, each lobby server receives the match-ready topic and calls TeleportAsync for its own players only.">
+
+Publish `{ serverId, userIds }` to `Config.MATCH_TOPIC` via `MessagingService:PublishAsync`, subscribe in every lobby server so each teleports only players in `Players:GetPlayerByUserId(userId)`, and call `line:RemoveAsync(readId)` after publishing. Studio uses MemoryStore data isolated from production<Cite id="rbx-memory-stores" />. Use two servers of the published private Lobby to verify that both servers receive the match-ready message.
+
+</Do>
+
+<Do expect="Hardening, not in the m11-two-places tag: even if a MessagingService message is missed, a lobby polling a short-lived hash map still finds and teleports its player.">
+
+This step is not in the tag, so you will not find it in the diff. As a production hardening step on top of `m11-two-places`, write each matched `userId` to a `MemoryStoreHashMap` with a 60-second expiry and have each lobby poll for its own players every few seconds as the backup.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="built-in" title="Roblox's own matchmaking, and when it is enough">
+
+Everything so far is a queue you built. Roblox also matches every player who joins from the app. It drops servers that are full, private, reserved or about to shut down, scores the rest with signals such as friends, latency, language, age, device and how full the server is, and sends the player to the best score<Cite id="rbx-matchmaking" />. On the Creator Hub, **Configurations ⟩ Custom matchmaking** lets you change those weights and add up to 2 custom signals per game. A signal reads an attribute you declare there: up to 5 server attributes, which your code sets with `MatchmakingService:SetServerAttribute` and which last only while the server runs, and up to 5 player attributes read from a data store<Cite id="rbx-matchmaking-custom" />.
+
+In Beacon Yard's two places, Roblox's matchmaking picks the lobby server, and the yard matches are reserved, so it never sends anyone there. The hand-rolled queue is what groups players into a drill. In Solo mode, one place with no lobby, Roblox's matchmaking is the only one, and it can drop a newcomer into the middle of a drill. A server attribute fixes that without any queue: publish the round phase, and score servers in `Idle` higher.
+
+```luau
+-- src/server/MatchmakingPhase.luau, started after RoundService
+local MatchmakingService = game:GetService("MatchmakingService")
+local RunService = game:GetService("RunService")
+
+local MatchmakingPhase = {}
+
+function MatchmakingPhase.start()
+	if RunService:IsStudio() then
+		MatchmakingService:InitializeServerAttributesForStudio({ Phase = "Idle" })
+	end
+	local function mirror()
+		local phase = workspace:GetAttribute("RoundPhase")
+		if typeof(phase) ~= "string" then
+			return
+		end
+		local ok, err = MatchmakingService:SetServerAttribute("Phase", phase)
+		if not ok then
+			warn("[Matchmaking] Phase not set: " .. tostring(err))
+		end
+	end
+	workspace:GetAttributeChangedSignal("RoundPhase"):Connect(mirror)
+	mirror()
+end
+
+return MatchmakingPhase
+```
+
+<BuildAlong from="m14-ship" files={["src/server/MatchmakingPhase.luau", "src/server/init.server.luau"]}>
+
+<Do expect="The Attributes tab lists a server attribute named Phase, type string, default Idle.">
+
+On the Creator Hub, open the experience, go to **Configurations ⟩ Custom matchmaking**, and on the **Attributes** tab create a server attribute `Phase` with type string and default `Idle`.
+
+</Do>
+
+<Do expect="A configuration with a server categorical signal on Phase, scoring Idle highest, is saved and applied to the yard place, and Preview and Test shows an Idle mock server winning.">
+
+On the **Configuration** tab, create a configuration, add a custom signal on `Phase` that prefers `Idle`, give it a weight, save, and apply it to the place.
+
+</Do>
+
+<Do expect='In a Studio test, starting a drill prints no Phase warning, and MatchmakingService:GetServerAttribute("Phase") in the server command bar returns Active.'>
+
+Add `MatchmakingPhase.luau`, start it after `RoundService` in `init.server.luau`, start a drill and read the attribute back from the command bar.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="builtin-or-queue" kind="mcq" skills={["memorystore"]} data={{
+  prompt: "Beacon Yard's lobby queue needs exactly four players who all press the pad, sent together to one fresh yard server. Can a custom matchmaking configuration replace QueueService?",
+  options: [
+    "No: matchmaking places one joining player on an existing server; forming a group and reserving a new server is still your queue's job",
+    "Yes: a Phase signal can collect four players and reserve a server",
+    "Yes, if the yard server is marked private",
+    "No, because custom matchmaking only works in Studio"
+  ],
+  answer: 0,
+  why: [
+    "Roblox scores existing joinable servers for one player at a time, and it skips reserved servers entirely.",
+    "Signals only score servers; they do not hold players back until four are ready or create a server.",
+    "Private and reserved servers are exactly the ones matchmaking filters out.",
+    "Configurations are made on the Creator Hub and applied to the places you choose; only InitializeServerAttributesForStudio is limited to Studio."
+  ],
+  hint: "Does matchmaking ever create a server or wait for a group?",
+  explain: "Use Roblox's matchmaking to choose good public servers, such as Idle yards or lobbies with friends. Use your own queue when players must be grouped first and sent somewhere new."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="memory-skill-bands" level={2} start="m11-two-places" criteria={[
+  "Two queues, yard-queue-new and yard-queue-veteran, split players by drones downed",
+  "A match is only formed from one queue",
+  "A ticket that waits 60 seconds in a band is allowed to match with the other band"
+]} hints={[
+  "Store dronesDowned from the profile in the ticket.",
+  "Keep the wait time in the ticket: the time it was added.",
+  "Reading the other queue is a second ReadAsync; mind the request units."
+]}>
+
+Split the queue into two skill bands, with a timeout that lets the longest waiters cross over.
+
+</Challenge>
+
+<Challenge id="memory-form-matches" level={3} start="m14-ship" test="capstone_lobby" criteria={[
+  "formMatches puts full groups first, in join order",
+  "A leftover group of at least minPlayers also starts",
+  "A user id in the queue twice counts once",
+  "It returns two values: the list of matches, and the ids still waiting",
+  "It does not change the table you pass in",
+  "challenges/capstone_lobby.luau prints TEST PASS for every check"
+]} hints={[
+  "Remove duplicates first, keeping the earliest position.",
+  "Take size players at a time from the front.",
+  "Whatever is left and at least minPlayers is one more match; anyone else keeps waiting."
+]}>
+
+Write the pure matchmaking rule in the learner file `challenges/work/capstone_lobby.luau`. Start from the `m14-ship` tag in the game repo. The written solution is in `challenges/solutions/capstone.md`.
+
+</Challenge>
+
+<Ask id="removeasync-timing" kind="mcq" skills={["memorystore"]} data={{
+  prompt: "The matcher takes 45 seconds to teleport the group, and the queue's invisibility timeout is 30 seconds. What can go wrong?",
+  options: [
+    "The tickets reappear and another server can match the same players again",
+    "The queue deletes itself",
+    "The ReservedServerId changes",
+    "Nothing; the timeout only matters for crashes"
+  ],
+  answer: 0,
+  why: [
+    "At 30 seconds the tickets can become readable by another matcher before the first finishes.",
+    "Invisibility expiry makes items readable again without deleting the queue.",
+    "The lease on a queue ticket is separate from the ID of the reserved server.",
+    "The timer runs even while the original reader is healthy and still working."
+  ],
+  hint: "When does the hiding stop?",
+  explain: "After 30 seconds the tickets are visible again, so a second matcher can read them while the first is still working. Keep the work inside the timeout, remove tickets early, or choose a longer timeout when creating the queue."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="memorystore-whiteboard" stage="retire" />
+
+<Analogy id="messaging-pa" stage="retire" />
+
+<Recap points={[
+  "Durable data goes in DataStores, short-lived shared state in MemoryStore, and one-off announcements through MessagingService, which stores nothing.",
+  "A MemoryStore queue read hides the tickets for the invisibility timeout (30 s by default) and must be followed by RemoveAsync; items also expire on their own.",
+  "A server can only teleport its own players, so the matcher publishes the match and every lobby teleports its own, with a polled MemoryStore record as the backup for lost messages.",
+  "Roblox's own matchmaking scores existing public servers for one joining player; a server attribute such as Phase steers it, but grouping players into a new server stays your queue's job."
+]} analogies={["memorystore-whiteboard", "messaging-pa"]} review={["crash-reader", "who-teleports", "missed-message"]} next="m7-money-analytics/monetization" />
+
+<Narration>
+
+Picture Beacon Yard with two lobby servers. Three players wait in server A and two in server B. A yard needs four. Each server has its own table of waiting players, so nobody can start a match.
+
+You need a place every server can reach. MemoryStore is the lobby whiteboard. Anyone can write a ticket on it, and the janitor wipes it on a schedule. It is fast, shared, and everything on it expires, so it never holds your only copy of anything.
+
+Matchmaking uses its queue. A lobby adds a ticket. One server reads four tickets, which hides them from other readers for thirty seconds, forms a match, and then removes them. If it crashes, the tickets come back.
+
+Here is the catch. A server can only teleport players who are in it. So the matcher picks a reserved server id and announces the match through MessagingService, the PA system across arenas. Each lobby then teleports its own players.
+
+And here the PA picture breaks. A real announcement is heard by everyone. This one is best effort. A message can be late or lost. So write the match into MemoryStore too, and have each lobby poll for its own players. Messages make it fast. Polling makes it correct.
+
+Budgets matter. Memory store requests are one thousand plus one hundred and twenty per player each minute, and a single queue throttles around thirty thousand a minute. Poll every few seconds, with a little jitter.
+
+</Narration>
+
+</Step>

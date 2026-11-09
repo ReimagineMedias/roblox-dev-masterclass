@@ -1,0 +1,421 @@
+---
+title: "A lobby place: reserved servers and teleports"
+module: m6-data-multiplayer
+order: 4
+kind: project
+minutes: 75
+prereqs:
+  - m6-data-multiplayer/profilestore
+  - m3-client-server/security
+objectives:
+  - Describe an experience with a lobby place and a yard place, and what runs where
+  - Send a group to a reserved server with TeleportAsync and TeleportOptions.ReservedServerId, and handle failed teleports
+  - Pass TeleportData safely, re-read the truth on arrival, and secure access to non-start places
+  - Tell public, private and reserved servers apart, and give a private server's owner a command
+summary: Split Beacon Yard into a lobby place and a yard place, sending players to reserved servers with TeleportAsync, handling failures, and passing teleport data without trusting it.
+milestone: m10-memory
+---
+
+<Step id="one-place" title="Every drill starts with whoever is in the server">
+
+Today Beacon Yard is one place. You join a server with strangers, and the drill starts when someone holds E at the beacon. There is no way to start a drill with your own group, no waiting room, and no way to put four friends in a yard of their own. Almost every session-based Roblox game solves this the same way: a **lobby** where players gather, and **match servers** they are sent to as a group.
+
+<Diagram id="two-places-flow" title="Lobby place and Yard place" desc="Public Lobby servers send groups via TeleportAsync with a ReservedServerId to private Yard servers; both places share the same DataStores." width={480} height={128} caption="One experience, two places. Both places read and write the same DataStores.">
+<Node id="lobby" x={16} y={16} w={196} h={64} side="server" label="Lobby place" sub="start place, public" />
+<Node id="yard" x={268} y={16} w={196} h={64} side="server" label="Yard place" sub="reserved servers" />
+<Edge from="lobby" to="yard" side="server" label="TeleportAsync" />
+<Label x={240} y={108} anchor="middle" side="data" text="Both places share the same DataStores (profiles and leaderboard)" />
+</Diagram>
+
+The `m11-two-places` milestone builds this split inside Beacon Yard. Both places run the same codebase, and `PlaceRole.luau` checks `game.PlaceId` to decide whether a server boots as the Lobby or a Yard match.
+
+<Ask id="why-lobby" kind="multi" skills={["teleport", "game-design"]} data={{
+  prompt: "What does a lobby plus reserved match servers give Beacon Yard that one place cannot?",
+  options: [
+    "Groups of friends can start a drill together in a yard of their own",
+    "Each drill can start with a full, matched group instead of whoever is around",
+    "Coins no longer need to be saved",
+    "The lobby can hold the shop and leaderboard sign while yards run drills"
+  ],
+  answer: [0, 1, 3],
+  hint: "Saving still matters: players move between servers.",
+  explain: "Grouping, matchmaking and separating social space from play are the reasons. Saving matters more, not less, because a player's data now crosses servers."
+}} />
+
+</Step>
+
+<Step id="campus" title="A campus of buildings">
+
+An **experience** (also called a universe) holds one or more **places**. The start place is where players land when they press Play. Every place runs as many separate servers as it needs.
+
+<Concept analogy="experience-campus">
+
+The experience is a campus. Each place is a building: the Lobby building and the Yard building. Players walk in through the Lobby's front door, and a shuttle takes groups to the Yard.
+
+</Concept>
+
+<Analogy id="experience-campus" stage="use" />
+
+The campus picture breaks on numbers. A real building exists once. A Roblox place runs many copies at the same time, each with its own players and memory, and the copies do not know about each other. Two Lobby servers have two separate queues unless something shared joins them. That shared something is the next lesson.
+
+<Analogy id="experience-campus" stage="break" />
+
+<Ask id="copies-dont-know" kind="mcq" skills={["places"]} data={{
+  prompt: "Lobby server A has a Lua table of players waiting. What does Lobby server B see in that table?",
+  options: [
+    "Nothing; each server has its own memory",
+    "The same table, kept in sync by Roblox",
+    "A read-only copy",
+    "The table, after a DataStore save"
+  ],
+  answer: 0,
+  why: [
+    "B has its own memory and cannot see the table on A.",
+    "Local tables are isolated by server unless you explicitly share data through a service.",
+    "The platform does not provide B with a copy of A's in-memory queue.",
+    "A save writes data to a store, and B would need its own read to retrieve that data."
+  ],
+  hint: "Each server is its own copy of the building.",
+  explain: "Server memory is per server. A queue shared by every lobby server must live in a cross-server service such as MemoryStore."
+}} />
+
+</Step>
+
+<Step id="teleport" title="The shuttle: TeleportAsync">
+
+`TeleportService:TeleportAsync(placeId, players, options)` moves up to 50 players in one call, and only a server script may call it<Cite id="rbx-teleport-service" />. Without options, players go to a public server of the target place.
+
+A **reserved server** is one that only your teleports can reach. You make the id yourself: generate a GUID with `HttpService:GenerateGUID(false)` and put it in `TeleportOptions.ReservedServerId`. The first teleport with a new id creates the server; later teleports with the same id join it<Cite id="rbx-teleport" />. The older `ReserveServerAsync` is deprecated and should not be used for new work<Cite id="rbx-teleport-service" />.
+
+```luau
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+
+local function sendToYard(group: { Player })
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false)
+	options:SetTeleportData({ matchId = options.ReservedServerId, size = #group })
+	return pcall(TeleportService.TeleportAsync, TeleportService, Ids.YARD_PLACE_ID, group, options)
+end
+```
+
+<Analogy id="teleport-shuttle" stage="introduce" />
+
+<Concept analogy="teleport-shuttle">
+
+TeleportAsync is a shuttle with a ticket. The ReservedServerId on the ticket names the yard building's private room. Everyone with the same ticket ends up in the same room.
+
+</Concept>
+
+<Ask id="old-api" kind="mcq" skills={["teleport"]} data={{
+  prompt: "A 2021 tutorial calls TeleportService:ReserveServerAsync(placeId) and then TeleportToPrivateServer. What do you do today?",
+  options: [
+    "Generate a GUID, set TeleportOptions.ReservedServerId and call TeleportAsync",
+    "Copy the tutorial; the old calls are the current API",
+    "Use Teleport from a LocalScript",
+    "Ask players to join a VIP server"
+  ],
+  answer: 0,
+  why: [
+    "A generated GUID in ReservedServerId is the current way to target the reserved server through TeleportAsync.",
+    "The access-code flow is deprecated, so new code uses ReservedServerId instead.",
+    "The lobby server should initiate the group teleport using TeleportAsync.",
+    "A VIP server is a separate option from the reserved match server the lobby creates."
+  ],
+  hint: "Check the deprecation notes on TeleportService.",
+  explain: "ReserveServerAsync is deprecated. The current pattern is a developer-supplied ReservedServerId on TeleportOptions passed to TeleportAsync, which also works in Studio testing."
+}} />
+
+</Step>
+
+<Step id="flow" title="Watch a group travel">
+
+<Sim name="teleport-flow" poster="/media/lobby-and-teleport/teleport-flow-poster.png" goal="Send a group of four to one reserved yard server, make one teleport fail, and retry it so the fourth player lands in the same server." share>
+Two lobby servers, a yard place and a network. Queue players, press Start, and watch tickets, TeleportData and profile loads on the timeline.
+</Sim>
+
+Teleports fail like any network call. `TeleportAsync` can throw, so it goes in `pcall` and is retried a few times. It can also start, then fail at the last moment without throwing; `TeleportService.TeleportInitFailed` fires on the origin server with a result such as `Flooded` or `Failure`. Roblox's sample retries after a short wait, waits longer for `Flooded`, and gives up on invalid teleports<Cite id="rbx-teleport" />.
+
+<Ask id="retry-which" kind="match" skills={["teleport"]} data={{
+  prompt: "Match each teleport result to what the sample does.",
+  pairs: [
+    ["Failure", "Wait about a second, then try again"],
+    ["Flooded", "Wait longer (15 seconds in the sample), then try again"],
+    ["GameNotFound, GameFull or Unauthorized", "Report the error; do not retry blindly"],
+    ["TeleportAsync threw inside pcall", "Retry up to an attempt limit"]
+  ],
+  hint: "Flooded means too many teleports at once.",
+  explain: "Transient failures get a short retry, flooding gets a longer back-off, and errors that will not fix themselves are reported instead of retried."
+}} />
+
+</Step>
+
+<Step id="ticket" title="What travels with the ticket">
+
+`TeleportOptions:SetTeleportData(table)` sends a small table along. On arrival, the yard server reads it with `player:GetJoinData().TeleportData`. The docs warn that this data is **not secure**: it is visible to the client and not encrypted<Cite id="rbx-teleport" />. Coins, upgrades and anything a player could want to fake stay in the DataStore and are loaded again on arrival, exactly as they are today.
+
+<Analogy id="teleport-shuttle" stage="use" />
+
+<Analogy id="teleport-shuttle" stage="break" />
+
+A real shuttle ticket is checked by the driver. Teleport data is checked by nobody. Treat it as a hint ("this player came for match 7f3c"), validate its shape, and decide nothing from it that a player could profit from faking.
+
+<Source file="game/src/server/DataService.luau" at="m10-memory" start="local session = playerStore:StartSessionAsync(" end="})" />
+
+<Ask id="trust-data" kind="mcq" skills={["teleport", "security"]} data={{
+  prompt: "A player arrives in the yard with TeleportData { coins = 99999 }. What does the yard server do?",
+  options: [
+    "Ignore it; coins come from the player's profile, loaded on arrival",
+    "Add 99999 coins, since the lobby sent it",
+    "Kick the player",
+    "Save 99999 to the DataStore"
+  ],
+  answer: 0,
+  why: [
+    "The yard loads the authoritative coins from the profile and ignores the untrusted teleport balance.",
+    "A value arriving in TeleportData is not proof that the server awarded the coins.",
+    "Ignoring the untrusted value is enough to keep the player's real profile intact.",
+    "Saving an untrusted amount would replace the authoritative balance with the sender's claim."
+  ],
+  hint: "Who can see and change teleport data?",
+  explain: "Teleport data passes through the client and can be faked. The yard loads the profile from the DataStore, exactly as DataService does on PlayerAdded today."
+}} />
+
+</Step>
+
+<Step id="security" title="Lock the side doors">
+
+If players can join the Yard place directly, they can skip the lobby. The **Access Control for Places** setting decides that. **Secure within universe only** lets players reach non-start places only through teleports started by your servers, which suits places that only use reserved servers<Cite id="rbx-teleport" />. The client-side `TeleportService:Teleport()` is deprecated; every teleport in Beacon Yard starts on the server after a check.
+
+Teleports between places in the same experience can be tested in Studio with **Test** and **Team Test**: the destination opens as another test server. In Test mode, `PrivateServerId` and `JobId` are empty. Teleports to VIP servers fail in Studio tests. In Team Test, the destination's `game.PrivateServerId` can differ from the `ReservedServerId` you supplied. Reuse the original `ReservedServerId` to send more players to the same server<Cite id="rbx-teleport" />.
+
+<Ask id="access-setting" kind="mcq" skills={["teleport", "security"]} data={{
+  prompt: "Which Access Control for Places setting fits a Yard place that players should only reach from the lobby?",
+  options: ["Secure within universe only", "Fully open", "Limited to same universe", "Allow Third Party Teleports"],
+  answer: 0,
+  why: [
+    "Secure within universe only requires server-initiated access into the non-start Yard place.",
+    "Fully open would allow routes into the Yard beyond the lobby's own teleport.",
+    "Limited to same universe leaves client teleports possible within the game.",
+    "Third-party teleports would broaden entry instead of requiring the lobby's server decision."
+  ],
+  hint: "Only server-initiated teleports within this game.",
+  explain: "Secure within universe only blocks direct joins and client teleports into non-start places, so the lobby's server checks cannot be skipped."
+}} />
+
+</Step>
+
+<Step id="choices" title="Other shapes, and what studios use">
+
+<Alternatives items={[
+  { name: "One place with rounds", what: "Everyone plays in the server they joined, like Beacon Yard today.", when: "Drop-in games, small player counts, a first release.", tradeoffs: "No parties or matchmaking; strangers share every round." },
+  { name: "Lobby plus reserved servers", what: "Players gather in the start place and are teleported as groups to reserved match servers.", when: "Most session-based games: shooters, survival rounds, obbies with parties.", tradeoffs: "Two places to build and publish, teleport failures to handle, data must be saved before every move.", link: "https://create.roblox.com/docs/projects/teleport-private-servers" },
+  { name: "Teleport to public servers", what: "Send players to any public server of another place, or a specific one by ServerInstanceId.", when: "Hubs that link worlds, such as a city with several districts.", tradeoffs: "No control over who else is there." },
+  { name: "VIP (private) servers", what: "Servers a player buys or is given, identified by PrivateServerId.", when: "Players who want to play with friends only; a monetization option.", tradeoffs: "Owned by players, not you; teleports to them fail in Team Test.", link: "https://create.roblox.com/docs/projects/teleport-private-servers" }
+]} />
+
+<Pro>
+
+Studios wrap teleports in one server module with retries, logging and a fallback (put the player back in the queue), save each player's profile and end the session before the teleport, and treat teleport data as untrusted hints. Each place is published separately, so they version the places together and never ship a lobby that sends players to a yard expecting different data.
+
+</Pro>
+
+<Ask id="before-teleport" kind="order" skills={["teleport", "datastores"]} data={{
+  prompt: "Put the lobby's steps in order for a safe teleport.",
+  items: [
+    "Form a group of players from the queue",
+    "Generate a ReservedServerId and build TeleportOptions",
+    "Make sure each profile is saved and the session can be handed over",
+    "Call TeleportAsync inside pcall, retrying on failure",
+    "On arrival, the yard loads each profile from the DataStore"
+  ],
+  hint: "Data must be safe before anyone moves.",
+  explain: "Group, ticket, save, send, reload. Saving before the teleport means the yard's session request finds fresh data, and ProfileStore hands the lock over when the lobby session ends."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: two places">
+
+The `m11-two-places` milestone is tagged, so you can compare your work with `git diff m10-memory m11-two-places`.
+
+<BuildAlong from="m10-memory" to="m11-two-places" files={["src/shared/PlaceRole.luau", "src/shared/Ids.luau", "src/server/LobbyBuilder.luau", "src/server/QueueService.luau", "src/server/MatchService.luau"]}>
+
+<Do expect="Creator Hub and Asset Manager's Places In Experience list two places under your test experience: the start place (Lobby) and Yard.">
+
+In Studio, open your published test experience and choose **File > Publish As**, pick that experience, and select **Add as a new place** then **Create** to add the Yard place. Verify both places appear under **Places In Experience** in Asset Manager.
+
+</Do>
+
+<Do expect="Ids.luau has PLACE_ID and YARD_PLACE_ID at 0; your real ids are in Ids.local.luau.">
+
+Copy each place's id from Creator Hub and add `PLACE_ID` (the Lobby start place) and `YARD_PLACE_ID` (the Yard match place) to `Ids.luau` at 0, with your real ids only in `Ids.local.luau`. Add `src/shared/PlaceRole.luau` so `init.server.luau` picks Lobby or Match from `game.PlaceId`.
+
+</Do>
+
+<Do expect="With both place ids set, QueueService sends matched players to one Yard server. With them at 0, the queue prompt says Matches are off.">
+
+Add `src/server/LobbyBuilder.luau` and `src/server/QueueService.luau` using the retry pattern around `TeleportService:TeleportAsync`. The real flow is not one server calling it with a GUID of its own: the matcher makes the GUID and publishes it over MessagingService, and every lobby server then sets `options.ReservedServerId` to that same id for its own players. It needs non-zero `PLACE_ID` and `YARD_PLACE_ID`, for the published match flow. In Studio's Test mode a teleport can open the destination as a test server, so you can try the `TeleportAsync` call alone. Test the whole match flow on the published Lobby.
+
+</Do>
+
+<Do expect="In the yard server, MatchService reads expected player count from GetJoinData().TeleportData through MatchRules, and coins still come from DataService.">
+
+Add `src/server/MatchService.luau` to read and validate `player:GetJoinData().TeleportData` with `MatchRules.expectedPlayers`, start the drill once the group arrives, and send players back to `Ids.PLACE_ID` when the drill ends.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="private-servers" title="Private servers and an owner's command">
+
+A **private server** (the docs also say VIP server) is a server of your experience that one player owns and invites friends into. You switch them on in the Creator Hub under **Audience ⟩ Access Settings ⟩ Allow private servers**, free or for a monthly Robux price. The experience must be public, private servers cannot be combined with paid access, and players under 13 may be kept out by their parental settings<Cite id="rbx-private-servers" />.
+
+A private server starts in the start place, so in Beacon Yard it is a private lobby. Your code tells the three kinds of server apart with two properties of `game`<Cite id="rbx-datamodel" />:
+
+- `PrivateServerId` is an empty string on a public server, and not empty on a private or a reserved server.
+- `PrivateServerOwnerId` is the owner's UserId on a private server, and 0 on a public **or reserved** server. The yard matches are reserved servers, so they have an id but no owner.
+
+An owner perk fits here: in a private lobby, the owner types `/drill` and everyone in the server goes straight to a fresh yard match, without waiting in the shared queue.
+
+```luau
+-- src/server/PrivateDrill.luau, started only when PlaceRole is Lobby
+function PrivateDrill.start()
+	local owner = game.PrivateServerOwnerId
+	if game.PrivateServerId == "" or owner == 0 then
+		return -- public lobby: no owner, no command
+	end
+	local command = Instance.new("TextChatCommand")
+	command.Name = "DrillCommand"
+	command.PrimaryAlias = "/drill"
+	command.Parent = TextChatService
+	command.Triggered:Connect(function(source: TextSource, _message: string)
+		if source.UserId ~= owner then
+			return -- only the owner may start it
+		end
+		local everyone = Players:GetPlayers()
+		local options = Instance.new("TeleportOptions")
+		options.ReservedServerId = HttpService:GenerateGUID(false)
+		options:SetTeleportData({ expected = #everyone })
+		local ok, err = pcall(function()
+			return TeleportService:TeleportAsync(Ids.YARD_PLACE_ID, everyone, options)
+		end)
+		if not ok then
+			warn("[PrivateDrill] teleport failed: " .. tostring(err))
+		end
+	end)
+end
+```
+
+<BuildAlong from="m14-ship" files={["src/server/PrivateDrill.luau", "src/server/init.server.luau"]}>
+
+<Do expect="The Access Settings page shows Allow private servers on, with the price set to Free.">
+
+In the Creator Hub, open the experience, go to **Audience ⟩ Access Settings**, switch on **Allow private servers**, leave it free, and save.
+
+</Do>
+
+<Do expect="In a Studio test, which is a public server, no DrillCommand appears under TextChatService and Output shows no PrivateDrill warnings.">
+
+Add `PrivateDrill.luau` with the block above plus the `GetService` lines and the `Ids` require, and call `PrivateDrill.start()` in the `Lobby` branch of `init.server.luau`.
+
+</Do>
+
+<Do expect="In your private server, typing /drill sends you and your friend to the same yard match; when your friend types it, nothing happens.">
+
+Publish, create a private server from the experience page, invite a second account and try `/drill` from each.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="reserved-owner" kind="predict" skills={["teleport", "security"]} data={{
+  prompt: "Someone starts PrivateDrill in every place, not just the lobby, and shortens the guard to check only PrivateServerId. What happens in a yard match, which is a reserved server?",
+  code: "if game.PrivateServerId == \"\" then\n\treturn\nend",
+  options: [
+    "The command is created there too, and since the owner id is 0 no player matches it, so it does nothing but clutter the chat",
+    "Every player in the match can now use /drill",
+    "The match crashes because PrivateServerOwnerId is nil",
+    "Nothing changes, because reserved servers have an empty PrivateServerId"
+  ],
+  answer: 0,
+  why: [
+    "A reserved server has a PrivateServerId but an owner id of 0, and no UserId is 0, so the check never passes.",
+    "The owner check still compares against 0, which no player's UserId equals.",
+    "PrivateServerOwnerId is the number 0 on a reserved server, not nil.",
+    "Reserved servers do have a PrivateServerId; only public servers have an empty one."
+  ],
+  hint: "What are the two properties on a reserved server?",
+  explain: "PrivateServerId alone cannot tell a private server from a reserved one. The owner id can. Check both, and the command exists only where it means something."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="lobby-party" level={2} start="m11-two-places" criteria={[
+  "Four players who stand on the lobby pad together are sent to the same reserved yard server",
+  "If one teleport fails, that player is retried into the same ReservedServerId",
+  "A player who is not on the pad is not sent"
+]} hints={[
+  "Keep the ReservedServerId until every player in the group has arrived or given up.",
+  "TeleportInitFailed gives you the player and the options to retry with.",
+  "Remove a player from the group if they leave the pad before Start."
+]}>
+
+Build a party pad in the lobby that sends a group to one yard.
+
+</Challenge>
+
+<Challenge id="lobby-teleport-rules" level={3} start="m14-ship" test="lobby-and-teleport" criteria={[
+  "challenges/work/teleport_data.luau validates TeleportData into a match id or nil: a table with a matchId string of 1 to 64 characters, letters, digits and dashes only (so an empty string, 65 characters or \"x; DROP\" gives nil)",
+  "It splits a group into batches of at most 50 players",
+  "It says which TeleportResult names should be retried",
+  "challenges/lobby-and-teleport.luau prints TEST PASS for every check"
+]} hints={[
+  "Anything that is not a table with a matchId of 1 to 64 letters, digits or dashes is nil.",
+  "51 players means two calls.",
+  "Retry Failure and Flooded; report the rest."
+]}>
+
+Write the lobby's rules as pure functions in the learner file. Start from the `m14-ship` tag in the game repo. The solution is `challenges/solutions/lobby-and-teleport.md`.
+
+</Challenge>
+
+<Ask id="fifty" kind="number" skills={["teleport"]} data={{
+  prompt: "A lobby event sends 72 players to one reserved yard. How many TeleportAsync calls does it need at minimum?",
+  answer: 2,
+  hint: "At most 50 players per call.",
+  explain: "50 + 22: two calls with the same ReservedServerId put everyone in the same server, as long as the yard place's maximum players allows 72."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="teleport-shuttle" stage="retire" />
+
+<Recap points={[
+  "An experience holds places, and each place runs many independent servers; the lobby is the start place and the yard runs reserved servers.",
+  "TeleportAsync (server only, 50 players per call) with TeleportOptions.ReservedServerId set to a GUID creates or joins a reserved server; ReserveServerAsync is deprecated.",
+  "TeleportData is visible to the client: validate it, reload real data on arrival, retry failures, and lock the yard with Secure within universe only.",
+  "Private servers are switched on in Access Settings; PrivateServerOwnerId is the owner's UserId on a private server and 0 on public and reserved ones, so owner perks check it."
+]} analogies={["experience-campus", "teleport-shuttle"]} review={["copies-dont-know", "old-api", "trust-data"]} next="m6-data-multiplayer/memorystore-messaging" />
+
+<Narration>
+
+Today Beacon Yard is one place. You join a server with strangers, and the drill starts with whoever is there. Most session games fix this with a lobby where players gather, and match servers they are sent to as a group.
+
+Think of the experience as a campus. Each place is a building: the lobby and the yard. Here the picture breaks. A real building exists once. A Roblox place runs many copies at the same time, and they know nothing about each other.
+
+To move players, the lobby server calls teleport async. Think of it as a shuttle with a ticket. Up to fifty players ride in one call. For a private yard, the lobby makes up a fresh id, puts it on the ticket as the reserved server id, and everyone with that ticket lands in the same server. The old reserve server call is deprecated.
+
+Teleports can fail. Wrap them in a protected call, retry a few times, wait longer when the result says flooded, and watch for the teleport init failed event.
+
+You can send a small table with the ticket, called teleport data. And here the shuttle picture breaks again. Nobody checks this ticket. It passes through the player's device, so the yard treats it as a hint, and loads coins from the data store, as always.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,56 @@
+{
+  "analogies": [
+    {
+      "id": "teleport-shuttle",
+      "concept": "TeleportService",
+      "says": "A shuttle with a ticket",
+      "maps": [
+        {
+          "analogy": "The shuttle",
+          "real": "TeleportAsync"
+        },
+        {
+          "analogy": "The ticket",
+          "real": "TeleportOptions, with a ReservedServerId"
+        },
+        {
+          "analogy": "The private room named on the ticket",
+          "real": "A reserved server"
+        }
+      ],
+      "breaksWhen": "Nobody checks the ticket: teleport data passes through the client, so treat it as a hint and reload the truth on arrival",
+      "trueModel": "TeleportService:TeleportAsync moves up to 50 players per call from a server script. A GUID in TeleportOptions.ReservedServerId creates or joins a reserved server. TeleportData is visible to the client and not encrypted.",
+      "side": "server"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-teleport-service",
+      "title": "TeleportService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/TeleportService",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-teleport",
+      "title": "Teleport between places",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/teleport",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-private-servers",
+      "title": "Private servers",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/private-servers",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-datamodel",
+      "title": "DataModel engine reference (PrivateServerId, PrivateServerOwnerId)",
+      "publisher": "Roblox creator-docs on GitHub",
+      "url": "https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/DataModel.yaml",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

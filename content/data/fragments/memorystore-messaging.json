@@ -1,0 +1,85 @@
+{
+  "analogies": [
+    {
+      "id": "memorystore-whiteboard",
+      "concept": "MemoryStore",
+      "says": "The lobby whiteboard, wiped regularly",
+      "maps": [
+        {
+          "analogy": "The whiteboard",
+          "real": "A MemoryStore queue, sorted map or hash map"
+        },
+        {
+          "analogy": "Writing a name on it",
+          "real": "AddAsync or SetAsync with an expiration"
+        },
+        {
+          "analogy": "The janitor wiping it",
+          "real": "Items expiring"
+        }
+      ],
+      "breaksWhen": "Entries expire and the memory quota can reject writes, so it can never be the only copy of anything",
+      "trueModel": "MemoryStore is a fast, shared, in-memory service for frequent, short-lived data. Items expire (45 days by default) and a queue read hides items for an invisibility timeout (30 seconds by default) until you remove them.",
+      "side": "data"
+    },
+    {
+      "id": "messaging-pa",
+      "concept": "MessagingService",
+      "says": "The PA system across arenas",
+      "maps": [
+        {
+          "analogy": "The announcement",
+          "real": "PublishAsync to a topic"
+        },
+        {
+          "analogy": "Listening for it",
+          "real": "SubscribeAsync on every server"
+        },
+        {
+          "analogy": "Missing it",
+          "real": "A server that was not subscribed at the time never hears it"
+        }
+      ],
+      "breaksWhen": "Delivery is best effort and a message can be late or lost, so it is only a hint; keep the truth in a store that servers can poll",
+      "trueModel": "MessagingService publishes small messages (1 kB) to a topic and every subscribed server receives them. Nothing is stored, and Roblox says delivery is not guaranteed.",
+      "side": "data"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-memory-stores",
+      "title": "Memory stores",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/memory-stores",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-memory-queue",
+      "title": "Memory store queue",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/memory-stores/queue",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-messaging-service",
+      "title": "MessagingService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/MessagingService",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-matchmaking",
+      "title": "Matchmaking",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/matchmaking",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-matchmaking-custom",
+      "title": "Customize your matchmaking configuration",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/matchmaking/customize-matchmaking",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

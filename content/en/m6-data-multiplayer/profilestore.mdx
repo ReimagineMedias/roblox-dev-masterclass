@@ -1,0 +1,402 @@
+---
+title: "ProfileStore: the library pros use"
+module: m6-data-multiplayer
+order: 2
+kind: tool
+minutes: 65
+prereqs:
+  - m6-data-multiplayer/datastores
+objectives:
+  - Install ProfileStore with Wally and start, use and end a session with its API
+  - Explain how ProfileStore's session locking, autosave and steal timing differ from the hand-rolled 45-second lock
+  - Migrate Beacon Yard's saved coins from the old record to a ProfileStore profile exactly once
+summary: Replace a hand-rolled Roblox DataStore layer with ProfileStore, covering install with Wally, sessions, session locking, autosave, the Mock store and a one-time migration of Beacon Yard's saved coins.
+milestone: m09-react-shop
+---
+
+<Step id="what-you-wrote" title="Everything DataService does by hand">
+
+Open `src/server/DataService.luau` at `m09-react-shop`. It is about 389 lines. It loads with `UpdateAsync`, writes its own `sessionJob` and `sessionAt` lock, tries a failed save up to four times (1 initial try and 3 retries), saves everyone in `BindToClose`, and guards against saving over a failed load. It has no autosave, so a long session's lock looks expired after 45 seconds. You saw that gap in the last lesson.
+
+<Clip src="/media/datastores/rejoin-coins.mp4" poster="/media/datastores/rejoin-coins-poster.jpg" transcript="/media/datastores/rejoin-coins.vtt" title="The behaviour to keep" beats={[
+  { t: 5, do: "Note the coin count. The migration must keep exactly this number." },
+  { t: 20, do: "Read the record's fields. Which two exist only for the hand-rolled lock?" }
+]}>
+The hand-rolled version saving and loading. After the migration, a player must see the same coins.
+</Clip>
+
+<Source file="game/src/server/DataService.luau" at="m09-react-shop" start="local LOCK_SECONDS = 45" end="local LOCK_SECONDS = 45" />
+
+<Ask id="lock-fields" kind="multi" skills={["datastores", "profilestore"]} data={{
+  prompt: "Which fields of the hand-rolled record exist only to implement the session lock?",
+  options: ["sessionJob", "sessionAt", "coins", "speedOwned"],
+  answer: [0, 1],
+  hint: "Which fields does lockHeld read?",
+  explain: "sessionJob and sessionAt are the sign-out sheet. coins and speedOwned are the player's data, the only part worth carrying into the new store."
+}} />
+
+</Step>
+
+<Step id="meet-profilestore" title="ProfileStore">
+
+<Term id="profilestore" /> is a free, open-source module by loleris (MAD STUDIO) that loads a player's data once, locks it to one server, autosaves it, and saves it a final time when you end the session<Cite id="profilestore-repo" />. It is a single ModuleScript under the Apache 2.0 licence, and its DevForum thread is active<Cite id="profilestore-devforum" />. The data you work with is a plain table, `profile.Data`.
+
+ProfileStore replaces the same author's ProfileService, whose README now says it is no longer supported and points new projects to ProfileStore<Cite id="profileservice-repo" />. If a tutorial says ProfileService, it is out of date.
+
+Its README is also honest about what it is not for: it is built for one profile per player and is "not designed (and never will be) for in-game leaderboards or any kind of global state". Leaderboards get their own lesson.
+
+<Ask id="ps-not-for" kind="multi" skills={["profilestore"]} data={{
+  prompt: "Which of these jobs suit ProfileStore?",
+  options: [
+    "A player's coins and upgrades",
+    "A global top-100 coin leaderboard",
+    "A matchmaking queue shared by all lobby servers",
+    "A player's settings, such as music muted"
+  ],
+  answer: [0, 3],
+  hint: "One profile, one player, one server at a time.",
+  explain: "Per-player data is exactly what it is for. A leaderboard needs an OrderedDataStore, and a shared queue needs MemoryStore; both are read and written by many servers at once."
+}} />
+
+</Step>
+
+<Step id="install" title="Install it as a server package">
+
+ProfileStore is on Wally as `lm-loleris/profilestore`, and version 1.0.3 was the newest on 2026-11-23<Cite id="profilestore-repo" />. Its realm is **server**, so it goes under `[server-dependencies]`, and `wally install` puts it in a `ServerPackages` folder. Map that folder into `ServerScriptService`, where clients cannot see it.
+
+```toml
+[server-dependencies]
+ProfileStore = "lm-loleris/profilestore@1.0.3"
+```
+
+```json
+"ServerScriptService": {
+  "Server": { "$path": "src/server" },
+  "ServerPackages": { "$path": "ServerPackages" }
+}
+```
+
+<Deeper title="What a realm is">
+
+Wally sorts packages into realms that say where they are meant to run: shared, server or dev. ProfileStore's own `wally.toml` declares `realm = "server"`, so it installs under `[server-dependencies]` into a `ServerPackages` folder rather than `Packages`.
+
+</Deeper>
+
+<Ask id="why-server-realm" kind="mcq" skills={["toolchain", "security"]} data={{
+  prompt: "Why does ProfileStore live in ServerScriptService rather than ReplicatedStorage?",
+  options: [
+    "It only runs on the server, and clients have no reason to see data-layer code",
+    "Wally refuses to install it anywhere else",
+    "ReplicatedStorage cannot hold ModuleScripts",
+    "It makes ProfileStore save faster"
+  ],
+  answer: 0,
+  why: [
+    "ProfileStore needs server-only DataStore access, so the package can stay in the server container.",
+    "Wally installs packages from the manifest, and the project decides where to map this package.",
+    "ReplicatedStorage can hold shared modules, but ProfileStore is only needed by the server.",
+    "The server container controls who receives the package rather than increasing save speed."
+  ],
+  hint: "Which side can call DataStoreService?",
+  explain: "DataStores are server-only. Keeping server packages in ServerScriptService also means exploiters cannot read the code."
+}} />
+
+</Step>
+
+<Step id="api" title="Sessions: start, use, end">
+
+The whole API for a player is a handful of calls<Cite id="profilestore-api" />:
+
+<Reference id="profilestore-api" title="ProfileStore, the parts Beacon Yard uses" api={[
+  { name: "ProfileStore.New", signature: "ProfileStore.New(storeName, template) -> store", summary: "Like GetDataStore. New profiles start as a deep copy of template." },
+  { name: "StartSessionAsync", signature: "store:StartSessionAsync(key, { Cancel = fn }?) -> Profile?", summary: "Loads the profile and locks it to this server. Waits if another server holds it. Returns nil in rare conflicts." },
+  { name: "Profile.Data", signature: "profile.Data", summary: "The plain table you read and change. Saved on the next autosave and on EndSession." },
+  { name: "Reconcile", signature: "profile:Reconcile()", summary: "Fills in fields that exist in the template but not in Data." },
+  { name: "AddUserId", signature: "profile:AddUserId(userId)", summary: "Tags the key with the player's id for data-deletion requests." },
+  { name: "OnSessionEnd", signature: "profile.OnSessionEnd:Connect(fn)", summary: "Fires when the session ends here, including when another server takes it." },
+  { name: "EndSession", signature: "profile:EndSession()", summary: "Final save and release. Always call it when the player leaves." },
+  { name: "Mock", signature: "store.Mock", summary: "The same API on an in-memory store that is never saved." }
+]}>
+
+`Async` methods yield until they have a result; the rest return at once.
+
+</Reference>
+
+```luau
+local store = ProfileStore.New("BeaconYard_v2", { coins = 0, speedOwned = false })
+
+local profile = store:StartSessionAsync("Player_" .. player.UserId, {
+	Cancel = function()
+		return player.Parent ~= Players
+	end,
+})
+if profile == nil then
+	return -- no lock: the docs suggest player:Kick() here; Beacon Yard keeps the visit in memory and never saves it
+end
+profile:AddUserId(player.UserId)
+profile:Reconcile()
+profile.OnSessionEnd:Connect(function()
+	if player.Parent == Players then
+		player:Kick("Your profile was opened on another server.")
+	end
+end)
+```
+
+<Source file="game/src/server/DataService.luau" at="m10-memory" start="local session = playerStore:StartSessionAsync(" end="})" />
+
+That is the real call in Beacon Yard at `m10-memory`.
+
+The `nil` case is rare, and the ProfileStore docs say to kick the player when it happens. Beacon Yard chooses differently: the player keeps playing on a fresh copy held only in memory, and nothing from that visit is ever saved. The cost is real. Everything the player earns in that visit is gone when they leave. In return, a rare hiccup does not end their session. A game that charges Robux should kick instead, so nothing a player paid for can vanish.
+
+<Ask id="cancel-why" kind="mcq" skills={["profilestore"]} data={{
+  prompt: "What is the Cancel function for?",
+  options: [
+    "To stop waiting for the lock if the player leaves before the session starts",
+    "To cancel the player's purchases",
+    "To end the session after five minutes",
+    "To skip the autosave"
+  ],
+  answer: 0,
+  why: [
+    "Cancel lets the pending load stop once the player it was waiting for has left.",
+    "Cancel controls the session-start attempt and does not reverse a purchase.",
+    "It is checked during loading, while EndSession is used after the session starts.",
+    "Stopping a pending start is separate from scheduling saves for an active session."
+  ],
+  hint: "StartSessionAsync can wait a long time when another server holds the key.",
+  explain: "ProfileStore calls Cancel while it waits. Returning true tells it the player is gone, so it stops making DataStore requests for nobody."
+}} />
+
+</Step>
+
+<Step id="locking" title="How ProfileStore holds the lock">
+
+ProfileStore keeps the lock inside its own record and renews it with an autosave every 300 seconds. When a second server asks for a key that is still held, ProfileStore asks the holder to save and let go, using MessagingService, then re-reads every few seconds. If the holder does not answer within about 40 seconds, the new server **steals** the session. A profile with no update for 630 seconds is assumed to belong to a crashed server<Cite id="profilestore-source" />.
+
+<Analogy id="session-lock-signout" stage="use" />
+
+Compare that with DataService: a 45-second window that nothing renews, and no way to ask the holder to hurry. ProfileStore's sheet is signed again on every autosave, and the waiting server can knock on the door.
+
+<Analogy id="session-lock-signout" stage="break" />
+
+Even ProfileStore's sheet is only a convention. Nothing in the DataStore stops a server from ignoring it, and ProfileStore itself has an option that does exactly that: `StartSessionAsync(key, { Steal = true })` takes the session without waiting for the holder's final save.
+
+<Ask id="steal-flag" kind="mcq" skills={["profilestore", "session-lock"]} data={{
+  prompt: "A teammate loads player data with StartSessionAsync(key, { Steal = true }) to make joins faster. What is wrong?",
+  options: [
+    "Steal skips the lock, so a second server can load stale data and duplicate items",
+    "Nothing; it is the recommended setting",
+    "Steal deletes the profile",
+    "Steal only works in Studio"
+  ],
+  answer: 0,
+  why: [
+    "Forcing a load can take ownership from a live session, so normal loads should respect the existing lock.",
+    "Healthy servers normally need time to finish their saves and release their sessions.",
+    "The flag changes how a session is acquired, without deleting the profile.",
+    "The same lock still protects live sessions, where bypassing it can lose updates."
+  ],
+  hint: "The API docs warn about it in capitals.",
+  explain: "Steal bypasses the session lock that prevents dupes. The docs say to use it only for debugging, never for loading player data."
+}} />
+
+</Step>
+
+<Step id="migrate" title="Moving the old coins across, once">
+
+You cannot point ProfileStore at `BeaconYard_v1`. It stores its own structure (the data plus metadata such as the lock), and it treats any other table at a key as overwritten data, which it would replace. So the `m10-memory` milestone moves profiles to a new store, `BeaconYard_v2`, with keys like `Player_123`, and copies each player's old record across the first time they load.
+
+The copy is a small pure module, `DataMigration`. A flag in the profile, `legacyImported`, makes sure it happens once. The rule: coins add up, speed is kept if either side has it.
+
+<Run id="migrate-once" expect={`true 120 true
+false 120`}>
+
+```luau
+local function apply(data, raw)
+	if data.legacyImported then return false end
+	data.legacyImported = true
+	if typeof(raw) ~= "table" then return false end
+	local coins = raw.coins
+	if typeof(coins) == "number" and coins == coins and coins >= 0 and coins < math.huge then
+		data.coins += math.floor(coins)
+	end
+	data.speedOwned = data.speedOwned or raw.speedOwned == true
+	return true
+end
+
+local data = { coins = 0, speedOwned = false, legacyImported = false }
+local old = { coins = 120, speedOwned = true, sessionJob = "abc", sessionAt = 1794542891 }
+print(tostring(apply(data, old)) .. " " .. data.coins .. " " .. tostring(data.speedOwned))
+print(tostring(apply(data, old)) .. " " .. data.coins)
+```
+
+</Run>
+
+<Ask id="second-apply" kind="mcq" skills={["profilestore", "migration"]} data={{
+  prompt: "Why does the second apply return false and leave 120 coins?",
+  options: [
+    "legacyImported is already true, so the old record is never added twice",
+    "The old record was deleted after the first call",
+    "UpdateAsync refused the second write",
+    "Coins cannot go above 120"
+  ],
+  answer: 0,
+  why: [
+    "The saved flag already records that this player was imported, so the function returns without adding the old coins again.",
+    "The second call checks the flag and can leave the original record intact.",
+    "The import checks its own flag rather than relying on a failed storage request.",
+    "The balance could exceed 120 normally, but the old 120 must be added only once."
+  ],
+  hint: "Read the first line of apply.",
+  explain: "The flag lives in the profile and is saved with it. Without it, every login would add the old 120 coins again: a duplication bug."
+}} />
+
+</Step>
+
+<Step id="choices" title="What studios actually use">
+
+<Analogy id="session-lock-signout" stage="retire" />
+
+<Alternatives items={[
+  { name: "ProfileStore", what: "Session-locked profiles with autosave, steal timing, Mock and a one-file install.", when: "The current default for per-player data in most new Roblox games.", tradeoffs: "Its record format is its own, and it does not do leaderboards or shared state.", link: "https://github.com/MadStudioRoblox/ProfileStore" },
+  { name: "Hand-rolled", what: "Your own UpdateAsync, lock, autosave and retries, like Beacon Yard's DataService.", when: "Learning, or data that no library fits.", tradeoffs: "Every edge case is yours to find, usually in production.", link: "https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing" },
+  { name: "Suphi's DataStore Module", what: "Another session-locking module, popular on the DevForum since 2023.", when: "Teams that prefer its API and its own documentation.", tradeoffs: "A different author and conventions; compare the two before you commit.", link: "https://devforum.roblox.com/t/suphis-datastore-module/2425597" },
+  { name: "ProfileService (legacy)", what: "ProfileStore's predecessor by the same author.", when: "Only in games that already use it.", tradeoffs: "No longer supported; its README sends new projects to ProfileStore.", link: "https://github.com/MadStudioRoblox/ProfileService" },
+  { name: "DataStore2 (legacy)", what: "An older caching wrapper.", when: "Maintaining old games.", tradeoffs: "Last updated in 2023, no session lock.", link: "https://github.com/Kampfkarren/Roblox" }
+]} />
+
+<Pro>
+
+Studios rarely write the lock themselves any more; they adopt a library and spend their effort on the parts that are theirs: a data template with a version, migrations that run once and are tested with old records, and a data service that is the only module allowed to touch the profile. They test with the library's mock store so Studio never writes to live keys.
+
+</Pro>
+
+<Ask id="mock-studio" kind="mcq" skills={["profilestore", "testing"]} data={{
+  prompt: "You turned on Studio access to API services to test purchases. How do you stop Studio sessions from writing to real players' profiles?",
+  options: [
+    "Use store.Mock when RunService:IsStudio() is true",
+    "Turn off autosave",
+    "Use a different place name",
+    "ProfileStore never saves in Studio"
+  ],
+  answer: 0,
+  why: [
+    "Selecting store.Mock in Studio keeps those profiles separate from the live DataStore.",
+    "Turning off autosave alone does not isolate every load or final save.",
+    "A place name change alone leaves the same game and its DataStores.",
+    "With API access enabled, choose the mock explicitly to keep the tests off real profiles."
+  ],
+  hint: "The Mock store has the same API.",
+  explain: "The ProfileStore docs show swapping in store.Mock in Studio. It never touches the DataStore, so tests cannot damage real data."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: the m10 migration">
+
+The `m10-memory` milestone is tagged, so you can compare your work with `git diff m09-react-shop m10-memory`.
+
+<BuildAlong from="m09-react-shop" to="m10-memory" files={["wally.toml", "default.project.json", "src/shared/Config.luau", "src/server/DataMigration.luau", "src/server/DataService.luau"]}>
+
+<Do expect="ServerPackages/ProfileStore.lua exists and wally.lock lists lm-loleris/profilestore 1.0.3.">
+
+Add ProfileStore under `[server-dependencies]` in `wally.toml` and run `wally install`.
+
+</Do>
+
+<Do expect="ServerScriptService.ServerPackages.ProfileStore appears in Explorer after Rojo syncs.">
+
+Map `ServerPackages` into `ServerScriptService` in `default.project.json`, and add `PROFILE_STORE_NAME = "BeaconYard_v2"` to `Config`.
+
+</Do>
+
+<Do expect="DataMigration.luau has template, readLegacy and apply, and requires nothing.">
+
+Create `src/server/DataMigration.luau` with the template (`coins`, `speedOwned`, `legacyImported`) and the `apply` function from this lesson.
+
+</Do>
+
+<Do expect="On Play, a player with an old BeaconYard_v1 record sees the same coins, and the next Play does not add them again.">
+
+Rewrite `DataService` around `StartSessionAsync`, `Reconcile`, `OnSessionEnd` and `EndSession`, call the migration once per session, and keep its public functions (`addCoins`, `trySpend`, `save`) the same so the rest of the game does not change.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="profilestore-mock" level={2} start="m10-memory" criteria={[
+  "In Studio, DataService uses the Mock store",
+  "In a live server it uses the real store",
+  "Output says which one is in use, once"
+]} hints={[
+  "RunService:IsStudio()",
+  "Swap the store before any session starts.",
+  "Print once at start, not per player."
+]}>
+
+Make Studio sessions use ProfileStore's Mock so testing never writes real keys.
+
+</Challenge>
+
+<Challenge id="profilestore-new-field" level={3} start="m10-memory" test="profilestore" criteria={[
+  "The template holds dronesDowned = 0",
+  "Reconcile adds dronesDowned to a profile saved before the field existed",
+  "challenges/profilestore.luau prints TEST PASS for every check"
+]} hints={[
+  "Add the field to the type and to DataMigration.template.",
+  "Reconcile is already called after StartSessionAsync.",
+  "The test uses the Mock store, so it runs in an unpublished place."
+]}>
+
+Add a saved field the ProfileStore way. Compare how many places you would have had to edit in the hand-rolled DataService. The test is `challenges/profilestore.luau`, and the solution is `challenges/solutions/profilestore.md`.
+
+</Challenge>
+
+<Ask id="steal-time" kind="mcq" skills={["profilestore", "session-lock"]} data={{
+  prompt: "A player leaves server A and joins server B two seconds later. A is healthy and ending the session. What normally happens on B?",
+  options: [
+    "B waits while A finishes its final save and releases, then loads the saved data",
+    "B loads the old data at once and both servers save",
+    "B kicks the player",
+    "B waits the full 630 seconds"
+  ],
+  answer: 0,
+  why: [
+    "B waits for A's save and release so it can load the latest profile with a new lock.",
+    "B must respect A's lock while the healthy server finishes its last write.",
+    "A brief wait for release is a normal transition and does not require kicking the player.",
+    "The dead-session threshold is for an unresponsive server, while A is already releasing."
+  ],
+  hint: "A healthy server answers the request to release.",
+  explain: "A's EndSession saves and releases; B's re-read sees the released lock and loads the new data. Stealing after about 40 seconds and the 630-second dead check are for servers that never answer."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "ProfileStore (lm-loleris/profilestore, a server package) is the current choice; ProfileService and DataStore2 are legacy.",
+  "StartSessionAsync locks a profile to one server; autosave every 300 s renews it, a waiting server asks the holder to release and steals after about 40 s.",
+  "ProfileStore needs its own store, so old records are copied once into BeaconYard_v2, guarded by a legacyImported flag."
+]} analogies={["session-lock-signout"]} review={["lock-fields", "steal-time", "second-apply"]} next="m6-data-multiplayer/leaderboards-badges" />
+
+<Narration>
+
+Beacon Yard's data service is about three hundred and ninety lines. It loads, writes its own lock, retries, saves on shutdown, and refuses to save over a failed load. It still has a gap: nothing renews the lock, so a long session looks abandoned after forty-five seconds.
+
+Most games do not write this themselves. They use ProfileStore, a free module by loleris. You start a session for a player, work with a plain table called profile dot data, and end the session when the player leaves. ProfileStore autosaves every five minutes, which also renews the lock. ProfileService, the older module, is no longer supported.
+
+The sign-out sheet still works the same way, but now someone keeps signing it. When another server wants the profile, it asks the holder to save and let go. If the holder never answers, the new server takes over after about forty seconds.
+
+You cannot point ProfileStore at the old records, because it keeps its own format. So the plan moves profiles to a new store, version two, and copies each player's old coins across the first time they join. A flag in the profile makes sure that happens once. Without it, every login would add the old coins again.
+
+ProfileStore is for one player's data. Leaderboards and shared queues need other tools, and they come next.
+
+</Narration>
+
+</Step>

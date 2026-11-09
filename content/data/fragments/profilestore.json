@@ -1,0 +1,99 @@
+{
+  "glossary": [
+    {
+      "id": "profilestore",
+      "term": "ProfileStore",
+      "short": "loleris's free module that loads a player's data once, locks it to one server and autosaves it.",
+      "thinkOfItAs": "A librarian who checks a file out to one desk at a time and files it back for you.",
+      "body": "ProfileStore (lm-loleris/profilestore on Wally, Apache 2.0) replaces the same author's ProfileService. You start a session for a key, read and write profile.Data, and end the session when the player leaves. It autosaves every 300 seconds, and a waiting server asks the holder to release before stealing the session after about 40 seconds.",
+      "related": [
+        "datastore"
+      ],
+      "docs": "https://github.com/MadStudioRoblox/ProfileStore"
+    }
+  ],
+  "citations": [
+    {
+      "id": "profilestore-repo",
+      "title": "MadStudioRoblox/ProfileStore",
+      "publisher": "GitHub",
+      "url": "https://github.com/MadStudioRoblox/ProfileStore",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "profilestore-devforum",
+      "title": "ProfileStore - Save your player data easy (DataStore Module)",
+      "publisher": "Roblox DevForum",
+      "url": "https://devforum.roblox.com/t/profilestore-save-your-player-data-easy-datastore-module/3190543",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "profileservice-repo",
+      "title": "MadStudioRoblox/ProfileService",
+      "publisher": "GitHub",
+      "url": "https://github.com/MadStudioRoblox/ProfileService",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "profilestore-api",
+      "title": "ProfileStore API",
+      "publisher": "MAD STUDIO",
+      "url": "https://madstudioroblox.github.io/ProfileStore/api/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "profilestore-source",
+      "title": "ProfileStore.luau",
+      "publisher": "GitHub",
+      "url": "https://github.com/MadStudioRoblox/ProfileStore/blob/main/ProfileStore.luau",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "tools": [
+    {
+      "id": "profilestore",
+      "name": "ProfileStore",
+      "category": "Player data",
+      "what": "Session-locked, autosaving player data module by loleris (MAD STUDIO), installed with Wally.",
+      "why": "Most games with player data use it, or a library like it, instead of hand-rolled locks.",
+      "cost": "Free",
+      "licence": "Apache-2.0",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://github.com/MadStudioRoblox/ProfileStore",
+      "verify": "wally install, then require ServerScriptService.ServerPackages.ProfileStore.",
+      "alternatives": [
+        {
+          "name": "Hand-rolled DataStore code",
+          "what": "Your own UpdateAsync, lock and retries.",
+          "when": "Learning or unusual data.",
+          "tradeoffs": "Every edge case is yours.",
+          "link": "https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing"
+        },
+        {
+          "name": "Suphi's DataStore Module",
+          "what": "Another session-locking module.",
+          "when": "Teams who prefer its API.",
+          "tradeoffs": "Different author and conventions.",
+          "link": "https://devforum.roblox.com/t/suphis-datastore-module/2425597"
+        },
+        {
+          "name": "ProfileService (legacy)",
+          "what": "ProfileStore's predecessor.",
+          "when": "Only in games that already use it.",
+          "tradeoffs": "No longer supported.",
+          "link": "https://github.com/MadStudioRoblox/ProfileService"
+        },
+        {
+          "name": "DataStore2 (legacy)",
+          "what": "An older caching wrapper.",
+          "when": "Maintaining old games.",
+          "tradeoffs": "No session locking; last updated in 2023.",
+          "link": "https://github.com/Kampfkarren/Roblox"
+        }
+      ]
+    }
+  ]
+}

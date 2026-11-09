@@ -1,0 +1,192 @@
+{
+  "analogies": [
+    {
+      "id": "update-async-teller",
+      "concept": "UpdateAsync",
+      "says": "A teller who shows you the balance before you write the new amount",
+      "maps": [
+        {
+          "analogy": "The teller",
+          "real": "UpdateAsync"
+        },
+        {
+          "analogy": "The balance shown first",
+          "real": "The previous value passed to your transform"
+        },
+        {
+          "analogy": "Being handed the slip back",
+          "real": "The transform running again after a conflict"
+        }
+      ],
+      "breaksWhen": "The transform may run more than once, so it must not yield or do anything you cannot repeat, such as granting a badge",
+      "trueModel": "UpdateAsync reads the current value, calls your function with it and writes the result. If the value changed while the write was in flight, it calls the function again with the newer value. Returning nil cancels the write.",
+      "side": "data"
+    },
+    {
+      "id": "session-lock-signout",
+      "concept": "Session lock",
+      "says": "The vault sign-out sheet: Server A has this account, signed at 14:02",
+      "maps": [
+        {
+          "analogy": "The sign-out sheet",
+          "real": "The sessionJob and sessionAt fields in the record"
+        },
+        {
+          "analogy": "Another teller reading the sheet and waiting",
+          "real": "Another server seeing a fresh lock and leaving the record alone"
+        },
+        {
+          "analogy": "The sheet going stale",
+          "real": "The lock expiring after 45 seconds"
+        }
+      ],
+      "breaksWhen": "Nobody enforces the sheet; it only works because every server that touches the key checks it, and an unrenewed lock looks expired",
+      "trueModel": "A session lock records which server holds a player's data so two servers do not write it at once. Beacon Yard's hand-rolled lock expires after 45 seconds so a crashed server cannot hold a key forever. ProfileStore renews its lock with an autosave every 300 seconds.",
+      "side": "data"
+    },
+    {
+      "id": "datastore-budget-plan",
+      "concept": "DataStore budget",
+      "says": "A prepaid data plan that tops up every minute",
+      "maps": [
+        {
+          "analogy": "The plan",
+          "real": "The per-minute request budget, such as 300 + 40 x concurrent users reads"
+        },
+        {
+          "analogy": "Running out",
+          "real": "Calls queuing, up to 30 per queue"
+        },
+        {
+          "analogy": "Calls being dropped",
+          "real": "Errors 301 to 306 once a queue is full"
+        }
+      ],
+      "breaksWhen": "Running out is not an immediate error: requests wait in a queue and get slower, and only fail once the queue is full",
+      "trueModel": "Standard data stores allow 300 + 40 x concurrent users reads and 300 + 20 x concurrent users writes per minute for the whole experience, shared with Open Cloud. UpdateAsync spends one of each.",
+      "side": "data"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-data-stores",
+      "title": "Data stores",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-player-data-purchasing",
+      "title": "Implement player data and purchasing systems",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-ds-limits",
+      "title": "Data store errors and limits",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/error-codes-and-limits",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-ds-best-practices",
+      "title": "Data store best practices",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/best-practices",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "m6-review-price",
+      "lesson": "m3-client-server/security",
+      "kind": "mcq",
+      "skills": [
+        "security"
+      ],
+      "data": {
+        "prompt": "A client fires ShopBuy(\"Speed\") and sends a price of 0 with it. What price does the server charge?",
+        "options": [
+          "Config.SPEED_PRICE, read on the server",
+          "The price the client sent",
+          "Zero, if the client is the first to ask",
+          "Nothing; the server ignores the remote"
+        ],
+        "answer": 0,
+        "hint": "Who decides a price?",
+        "explain": "ShopService reads the price from Config and takes it with DataService.trySpend. Anything the client sends besides the player is untrusted."
+      }
+    },
+    {
+      "id": "m6-review-debounce",
+      "lesson": "m4-gameplay/coins",
+      "kind": "number",
+      "skills": [
+        "coins"
+      ],
+      "data": {
+        "prompt": "A player touches the same coin twice in one frame. How many times is the coin paid?",
+        "answer": 1,
+        "unit": "time",
+        "hint": "What does the claimed flag do?",
+        "explain": "CoinService sets claimed on the first valid touch and returns early after that, so a coin pays once."
+      }
+    },
+    {
+      "id": "m6-review-attributes",
+      "lesson": "m4-gameplay/round-loop",
+      "kind": "mcq",
+      "skills": [
+        "attributes"
+      ],
+      "data": {
+        "prompt": "Which way do attributes set on the server travel?",
+        "options": [
+          "Down to every client",
+          "Up to the server from clients",
+          "Both ways",
+          "Nowhere; they are private"
+        ],
+        "answer": 0,
+        "hint": "Replication flows from the server.",
+        "explain": "A server attribute is copied to clients. A client can change its own copy, and it never travels back up."
+      }
+    },
+    {
+      "id": "m6-review-events",
+      "lesson": "m2-luau/events-and-tasks",
+      "kind": "mcq",
+      "skills": [
+        "events"
+      ],
+      "data": {
+        "prompt": "You connect a handler and never disconnect it. What can happen when the object that owns the event is destroyed and recreated often?",
+        "options": [
+          "Handlers pile up and keep running",
+          "Nothing; Roblox cleans up for you",
+          "The event fires twice as fast",
+          "The script stops"
+        ],
+        "answer": 0,
+        "hint": "A doorbell wired in every time.",
+        "explain": "Each Connect adds a handler. Without a Disconnect, handlers accumulate and can run on stale state."
+      }
+    },
+    {
+      "id": "m6-review-wrench-ray",
+      "lesson": "m4-gameplay/wrench",
+      "kind": "number",
+      "skills": [
+        "raycast"
+      ],
+      "data": {
+        "prompt": "The server casts a ray of Config.WRENCH_RANGE studs when a swing arrives. How many studs?",
+        "answer": 14,
+        "unit": "studs",
+        "hint": "It is a Config value.",
+        "explain": "WRENCH_RANGE is 14, and the ray only sees parts tagged as drones."
+      }
+    }
+  ]
+}

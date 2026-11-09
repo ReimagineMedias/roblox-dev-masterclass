@@ -1,0 +1,49 @@
+{
+  "glossary": [
+    {
+      "id": "ordered-data-store",
+      "term": "Ordered data store",
+      "short": "A DataStore whose values are whole numbers and that can return its entries sorted.",
+      "thinkOfItAs": "A scoreboard that sorts itself when you ask.",
+      "body": "Get one with DataStoreService:GetOrderedDataStore. Write with SetAsync or UpdateAsync, and read the top entries with GetSortedAsync, with a page size of up to 100. Values must be integers, so floor a decimal score first.",
+      "related": [
+        "datastore"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/OrderedDataStore"
+    },
+    {
+      "id": "badge",
+      "term": "Badge",
+      "short": "An award a player gets for a goal in your experience, shown in their Roblox inventory.",
+      "thinkOfItAs": "A sticker on the player's account, not in the game.",
+      "body": "Create badges in Creator Hub (up to 5 free per 24 hours per experience) and award them from a server script with BadgeService:AwardBadgeAsync after checking the badge is enabled and not already owned.",
+      "related": [
+        "server"
+      ],
+      "docs": "https://create.roblox.com/docs/production/publishing/badges"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-ordered-data-store",
+      "title": "OrderedDataStore",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/OrderedDataStore",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-badges",
+      "title": "Badges",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/badges",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-badgeservice",
+      "title": "BadgeService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/BadgeService",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

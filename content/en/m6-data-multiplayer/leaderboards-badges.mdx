@@ -1,0 +1,391 @@
+---
+title: "Leaderboards and badges"
+module: m6-data-multiplayer
+order: 3
+kind: concept
+minutes: 65
+prereqs:
+  - m6-data-multiplayer/profilestore
+objectives:
+  - Build a global leaderboard on an OrderedDataStore, write scores from the server and read the top entries with GetSortedAsync
+  - Stay inside the ordered data store budgets by caching names and refreshing on a timer
+  - Create and award badges from the server with the right checks, and choose what deserves a badge
+summary: Add a global coin leaderboard to Beacon Yard with an OrderedDataStore and the PlayerList's Global view, and award badges safely with BadgeService and clear award rules.
+milestone: m11-two-places
+---
+
+<Step id="here-only" title="The leaderboard forgets you">
+
+Open the player list in Beacon Yard. It shows Coins next to every player in the server. Close the server and that ranking is gone; start a new one and you are alone at the top. The PlayerList reads `leaderstats`, which is a session display, not a saved ranking<Cite id="rbx-leaderboards" />.
+
+<Shot id="player-list" src="/media/leaderboards-badges/player-list.webp" app="studio" hotspots="/media/leaderboards-badges/player-list.hotspots.json" alt="Beacon Yard in Play mode with the Coins HUD at top left and the Roblox player list at top right showing one player under the Drillers team with a Coins column.">
+The player list in a Studio test: one row per player, with the Coins column read from leaderstats.
+</Shot>
+
+<Ask id="leaderstats-scope" kind="mcq" skills={["leaderboards"]} data={{
+  prompt: "What does the PlayerList's Here view rank?",
+  options: [
+    "Players in the current server, from their leaderstats folders",
+    "Every player who has ever played",
+    "Your friends who have played",
+    "The players with the most Robux"
+  ],
+  answer: 0,
+  why: [
+    "Here uses leaderstats for the players in this running server.",
+    "Past players belong to persistent rankings, while Here is limited to the current server.",
+    "The Friends view is separate from the session leaderboard.",
+    "Here uses the game's stat values rather than players' Robux balances."
+  ],
+  hint: "Where does leaderstats live?",
+  explain: "leaderstats is a folder on each Player in this server. The Here view ranks those. Friends and Global need a persistent store."
+}} />
+
+</Step>
+
+<Step id="ordered" title="An ordered data store">
+
+A normal DataStore can list its keys with `ListKeysAsync`, but it cannot hand back entries sorted by value. An <Term id="ordered-data-store" /> stores whole numbers and can return its entries sorted, a page at a time<Cite id="rbx-data-stores" />. You get one with `DataStoreService:GetOrderedDataStore(name)`, write with `SetAsync` or `UpdateAsync`, and read with `GetSortedAsync(ascending, pageSize)`, where the page size is at most 100<Cite id="rbx-ordered-data-store" />.
+
+```luau
+local board = DataStoreService:GetOrderedDataStore("BeaconYard_v1_board")
+
+-- Server only, when a match ends: write the coins earned in that match.
+pcall(function()
+	board:SetAsync(tostring(player.UserId), math.floor(haul))
+end)
+
+-- Read the top 10, highest first.
+local ok, pages = pcall(function()
+	return board:GetSortedAsync(false, 10)
+end)
+if ok then
+	for rank, entry in pages:GetCurrentPage() do
+		print(rank, entry.key, entry.value)
+	end
+end
+```
+
+Use a separate store name from the profiles. The value is a number the server works out, never one a client sends. In Beacon Yard it is each player's best coin haul from one match, not their coin balance: `MatchService` passes the coins earned during the match, and `LeaderboardService.record` uses `UpdateAsync` so a lower match score never overwrites a player's best haul. A balance would rank whoever has played longest.
+
+<Source file="game/src/server/LeaderboardService.luau" at="m11-two-places" start="function LeaderboardService.record(player: Player, score: number): boolean" end="return ok" />
+
+<Ask id="ordered-value" kind="mcq" skills={["leaderboards", "security"]} data={{
+  prompt: "Where should the leaderboard score come from?",
+  options: [
+    "A number the server works out itself, such as the coins a player earned in a match",
+    "A RemoteEvent where the client reports its coins",
+    "The leaderstats value the client can see",
+    "The HUD label"
+  ],
+  answer: 0,
+  why: [
+    "Write a score the server calculated from real gameplay, so the ranking cannot be forged.",
+    "A client report cannot prove the score it claims, so the server uses numbers it worked out.",
+    "leaderstats displays a value to players, while the server keeps the numbers that count.",
+    "The HUD renders a string and is not the source for a persistent ranking."
+  ],
+  hint: "Who works out the number?",
+  explain: "The server's own calculation is the truth. Anything a client sends can be forged, and the HUD and leaderstats are display copies."
+}} />
+
+</Step>
+
+<Step id="playerlist-global" title="The PlayerList can show it for you">
+
+Roblox's PlayerList now has **Friends** and **Global** views next to Here. In a beta, you register one ordered data store per experience in Creator Hub, and the PlayerList ranks players from it. Each player needs one numeric score, keyed by their user id, written by your server<Cite id="rbx-leaderboards" />. Roblox reads the scores but never writes them, so validation stays your job.
+
+For a board in the world, such as a sign in the lobby, you still read `GetSortedAsync` yourself and draw it on a `SurfaceGui`.
+
+<Deeper title="Keys that identify one player">
+
+The Global view needs each key to identify exactly one player, by user id, either directly or in a consistent format that contains it. A key like `Player_1234` works if every entry uses the same pattern. Mixed formats leave players off the board.
+
+</Deeper>
+
+<Ask id="who-writes-global" kind="multi" skills={["leaderboards"]} data={{
+  prompt: "For the PlayerList's Global view, which of these are your job?",
+  options: [
+    "Writing each player's score to the ordered data store from the server",
+    "Validating scores before they are written",
+    "Registering the store in Creator Hub",
+    "Drawing the ranking in the PlayerList"
+  ],
+  answer: [0, 1, 2],
+  hint: "The platform reads; you write.",
+  explain: "You write and validate scores and register the store. Roblox draws Friends and Global in the PlayerList from it."
+}} />
+
+</Step>
+
+<Step id="budget" title="Refresh on a timer">
+
+Sorted reads are the most limited DataStore call. Each server may call `GetSortedAsync` about **5 + 2 × players** times a minute by default, and ordered writes default to **30 + 5 × players** per server per minute<Cite id="rbx-ds-limits" />. A board that refreshes every frame, or every time anyone earns a coin, burns that in seconds.
+
+<Concept analogy="datastore-budget-plan">
+
+The ordered store has its own small data plan. Refresh the board once a minute, cache the player names you looked up, and write a player's score when something meaningful happens, such as leaving or finishing a round.
+
+</Concept>
+
+<Analogy id="datastore-budget-plan" stage="use" />
+
+<Run id="sorted-budget" expect={`players 1: 7 sorted reads, 35 ordered writes per minute
+players 8: 21 sorted reads, 70 ordered writes per minute
+every 2 s: 30 sorted reads per minute`}>
+
+```luau
+local function sortedPerMinute(players) return 5 + 2 * players end
+local function orderedWritesPerMinute(players) return 30 + 5 * players end
+
+for _, n in { 1, 8 } do
+	print("players " .. n .. ": " .. sortedPerMinute(n) .. " sorted reads, "
+		.. orderedWritesPerMinute(n) .. " ordered writes per minute")
+end
+-- A board that refreshes every 2 seconds needs:
+print("every 2 s: " .. 60 / 2 .. " sorted reads per minute")
+```
+
+</Run>
+
+<Ask id="refresh-rate" kind="number" skills={["leaderboards", "datastores"]} data={{
+  prompt: "A lobby server with 3 players refreshes one board. What is the shortest refresh interval, in whole seconds, that stays within 5 + 2 × players sorted reads a minute?",
+  answer: 6,
+  hint: "Work out the budget, then divide 60 by it and round up.",
+  explain: "5 + 2 × 3 = 11 reads a minute, so one read every 60 / 11 ≈ 5.5 seconds, or 6 seconds rounded up. Studios refresh far less often, usually once a minute."
+}} />
+
+</Step>
+
+<Step id="plan-break" title="When the plan runs out">
+
+<Analogy id="datastore-budget-plan" stage="break" />
+
+A phone plan stops working cleanly when you run out. The DataStore budget does not: requests over the limit wait in a queue, the call simply yields longer, and only when a queue passes 30 requests do calls start failing with an error<Cite id="rbx-ds-limits" />. So the first symptom is a slow board or a slow save, not an error, which is why it is easy to miss in a test with one player.
+
+<Ask id="symptom" kind="mcq" skills={["datastores"]} data={{
+  prompt: "Your board refreshes too often. What do you see first?",
+  options: [
+    "Calls take longer because they wait in a queue; errors come only once the queue is full",
+    "An immediate error on every call",
+    "The board shows zeros",
+    "Roblox disables the DataStore for a day"
+  ],
+  answer: 0,
+  why: [
+    "Requests over budget wait in a queue until there is capacity, and a full queue can reject more.",
+    "Throttled calls can yield while there is still room in the request queue.",
+    "Throttling delays or rejects a request without resetting saved scores.",
+    "The request budget can recover as pressure falls, without disabling the whole store for a day."
+  ],
+  hint: "Throttled requests are queued, not refused.",
+  explain: "Over-budget requests are queued and the call keeps yielding. Errors 301 to 306 appear only when a queue's 30 slots are full."
+}} />
+
+</Step>
+
+<Step id="badges" title="Badges">
+
+A <Term id="badge" /> is an award that appears in the player's Roblox inventory. You create it in Creator Hub on the experience's page: a 512 by 512 image, cropped to a circle, a name and a description. Each experience can create 5 badges free in a 24-hour period (GMT); more cost 100 Robux each<Cite id="rbx-badges" />.
+
+You award one with `BadgeService:AwardBadgeAsync(userId, badgeId)`. It only works when the player is in the server, does not own the badge yet, the badge is enabled, it belongs to this experience, and the call comes from a server script. Its limit is 50 + 35 × users per minute<Cite id="rbx-badgeservice" />.
+
+```luau
+local function award(player, badgeId)
+	local okInfo, info = pcall(BadgeService.GetBadgeInfoAsync, BadgeService, badgeId)
+	if not okInfo or not info.IsEnabled then
+		return
+	end
+	local okOwned, owned = pcall(BadgeService.UserHasBadgeAsync, BadgeService, player.UserId, badgeId)
+	if okOwned and not owned then
+		pcall(BadgeService.AwardBadgeAsync, BadgeService, player.UserId, badgeId)
+	end
+end
+```
+
+<Ask id="badge-from-client" kind="mcq" skills={["badges", "security"]} data={{
+  prompt: "A LocalScript calls AwardBadgeAsync when the player defeats the drone. What happens?",
+  options: [
+    "It fails: badges can only be awarded from server scripts",
+    "The badge is awarded",
+    "The badge is awarded only in Studio",
+    "Roblox asks the player to confirm"
+  ],
+  answer: 0,
+  why: [
+    "The award must be called from the server, where the game can verify the win.",
+    "A LocalScript cannot grant the award even if it observes a defeated drone.",
+    "Running in Studio does not turn a LocalScript into a server script.",
+    "The server must make the award call instead of requesting a player confirmation."
+  ],
+  hint: "Read the requirements for AwardBadgeAsync.",
+  explain: "Awarding is server-only. The server decides the drone was defeated (its health reached 0 from server-checked hits) and awards from there."
+}} />
+
+</Step>
+
+<Step id="award-rules" title="What deserves a badge">
+
+Badges work best for moments a player remembers: surviving a first drill, downing the drone, a hundred rounds. They work badly as participation trophies for joining, because a badge every player has means nothing. Award them right after the server has confirmed the moment, outside any DataStore transform, and only once.
+
+Two fit Beacon Yard well, and both ship in the `m12-money` milestone: **First drill survived** (`BADGE_FIRST_DRILL`), awarded in `RoundService` when a drill ends and the player is still alive, and **Drone down** (`BADGE_DRONE_DOWN`), awarded in `CombatService` to the player whose wrench swing destroys the drone.
+
+<Source file="game/src/server/BadgeAwards.luau" at="m12-money" start="local BADGE_IDS: { [BadgeKey]: number } = {" end="local BadgeAwards = {}" />
+
+<Deeper title="Badge icons">
+
+A badge icon is a 512 by 512 image that Roblox crops to a circle, so keep the important part of the artwork inside the circle. Disabled badges are not shown on the game page and cannot be earned until you enable them.
+
+</Deeper>
+
+<Ask id="badge-moments" kind="multi" skills={["badges", "game-design"]} data={{
+  prompt: "Which would make good Beacon Yard badges?",
+  options: [
+    "Survive your first drill",
+    "Down the drone",
+    "Join the game",
+    "Collect 1,000 coins in total",
+    "Open the shop"
+  ],
+  answer: [0, 1, 3],
+  hint: "A badge should mark something a player achieved.",
+  explain: "Surviving, downing the drone and a coin total are achievements. Joining and opening a menu happen to everyone, so they say nothing."
+}} />
+
+</Step>
+
+<Step id="tools" title="Other ways to rank and reward">
+
+<Alternatives items={[
+  { name: "OrderedDataStore", what: "Persistent integer scores, sorted on request.", when: "All-time and long-lived boards; the PlayerList's Global view.", tradeoffs: "Small sorted-read budget; refresh on a timer." , link: "https://create.roblox.com/docs/players/leaderboards" },
+  { name: "MemoryStore sorted map", what: "A fast, shared, expiring sorted map.", when: "Live boards that change every few seconds, such as this hour's best drill.", tradeoffs: "Entries expire and the memory quota is small; never the only copy.", link: "https://create.roblox.com/docs/cloud-services/memory-stores/sorted-map" },
+  { name: "Badges", what: "Platform awards shown in the player's inventory.", when: "Milestones that should be visible outside the game.", tradeoffs: "5 free per day to create; slow API; cannot be taken back once a player has one." },
+  { name: "In-game achievements", what: "Flags in the player's profile, shown in your own UI.", when: "Many small goals, or rewards that unlock items.", tradeoffs: "Invisible outside the game; you build the UI." }
+]} />
+
+<Pro>
+
+Live games write leaderboard scores at the end of a round or on leave, refresh public boards about once a minute, keep weekly boards in a store whose name includes the week, and reject impossible scores before they are written. Badges are awarded from one server module that logs every award, so support can answer "why didn't I get it".
+
+</Pro>
+
+<Ask id="weekly-board" kind="mcq" skills={["leaderboards"]} data={{
+  prompt: "How do studios reset a weekly leaderboard without deleting keys?",
+  options: [
+    "Write to a new ordered store each week, with the week number in its name",
+    "Call RemoveAsync on every key on Monday",
+    "Set every score to zero with SetAsync",
+    "Ask players to rejoin"
+  ],
+  answer: 0,
+  why: [
+    "A fresh weekly store starts empty while leaving the previous week's scores available.",
+    "Removing every key is unnecessary if the new week uses a different store name.",
+    "Writing zero to every old entry takes requests and replaces the old ranking.",
+    "Rejoining does not reset scores in a persistent store."
+  ],
+  hint: "Deleting thousands of keys costs budget.",
+  explain: "A name like BeaconYard_board_2026w46 starts empty each week. Old weeks stay readable for a hall of fame, and nothing has to be deleted."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: a board and two badges">
+
+<BuildAlong from="m11-two-places" to="m12-money" files={["src/server/BadgeAwards.luau", "src/shared/Ids.luau", "src/server/RoundService.luau", "src/server/CombatService.luau"]}>
+
+<Do expect="LeaderboardService.luau writes best match hauls via MatchService at match end and refreshes the lobby board every 60 seconds with cached names.">
+
+Read `src/server/LeaderboardService.luau` at `m11-two-places`. It is already in the starting point, so it is not part of the m11 to m12 diff, and this step only reads. Notice that `MatchService` calls `LeaderboardService.record(player, haul)` at the end of a match instead of connecting a second `PlayerRemoving` listener: two `PlayerRemoving:Connect` handlers have no guaranteed order, so a separate listener can race `DataService` ending the session.
+
+</Do>
+
+<Do expect="Ids.luau lists BADGE_FIRST_DRILL and BADGE_DRONE_DOWN at 0, and your real ids are only in Ids.local.luau.">
+
+Create the two badges in Creator Hub on your test experience, then add `BADGE_FIRST_DRILL` and `BADGE_DRONE_DOWN` to `Ids.luau` at 0 and put your real ids only in `Ids.local.luau`.
+
+</Do>
+
+<Do expect="BadgeAwards.luau checks IsEnabled and UserHasBadgeAsync inside pcall on a spawned thread, and skips duplicate attempts per session.">
+
+Create `src/server/BadgeAwards.luau` with `BadgeAwards.award(player, key)` and `BadgeAwards.start()`, keeping a per-player `tried` table cleared on `PlayerRemoving`.
+
+</Do>
+
+<Do expect="Surviving a drill awards BADGE_FIRST_DRILL once, and the finishing wrench swing on the drone awards BADGE_DRONE_DOWN once.">
+
+Call `BadgeAwards.award(player, "FIRST_DRILL")` in `RoundService.luau` when a player survives a drill, and `BadgeAwards.award(player, "DRONE_DOWN")` in `CombatService.luau` when a player's wrench swing destroys the drone.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="leaderboards-sign" level={2} start="m11-two-places" criteria={[
+  "A SurfaceGui on a sign near the shop lists the top five names and scores",
+  "It refreshes once a minute from the server",
+  "Names are looked up once and cached"
+]} hints={[
+  "The server builds the SurfaceGui, so every client sees the same board.",
+  "GetNameFromUserIdAsync yields; wrap it in pcall.",
+  "Do not read the store from the client: it cannot."
+]}>
+
+Show the global top five on a sign in the yard.
+
+</Challenge>
+
+<Challenge id="leaderboards-badges-rules" level={3} start="m14-ship" test="leaderboards-badges" criteria={[
+  "challenges/work/leaderboard_badges.luau turns a coin amount into a whole, valid ordered score: rounded down, and 0 for a negative number, NaN or infinity",
+  "It lists the badges a round earns in this order: FIRST_DRILL when the player survived, then DRONE_DOWN when the drone went down. A badge already owned is left out",
+  "It never changes the owned table it is given (the test passes a frozen one)",
+  "It turns entries, best first, into rows that read \"1. Mira - 155\" (rank, name, score), with rank 1 on the first row and no rows for no entries",
+  "challenges/leaderboards-badges.luau prints TEST PASS for every check"
+]} hints={[
+  "Ordered stores take whole numbers: floor, and never below 0. NaN is not equal to itself, so test it before you floor.",
+  "A badge already owned is never in the award list.",
+  "Rank 1 is the first row, not 0."
+]}>
+
+Write the scoring and award rules as pure functions in the learner file. Start from the `m14-ship` tag in the game repo, and see the solution in `challenges/solutions/leaderboards-badges.md`. The capstone's `capstone_leaderboard` challenge builds on the same ideas.
+
+</Challenge>
+
+<Ask id="badge-cost" kind="number" skills={["badges"]} data={{
+  prompt: "You create 7 badges for one experience on the same day (GMT). How many Robux does it cost?",
+  answer: 200,
+  unit: "Robux",
+  hint: "5 are free in each 24-hour period.",
+  explain: "The first 5 are free and the 2 extra cost 100 Robux each, so 200 Robux."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="datastore-budget-plan" stage="retire" />
+
+<Recap points={[
+  "leaderstats ranks only this server; an OrderedDataStore of whole-number scores, written by the server, makes a global board and can feed the PlayerList's Global view.",
+  "Sorted reads are scarce (about 5 + 2 × players per server per minute): refresh on a timer and cache names.",
+  "Award badges from the server after the moment is confirmed, check enabled and owned first, and save them for real achievements."
+]} analogies={["datastore-budget-plan"]} review={["ordered-value", "refresh-rate", "badge-from-client"]} next="m6-data-multiplayer/lobby-and-teleport" />
+
+<Narration>
+
+Open the player list in Beacon Yard. It shows everyone's coins. Close the server and the ranking is gone. That list reads leaderstats, which only lives as long as the server.
+
+A global board needs an ordered data store. It holds whole numbers and can hand them back sorted, a page at a time, up to a hundred per page. Your server writes each player's best coin haul from a match. Never a number the client sends.
+
+Roblox's player list can even show it for you now. In a beta, you register one ordered store in Creator Hub, and the list gets Friends and Global views. Roblox reads the scores. Writing and checking them is still your job.
+
+Sorted reads are scarce, about five plus two per player each minute on a server. Think of it as a small prepaid data plan. And here the plan picture breaks. When you run out, calls do not fail at once. They wait in a queue and get slower, and only fail when the queue is full. So a board that refreshes too often looks slow before it looks broken. Refresh once a minute.
+
+Badges are awards in the player's inventory. You can create five a day for free. Award them from the server, only after the moment is confirmed, and only for things worth remembering: your first drill survived, the drone downed. Not for joining.
+
+</Narration>
+
+</Step>

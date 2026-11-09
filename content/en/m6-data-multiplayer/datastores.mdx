@@ -1,0 +1,438 @@
+---
+title: "DataStores: saving without losing a single coin"
+module: m6-data-multiplayer
+order: 1
+kind: concept
+minutes: 70
+prereqs:
+  - m3-client-server/security
+  - m4-gameplay/coins
+objectives:
+  - Load and save a player's profile with GetDataStore, UpdateAsync and pcall, and explain why a failed load must never be saved over
+  - Explain last-write-wins, session locks and why a lock must be renewed while the player is in the server
+  - Work out the request budgets and limits that apply to Beacon Yard, and pick when to save
+summary: Save Roblox player data safely by reading Beacon Yard's hand-rolled DataService, with UpdateAsync, session locks, failed-load protection, request budgets and when to save.
+milestone: m06-drone-wrench
+---
+
+<Step id="rejoin" title="Stop, play again, and the coins are still there">
+
+Collect a few coins in a published copy of Beacon Yard, stop the playtest, and press Play again. The leaderboard shows the same number. Between those two sessions the server that held your coins shut down, and a new one started with nothing in memory. The coins came back from a <Term id="datastore" />.
+
+<Clip src="/media/datastores/rejoin-coins.mp4" poster="/media/datastores/rejoin-coins-poster.jpg" transcript="/media/datastores/rejoin-coins.vtt" title="Coins survive a new session" beats={[
+  { t: 5, do: "Say where the coins live while you play: the DataStore or server memory." },
+  { t: 11, do: "Predict the coin count before the new session shows it." }
+]}>
+Coins go up in memory, the session stops and saves, and the next session loads them.
+</Clip>
+
+<Ask id="where-coins-live" kind="mcq" skills={["datastores"]} data={{
+  prompt: "While you play, where does DataService.addCoins put a new coin?",
+  options: [
+    "In the profile table in server memory; the DataStore is written later",
+    "Straight into the DataStore on every pickup",
+    "In leaderstats only",
+    "In the client's memory"
+  ],
+  answer: 0,
+  why: [
+    "The server increases profile.coins in memory and persists the profile later.",
+    "Saving on every pickup would use more requests than updating the in-memory profile.",
+    "leaderstats mirrors the balance, while the profile holds its real value.",
+    "The client displays the balance that the server maintains."
+  ],
+  hint: "Read addCoins: does it call the DataStore?",
+  explain: "addCoins changes profile.coins in memory and copies it to leaderstats. Saving every pickup would burn the request budget; the profile is written on leave, on shutdown and at checkpoints."
+}} />
+
+</Step>
+
+<Step id="the-vault" title="A bank vault in another city">
+
+A DataStore is a key-value store that lives outside your game server. You get one by name with `DataStoreService:GetDataStore("BeaconYard_v1")`, and Beacon Yard keeps one record per player under the key `tostring(player.UserId)`<Cite id="rbx-data-stores" />.
+
+<Analogy id="datastore-vault" stage="introduce" />
+
+<Concept analogy="datastore-vault">
+
+The DataStore is a bank vault in another city. Every visit is a trip: it takes time, and it can fail. You keep a working copy at home (the profile in server memory) and only go to the vault when you need to.
+
+</Concept>
+
+Every call can throw, so every call is wrapped in `pcall`. Even `GetDataStore` throws in Studio when **Enable Studio Access to API Services** is off, and in a place that was never published. DataService handles that by keeping the profile in memory for the session and warning once.
+
+<Source file="game/src/server/DataService.luau" at="m06-drone-wrench" start="local function getStore(): DataStore?" end="store = result :: DataStore" />
+
+<Ask id="store-off" kind="mcq" skills={["datastores", "studio"]} data={{
+  prompt: "You play an unpublished copy of the place. What does DataService do?",
+  options: [
+    "Warns once that the DataStore is unavailable and keeps coins in memory for this session",
+    "Crashes the server script",
+    "Saves to a local file instead",
+    "Kicks the player"
+  ],
+  answer: 0,
+  why: [
+    "The failed store lookup produces a warning and the session continues with temporary profiles in memory.",
+    "The protected lookup handles the failure so the rest of the session can continue.",
+    "The fallback stores data in server memory, which disappears when the session ends.",
+    "Being unable to access the store does not prevent the player from playing this session."
+  ],
+  hint: "Read the pcall branch in getStore.",
+  explain: "getStore catches the error, warns once and returns nil. Every later save sees no store and does nothing, so the session keeps working."
+}} />
+
+</Step>
+
+<Step id="teller" title="UpdateAsync: the teller shows you the balance first">
+
+`SetAsync(key, value)` writes blindly. `UpdateAsync(key, transform)` reads the current value, passes it to your function, and writes whatever the function returns. Return `nil` and nothing is written<Cite id="rbx-data-stores" />. DataService loads a player with one `UpdateAsync` that reads the record and takes the session lock in the same step.
+
+<Analogy id="update-async-teller" stage="introduce" />
+
+<Concept analogy="update-async-teller">
+
+UpdateAsync is a teller who shows you the balance before you write the new amount. If someone changed the account while you were writing, the teller hands you the newer balance and asks you to write again.
+
+</Concept>
+
+<Analogy id="update-async-teller" stage="use" />
+
+<Source file="game/src/server/DataService.luau" at="m06-drone-wrench" start="dataStore:UpdateAsync(tostring(userId), function(previous: unknown): SavedRecord?" end="sessionAt = os.time()," />
+
+<Analogy id="update-async-teller" stage="break" />
+
+Because the teller may hand the slip back, the transform can run more than once. So it must not yield, and it must not have side effects you cannot repeat, such as granting a badge.
+
+<Ask id="transform-twice" kind="fix" skills={["datastores"]} data={{
+  prompt: "Which line makes this transform unsafe?",
+  lines: [
+    "store:UpdateAsync(key, function(old)",
+    "    old = old or { coins = 0 }",
+    "    BadgeService:AwardBadgeAsync(userId, FIRST_SAVE_BADGE)",
+    "    old.coins += 5",
+    "    return old",
+    "end)"
+  ],
+  answer: 2,
+  fixed: "-- award the badge after UpdateAsync returns successfully",
+  hint: "Which line yields, and would be wrong to repeat?",
+  explain: "AwardBadgeAsync yields and talks to another service. If UpdateAsync retries the transform, it runs again. Keep the transform pure: read the old value, return the new one."
+}} />
+
+</Step>
+
+<Step id="last-write" title="Two servers, one key">
+
+Here is the question the vault picture hides: what happens when two servers write the same key?
+
+<Analogy id="datastore-vault" stage="use" />
+
+<Analogy id="datastore-vault" stage="break" />
+
+A DataStore keeps only the last write. If server A writes 120 coins and server B then writes 80, the key says 80 and A's coins are gone. This happens for real when a player leaves one server and joins another before the first one has saved.
+
+<Sim name="datastore-race" poster="/media/datastores/datastore-race-poster.png" goal="Lose a coin with SetAsync, then stop it with UpdateAsync and a session lock." share>
+Two servers and one key. Drag GetAsync, SetAsync, UpdateAsync, leave and crash onto each timeline and press Run.
+</Sim>
+
+<Ask id="lose-a-coin" kind="order" skills={["datastores"]} data={{
+  prompt: "Order these events so the player loses coins.",
+  items: [
+    "Server A loads 100 coins",
+    "The player earns 20 more in A (120 in A's memory)",
+    "The player hops to server B, which loads 100 before A has saved",
+    "Server A saves 120 on leave",
+    "Server B saves 100 later, overwriting 120"
+  ],
+  hint: "The last write wins.",
+  explain: "B loaded before A's save landed, so B's copy is stale. Whatever B writes last replaces A's 120. A session lock stops B from loading until A has saved and let go."
+}} />
+
+</Step>
+
+<Step id="session-lock" title="A sign-out sheet on the vault">
+
+DataService writes two extra fields into the record: `sessionJob`, the `JobId` of the server that holds the player, and `sessionAt`, when it took the lock. Another server that finds a lock younger than 45 seconds, owned by a different JobId, leaves the record alone and keeps that visit's coins in memory only.
+
+<Analogy id="session-lock-signout" stage="introduce" />
+
+<Concept analogy="session-lock-signout">
+
+A session lock is a sign-out sheet on the vault door: "Server A has this account, signed at 14:02." Another server reads the sheet and waits. The 45-second expiry is there because a crashed server never comes back to sign the account back in.
+
+</Concept>
+
+<Analogy id="session-lock-signout" stage="use" />
+
+<Source file="game/src/server/DataService.luau" at="m06-drone-wrench" start="local function lockHeld(record: StoredProfile): boolean" end="return owner ~= nil" />
+
+<Analogy id="session-lock-signout" stage="break" />
+
+Nobody enforces the sheet. It works only because every server that touches the key checks it. And a lock needs renewing: Roblox's guide says to keep accessing the key while the data is in memory, usually from an autosave loop<Cite id="rbx-player-data-purchasing" />. DataService takes its lock at join and refreshes it only when something calls `DataService.save`, such as a Coin Pack purchase. Read `lockHeld` with that in mind.
+
+<Ask id="stale-lock" kind="mcq" skills={["datastores", "session-lock"]} data={{
+  prompt: "A player has been in server A for ten minutes, and no save has refreshed sessionAt since they joined. Server B checks the key. What does lockHeld return on B?",
+  options: [
+    "false: sessionAt is ten minutes old, past the 45-second window, so B may claim the key",
+    "true: A still holds the player",
+    "It throws, because two servers cannot read one key",
+    "true, because JobId never expires"
+  ],
+  answer: 0,
+  why: [
+    "B sees a timestamp older than 45 seconds, so the freshness check no longer protects that session.",
+    "A can still be running even though the timestamp it last saved has expired.",
+    "Both servers can access the same key, which is why they need a session lock.",
+    "The comparison uses the saved time as well as the job identifier, so the lock can age out."
+  ],
+  hint: "Compare os.time() - sessionAt with LOCK_SECONDS.",
+  explain: "The check only looks at age and owner. Without an autosave that refreshes sessionAt, a long session's lock looks expired. This is the gap ProfileStore closes in the next lesson: it saves and renews every few minutes."
+}} />
+
+</Step>
+
+<Step id="never-save-zero" title="Never save over a failed load">
+
+The worst DataStore bug is quiet. A load fails, the server gives the player a blank profile, and on leave it saves that blank profile over their real one. DataService prevents this with one table, `savable`: a player's key is only written if the load succeeded and this server owns the lock.
+
+<Ask id="savable-false" kind="predict" skills={["datastores"]} data={{
+  prompt: "The load for player 42 throws a network error. What does onPlayerRemoving do later?",
+  code: "savable[42] = false -- the claim failed\n-- ... player plays, earns 30 coins ...\nsaveUser(42, profile, true)",
+  options: [
+    "Returns false without writing; the stored record keeps its real coins",
+    "Writes 30 coins over the stored record",
+    "Retries the load, then saves",
+    "Writes 0 coins"
+  ],
+  answer: 0,
+  why: [
+    "The failed claim leaves the player unsavable, so saveUser returns false before a write.",
+    "The 30 coins live in the temporary profile, which the false flag prevents saveUser from writing.",
+    "The guard checks the existing failure flag and exits without retrying the load.",
+    "The early return keeps the stored record untouched instead of replacing it with a default balance."
+  ],
+  hint: "Read the first line of saveUser.",
+  explain: "saveUser returns false at once when savable is not true. The player loses the 30 coins from this visit, which is bad, but keeps everything they had, which matters far more."
+}} />
+
+</Step>
+
+<Step id="budget" title="A prepaid data plan">
+
+Every DataStore call spends from a budget that refills each minute. For standard stores, the whole experience gets **300 + 40 × concurrent users** reads per minute and **300 + 20 × concurrent users** writes per minute, shared with Open Cloud. `UpdateAsync` spends one of each. Each server also has its own default limit of **60 + 40 × players** per minute for reads and for writes. Past the budget, calls queue; each queue holds 30 requests, and beyond that they fail with errors 301 to 306<Cite id="rbx-ds-limits" />.
+
+<Analogy id="datastore-budget-plan" stage="introduce" />
+
+<Concept analogy="datastore-budget-plan">
+
+The budget is a prepaid data plan that tops up every minute. Spend it all and your calls wait in line; if the line is full, they are dropped.
+
+</Concept>
+
+<Run id="ds-budget" expect={`reads 2300 writes 1300
+writes per player per minute 26
+burst of 12 saves uses 12 reads and 12 writes`}>
+
+```luau
+-- Per-minute standard DataStore budgets for the whole experience.
+local function reads(ccu) return 300 + 40 * ccu end
+local function writes(ccu) return 300 + 20 * ccu end
+
+local ccu = 50
+print("reads " .. reads(ccu) .. " writes " .. writes(ccu))
+print("writes per player per minute " .. writes(ccu) / ccu)
+-- A server shutting down saves all its players at once:
+-- each UpdateAsync spends one read and one write.
+local onShutdown = 12
+print("burst of " .. onShutdown .. " saves uses " .. onShutdown .. " reads and " .. onShutdown .. " writes")
+```
+
+</Run>
+
+Keys and store names are limited to 50 characters, and a value to 4,194,304 characters. One key can also move at most 25 MB a minute when read and 4 MB a minute when written, across all servers. The whole experience has a storage limit of 500 MB plus 1 MB for each player who has ever joined<Cite id="rbx-ds-limits" />. Beacon Yard's record is a few numbers, so size is never the risk. The budget looks generous per player, about 26 writes a minute at 50 players, but it is shared by every server and by Open Cloud, and it is spent in bursts: everyone leaving at once, or a shutdown saving a full server. Save at the moments that matter, not on every coin.
+
+<Ask id="per-server" kind="number" skills={["datastores"]} data={{
+  prompt: "A Beacon Yard server has 8 players. What is its default per-server limit for standard reads per minute?",
+  answer: 380,
+  hint: "60 + 40 × players.",
+  explain: "60 + 40 × 8 = 380 reads per minute on that server, inside the larger experience-wide budget."
+}} />
+
+</Step>
+
+<Step id="when-to-save" title="When to save">
+
+Roblox's best practices give four moments: load once when the player joins, save when they leave, save when the server shuts down, and save at checkpoints that matter, such as a purchase<Cite id="rbx-ds-best-practices" />. Add an autosave every few minutes so a crash loses little and the lock stays fresh.
+
+DataService saves on `PlayerRemoving` and in `game:BindToClose`, tries a failed save up to 4 times (1 initial try and 3 retries) one second apart, and releases the lock in the final save by writing `sessionJob = ""` and `sessionAt = 0`.
+
+During Play in Studio, reading the stored record back from the server command bar with `GetAsync` prints JSON in this shape:
+
+```text
+{"coins":15,"speedOwned":false,"sessionJob":"","sessionAt":<current os.time()>}
+```
+
+<Ask id="empty-job" kind="mcq" skills={["datastores", "session-lock"]} data={{
+  prompt: "During Play in Studio, GetAsync prints a record with sessionAt set to the current os.time() and sessionJob equal to \"\". Why is sessionJob empty here?",
+  options: [
+    "game.JobId is an empty string in Studio, so a Studio server writes \"\" even while holding the lock",
+    "The last save released the lock and set sessionAt to 0",
+    "The save failed",
+    "The player is banned"
+  ],
+  answer: 0,
+  why: [
+    "Studio supplies an empty JobId, which explains the blank owner alongside a current timestamp.",
+    "A released lock would have a zero sessionAt, while this timestamp is current.",
+    "An empty JobId is normal in Studio and does not prove that the write failed.",
+    "The session owner field describes the writing job rather than the player's moderation status."
+  ],
+  hint: "Check whether sessionAt is 0, and recall what game.JobId holds inside Studio.",
+  explain: "A releasing save writes both sessionJob = \"\" and sessionAt = 0. When sessionAt is non-zero and sessionJob is \"\", the record was written by Studio, where game.JobId is always \"\"."
+}} />
+
+</Step>
+
+<Step id="pros" title="What pros use">
+
+Beacon Yard writes its own data layer so you can see every moving part. Most shipped games use a library that has already met every edge case.
+
+<Alternatives items={[
+  { name: "Hand-rolled (DataService)", what: "Your own GetDataStore, UpdateAsync, lock and retry code.", when: "Learning, very small games, or unusual data that no library fits.", tradeoffs: "Every edge case is yours: lock renewal, autosave, shutdown, duplicates.", link: "https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing" },
+  { name: "ProfileStore", what: "loleris's session-locked profile module, the successor to ProfileService.", when: "Most games with player data; the next lesson migrates Beacon Yard to it.", tradeoffs: "Its own record format and rules to learn; not for leaderboards or global state.", link: "https://github.com/MadStudioRoblox/ProfileStore" },
+  { name: "ProfileService (legacy)", what: "ProfileStore's predecessor.", when: "Only in games that already use it.", tradeoffs: "Superseded by ProfileStore; do not start new work with it.", link: "https://github.com/MadStudioRoblox/ProfileService" },
+  { name: "DataStore2 (legacy)", what: "An older caching and backup wrapper by Kampfkarren.", when: "Maintaining an older game.", tradeoffs: "Repository last updated in 2023; no session locking.", link: "https://github.com/Kampfkarren/Roblox" }
+]} />
+
+<Pro>
+
+A professional data layer has one module that owns every read and write, a version number in the record so old data can be migrated, a session lock that is renewed by an autosave, and a rule that a failed load is never saved over. They test it with DataStores turned off, with throttling, and with two servers on the same key before launch.
+
+</Pro>
+
+<Ask id="pro-rules" kind="multi" skills={["datastores"]} data={{
+  prompt: "Which of these does Beacon Yard's DataService already do?",
+  options: [
+    "Wrap every DataStore call in pcall",
+    "Refuse to save a key whose load failed",
+    "Release the lock in the final save",
+    "Autosave every few minutes to renew the lock",
+    "Try a save up to 4 times when it fails"
+  ],
+  answer: [0, 1, 2, 4],
+  hint: "Search DataService for a loop that saves on a timer.",
+  explain: "It has pcall everywhere, the savable guard, the releasing save and up to 4 save attempts. It has no autosave loop, which is why its lock can look expired during a long session."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: see your record">
+
+<BuildAlong from="m06-drone-wrench" files={["src/server/DataService.luau"]}>
+
+<Do expect="Creator Hub lists the place, and Studio's title bar shows its name instead of a local file.">
+
+Publish your copy of the place to Roblox as a private experience (File, Publish to Roblox). DataStores only work in a published place.
+
+</Do>
+
+<Do expect="Experience Settings, Security shows Enable Studio Access to API Services switched on.">
+
+Open **File > Experience Settings**, choose **Security**, and turn on **Enable Studio Access to API Services**. Use a test experience, never a live one: Studio now writes to real keys.
+
+</Do>
+
+<Do expect="Output shows your coin count, then the same count after you stop and play again.">
+
+Play, collect three coins, stop, and play again. Check the leaderboard.
+
+</Do>
+
+<Do expect="Output prints one JSON string with coins, speedOwned, sessionJob and sessionAt.">
+
+During Play, switch the command bar to the server and run `print(game:GetService("HttpService"):JSONEncode(game:GetService("DataStoreService"):GetDataStore("BeaconYard_v1"):GetAsync(tostring(game.Players:GetPlayers()[1].UserId))))`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="datastores-autosave" level={2} start="m06-drone-wrench" criteria={[
+  "DataService saves every player's profile on a timer shorter than LOCK_SECONDS without releasing the lock (for example, raise LOCK_SECONDS to 180 and save every 120 seconds, or save every 30 seconds for the 45-second lock)",
+  "The loop skips players whose key is not savable",
+  "A save failure only warns; the loop keeps running"
+]} hints={[
+  "DataService.save already saves without releasing.",
+  "task.spawn one loop in DataService.start.",
+  "LOCK_SECONDS starts at 45 in m06. Your autosave interval must be shorter than LOCK_SECONDS, or the lock expires between saves."
+]}>
+
+Add the autosave DataService is missing, so its lock stays fresh during long sessions.
+
+</Challenge>
+
+<Challenge id="datastores-daily" level={3} start="m14-ship" test="datastores" criteria={[
+  "DataService.claimDaily(player) returns granted and the new coin count",
+  "The first claim of a day adds 15 coins, updates leaderstats and saves via DataService.save(player); a second claim the same day adds nothing",
+  "Self-check, the test does not grade it: if DataService.save(player) fails, claimDaily rolls back the coins and lastDailyDay",
+  "DataService.readSaved(player.UserId) returns the saved lastDailyDay and coins, and challenges/datastores.luau prints TEST PASS for every check"
+]} hints={[
+  "The day is workspace:GetAttribute(\"TestDailyDay\") when set, else math.floor(os.time() / 86400).",
+  "Add lastDailyDay: number? to ProfileData in src/server/DataMigration.luau so strict Luau allows the field on m14-ship.",
+  "Call DataService.save(player) right after granting (in a published place with Studio Access to API Services enabled), and roll back if it returns false."
+]}>
+
+Add a daily reward that is saved with the profile. Grade it on a branch from `m14-ship` (where ProfileStore runs `DataService`, covered in the next lesson) in a published place with API Services enabled. The test is `challenges/datastores.luau`, and the solution is `challenges/solutions/datastores.md`.
+
+</Challenge>
+
+<Ask id="daily-why-save" kind="mcq" skills={["datastores"]} data={{
+  prompt: "Suppose you add a lastDailyDay field to the record that m06's hand-rolled DataService saves. Why must its UpdateAsync transform copy that field into the table it returns?",
+  options: [
+    "The transform's return value replaces the whole record, so a field it leaves out is erased",
+    "Because UpdateAsync only stores numbers",
+    "To make the daily reward faster",
+    "It does not need to; Roblox merges records"
+  ],
+  answer: 0,
+  why: [
+    "The transform must carry lastDailyDay forward because its return replaces the saved record.",
+    "A record can be a table, and the daily field needs to be in the returned table.",
+    "This protects the stored daily state rather than making the reward code faster.",
+    "UpdateAsync writes what the transform returns without merging omitted fields back in."
+  ],
+  hint: "UpdateAsync writes exactly what the function returns.",
+  explain: "The returned table is the new record. Any field you do not copy across is gone, which is how a forgotten field silently resets."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="update-async-teller" stage="retire" />
+
+<Recap points={[
+  "Keep the profile in server memory; load with UpdateAsync in pcall, and never save a key whose load failed.",
+  "The last write wins, so a session lock (sessionJob and sessionAt, 45 seconds) stops a second server; it must be renewed while the player stays.",
+  "Budgets refill every minute: 300 + 40 × CCU reads, 300 + 20 × CCU writes, 60 + 40 × players per server; save on leave, on shutdown and at checkpoints."
+]} analogies={["datastore-vault", "update-async-teller", "session-lock-signout", "datastore-budget-plan"]} review={["transform-twice", "stale-lock", "savable-false"]} next="m6-data-multiplayer/profilestore" />
+
+<Narration>
+
+Collect some coins, stop, press Play again, and the coins are back. The server that held them shut down. They came back from a DataStore.
+
+Think of it as a bank vault in another city. Every trip takes time and can fail. So the game keeps a working copy in server memory, and only visits the vault when it has to: when you join, when you leave, when the server shuts down, and after a purchase.
+
+To save, Beacon Yard uses UpdateAsync. It is a teller who shows you the balance before you write the new one. The teller may hand the slip back and ask you to write again, so your function must be quick and must not do anything you cannot repeat.
+
+Here the vault picture breaks. The vault keeps only the last write. If two servers write the same key, one of them silently undoes the other. So the game writes a sign-out sheet into the record: which server has the player, and when it signed. Another server sees a fresh signature and waits. Nobody enforces the sheet, and a lock that is never renewed looks expired after forty-five seconds.
+
+Two more rules. Never save over a load that failed, or you replace real coins with zeros. And mind the budget. It refills every minute, like a prepaid data plan. Do not spend it on every coin.
+
+</Narration>
+
+</Step>

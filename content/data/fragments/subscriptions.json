@@ -1,0 +1,67 @@
+{
+  "analogies": [
+    {
+      "id": "membership-card",
+      "concept": "Subscription status",
+      "says": "A gym membership card checked at the door",
+      "maps": [
+        {
+          "analogy": "The membership card",
+          "real": "An active, paid subscription (IsSubscribed true)"
+        },
+        {
+          "analogy": "The check at the door",
+          "real": "GetUserSubscriptionStatusAsync on the server when the player joins"
+        },
+        {
+          "analogy": "The front desk phone ringing when a membership changes",
+          "real": "Players.UserSubscriptionStatusChanged, which only server scripts receive"
+        },
+        {
+          "analogy": "Member perks: towels, classes",
+          "real": "The daily stipend, the trail and the premium season track"
+        }
+      ],
+      "breaksWhen": "A gym can photocopy your card and keep it on file. Your game must not: the status is asked from Roblox every session, and only what was granted (the stipend day, the claimed tiers) is saved in the profile",
+      "trueModel": "MarketplaceService:GetUserSubscriptionStatusAsync(player, subscriptionId) on the server returns IsSubscribed and IsRenewing. Check it on join and again on Players.UserSubscriptionStatusChanged. Keep the answer in server memory or a server-set attribute, and save only the grants it led to.",
+      "side": "server"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-subscription-design",
+      "title": "Subscription design",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/subscription-design",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-season-pass-design",
+      "title": "Season pass design",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/season-pass-design",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-season-passes-package",
+      "title": "Season Passes feature package",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/resources/feature-packages/season-passes",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-players-subscription-event",
+      "title": "Players class reference source (UserSubscriptionStatusChanged)",
+      "publisher": "Roblox creator-docs on GitHub",
+      "url": "https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/Players.yaml",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-subscription-state",
+      "title": "SubscriptionState",
+      "publisher": "Roblox Engine API Reference",
+      "url": "https://create.roblox.com/docs/reference/engine/enums/SubscriptionState",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

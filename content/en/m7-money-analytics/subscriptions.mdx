@@ -1,0 +1,392 @@
+---
+title: "Recurring revenue: subscriptions and a season pass"
+module: m7-money-analytics
+order: 3
+kind: project
+minutes: 70
+prereqs:
+  - m7-money-analytics/monetization
+  - m6-data-multiplayer/profilestore
+objectives:
+  - Sell a Yard Crew subscription and check it on the server on join and whenever it changes, without ever saving the status
+  - Pay a daily stipend through CrewService and test pure season-track reward and rollover rules
+  - Apply Roblox's subscription rules and payout terms, and choose between a subscription, a pass and a per-season product for premium content
+summary: Add a monthly Yard Crew subscription to Beacon Yard with server-side status checks, a daily stipend, and pure season-track claim and rollover rules that feed into Module 15's live season pipeline.
+milestone: m14-ship
+---
+
+<Step id="the-offer" title="Yard Crew: a membership, not a purchase">
+
+A new card sits in the quartermaster's shop: **Yard Crew, every month: 20 coins each day you play, a copper trail behind your character, and the premium Scrap Rush rewards.** It renews until the player cancels it.
+
+That is a **subscription**. A game pass is bought once and kept. A subscription keeps its benefits only while the player keeps paying. It renews every month, and you price it in Robux (49 Robux or more) or in local currency at $2.99, $4.99, $7.99, $9.99 or $14.99. Local currency needs an account verified by ID or phone, sells on the web, the App Store and Google Play, and is not offered in some countries<Cite id="rbx-subscriptions" />.
+
+Two limits shape the design. A game can have up to 50 subscriptions, and a player can own all of them at once: Roblox does not support "Bronze, Silver, Gold" tiers where one replaces another<Cite id="rbx-subscriptions" />. So Yard Crew is one clear bundle, not a ladder.
+
+<Ask id="tiers" kind="mcq" skills={["monetization", "subscriptions"]} data={{
+  prompt: "A teammate wants Yard Crew Bronze, Silver and Gold, where buying Gold replaces Silver. What do you tell them?",
+  options: [
+    "Roblox does not support mutually exclusive tiers; make each subscription a distinct set of benefits",
+    "Fine, Roblox cancels the lower tier automatically",
+    "Fine, but only in local currency",
+    "Use three game passes instead, they renew monthly too"
+  ],
+  answer: 0,
+  why: [
+    "The docs say all of a game's subscriptions can be owned at once and tiered, mutually exclusive subscriptions are not available.",
+    "Nothing cancels another subscription when one is bought; a player can hold every subscription the game sells.",
+    "The tier limit applies to Robux and local currency subscriptions alike.",
+    "A game pass is a one-time purchase and never renews."
+  ],
+  hint: "Can a player own two of a game's subscriptions at the same time?",
+  explain: "Every subscription in a game can be owned at once, so tiers would charge a Gold member for Silver too. Design separate bundles, or one bundle."
+}} />
+
+</Step>
+
+<Step id="the-check" title="Checking the card at the door">
+
+<Analogy id="membership-card" stage="introduce" />
+
+<Concept analogy="membership-card">
+
+A subscription is a gym membership card. The gym checks it at the door, and the front desk gets a call when a membership starts or ends. Members get the perks for as long as the card is valid.
+
+</Concept>
+
+The check at the door is `MarketplaceService:GetUserSubscriptionStatusAsync(player, subscriptionId)` on the server. It returns `IsSubscribed` and `IsRenewing`. `IsSubscribed` is true only once the payment has gone through, so a first purchase still processing reads false<Cite id="rbx-marketplace-class" />. The subscription id is a string such as `"EXP-11111111"`, not a number<Cite id="rbx-subscriptions" />.
+
+The phone call is `Players.UserSubscriptionStatusChanged(player, subscriptionId)`. Only server scripts receive it, and the server re-checks only after the purchase window closes. A player who subscribes from the game's Store tab while already playing is noticed the next time you prompt them: the prompt tells them they are subscribed, and the event fires when it closes<Cite id="rbx-players-subscription-event" />.
+
+The client opens the prompt with `PromptSubscriptionPurchase` and reads the localized price with `GetSubscriptionProductInfoAsync`, which works only on the client<Cite id="rbx-marketplace-class" />.
+
+<Ask id="which-side" kind="match" skills={["monetization", "subscriptions", "client-server"]} data={{
+  prompt: "Match each call to where Yard Crew runs it.",
+  pairs: [
+    ["GetUserSubscriptionStatusAsync", "Server, on join and when the status changes"],
+    ["Players.UserSubscriptionStatusChanged", "Server only: the event never reaches a client"],
+    ["GetSubscriptionProductInfoAsync", "Client only, to show the player's local price"],
+    ["PromptSubscriptionPurchase", "Client, when the player presses the Yard Crew card"]
+  ],
+  hint: "Anything that grants a perk runs on the server; the price in local currency is the client's.",
+  explain: "The server decides membership. The client only shows the offer and its price."
+}} />
+
+</Step>
+
+<Step id="no-photocopies" title="Where the card picture breaks">
+
+<Analogy id="membership-card" stage="use" />
+
+Beacon Yard keeps the answer the way `PassService` keeps the Speed Pass: a new `CrewService` asks on join and on every status change, and writes a server-set player attribute, `YardCrew`. A client cannot set it. A failed web call keeps the old answer, so a hiccup never strips a member mid-session. The trail, the stipend and the premium track all read that attribute.
+
+<Analogy id="membership-card" stage="break" />
+
+<Ask id="save-status" kind="mcq" skills={["monetization", "subscriptions", "datastores"]} data={{
+  prompt: "To skip a web call, a teammate wants to save YardCrew = true in the player's profile and read it on the next join. What goes wrong?",
+  options: [
+    "A cancelled or refunded member keeps the perks, because the saved copy never learns the membership ended",
+    "Nothing: ProfileStore keeps the value fresh",
+    "The profile gets too big to save",
+    "Roblox refuses to save a boolean"
+  ],
+  answer: 0,
+  why: [
+    "Status changes happen at Roblox, often while the player is offline; only asking Roblox each session sees them.",
+    "ProfileStore saves what you write. It has no idea a subscription ended.",
+    "A single boolean adds almost nothing to the profile.",
+    "Booleans save fine; the problem is that the saved one goes stale."
+  ],
+  hint: "Who knows when a membership ends?",
+  explain: "Save what you granted, such as the day of the last stipend, and ask Roblox for the status every session. A photocopied card is still valid in the drawer after the membership ends."
+}} />
+
+</Step>
+
+<Step id="the-rules" title="The rules of a subscription">
+
+Roblox's subscription guidelines are short and strict<Cite id="rbx-subscriptions" />:
+
+- Give the same benefits whatever platform the player bought on.
+- Honour the benefits for the full term, and never revoke them behind the scenes.
+- Never ask for extra tasks, such as a social media post, to unlock what was paid for.
+- Never tell players in the game to buy somewhere else.
+- Name and price each subscription clearly. A battle pass may be sold as a subscription.
+
+The words on the card are a promise. "20 coins each day you play" is exactly what the code pays: one stipend per UTC day on which the player joins, with no back pay for days away.
+
+<Ask id="crew-rules" kind="multi" skills={["monetization", "subscriptions", "beacon-yard"]} data={{
+  prompt: "Which of these Yard Crew changes would break the guidelines?",
+  options: [
+    "Quietly cutting the stipend from 20 to 10 coins in the middle of the month",
+    "Requiring members to join a community group before the stipend pays",
+    "Removing the trail once the subscription has ended",
+    "Giving the premium Scrap Rush track only to members",
+    "A sign in the lobby saying the subscription is cheaper on the website"
+  ],
+  answer: [0, 1, 4],
+  hint: "Full term, no extra hoops, no steering elsewhere.",
+  explain: "Changing the promise mid-term, adding a task and pointing buyers elsewhere all break the rules. Ending perks after the paid term is how subscriptions work, and a premium track sold as a subscription is explicitly allowed."
+}} />
+
+</Step>
+
+<Step id="money" title="What a subscription earns">
+
+Subscription revenue arrives as Robux either way, but the split differs. Priced in Robux, you earn 70 percent every month, held about 5 days like other sales. Priced in local currency, you earn 70 percent of the base price in the first month and 100 percent from the second month on, at 1 Robux per US cent, held for 30 days<Cite id="rbx-subscriptions" />. Predict how many more Robux a 6-month $5 local-currency subscriber earns you than a 500-Robux subscriber before pressing Run.
+
+<Run id="sub-revenue" expect={`Robux price 500, 6 months: 2100 Robux
+local $5, 6 months: 2850 Robux`}>
+
+```luau
+-- Roblox's own example: 500 Robux a month, or $5.00 a month (500 Robux base).
+local function robuxPriced(price, months)
+	return math.round(price * 0.7) * months
+end
+local function localPriced(baseRobux, months)
+	return math.round(baseRobux * 0.7) + baseRobux * (months - 1)
+end
+print("Robux price 500, 6 months: " .. robuxPriced(500, 6) .. " Robux")
+print("local $5, 6 months: " .. localPriced(500, 6) .. " Robux")
+```
+
+</Run>
+
+Other terms to know before launch. Subscriptions bought with Robux cannot be refunded. A Robux price can change once every 60 days, and a rise needs 30 days' notice; a local-currency price cannot change at all. Deleting an active subscription refunds every subscriber and pays you nothing, so take it off sale and let the period run out instead<Cite id="rbx-subscriptions" />.
+
+<Ask id="crew-month" kind="number" skills={["monetization", "subscriptions", "beacon-yard"]} data={{
+  prompt: "Yard Crew costs 99 Robux a month. Before any rounding Roblox does, how many Robux does one member earn you each month?",
+  answer: 69.3,
+  tolerance: 0.5,
+  unit: "Robux",
+  hint: "A Robux-priced subscription pays 70 percent every month.",
+  explain: "99 x 0.7 = 69.3 Robux, every month, as long as the member renews."
+}} />
+
+</Step>
+
+<Step id="season" title="A season pass for Scrap Rush">
+
+A **season pass** is a track of reward tiers that players climb by earning season XP, with a free track for everyone and a premium track for paying players. Roblox's design guide gives concrete starting points: about **ten tiers**, a season of about **a month**, at least **a week of rest** between seasons, and frequent, visible progress<Cite id="rbx-season-pass-design" />. Rewards are claimed with a button, uncollected rewards are awarded when the season ends, and a player who upgrades mid-season gets every premium reward for tiers they already reached<Cite id="rbx-season-pass-design" />.
+
+Beacon Yard's season is themed on its Scrap Rush event. Players earn 10 XP for each drill they finish and 10 more for surviving it. The premium track is part of Yard Crew, which is the pattern Roblox's subscription guide describes: subscribers unlock the premium track<Cite id="rbx-subscription-design" />. Before pressing Run, estimate how many survived drills (and roughly how many minutes) it takes to reach tier 1 (100 XP) and tier 10 (3,250 XP).
+
+<Run id="season-pacing" expect={`tier 1: 5 drills, 4.0 minutes
+tier 5: 50 drills, 40.0 minutes
+tier 10: 163 drills, 130.4 minutes`}>
+
+```luau
+-- Cumulative XP per tier; a drill cycle is 40 s active + 8 s cooldown.
+local TIERS = { 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250 }
+local XP_PER_SURVIVED_DRILL = 20
+local CYCLE_SECONDS = 48
+for _, tier in { 1, 5, 10 } do
+	local drills = math.ceil(TIERS[tier] / XP_PER_SURVIVED_DRILL)
+	print(string.format("tier %d: %d drills, %.1f minutes", tier, drills, drills * CYCLE_SECONDS / 60))
+end
+```
+
+</Run>
+
+About two hours of drilling over a month: a few short sessions a week finish the track. A designer who wants it longer raises the late thresholds, not the early ones, so the first tier still comes in the first session.
+
+<Ask id="tier-at" kind="predict" skills={["game-design", "subscriptions", "beacon-yard"]} data={{
+  prompt: "A player has 720 season XP. Which tier have they reached?",
+  code: "local TIERS = { 100, 250, 450, 700, 1000 }\nlocal reached = 0\nfor _, threshold in TIERS do\n\tif 720 >= threshold then\n\t\treached += 1\n\tend\nend\nprint(reached)",
+  options: ["4", "3", "5", "7"],
+  answer: 0,
+  why: [
+    "720 passes 100, 250, 450 and 700, which is four thresholds.",
+    "720 is past 700 as well, the fourth threshold.",
+    "720 has not reached 1000, the fifth threshold.",
+    "7 is the first digit of 720, not a count of thresholds."
+  ],
+  hint: "Count the thresholds that 720 is at or above.",
+  explain: "Tiers are cumulative thresholds, so the tier is how many of them the XP has passed: four."
+}} />
+
+</Step>
+
+<Step id="track-data" title="Where the stipend and track rules live">
+
+Save only what you granted, never the membership boolean itself. For Yard Crew, that starts with `crewStipendDay` in the player's profile, reconciled onto old profiles by `session:Reconcile()` just like `recentPurchaseIds`:
+
+<Source file="game/src/server/DataMigration.luau" at="m14-ship" start="function DataMigration.template(): ProfileData" end="recentPurchaseIds = {}," />
+
+A season track's pure rules (how XP maps to tiers, which rewards are claimable, and what happens on season rollover) stay cleanly separated from server networking. Which season is active is driven by Experience Configs (`ConfigService`), the same system `FlagService` reads for Scrap Rush<Cite id="rbx-configs" />:
+
+<Source file="game/src/server/FlagService.luau" at="m14-ship" start="local ok, result = pcall(function()" end="current.UpdateAvailable:Connect(function()" />
+
+When a profile loads under a new season id, `rollover` compares the track's stored id with the active season: the same season changes nothing, while a new season hands back unclaimed rewards from reached tiers and resets the track. Players are enrolled automatically, which is what the design guide asks<Cite id="rbx-season-pass-design" />. In this lesson you build and test those pure track rules alongside `CrewService` for the subscription itself; Beacon Yard's full live `SeasonService` (wired to `season.json`, `seasonTrack.json` and `season_s01_enabled`) is built in Module 15's <XRef to="m15-running-a-hit/liveops-calendar" /> and <XRef to="m15-running-a-hit/pro-capstone-1" />.
+
+<Ask id="rollover-premium" kind="mcq" skills={["subscriptions", "datastores", "beacon-yard"]} data={{
+  prompt: "season_id changes from s1 to s2. A player reached tier 2 in s1, claimed the free tier 1 only, and is a Yard Crew member today. What does rollover hand back?",
+  options: [
+    "Free tier 2, and premium tiers 1 and 2",
+    "Nothing: a new season wipes the old track",
+    "Free tiers 1 and 2 only",
+    "Premium tiers 1 and 2 only"
+  ],
+  answer: 0,
+  why: [
+    "Unclaimed rewards are awarded at season end: free tier 2 was never claimed, and as a member they get both reached premium tiers.",
+    "The design guide recommends awarding uncollected rewards when the season ends.",
+    "Free tier 1 was already claimed, and the member's premium tiers are missing.",
+    "The unclaimed free tier 2 is missing."
+  ],
+  hint: "List what was reached, then remove what was already claimed.",
+  explain: "Two tiers reached, one free claimed. The leftovers are free tier 2 plus both premium tiers, because the player is a member when the new season loads their profile."
+}} />
+
+</Step>
+
+<Step id="choices" title="How studios sell premium content">
+
+<Alternatives items={[
+  { name: "Subscription unlocks the premium track", what: "Members get the premium track every season while they pay.", when: "Games with a steady monthly cadence, like Beacon Yard's Scrap Rush.", tradeoffs: "You must deliver a season every month and honour the full term; no tiers that replace each other.", link: "https://create.roblox.com/docs/production/game-design/subscription-design" },
+  { name: "A developer product per season", what: "Players buy this season's premium track once, recorded in the profile with the season id.", when: "Irregular seasons, or players who dislike recurring charges.", tradeoffs: "You track ownership yourself and must handle receipts safely, as with the Coin Pack.", link: "https://create.roblox.com/docs/production/monetization/developer-products" },
+  { name: "A game pass", what: "One permanent unlock for every season.", when: "Rarely: only if the premium track never needs to earn again.", tradeoffs: "Sells once per player forever, so later seasons earn nothing from owners.", link: "https://create.roblox.com/docs/production/monetization/passes" },
+  { name: "Season Passes feature package", what: "Roblox's ready-made season pass, built on the Missions and Core packages, with a game pass for the premium track.", when: "A quick start when you do not want to build the UI and data.", tradeoffs: "In beta and needs custom configuration; its data and rules are not yours to shape freely.", link: "https://create.roblox.com/docs/resources/feature-packages/season-passes" }
+]} />
+
+<Pro>
+
+Studios design a subscription around delivery they can keep up: a currency pack, a membership perk and a season of rewards every month, priced against what the same Robux buys elsewhere in the shop<Cite id="rbx-subscription-design" />. They watch the Subscriptions analytics page for new, renewed, resurrected and cancelled members, and wire the purchased, renewed, cancelled and refunded webhooks into their own tools<Cite id="rbx-subscriptions" /><Cite id="rbx-cloud-webhooks" />. When support needs more than yes or no, `GetUserSubscriptionDetailsAsync` on the server returns the `SubscriptionState`, such as a renewal payment still pending, and the next renewal or expiry time<Cite id="rbx-marketplace-class" /><Cite id="rbx-subscription-state" />.
+
+</Pro>
+
+<Ask id="pro-delivery" kind="mcq" skills={["monetization", "subscriptions", "game-design"]} data={{
+  prompt: "Your team can ship a new season only every two or three months. Which premium model fits best?",
+  options: [
+    "A developer product per season, so nobody pays monthly for months with nothing new",
+    "A subscription anyway, the gaps do not matter",
+    "A game pass, so the premium track is sold once",
+    "Three mutually exclusive subscriptions"
+  ],
+  answer: 0,
+  why: [
+    "A one-off purchase per season matches an irregular cadence without charging members during empty months.",
+    "Members who pay monthly during a gap get nothing new, which is how subscribers churn and complain.",
+    "A pass would give every future season away for one price.",
+    "Mutually exclusive subscriptions are not supported."
+  ],
+  hint: "What does a subscriber expect every month?",
+  explain: "A subscription promises something every month. If you cannot deliver monthly, sell each season as its own product."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: Yard Crew and the track rules">
+
+This extends the finished game from `m14-ship` with `CrewService` and the pure `SeasonRules` module (keeping Beacon Yard's live `SeasonService` for Module 15's <XRef to="m15-running-a-hit/liveops-calendar" /> so there is only one season service in the repo). Write the pure rules first, then wire Yard Crew in. Roblox's docs do not describe a Studio test for subscriptions, and this course has not run one, so test the status path with a published private copy and an account that owns the subscription, or by calling `CrewService.set(player, true)` from a test.
+
+<BuildAlong from="m14-ship" files={["challenges/work/season_track.luau", "src/shared/Ids.luau", "src/server/DataMigration.luau", "src/server/CrewService.luau", "src/client/ShopApp.luau"]}>
+
+<Do expect="The level 3 challenge prints TEST PASS for all 20 checks.">
+
+Write the six pure rules (`stipend`, `tier`, `addXp`, `claim`, `claimable`, `rollover`) in `challenges/work/season_track.luau`, then copy the module to `src/shared/SeasonRules.luau`.
+
+</Do>
+
+<Do expect="Creator Hub lists Yard Crew under Monetization, Subscriptions, and Ids.luau has YARD_CREW_SUBSCRIPTION_ID set to an empty string, and your id is only in Ids.local.luau.">
+
+Create the subscription with a cover image, a description that names each benefit exactly, and a Robux price. Subscription ids are strings, so give the new Ids entry a string default and let `Ids.local.luau` accept it.
+
+</Do>
+
+<Do expect="With the id empty, the Output shows one [Ids] warning and every player has YardCrew = false.">
+
+Add `crewStipendDay = 0` to `DataMigration.template()`, then create `CrewService`: call `GetUserSubscriptionStatusAsync` in `pcall` on join and on `Players.UserSubscriptionStatusChanged`, writing the `YardCrew` attribute. On a true answer, pay `SeasonRules.stipend` with 20 coins and save the returned day as `crewStipendDay`.
+
+</Do>
+
+<Do expect="The shop shows the Yard Crew card with the local price and opens the subscription prompt on click.">
+
+In `ShopApp`, read the price with `GetSubscriptionProductInfoAsync` and prompt with `PromptSubscriptionPurchase`. When you reach Module 15 (<XRef to="m15-running-a-hit/liveops-calendar" /> and <XRef to="m15-running-a-hit/pro-capstone-1" />), you will wire Beacon Yard's production `SeasonService` (`season.json` and `seasonTrack.json`) onto the `m17-live-season` track.
+
+</Do>
+
+</BuildAlong>
+
+<Shot id="create-subscription" src="/media/subscriptions/create-subscription.webp" app="browser" hotspots="/media/subscriptions/create-subscription.hotspots.json" alt="Creator Hub, Monetization, Subscriptions, Create Subscription form for the course experience, with the name Yard Crew, a description listing the daily coins, the trail and the premium season track, the Robux payment option and the product type choices.">
+Creating Yard Crew in Creator Hub. The pins mark the payment option, the product type and the description that becomes your promise.
+</Shot>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="subscriptions-season-track" level={3} start="m14-ship" test="subscriptions" criteria={[
+  "stipend pays a member once per UTC day, nothing to non-members, and no back pay for days away",
+  "tier counts cumulative thresholds, and addXp counts only during the running season",
+  "claim names the first failing rule (locked, members-only, claimed) and records free and premium claims separately",
+  "claimable gives a mid-season member every premium tier already reached, and rollover hands back leftovers once, then resets the track",
+  "challenges/subscriptions.luau prints TEST PASS for all 20 checks"
+]} hints={[
+  "Save a day number, math.floor(now / DAY_SECONDS), not a time, and compare days.",
+  "Check locked before members-only, so a guest is told to keep playing before being told to subscribe.",
+  "rollover should call claimable on the old track before it resets anything."
+]}>
+
+Start from the `m14-ship` tag in the game repo and fill in `challenges/work/season_track.luau`. Run it in Play with `game.ServerScriptService.RunGameTests:Invoke("subscriptions", "subscriptions-season-track")`. The written solution is `challenges/solutions/subscriptions.md`.
+
+</Challenge>
+
+<Challenge id="subscriptions-crew-trail" level={2} start="m14-ship, after the build along" criteria={[
+  "A member's character gets a copper Trail between two attachments on the HumanoidRootPart, created by the server",
+  "The trail appears on join for a member and on every respawn, and is removed within a second when YardCrew turns false",
+  "Non-members never get a trail, and the client cannot create one that other players see",
+  "Self-check: the trail respects the ReducedMotion setting by using a shorter Lifetime"
+]} hints={[
+  "Listen to the YardCrew attribute's changed signal on the server, as well as CharacterAdded.",
+  "A Trail needs Attachment0 and Attachment1; make both on the server so they replicate."
+]}>
+
+Give Yard Crew members the copper trail the card promises. There is no automated test: flip the attribute with `CrewService.set(player, true)` and false in Play, and watch it in the Explorer and the viewport.
+
+</Challenge>
+
+<Ask id="stipend-day" kind="predict" skills={["subscriptions", "beacon-yard"]} data={{
+  prompt: "A member last got the stipend on day 20000 and joins again at 23:00 UTC the same day, then at 01:00 UTC the next day. What do the two joins pay?",
+  code: "print(SeasonRules.stipend(20000, 20000 * 86400 + 82800, true, 20))\nprint(SeasonRules.stipend(20000, 20001 * 86400 + 3600, true, 20))",
+  options: ["0 20000, then 20 20001", "20 20000, then 20 20001", "0 20000, then 0 20000", "20 20001, then 0 20001"],
+  answer: 0,
+  why: [
+    "The first join is still day 20000, so nothing is due; the second is day 20001, so 20 coins and the new day.",
+    "Day 20000 was already paid, so the first join pays nothing.",
+    "01:00 UTC the next day is a new day number, so the stipend is due.",
+    "The first join is day 20000, not 20001."
+  ],
+  hint: "Divide each time by 86400 and round down.",
+  explain: "A day is the floor of the time divided by 86400 seconds, so the boundary is midnight UTC. Two hours apart can be two different days."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="membership-card" stage="retire" />
+
+<Recap points={[
+  "A subscription renews monthly and is checked, never saved: GetUserSubscriptionStatusAsync on the server on join, and again on Players.UserSubscriptionStatusChanged; all of a game's subscriptions can be owned at once.",
+  "The guidelines are a contract: same benefits on every platform, the full term honoured, no extra tasks, no steering buyers elsewhere. Robux pricing pays 70 percent every month; local currency 70 percent, then 100.",
+  "A season pass is about ten tiers over about a month with a rest week; pure track rules handle tiers, claims and unclaimed-reward rollover, and Module 15 wires Beacon Yard's live SeasonService."
+]} analogies={["membership-card"]} review={["which-side", "save-status", "crew-rules", "rollover-premium"]} next="m7-money-analytics/analytics" />
+
+<Narration>
+
+A game pass is bought once. A subscription is a membership: it renews every month, and its benefits last only while the player keeps paying.
+
+Beacon Yard's membership is Yard Crew. Members get twenty coins each day they play, a copper trail, and the premium rewards of the Scrap Rush season.
+
+Think of a gym membership card. The gym checks it at the door, and the front desk gets a call when a membership starts or ends. In Roblox, the server asks get user subscription status when the player joins, and listens for user subscription status changed.
+
+Here the card picture breaks. A gym can photocopy your card and keep it on file. Your game must not. If you save "member" in the profile, a player who cancelled keeps the perks forever. Ask Roblox every session, and save only what you gave: the day of the last stipend, and which rewards were claimed.
+
+The rules are a contract. Same benefits on every platform. Honour the whole month. No extra tasks, and never send players to buy somewhere else.
+
+The season pass is a track of about ten tiers over about a month, with a free side for everyone and a premium side for members. The season itself comes from an Experience Config, so a new season needs no new code. When it changes, unclaimed rewards are handed back, and the track starts again.
+
+</Narration>
+
+</Step>

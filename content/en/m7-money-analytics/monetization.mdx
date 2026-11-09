@@ -1,0 +1,502 @@
+---
+title: "Monetization: products, passes, subscriptions, economy"
+module: m7-money-analytics
+order: 1
+kind: concept
+minutes: 90
+prereqs:
+  - m6-data-multiplayer/profilestore
+  - m3-client-server/security
+objectives:
+  - Choose between a developer product, a game pass and a subscription, and grant each one correctly on the server
+  - Explain why ProcessReceipt returns PurchaseGranted only after the grant is saved, using Beacon Yard's Coin Pack
+  - Describe how Roblox pays creators (sales, Creator Rewards, Roblox Plus incentives, DevEx), how price testing works, and design a small coin economy
+summary: Sell things in a Roblox game the right way with Beacon Yard's Coin Pack and Speed Pass, covering products, passes, subscriptions, payouts, price testing and the basics of balancing an economy.
+milestone: m11-two-places
+---
+
+<Step id="two-buttons" title="One button spends coins, two spend Robux">
+
+Open the shop at `m12-money`. Speed and Shield cost coins you earned in play. The Coin Pack and the Speed Pass cost Robux, the platform's paid currency. They look the same on screen, and they are three different mechanisms underneath.
+
+Speed and Shield call `DataService.trySpend` on the server. The Coin Pack opens a Roblox purchase prompt for a **developer product**, and the Speed Pass opens one for a **game pass**. Roblox takes the Robux and tells your server afterwards. Your server never sees a card or a price it can trust from the client.
+
+<Shot id="shop-coin-pack" src="/media/monetization/shop-coin-pack.webp" app="studio" hotspots="/media/monetization/shop-coin-pack.hotspots.json" alt="Beacon Yard's Quartermaster shop open in a Studio playtest with 5 coins: Speed at 25 coins and Shield at 40 coins each show how many coins are missing, below them the Coin Pack button reading 50 coins and the Speed Pass button reading +4 speed for good, Robux, then Close.">
+The shop at m12-money. Speed and Shield are paid in coins; the Coin Pack and the Speed Pass are the two Robux buttons.
+</Shot>
+
+<Ask id="three-buttons" kind="match" skills={["monetization"]} data={{
+  prompt: "Match each shop button to how it is paid for.",
+  pairs: [
+    ["Speed (25 coins)", "DataService.trySpend on the server, in coins"],
+    ["Shield (40 coins)", "DataService.trySpend on the server, in coins"],
+    ["Coin Pack", "A developer product, bought with Robux and granted in ProcessReceipt"],
+    ["Speed Pass", "A game pass, bought once with Robux and checked with UserOwnsGamePassAsync"]
+  ],
+  hint: "Only two of the four involve Roblox's purchase prompt.",
+  explain: "Coins are your own currency, so the server spends them. Anything bought with Robux goes through MarketplaceService, and Roblox tells the server what was bought."
+}} />
+
+</Step>
+
+<Step id="what-sells" title="Products, passes and subscriptions">
+
+Roblox has three things a player can buy inside your game with Robux<Cite id="rbx-dev-products" /><Cite id="rbx-passes" /><Cite id="rbx-subscriptions" />.
+
+| | Developer product | Game pass | Subscription |
+|---|---|---|---|
+| Bought | Many times | Once, owned for good | Monthly, renews until cancelled |
+| Typical use | Currency, a potion, a revive | A permanent perk, VIP area | Ongoing perks, a battle pass |
+| You check | A receipt, once per purchase | Ownership, at join | Status, at join and on change |
+| Beacon Yard | Coin Pack (+50 coins) | Speed Pass (+4 speed) | Not used |
+
+A **developer product** is repeatable, so it has no "owned" state. Roblox sends a receipt each time, and you must grant the item and acknowledge it. A **game pass** is a permanent unlock and Roblox remembers it for you. A **subscription** is a permanent unlock that can end, so you check its status when the player joins and whenever it changes.
+
+<Ask id="which-kind" kind="mcq" skills={["monetization"]} data={{
+  prompt: "You want players to pay 99 Robux once for a golden wrench trail they keep forever. Which fits best?",
+  options: ["A game pass", "A developer product", "A subscription", "A badge"],
+  answer: 0,
+  why: [
+    "A game pass is a one-time purchase that can unlock the trail permanently.",
+    "A developer product is designed for repeat purchases and needs extra ownership tracking to act like a permanent unlock.",
+    "Subscriptions are recurring, while the buyer should only pay once for this trail.",
+    "A badge recognizes an achievement instead of selling the permanent unlock."
+  ],
+  hint: "One purchase, owned for good.",
+  explain: "A pass is a one-time permanent unlock. A developer product would let players buy the trail repeatedly with no owned state, and a subscription would end after a month if cancelled."
+}} />
+
+</Step>
+
+<Step id="receipt" title="The Coin Pack: grant, record, save, then say yes">
+
+`MarketplaceService.ProcessReceipt` is a callback you set once, from one server script. Roblox calls it with a receipt: a purchase id, the player id and the product id. You return `PurchaseGranted` only when the player really has the item and the purchase is recorded. Return `NotProcessedYet` and the receipt stays unresolved. There is no timer: Roblox hands it back when the player joins any server of your experience again, or when they start another developer product purchase<Cite id="rbx-dev-products" />. Never grant items from `PromptProductPurchaseFinished`: that event does not retry.
+
+<Analogy id="receipt-courier" stage="introduce" />
+
+<Concept analogy="receipt-courier">
+
+The receipt is a courier who keeps coming back with the parcel until you sign for it. He does not follow a timetable: he knocks when the player joins a server, or buys something else. Sign too early, before the coins are saved, and a crash leaves the player charged with nothing to show. Sign only after the save.
+
+</Concept>
+
+Roblox's own recipe for this has five steps, and the safe version keeps the last three in one player record<Cite id="rbx-receipt-handling" />:
+
+1. Check the purchase id is not already recorded. If it is, and that record was saved, return `PurchaseGranted`.
+2. Add the 50 coins to the player's data in memory.
+3. Write the purchase id into that same player data.
+4. Save the player data once and wait for the save to land.
+5. Return `PurchaseGranted` only if the save worked. If it failed, return `NotProcessedYet`.
+
+The coins and the purchase id travel in one write, so they are saved together or not at all. A crash cannot leave one without the other.
+
+Beacon Yard's `MonetizationService.process` keeps the same order of "check, grant, save, record, sign", with one difference. Its receipt record is a separate DataStore row, `r_<purchaseId>`, and not a field inside the profile. So it looks for the row, adds 50 coins, saves the profile, writes the row, and only then returns `PurchaseGranted`. If a step fails, it takes the coins back and returns `NotProcessedYet`.
+
+<Source file="game/src/server/MonetizationService.luau" at="m12-money" start="DataService.addCoins(player, Config.COIN_PACK_COINS)" end="return Enum.ProductPurchaseDecision.PurchaseGranted" />
+
+That is two durable writes, and there is a gap between them. If the server stops after the profile save and before the row write, the 50 coins are saved and no record exists. When Roblox delivers the receipt again, the check finds nothing and grants another 50. The coin takeback on the failure paths is a second save, and it can fail too. The lesson keeps this version because it is the one you build along with here, and it names the gap so you can see it.
+
+The `m14-ship` tag closes it. `ReceiptRules` is a plain module with no Roblox services in it, and it has its own Jest specs. Its `applyReceipt` adds the coins and writes the purchase id into the profile's `recentPurchaseIds` list (the last 50 ids) in one step, and returns nothing at all when the id is already in the list.
+
+`MonetizationService` then follows the safe order from the steps above: look the id up in the profile, apply the receipt, call `DataService.save` and wait, and take the grant back with `undoReceipt` if the save failed. `PurchaseGranted` goes out only after the save landed. One save holds the coins and the id, so a server that stops leaves both or neither. The old `r_<purchaseId>` rows are no longer written. The handler still reads one once for an id that is missing from the profile, because a receipt an older server recorded but did not finish can still be delivered again.
+
+<Source file="game/src/server/MonetizationService.luau" at="m14-ship" start="local applied = ReceiptRules.applyReceipt(data, receipt, Config.COIN_PACK_COINS)" end="return notYet" />
+
+<Ask id="grant-order" kind="order" skills={["monetization", "datastores"]} data={{
+  prompt: "Put MonetizationService.process in order.",
+  items: [
+    "Look up the purchase id; return PurchaseGranted if it was already granted",
+    "Add the 50 coins to the profile",
+    "Save the profile and wait for it to land",
+    "Write the r_<purchaseId> receipt record",
+    "Return PurchaseGranted"
+  ],
+  hint: "The courier is only signed for at the very end.",
+  explain: "Duplicate check, grant, save, record, sign. The same purchase id arriving twice finds the record and grants nothing, which is why a retry is safe. This is the order of the m12-money code, whose record is a separate row."
+}} />
+
+<Ask id="receipt-window" kind="mcq" skills={["monetization", "datastores"]} data={{
+  prompt: "The server stops right after the profile save and before the r_<purchaseId> row is written. Roblox delivers the receipt again. What does the m12-money handler do?",
+  options: [
+    "It finds no record, so it grants another 50 coins",
+    "It finds the saved coins and grants nothing",
+    "It returns PurchaseGranted without checking anything",
+    "Roblox refunds the purchase automatically"
+  ],
+  answer: 0,
+  why: [
+    "The only duplicate check reads the r_ row, which was never written, so the same purchase pays out twice.",
+    "The handler does not read the coin balance, so it cannot see that the coins were already saved.",
+    "The handler always checks the record first, and an empty record means the purchase is new.",
+    "Unresolved purchases are not refunded. They stay unresolved until the server returns PurchaseGranted."
+  ],
+  hint: "What does the duplicate check read, and what is saved by then?",
+  explain: "The check reads only the r_ row. With two separate writes, a stop between them leaves coins saved and no record. Storing the purchase id in the same profile save removes the gap."
+}} />
+
+</Step>
+
+<Step id="courier-break" title="Where the courier breaks">
+
+<Analogy id="receipt-courier" stage="use" />
+
+In `m12-money`, the Coin Pack handler looks up the purchase ID before granting 50 coins. If it finds a saved receipt record, it acknowledges the purchase without granting coins again.
+
+<Analogy id="receipt-courier" stage="break" />
+
+Roblox can send the same receipt again after a `NotProcessedYet`, after a server that stopped mid-handler, or on a second server if the player joins it before the first handler has returned<Cite id="rbx-dev-products" />. If the handler simply adds 50 coins each time it is called, the player gets paid twice for one purchase. A stored purchase id is what makes a redelivery harmless, as long as it is saved together with the coins. Studio simulates the purchase prompt in Play, so you can test `ProcessReceipt` without spending Robux.
+
+<Ask id="double-receipt" kind="mcq" skills={["monetization", "datastores"]} data={{
+  prompt: "In m12-money, the same receipt arrives again after a successful grant. What stops the second delivery from granting 50 more coins?",
+  options: [
+    "The handler finds the r_<purchaseId> record and returns PurchaseGranted without adding coins",
+    "Roblox never delivers a receipt twice",
+    "The client checks before sending",
+    "The shop disables the button"
+  ],
+  answer: 0,
+  why: [
+    "The persisted receipt record lets the handler acknowledge the same purchase without another coin grant.",
+    "Receipt processing can be retried, so the same purchase ID needs to be safe to handle again.",
+    "The server receipt handler must detect duplicates independently of the shop client.",
+    "The button controls new prompts, but it cannot stop Roblox from delivering an existing receipt again."
+  ],
+  hint: "Which step runs first in process?",
+  explain: "alreadyGranted reads the record before anything is added, and the same purchase id in a second call returns PurchaseGranted immediately."
+}} />
+
+</Step>
+
+<Step id="pass" title="The Speed Pass: ask Roblox who owns it">
+
+A pass needs no receipt. `PassService` asks `MarketplaceService:UserOwnsGamePassAsync(userId, passId)` when a player joins, writes the answer to a server-set player attribute named `SpeedPass`, and `DataService.applySpeed` adds `Config.PASS_SPEED_BONUS` (4) on top of the normal walk speed. When a purchase happens in this session, `PromptGamePassPurchaseFinished` fires on the server and the check runs again<Cite id="rbx-passes" />.
+
+<Source file="game/src/server/PassService.luau" at="m12-money" start="function PassService.refresh(player: Player): boolean" end="return owned == true" />
+
+Two details matter. The result is stored on the server, so a client cannot give itself the pass: a client cannot set a server attribute. And a failed web call keeps the old answer, so a Roblox hiccup never takes a pass away mid-session.
+
+Predict the four speeds before you run the cell. What does the pass add with and without the coin-shop Speed upgrade?
+
+<Run id="pass-speed" expect={`16 20
+24 28`}>
+
+```luau
+-- WALK_SPEED 16, BOOST_SPEED 24, PASS_SPEED_BONUS 4 (from Config).
+local function speed(boostOwned, passOwned)
+	local base = boostOwned and 24 or 16
+	return base + (passOwned and 4 or 0)
+end
+print(speed(false, false) .. " " .. speed(false, true))
+print(speed(true, false) .. " " .. speed(true, true))
+```
+
+</Run>
+
+<Ask id="pass-cheat" kind="mcq" skills={["monetization", "security"]} data={{
+  prompt: "An exploiter runs player:SetAttribute(\"SpeedPass\", true) in their own client. What changes?",
+  options: [
+    "Nothing for the server: the client's attribute change is not sent up, so the speed bonus is not applied",
+    "They get the pass for free",
+    "Every player gets the pass",
+    "The pass is revoked"
+  ],
+  answer: 0,
+  why: [
+    "The server reads its own verified pass state, which the local attribute write does not change.",
+    "The local display can change without granting a server-side benefit.",
+    "A write on this device does not change the server's view or another player's account.",
+    "Changing a local attribute has no effect on official pass ownership."
+  ],
+  hint: "Which way do attributes replicate?",
+  explain: "Replication runs from server to client. The server's own SpeedPass value, written after UserOwnsGamePassAsync, is what applySpeed reads."
+}} />
+
+</Step>
+
+<Step id="subs" title="Subscriptions">
+
+A subscription is an auto-renewing monthly purchase. It can be priced in Robux (at least 49 Robux) or in local currency at set price points such as $2.99, $4.99, $7.99, $9.99 or $14.99, and all of a game's subscriptions can be owned at once. They are not mutually exclusive tiers<Cite id="rbx-subscriptions" />. You check status with `MarketplaceService:GetUserSubscriptionStatusAsync(player, subscriptionId)` on the server, listen for `Players.UserSubscriptionStatusChanged`, and prompt with `PromptSubscriptionPurchase`.
+
+The rules matter as much as the code: benefits must be the same on every platform, honoured for the full term, and not locked behind extra tasks once paid.
+
+Beacon Yard does not sell one. A subscription would fit a "Quartermaster's Club" perk such as a free Shield every round.
+
+<Ask id="sub-rules" kind="multi" skills={["monetization"]} data={{
+  prompt: "Which of these would break Roblox's subscription guidelines?",
+  options: [
+    "Giving iPhone buyers a perk that Xbox buyers do not get",
+    "Requiring a social media post before the paid benefit unlocks",
+    "Honouring a perk for the whole month",
+    "Telling players in-game to buy on a website instead"
+  ],
+  answer: [0, 1, 3],
+  hint: "Same benefits, no extra hoops, no steering away.",
+  explain: "Benefits must match across platforms, cannot require extra tasks after payment, and you may not direct players to purchase elsewhere. Honouring the full term is required, not forbidden."
+}} />
+
+</Step>
+
+<Step id="payouts" title="How you get paid">
+
+Money reaches a creator in several ways, and one of the old ones has ended.
+
+- **Sales.** You earn Robux from products, passes, subscriptions, paid private servers and paid access. Earned Robux can be exchanged for real money through DevEx<Cite id="rbx-devex" />.
+- **Premium payouts.** Engagement-based payouts, which paid by how much time Roblox Premium members spent in your game, were deprecated on 24 July 2025 and replaced by **Creator Rewards**<Cite id="rbx-engagement-payouts" />.
+- **Creator Rewards.** For example, Daily Engagement Rewards pay 5 Robux for each Active Spender who plays your game for at least 10 minutes in a day, when it is one of the first three they visit that day. A second part rewards new users brought to the platform<Cite id="rbx-creator-rewards" />.
+- **Roblox Plus.** Roblox covers the 10 to 20 percent discount that Plus subscribers get on your items, so your earnings per sale do not drop. You can earn up to 750 Robux for each new Plus subscriber you bring in with `PromptRobloxSubscriptionPurchase`; check `Player.HasRobloxSubscription` first so you only prompt players who are not already subscribed, and confirm status changes on the server before granting any subscriber perk<Cite id="rbx-roblox-plus" />.
+
+**DevEx** requires a minimum age of 13 and at least 30,000 Earned Robux. The standard rate is $0.0038 per Earned Robux. Eligible spending by US adults can earn a higher rate<Cite id="rbx-devex" />.
+
+At the standard rate, what dollar value would 30,000 Earned Robux represent? What about 5,000? Predict both before you run the cell.
+
+<Run id="devex-math" expect={`30000 Robux -> $114
+5000 Robux -> $19`}>
+
+```luau
+local RATE = 0.0038 -- US dollars per Earned Robux, the standard rate
+local function usd(robux)
+	return math.round(robux * RATE)
+end
+print("30000 Robux -> $" .. usd(30000))
+print("5000 Robux -> $" .. usd(5000))
+```
+
+</Run>
+
+<Ask id="premium-old" kind="mcq" skills={["monetization"]} data={{
+  prompt: "A blog post says Premium members' playtime pays you automatically through engagement-based payouts. What do you tell a teammate?",
+  options: [
+    "That programme was deprecated in July 2025 and replaced by Creator Rewards",
+    "It is still the main payout",
+    "It only applies to games with passes",
+    "It pays in real money directly"
+  ],
+  answer: 0,
+  why: [
+    "Creator Rewards replaced the deprecated Engagement-Based Payouts program, so the old post describes a retired system.",
+    "The current payout mechanism is Creator Rewards rather than the old Premium playtime program.",
+    "The change was a replacement of the program, regardless of whether your game sells passes.",
+    "The retired program awarded Robux, and exchanging eligible Robux is a separate step."
+  ],
+  hint: "Check the date on the docs page.",
+  explain: "The docs say Engagement-Based Payouts were deprecated on 24 July 2025 and replaced by Creator Rewards. Always check the date of a monetization post."
+}} />
+
+</Step>
+
+<Step id="prices" title="Testing prices">
+
+A price is a guess. **Managed pricing** lets Roblox test it for you. Price optimization shows different groups different prices for the same pass or product, measures how many buy, and applies a new price only if revenue goes up. It needs real traffic: in most cases at least 60,000 transactions in the previous 30 days, and tests run at least every 90 days<Cite id="rbx-price-optimization" />. Beacon Yard is nowhere near that, which is the honest answer for most new games: you cannot test prices until you have players.
+
+Two rules hold even before then. Prices must be read from `MarketplaceService:GetProductInfoAsync` (with `Enum.InfoType.Product` for a developer product or `Enum.InfoType.GamePass` for a pass), not hard-coded, or price tests, regional pricing and Roblox Plus discounts will show the wrong number in your UI. And regional pricing never discounts more than 70 percent of your default price<Cite id="rbx-regional-pricing" />.
+
+<Ask id="regional-floor" kind="number" skills={["monetization"]} data={{
+  prompt: "A pass has a default price of 250 Robux. What is the lowest regional price it can have?",
+  answer: 75,
+  unit: "Robux",
+  hint: "A regional price is never discounted by more than 70 percent.",
+  explain: "30 percent of 250 is 75. The docs give the same example with a 100 Robux item: the lowest is 30 and the highest is 100."
+}} />
+
+</Step>
+
+<Step id="economy" title="Economy design: sources and sinks">
+
+Beacon Yard has a small economy with coins as the currency. **Sources** put coins in: a pickup is 5 coins (`COIN_VALUE`), surviving a round is 10 (`SURVIVAL_BONUS`) and the Coin Pack is 50. **Sinks** take them out: Speed costs 25 and Shield 40. A healthy economy keeps the two roughly in balance, so players always have something to want and something to afford<Cite id="rbx-balance-economies" />.
+
+A player collects four pickups and survives each round. Predict their coins after one round and how many rounds they need to buy Speed, then to buy both Speed and Shield. Run the cell to check.
+
+<Run id="economy-math" expect={`one round: 30 coins
+rounds to Speed: 1
+rounds to Speed and Shield: 3`}>
+
+```luau
+-- Config: COIN_VALUE 5, SURVIVAL_BONUS 10, SPEED_PRICE 25, SHIELD_PRICE 40.
+local COIN_VALUE, SURVIVAL_BONUS = 5, 10
+local SPEED, SHIELD = 25, 40
+
+-- Assume a new player picks up 4 coins and survives each round.
+local perRound = 4 * COIN_VALUE + SURVIVAL_BONUS
+print("one round: " .. perRound .. " coins")
+print("rounds to Speed: " .. math.ceil(SPEED / perRound))
+print("rounds to Speed and Shield: " .. math.ceil((SPEED + SHIELD) / perRound))
+```
+
+</Run>
+
+One round earns 30 coins in this assumption, so a first upgrade takes a single round and both items take three. That is quick. The Coin Pack at 50 coins is under two rounds of play, so it sells almost nothing the shop does not already give away. A designer would raise prices, lower earnings or add a bigger sink, then watch the economy events in the analytics lesson to see whether it worked. Never change a price blindly in a live game: use Experiments to test and Configs to adjust without a restart<Cite id="rbx-balance-economies" />.
+
+Be careful with random rewards. If a game sells random items for Robux, or for coins that were bought with Robux, a regional policy may restrict them. `PolicyService:GetPolicyInfoForPlayerAsync` returns `ArePaidRandomItemsRestricted`, and Beacon Yard's `PolicyProbe` stores it on the player so any future loot box can check it<Cite id="rbx-paid-random-items" />.
+
+<Ask id="pack-value" kind="mcq" skills={["monetization", "game-design"]} data={{
+  prompt: "A new player earns about 30 coins a round, and the Coin Pack grants 50. What does that tell a designer?",
+  options: [
+    "The pack saves less than two rounds of play, so test whether players value that time saving",
+    "The pack is priced perfectly",
+    "Coins should be removed from the game",
+    "Robux prices should be hard-coded"
+  ],
+  answer: 0,
+  why: [
+    "At 30 coins per round, a 50-coin pack saves less than two rounds, which gives you a concrete tuning comparison.",
+    "The time saved is something to measure with players instead of assuming the current price is perfect.",
+    "The comparison helps tune the pack alongside earned coins, without removing the currency.",
+    "The question is how much play the pack replaces, while shown Robux prices should come from the live offer."
+  ],
+  hint: "Compare what the pack saves a player with what the shop asks.",
+  explain: "If two rounds buy the same coins for free, few players will pay. Tune the sinks (prices) or the pack, and measure with economy events."
+}} />
+
+</Step>
+
+<Step id="choices" title="How studios think about it">
+
+<Alternatives items={[
+  { name: "Developer products", what: "Repeatable purchases granted in a receipt handler (ProcessReceipt or BindReceiptHandler).", when: "Currency, consumables, revives, anything bought more than once.", tradeoffs: "You must record each purchase id with the grant and handle redelivery.", link: "https://create.roblox.com/docs/production/monetization/developer-products" },
+  { name: "Game passes", what: "A one-time permanent unlock that Roblox remembers.", when: "VIP areas, permanent perks, cosmetic trails.", tradeoffs: "Cannot be bought twice; changing a pass later upsets owners.", link: "https://create.roblox.com/docs/production/monetization/passes" },
+  { name: "Subscriptions", what: "Monthly auto-renewing perks, in Robux or local currency.", when: "Ongoing benefits and battle passes with a steady audience.", tradeoffs: "You must honour the full term and keep platform parity.", link: "https://create.roblox.com/docs/production/monetization/subscriptions" },
+  { name: "Roblox Plus incentives and Creator Rewards", what: "Roblox pays for engagement and for bringing new subscribers or users.", when: "Always on in the background; Plus is worth a prompt in a good moment.", tradeoffs: "You do not control the amounts, and the rules change.", link: "https://create.roblox.com/docs/production/monetization/roblox-plus" }
+]} />
+
+<Pro>
+
+Studios decide what is for sale by asking what a player wants to buy and not what the game can charge for. They keep perks cosmetic or convenience-based, let free players reach everything slowly, grant and record the purchase in one save, log every sale as an economy event, and watch D1 and D7 retention beside revenue. A change that raises revenue and lowers retention is usually a loss.
+
+One more habit: new code binds receipts with `MarketplaceService:BindReceiptHandler`, which Roblox documents as the newer route. It takes a handler that returns `Enum.ReceiptDecision.Processed` or `NotProcessedYet`, and it can route each product to its own handler. `ProcessReceipt` is the legacy callback: it still works, and it is what Beacon Yard uses. A bound handler runs first and `ProcessReceipt` catches whatever it leaves, so you can move over one product at a time<Cite id="rbx-marketplace-class" />. The safe order above does not change.
+
+</Pro>
+
+<Ask id="pro-pay" kind="mcq" skills={["monetization", "game-design"]} data={{
+  prompt: "You want to add a Roblox Plus perk to your game. Which practice matches what this lesson teaches?",
+  options: [
+    "Check Player.HasRobloxSubscription on the server and offer a fair cosmetic or convenience perk",
+    "Hard-code the discounted Plus price on the shop button",
+    "Give subscribers an unbeatable weapon that free players can never earn",
+    "Trust the client to tell the server when a player subscribed"
+  ],
+  answer: 0,
+  why: [
+    "Check the subscription on the server and give the player a fair perk that fits the game.",
+    "The shop can read the live product price instead of displaying a hard-coded discount.",
+    "An unbeatable paid weapon makes a competitive advantage far bigger than a fair perk.",
+    "The server should verify subscription status itself before awarding the perk."
+  ],
+  hint: "Check how Roblox Plus status is verified and what the Pro note says about perks.",
+  explain: "Check Player.HasRobloxSubscription on the server before prompting or granting, read live prices with GetProductInfoAsync, and keep perks cosmetic or fair so retention does not suffer."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: the Speed Pass">
+
+<BuildAlong from="m11-two-places" to="m12-money" files={["src/server/PassService.luau", "src/shared/Ids.luau", "src/shared/Config.luau", "src/server/ShopService.luau", "src/client/ShopGui.luau"]}>
+
+<Do expect="Creator Hub lists a pass named Speed Pass on your test experience, with its id on the page.">
+
+In Creator Hub, open your test experience, go to Monetization, then Passes, and create a pass with a 512 by 512 icon. The place must be published first.
+
+</Do>
+
+<Do expect="Ids.luau has SPEED_PASS_ID defaulting to 0, and your id is only in Ids.local.luau.">
+
+Add `SPEED_PASS_ID = 0` to `Ids.luau`, `PASS_SPEED_BONUS = 4` to `Config.luau`, and put your real id in `Ids.local.luau`, which Git ignores.
+
+</Do>
+
+<Do expect="Output shows no errors and the player has SpeedPass false until you own the pass.">
+
+Create `PassService.luau`: `UserOwnsGamePassAsync` in `pcall` on join, write the `SpeedPass` attribute, and refresh on `PromptGamePassPurchaseFinished`.
+
+</Do>
+
+<Do expect="After a Studio test purchase, the player walks 4 studs per second faster, and the shop button says owned.">
+
+Make `DataService.applySpeed` add the bonus when the attribute is true, route a `SpeedPass` item in `ShopService` to `PassService.prompt`, and add the button to `ShopGui`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="monetization-second-product" level={3} start="m14-ship" test="monetization" criteria={[
+  "A second developer product grants 20 coins (SECOND_PACK_COINS = 20) through the same ProcessReceipt",
+  "The same purchase id delivered twice grants once, and the id is in the profile's recentPurchaseIds exactly once, in the live profile and in the saved copy, with the same coins",
+  "The test product id comes from workspace:GetAttribute(\"TestSecondProductId\"), and the Coin Pack still grants 50",
+  "Self-check, the test does not grade it: the Coin Pack id is read from Ids, and the product is off when its id is 0",
+  "challenges/monetization.luau prints TEST PASS for every check"
+]} hints={[
+  "Look up the grant amount by product id in a table, not in an if chain: 50 for COIN_PACK_PRODUCT_ID and 20 for the second product.",
+  "Pass the amount you looked up to ReceiptRules.applyReceipt and undoReceipt, so the profile gets the coins you actually added and the id lands in the same record, not a hard-coded 50.",
+  "The test sets an attribute on Workspace, so read it with workspace:GetAttribute(\"TestSecondProductId\") instead of indexing a property."
+]}>
+
+Add a second developer product (granting 20 coins) to `MonetizationService`. The test is `challenges/monetization.luau` and the solution is `challenges/solutions/monetization.md`. Do not create a product in Creator Hub for the test. Run the test with the command in the footer. Keep the safe order of `m14-ship`: the id goes into the profile with the coins, one save waits, and the purchase is still recorded once. The test reads the profile, and no `r_<purchaseId>` row is written.
+
+</Challenge>
+
+<Challenge id="monetization-economy-rules" level={3} start="m14-ship" test="monetization-economy" criteria={[
+  "challenges/work/economy_math.luau returns coins per round from pickups, survival and a Config table",
+  "It returns the number of rounds to afford a price, rounded up, and never loops forever on a zero income",
+  "It returns the lowest regional price for a default price, never below 1",
+  "challenges/monetization-economy.luau prints TEST PASS for every check"
+]} hints={[
+  "Income per round is pickups times COIN_VALUE, plus the survival bonus when survived.",
+  "If income is 0 or less, the answer is nil, not infinity.",
+  "The floor is 30 percent of the default price, rounded up, at least 1."
+]}>
+
+Write the economy arithmetic as pure functions in the learner file. The test file (`challenges/monetization-economy.luau`) is in the game repo at `m14-ship`, and the written solution is `challenges/solutions/monetization-economy.md`.
+
+</Challenge>
+
+<Ask id="pass-id-zero" kind="mcq" skills={["monetization"]} data={{
+  prompt: "SPEED_PASS_ID is 0 in a fresh clone. What does the shop do when a player presses the Speed Pass button?",
+  options: [
+    "The server refuses, sends a deny message, and the game keeps working",
+    "It grants the pass free",
+    "It crashes the server",
+    "It opens a prompt for pass 0"
+  ],
+  answer: 0,
+  why: [
+    "The zero ID disables the pass prompt, so the server reports a denial and play continues.",
+    "The missing ID does not count as pass ownership or give out a reward.",
+    "The handler checks for zero and returns without crashing the server.",
+    "The zero guard exits before sending a prompt to MarketplaceService."
+  ],
+  hint: "Read PassService.prompt.",
+  explain: "PassService.prompt returns a deny message when the id is 0. Every account-bound id defaults to 0, and the feature switches off with one warning."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="receipt-courier" stage="retire" />
+
+<Recap points={[
+  "Products are repeatable and granted in a receipt handler only after the purchase id and the grant are saved, ideally in one write; a rejoin or the next purchase redelivers an unanswered receipt; passes are checked with UserOwnsGamePassAsync; subscriptions are checked by status.",
+  "Creators earn from sales, Creator Rewards, Roblox Plus incentives and DevEx (0.0038 US dollars per Earned Robux at the standard rate); engagement-based Premium payouts ended in July 2025.",
+  "Price testing needs real traffic (about 60,000 transactions in 30 days), and an economy is balanced by its sources and sinks, measured with analytics."
+]} analogies={["receipt-courier"]} review={["grant-order", "double-receipt", "pass-cheat"]} next="m7-money-analytics/ads" />
+
+<Narration>
+
+Open Beacon Yard's shop. Speed and Shield cost coins you earned. The Coin Pack and the Speed Pass cost Robux. They look the same on screen, but they are different mechanisms underneath.
+
+A developer product can be bought again and again. A game pass is bought once and kept. A subscription renews every month until the player cancels it.
+
+The Coin Pack runs through a callback named process receipt. Think of it as a courier who keeps coming back with the parcel until you sign for it. He knocks when the player rejoins or buys something else. So you sign only at the very end: check the purchase was not already granted, add fifty coins, save, record the purchase, and only then say granted. Say it too early and a crash leaves the player charged with nothing.
+
+Here the courier picture breaks. A courier redelivers, but you decide what a duplicate does. The stored purchase id makes a second delivery harmless, and it is safest when it is saved in the same write as the coins. Beacon Yard keeps it in a separate row, which leaves a small gap you now know how to close.
+
+The Speed Pass is simpler. When a player joins, the server asks Roblox whether they own it, and stores the answer in a server attribute. A cheater cannot set that.
+
+Money flows to you from sales, Creator Rewards, Roblox Plus incentives, and the Developer Exchange. The old Premium payouts ended in July twenty twenty-five. Testing prices needs about sixty thousand sales a month, so a new game cannot do it yet. What it can do is balance its coins: what comes in, and what goes out.
+
+</Narration>
+
+</Step>

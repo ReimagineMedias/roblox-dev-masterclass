@@ -1,0 +1,439 @@
+---
+title: "Ads in the game: rewarded video and immersive ads"
+module: m7-money-analytics
+order: 2
+kind: project
+minutes: 70
+prereqs:
+  - m7-money-analytics/monetization
+  - m4-gameplay/round-loop
+objectives:
+  - Add a rewarded video ad for a double-coin round to Beacon Yard, with the reward granted once through the existing receipt handler
+  - Explain who decides whether an ad can show, and which rules a reward, a button and a placement must follow
+  - Place an immersive ad billboard in the lobby and measure ad views as their own economy source
+summary: Earn from players who never spend Robux by adding a rewarded video ad and an immersive ad billboard to Beacon Yard, with the reward routed through the same safe receipt handler as the Coin Pack.
+milestone: m14-ship
+---
+
+<Step id="the-button" title="A button for the player who never pays">
+
+Most players never spend Robux. In Beacon Yard they earn coins, buy Speed and a Shield, and never touch the Coin Pack. A **rewarded video ad** lets them support the game anyway: they choose to watch a short video, and they get something for it.
+
+Here is the button this lesson adds to the quartermaster's shop, between drills: **"Watch an ad: double coins next drill"**. The player clicks it, a 6 to 30 second video plays full screen, and the next drill pays twice for every coin pickup<Cite id="rbx-rewarded-video-ads" />. The advertiser pays Roblox, Roblox pays you in Robux, and the player paid nothing.
+
+Roblox has two ways to show ads inside a game. Rewarded video is the one the player starts. **Immersive ads** sit in the world: a billboard that shows an image or a video, or a portal that teleports to an advertiser's game<Cite id="rbx-immersive-ads" />. This lesson builds both, starting with the button.
+
+<Ask id="two-formats" kind="match" skills={["monetization", "ads"]} data={{
+  prompt: "Match each ad format to what the player does.",
+  pairs: [
+    ["Rewarded video", "Clicks a button, watches a full-screen video and gets a reward"],
+    ["Billboard (AdGui)", "Walks past an image or video on a part in the world"],
+    ["Portal ad", "Walks through a door into an advertiser's game"]
+  ],
+  hint: "Only one of the three is started by the player for a reward.",
+  explain: "Rewarded video is opt-in and pays the player. Billboards earn from views in the world, and portals earn when a player teleports through them."
+}} />
+
+</Step>
+
+<Step id="who-decides" title="Who decides whether an ad shows">
+
+<Analogy id="sponsored-sample" stage="introduce" />
+
+<Concept analogy="sponsored-sample">
+
+A rewarded ad is a sponsored sample stall at the shop counter. A sponsor pays the shop. A customer who agrees to watch a short demo gets a free sample of something the shop already sells, and the sign says exactly what they will get.
+
+</Concept>
+
+The stall does not run itself. Before the button may appear, the client asks `AdService:GetAdAvailabilityNowAsync(Enum.AdFormat.RewardedVideo)`. The answer is an `Enum.AdAvailabilityResult`<Cite id="rbx-ad-availability-result" />:
+
+| Result | What it means |
+|---|---|
+| `IsAvailable` | An ad is ready for this player now |
+| `NoFill` | No advertiser wants this player right now, or a frequency limit was hit |
+| `PlayerIneligible` | This player cannot get ads this session, for example under 13 or in a blocked region |
+| `PublisherIneligible`, `ExperienceIneligible` | You or your game do not meet the requirements |
+| `DeviceIneligible` | This device cannot show the ad |
+
+The game has to qualify too. It must be public and unrestricted, have an approved content questionnaire, and average at least 2,000 unique visitors a month. You must be 13 or older, ID-verified, with two-step verification on. Then you switch on **Serving enabled** under Monetization, Ads, Settings in Creator Hub<Cite id="rbx-rewarded-video-ads" />.
+
+<Ask id="private-copy" kind="mcq" skills={["monetization", "ads", "beacon-yard"]} data={{
+  prompt: "You publish your copy of Beacon Yard as a private experience to build along with this course. Can it earn from rewarded video ads today?",
+  options: [
+    "No: it is not public and has nowhere near 2,000 unique visitors a month",
+    "Yes, as soon as you switch on Serving enabled",
+    "Yes, but only for players under 13",
+    "Only in Studio, where test ads pay out"
+  ],
+  answer: 0,
+  why: [
+    "The game requirements include being public and averaging 2,000 unique visitors a month, and a private build copy meets neither.",
+    "The toggle turns serving on only for a game that already meets the requirements.",
+    "Players under 13 are the ones who may be ineligible to receive ads at all.",
+    "The docs describe no Studio test payout for rewarded video ads."
+  ],
+  hint: "Read the game requirements again.",
+  explain: "Build and test the code now; the ads themselves will only serve once the real game is public and busy enough. Until then GetAdAvailabilityNowAsync will not return IsAvailable, and the button stays hidden."
+}} />
+
+</Step>
+
+<Step id="the-flow" title="Client asks, server shows, receipt grants">
+
+Two calls, two sides. `GetAdAvailabilityNowAsync` may only run on the **client**, because the answer is about this player and this device. `ShowRewardedVideoAdAsync(player, reward)` may only run on the **server**<Cite id="rbx-adservice" />. Its `reward` is an `AdReward` made by `AdService:CreateAdRewardFromDevProductId(productId)`.
+
+<Diagram id="rewarded-flow" title="The rewarded video round trip" desc="Four boxes in a loop. The client shop asks whether an ad is ready and fires WatchAd to the server. The server shows the ad. Roblox plays it. Roblox then sends a receipt to ProcessReceipt on the server, which grants the double round." width={480} height={230} caption="The reward never comes back from ShowRewardedVideoAdAsync. It arrives as a receipt.">
+<Node id="shop" x={20} y={20} w={190} h={64} side="client" label="Shop opens" sub="ad available now?" />
+<Node id="show" x={270} y={20} w={190} h={64} side="server" label="AdRewardService" sub="shows the ad" />
+<Node id="plays" x={270} y={146} w={190} h={64} side="shared" label="Roblox" sub="plays 6 to 30 s" />
+<Node id="receipt" x={20} y={146} w={190} h={64} side="data" label="ProcessReceipt" sub="channel AdReward" />
+<Edge from="shop" to="show" side="client" label="WatchAd" />
+<Edge from="show" to="plays" side="server" />
+<Edge from="plays" to="receipt" side="data" label="receipt" />
+</Diagram>
+
+When the player watches to the end, Roblox grants the developer product through `MarketplaceService.ProcessReceipt`, the same callback that grants the Coin Pack. The receipt's `ProductPurchaseChannel` is `Enum.ProductPurchaseChannel.AdReward` instead of `InExperience`<Cite id="rbx-product-purchase-channel" />. The value `ShowRewardedVideoAdAsync` returns is only for your UI. The docs say plainly not to grant from it<Cite id="rbx-adservice" />.
+
+<Ask id="flow-order" kind="order" skills={["monetization", "ads", "client-server"]} data={{
+  prompt: "Put one rewarded ad view in order.",
+  items: [
+    "The player opens the shop and the client calls GetAdAvailabilityNowAsync",
+    "The button shows, the player clicks it and the client fires WatchAd",
+    "The server checks its rules and calls ShowRewardedVideoAdAsync with the AdReward",
+    "The player watches the video to the end",
+    "Roblox calls ProcessReceipt with the Double Round product and channel AdReward"
+  ],
+  hint: "The receipt is always last.",
+  explain: "The client asks, the player opts in, the server shows, and Roblox grants through the receipt. Granting from the show result would pay players who closed the ad early."
+}} />
+
+</Step>
+
+<Step id="the-reward" title="Choosing the reward: a Double Round">
+
+Roblox puts rules on the reward. It must be a **developer product** that is also on sale for Robux in your shop. It must not inflate the currency or unbalance the economy, must not be random, and must be granted as soon as the ad finishes. The ad must never be a gate the player has to pass to keep playing, and it must not hurt their character<Cite id="rbx-rewarded-video-ads" />.
+
+So the reward is a new developer product, **Double Round**: the next drill pays twice for every coin pickup. The shop sells it for a few Robux and the ad gives it free. It is useful, it is not random, and it is small. How small?
+
+<Run id="double-round-math" expect={`plain drill: 30 coins
+double round: 50 coins (+20)
+Scrap Rush x2: 50 -> 90 coins`}>
+
+```luau
+-- Config: COIN_VALUE 5, SURVIVAL_BONUS 10, EVENT_MAX_MULTIPLIER 5.
+-- CoinService multiplies pickups only; the survival bonus stays 10.
+local COIN_VALUE, SURVIVAL_BONUS, MAX = 5, 10, 5
+local function drill(pickups, multiplier)
+	local per = math.floor(COIN_VALUE * multiplier + 0.5)
+	return pickups * per + SURVIVAL_BONUS
+end
+local plain, boosted = drill(4, 1), drill(4, 2)
+print("plain drill: " .. plain .. " coins")
+print("double round: " .. boosted .. " coins (+" .. boosted - plain .. ")")
+print("Scrap Rush x2: " .. drill(4, 2) .. " -> " .. drill(4, math.min(2 * 2, MAX)) .. " coins")
+```
+
+</Run>
+
+An ad is worth 20 coins in a normal drill, less than half a Coin Pack. That is a real reward that does not flood the shop.
+
+<Ask id="reward-rules" kind="multi" skills={["monetization", "ads", "game-design"]} data={{
+  prompt: "Which of these rewards or placements break Roblox's rewarded video rules?",
+  options: [
+    "A random crate that may hold a rare wrench skin",
+    "500 coins per ad, ten times what the Coin Pack sells",
+    "The beacon will not start a drill until the player watches an ad",
+    "Double Round, also sold in the shop, offered between drills",
+    "An ad that plays in the middle of a drill while the drone chases"
+  ],
+  answer: [0, 1, 2, 4],
+  hint: "Random, inflating, gating and harming are all out.",
+  explain: "Rewards cannot be random or flood the economy, an ad cannot gate progress, and it must not put the player's character at risk. A small developer product the shop also sells, offered at a safe moment, is what the docs describe."
+}} />
+
+</Step>
+
+<Step id="one-handler" title="One receipt handler, two products">
+
+Open `MonetizationService.process` at `m14-ship`. It was written for one product.
+
+<Source file="game/src/server/MonetizationService.luau" at="m14-ship" start="function MonetizationService.process(raw: unknown): Enum.ProductPurchaseDecision" end="return Enum.ProductPurchaseDecision.NotProcessedYet" />
+
+Any receipt whose product is not the Coin Pack gets `NotProcessedYet`. Add a Double Round product and change nothing else, and every ad reward is refused.
+
+<Ask id="refused-reward" kind="mcq" skills={["monetization", "ads", "beacon-yard"]} data={{
+  prompt: "A player finishes an ad. Roblox calls the m14-ship handler with a Double Round receipt. What happens?",
+  options: [
+    "It returns NotProcessedYet, so the player gets nothing and the receipt waits to be delivered again",
+    "It grants 50 coins, because the handler only knows the Coin Pack",
+    "It grants the double round, because the channel is AdReward",
+    "The ad replays until the handler accepts it"
+  ],
+  answer: 0,
+  why: [
+    "The product id check fails before anything is granted, and Roblox redelivers an unanswered receipt later.",
+    "The handler returns before granting anything, so no coins are added.",
+    "The handler never reads the channel; it only compares the product id with the Coin Pack.",
+    "Roblox does not replay the ad. Only the receipt comes back."
+  ],
+  hint: "Read the first if in process.",
+  explain: "The Double Round id fails the Coin Pack check. The receipt stays unresolved, and the player who watched to the end gets no reward, which also breaks the rule to grant it right away."
+}} />
+
+<Analogy id="sponsored-sample" stage="use" />
+
+The fix is a lookup by product id, the same "check, grant, record, save" order as the Coin Pack, and one new profile field, `doubleRounds`. The id goes into `recentPurchaseIds` with the grant, so a redelivered ad receipt grants once. The Run above showed the boost math. Now look at where the stall picture stops being true.
+
+<Analogy id="sponsored-sample" stage="break" />
+
+<Ask id="who-hands-over" kind="mcq" skills={["monetization", "ads", "client-server"]} data={{
+  prompt: "At a sample stall, the shopkeeper decides who may watch and hands the sample across the counter. In Beacon Yard, which part of that is still true?",
+  options: [
+    "Neither: Roblox decides who can see an ad, and the reward arrives later as a receipt",
+    "Both: the server picks who watches and grants when ShowRewardedVideoAdAsync returns",
+    "The server picks who watches, but Roblox grants",
+    "The client grants the reward when the video closes"
+  ],
+  answer: 0,
+  why: [
+    "Eligibility comes from Roblox (age, region, fill, frequency), and the grant comes through ProcessReceipt with channel AdReward.",
+    "The show result must not be used to grant, and the server cannot make an ineligible player eligible.",
+    "Your rules can hide the button, but only Roblox can make an ad available.",
+    "The client never grants anything; it cannot be trusted with rewards."
+  ],
+  hint: "Who answers GetAdAvailabilityNowAsync, and where does the reward arrive?",
+  explain: "You can only narrow who sees the button. Roblox decides who can get an ad, and the reward travels the same road as a purchase."
+}} />
+
+</Step>
+
+<Step id="measure" title="Measuring ads">
+
+Ad coins should not hide among drill pickups. Roblox's economy events accept your own transaction type names besides the built-in ones<Cite id="rbx-analytics-economy-events" />, and there is no built-in type for ads. So the coins a boosted drill adds are logged as a source with the type `RewardedAd`, and the Economy page shows them as their own row.
+
+The rest lives in Creator Hub under Monetization, Ads, Analytics: impressions, <Term id="fill-rate">fill rate</Term>, <Term id="epm">EPM</Term>, opt-in rate and frequency. Earnings are Robux: EPM times impressions, divided by 1,000<Cite id="rbx-rewarded-video-ads" />. Roblox's optimization guide gives targets of a 10 to 20 percent opt-in rate and two to four ads per user a day, and asks for a cap of at least two or three prompts per session<Cite id="rbx-rewarded-video-optimization" />. Beacon Yard's cap is three a session.
+
+Two more habits. Register the button with `AdService:RegisterAdOpportunityAsync` so Creator Hub counts how often the offer was seen against how often it was taken. And roll a new placement out to part of your players with an Experiment first<Cite id="rbx-rewarded-video-ads" />.
+
+<Run id="ad-earnings-math" expect={`earnings: 600 Robux
+opt-in rate: 12%`}>
+
+```luau
+-- An invented week. Roblox publishes no EPM: read yours from Ads analytics.
+local impressions, epm = 4000, 150
+print("earnings: " .. impressions / 1000 * epm .. " Robux")
+
+-- Opt-in rate: ads-eligible players who watched, out of those offered.
+local offered, watched = 800, 96
+print("opt-in rate: " .. math.round(watched / offered * 100) .. "%")
+```
+
+</Run>
+
+<Ask id="opt-in-target" kind="mcq" skills={["monetization", "ads", "analytics"]} data={{
+  prompt: "Beacon Yard's opt-in rate comes out at 12 percent and frequency at 0.6 ads per player a day. Which number should you work on first?",
+  options: [
+    "Frequency: it is below the two to four a day target, so the offer may be too hard to find or too rare",
+    "Opt-in rate: 12 percent is far below target",
+    "Neither: any opt-in above zero is good",
+    "Both, by showing the ad during drills as well"
+  ],
+  answer: 0,
+  why: [
+    "12 percent is inside the 10 to 20 percent opt-in target, while 0.6 a day is well under two to four.",
+    "12 percent sits inside Roblox's 10 to 20 percent target range.",
+    "The optimization guide gives targets so you can tell a weak placement from a good one.",
+    "An ad mid-drill would break the rule against harming the player's character."
+  ],
+  hint: "Compare each number with the guide's target.",
+  explain: "Players who see the offer take it often enough; they just do not see it often. Offer it at more safe moments, such as after a lost drill, before touching the reward."
+}} />
+
+</Step>
+
+<Step id="immersive" title="Immersive ads in the lobby">
+
+The lobby has players standing around between matches, which suits a billboard. An immersive billboard is a block part with an `AdGui` on one face<Cite id="rbx-adgui" />. The face must be at least 8 by 4.5 studs and at most 32 by 18, with no other surface GUI on it. Tick `EnableVideoAds` to allow video; without it the billboard shows images only<Cite id="rbx-immersive-ads" />.
+
+You earn when a click-to-play video is watched for at least 15 seconds, when an image or autoplay video counts as a viewable impression, and for each player a portal ad sends to an advertiser's game. Portal ads come from the `BasePortal` package in the Creator Store's Ads category, and you may only move, rotate and scale them. Roblox pays on the 25th of the month after you inserted the ad units<Cite id="rbx-immersive-ads" />.
+
+Ineligible players see a fallback image. To hide the units for them instead, read `AreAdsAllowed` from `PolicyService:GetPolicyInfoForPlayerAsync`<Cite id="rbx-immersive-ads" /><Cite id="rbx-policyservice" />. Beacon Yard's `PolicyProbe` already calls it for paid random items, so it can store this answer too. Faking impressions or teleports breaks the advertising standards and can cost the payout or the game.
+
+<Ask id="billboard-size" kind="mcq" skills={["ads", "beacon-yard"]} data={{
+  prompt: "You add a lobby billboard in LobbyBuilder. Which part face can carry an AdGui?",
+  options: [
+    "16 by 9 studs",
+    "40 by 22.5 studs",
+    "6 by 3.4 studs",
+    "Any size, the ad scales itself"
+  ],
+  answer: 0,
+  why: [
+    "16 by 9 is inside the 8 by 4.5 to 32 by 18 range.",
+    "40 studs wide is over the 32 by 18 maximum, so the unit is invalid.",
+    "6 studs wide is under the 8 by 4.5 minimum.",
+    "The docs give a size range, and a face outside it does not serve ads."
+  ],
+  hint: "The range is 8 by 4.5 up to 32 by 18 studs.",
+  explain: "A 16:9 face between those limits works. Name the part clearly, because the ads metrics list each unit by its name in Studio."
+}} />
+
+</Step>
+
+<Step id="choices" title="How studios think about ads">
+
+<Alternatives items={[
+  { name: "Rewarded video", what: "An opt-in full-screen video that grants a developer product.", when: "Games with many non-paying players and a natural pause, such as a shop between rounds.", tradeoffs: "Needs a public game with 2,000 monthly visitors; a badly placed or too generous reward hurts retention or the economy.", link: "https://create.roblox.com/docs/production/promotion/rewarded-video-ads" },
+  { name: "Immersive billboards and portals", what: "AdGui billboards and BasePortal doors placed in the world.", when: "Lobbies, hubs and long walks where players look around anyway.", tradeoffs: "Earns per view or teleport with no player choice; portals send players away to another game.", link: "https://create.roblox.com/docs/production/monetization/immersive-ads" },
+  { name: "No ads", what: "Earn only from products, passes, subscriptions and Creator Rewards.", when: "Young audiences, competitive games, or a game below the eligibility bar.", tradeoffs: "Leaves the non-paying majority earning you nothing directly." },
+  { name: "Buying ads (Ads Manager)", what: "The other side: you pay to advertise your own game.", when: "Growth, covered in the marketing lesson.", tradeoffs: "Costs money; it does not earn.", link: "https://create.roblox.com/docs/production/promotion/ads-manager" }
+]} />
+
+<Pro>
+
+Studios treat an ad placement like a shop item. The offer appears at a moment of need (a lost round, an empty wallet), the button says exactly what the player gets, and the reward is part of the core loop, not a random extra. They watch opt-in rate and D1 retention beside ad earnings, test new placements with an Experiment, and turn on **Exclude your most likely purchasers** only when the ad reward is also for sale, so likely spenders keep buying it instead<Cite id="rbx-rewarded-video-ads" /><Cite id="rbx-rewarded-video-playbook" />.
+
+</Pro>
+
+<Ask id="pro-spenders" kind="mcq" skills={["monetization", "ads", "game-design"]} data={{
+  prompt: "Double Round is sold in the shop and offered as an ad reward. Should Beacon Yard turn on Exclude your most likely purchasers?",
+  options: [
+    "It can: the reward is also for sale, so likely spenders can still buy it",
+    "No, the setting is only for random rewards",
+    "No, it turns off ads for everyone",
+    "Yes, and it also raises the EPM"
+  ],
+  answer: 0,
+  why: [
+    "Roblox recommends the setting when players can choose between the ad and buying the same reward, which is Beacon Yard's case.",
+    "Random rewards are not allowed for rewarded ads at all.",
+    "It excludes only the players most likely to buy, not everyone.",
+    "The docs do not say it changes EPM; it protects purchase revenue."
+  ],
+  hint: "When does Roblox recommend the setting?",
+  explain: "The docs suggest it only when the ad reward can also be bought; for a unique ad-only reward they suggest leaving it off."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: the Double Round ad">
+
+This extends the finished game. Start a branch from `m14-ship`, do the level 3 challenge's rules first, then wire them in. Ads will not serve until the game is eligible, so check each step with the expected Output, not a real ad.
+
+<BuildAlong from="m14-ship" files={["challenges/work/ad_reward.luau", "src/shared/Ids.luau", "src/shared/Config.luau", "src/server/DataMigration.luau", "src/server/MonetizationService.luau", "src/server/AdRewardService.luau", "src/server/CoinService.luau", "src/client/ShopApp.luau"]}>
+
+<Do expect="The level 3 challenge prints TEST PASS for all 21 checks.">
+
+Write the five rules in `challenges/work/ad_reward.luau`: `offer`, `grant`, `transactionType`, `multiplier` and `startRound`. Then copy the module to `src/shared/AdRules.luau` so the game can require it.
+
+</Do>
+
+<Do expect="Ids.luau has DOUBLE_ROUND_PRODUCT_ID = 0, Config has AD_SESSION_CAP = 3, and a new profile shows doubleRounds = 0 after Reconcile.">
+
+Create the Double Round developer product in Creator Hub and put its id only in `Ids.local.luau`. Add `doubleRounds = 0` to `DataMigration.template()` and to the `ProfileData` type.
+
+</Do>
+
+<Do expect="A Coin Pack test purchase in Studio still grants 50 coins once, and the Output shows no [Monetization] warning.">
+
+In `MonetizationService.process`, replace the Coin Pack check with `AdRules.grant`: answer `NotProcessedYet` for `"unknown"`, `PurchaseGranted` for `"duplicate"`, and save before granting for the rest. Log coins with `AdRules.transactionType(receipt.ProductPurchaseChannel.Name)`.
+
+</Do>
+
+<Do expect="With the id at 0, pressing the button prints one [Ids] warning and the server answers with a deny message instead of an ad.">
+
+Create `AdRewardService` with a `WatchAd` remote. Check `AdRules.offer` on the server with the `RoundPhase` attribute and a per-session view count, then call `CreateAdRewardFromDevProductId` and `ShowRewardedVideoAdAsync` in `pcall`.
+
+</Do>
+
+<Do expect="During a drill after a double round was granted, each coin pickup adds 10 coins instead of 5, and the next drill is back to 5.">
+
+At the start of a drill, spend one round with `AdRules.startRound` and set a `DoubleRound` player attribute. In `CoinService`, pay `AdRules.multiplier(boosted, FlagService.coinMultiplier(), Config.EVENT_MAX_MULTIPLIER)`. In `ShopApp`, show the button only when the client's `GetAdAvailabilityNowAsync` says `IsAvailable`, with the reward written on it.
+
+</Do>
+
+</BuildAlong>
+
+<Shot id="ads-eligibility" src="/media/ads/ads-eligibility.webp" app="browser" hotspots="/media/ads/ads-eligibility.hotspots.json" alt="Creator Hub, Monetization, Ads, Eligibility for a private course experience, cropped to three unmet requirements: make the experience public, complete the content rating questionnaire, and 2K monthly active users.">
+Creator Hub's ads eligibility page for a private build copy, cropped to the experience requirements. The pins mark the three it does not meet yet.
+</Shot>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ads-reward-rules" level={3} start="m14-ship" test="ads" criteria={[
+  "offer returns ok only for an available ad outside a drill, with no double round held and under the session cap, and names the first rule that fails otherwise",
+  "grant routes the Coin Pack and Double Round by product id, grants a purchase id once, refuses unknown and 0 ids, and keeps the newest 50 ids",
+  "transactionType marks ad receipts as RewardedAd and everything else as IAP",
+  "multiplier doubles the Scrap Rush multiplier and never passes the cap; startRound spends one held round",
+  "challenges/ads.luau prints TEST PASS for all 21 checks"
+]} hints={[
+  "Check the rules in the order the stub's header lists them, and return as soon as one fails.",
+  "Decide which product it is before you look up the purchase id, so an unknown product never touches the profile.",
+  "A bought double round is never refused: the one-at-a-time rule belongs to offer only."
+]}>
+
+Start from the `m14-ship` tag in the game repo and fill in `challenges/work/ad_reward.luau`. Run it in Play with `game.ServerScriptService.RunGameTests:Invoke("ads", "ads-reward-rules")`. The written solution is `challenges/solutions/ads.md`.
+
+</Challenge>
+
+<Challenge id="ads-lobby-billboard" level={2} start="m14-ship, with the game published as a private test experience" criteria={[
+  "LobbyBuilder makes an anchored 16 by 9 stud block named LobbyBillboard facing the spawn, with one AdGui on its front face and EnableVideoAds on",
+  "The AdGui has a FallbackImage you own, so ineligible players see your art, not a blank face",
+  "PolicyProbe also stores AreAdsAllowed as a player attribute, and a client script hides the billboard for a player whose attribute is false",
+  "Self-check: you can say why the billboard serves no ads in your private copy"
+]} hints={[
+  "AdGui is a surface GUI: set its Face to the side that faces the spawn.",
+  "Store the answer the same way PolicyProbe stores ArePaidRandomItemsRestricted, only when it is a boolean."
+]}>
+
+Add the immersive billboard to the lobby. There is no automated test: check each criterion in Studio and in the Explorer during Play.
+
+</Challenge>
+
+<Ask id="session-cap" kind="predict" skills={["ads", "beacon-yard"]} data={{
+  prompt: "A player watched three ads this session and holds no double round. The phase is Cooldown and an ad is available. What does offer return?",
+  code: "print(AdRules.offer(\"Cooldown\", \"IsAvailable\", 0, 3, Config.AD_SESSION_CAP))",
+  options: ["session-cap", "ok", "in-round", "unavailable"],
+  answer: 0,
+  why: [
+    "Every earlier rule passes, and 3 views reaches the cap of 3.",
+    "The cap is reached, so the button stays hidden.",
+    "Cooldown is not a drill, so this rule passes.",
+    "The ad is available, so the first rule passes."
+  ],
+  hint: "Walk the four rules in order with AD_SESSION_CAP = 3.",
+  explain: "Availability passes, the phase is safe, no round is held, and the view count has reached the cap, so offer names session-cap."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="sponsored-sample" stage="retire" />
+
+<Recap points={[
+  "Rewarded video is opt-in: the client asks GetAdAvailabilityNowAsync, the server calls ShowRewardedVideoAdAsync with an AdReward made from a developer product, and the reward arrives through ProcessReceipt with channel AdReward.",
+  "The reward must be a developer product also sold in the shop, not random, not inflating, granted right away, never a gate and never shown mid-drill; Beacon Yard's Double Round adds about 20 coins.",
+  "Immersive billboards and portals earn from views and teleports; only public games with 2,000 monthly visitors earn from ads, and ad coins get their own RewardedAd economy source."
+]} analogies={["sponsored-sample"]} review={["flow-order", "refused-reward", "reward-rules", "who-hands-over"]} next="m7-money-analytics/subscriptions" />
+
+<Narration>
+
+Most players never spend Robux. A rewarded video ad lets them support your game anyway. They choose to watch a short video, and they get something for it.
+
+Think of a sponsored sample stall at the shop counter. The sponsor pays the shop, the customer watches a short demo, and they get a free sample of something the shop already sells.
+
+In Beacon Yard the sample is a Double Round. The next drill pays twice for every coin. The shop sells it for Robux, and an ad gives it free. It is worth about twenty coins, less than half a Coin Pack, so it rewards the player without flooding the economy.
+
+Here the stall picture breaks. The shop does not decide who may watch. Roblox does. It checks the player's age, region and device, and whether any advertiser wants them right now. And the sample is not handed across the counter. When the video ends, Roblox sends a receipt to process receipt, the same callback that grants the Coin Pack. The receipt says it came from an ad.
+
+So the receipt handler must know both products, grant each purchase id once, and never pay from the result of showing the ad.
+
+Ads only serve in public games with about two thousand visitors a month. Billboards and portals in the lobby earn too. Measure everything, and give ad coins their own line on the economy page.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,108 @@
+{
+  "analogies": [
+    {
+      "id": "sponsored-sample",
+      "concept": "Rewarded video ads",
+      "says": "A sponsored sample stall at the shop counter",
+      "maps": [
+        {
+          "analogy": "The sponsor who pays the shop",
+          "real": "The advertiser, who pays Roblox for impressions"
+        },
+        {
+          "analogy": "The short demo you agree to watch",
+          "real": "A 6 to 30 second rewarded video, started only by the player's own click"
+        },
+        {
+          "analogy": "The free sample of something the shop sells",
+          "real": "A developer product that is also on sale in the shop, granted after the full view"
+        },
+        {
+          "analogy": "The sign that says what you get",
+          "real": "The disclosure on the button: what the reward is and what to do for it"
+        }
+      ],
+      "breaksWhen": "The shop decides neither who may watch nor how the sample is handed over: Roblox decides eligibility (age, region, fill, frequency), and the reward arrives later as a ProcessReceipt receipt, not across the counter",
+      "trueModel": "The client asks AdService:GetAdAvailabilityNowAsync when the shop opens. The server calls ShowRewardedVideoAdAsync with an AdReward made from a developer product. When the ad plays to the end, Roblox delivers a receipt for that product through ProcessReceipt with ProductPurchaseChannel AdReward. You earn Robux per impression, not per reward.",
+      "side": "server"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "epm",
+      "term": "EPM",
+      "short": "Earnings per mille: the Robux an ad format earns for every 1,000 impressions.",
+      "thinkOfItAs": "The price per thousand views that advertisers end up paying you.",
+      "body": "Roblox's ads analytics show EPM per placement. Total ad earnings are EPM multiplied by impressions divided by 1,000. Roblox does not publish a fixed EPM: it depends on advertiser demand, the audience and the season.",
+      "related": ["fill-rate"],
+      "docs": "https://create.roblox.com/docs/production/promotion/rewarded-video-ads#analytics"
+    },
+    {
+      "id": "fill-rate",
+      "term": "Fill rate",
+      "short": "The share of ad requests that came back with an ad to show.",
+      "thinkOfItAs": "How often the vending machine actually has something in the slot you picked.",
+      "body": "When no advertiser wants a given player at that moment, the request is not filled and GetAdAvailabilityNowAsync returns NoFill. Asking only when the player opens the shop keeps unfilled and unused requests low.",
+      "related": ["epm"],
+      "docs": "https://create.roblox.com/docs/production/promotion/rewarded-video-ads#analytics"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-rewarded-video-ads",
+      "title": "Rewarded video ads",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/rewarded-video-ads",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-rewarded-video-playbook",
+      "title": "Rewarded video playbook",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/rewarded-video-playbook",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-rewarded-video-optimization",
+      "title": "Rewarded video optimization",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/rewarded-video-optimization",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-immersive-ads",
+      "title": "Immersive ads",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/immersive-ads",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-adservice",
+      "title": "AdService",
+      "publisher": "Roblox Engine API Reference",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/AdService",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-adgui",
+      "title": "AdGui",
+      "publisher": "Roblox Engine API Reference",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/AdGui",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-ad-availability-result",
+      "title": "AdAvailabilityResult",
+      "publisher": "Roblox Engine API Reference",
+      "url": "https://create.roblox.com/docs/reference/engine/enums/AdAvailabilityResult",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-product-purchase-channel",
+      "title": "ProductPurchaseChannel",
+      "publisher": "Roblox Engine API Reference",
+      "url": "https://create.roblox.com/docs/reference/engine/enums/ProductPurchaseChannel",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

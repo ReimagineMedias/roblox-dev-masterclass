@@ -1,0 +1,196 @@
+{
+  "analogies": [
+    {
+      "id": "receipt-courier",
+      "concept": "ProcessReceipt",
+      "says": "A courier who keeps coming back until you sign",
+      "maps": [
+        {
+          "analogy": "The parcel",
+          "real": "A purchase receipt with a PurchaseId"
+        },
+        {
+          "analogy": "Signing for it",
+          "real": "Returning PurchaseGranted"
+        },
+        {
+          "analogy": "Redelivery",
+          "real": "Roblox calling ProcessReceipt again when the player rejoins or starts another purchase, or on a second server"
+        }
+      ],
+      "breaksWhen": "You decide what a duplicate looks like: without a stored purchase id, a redelivered receipt grants twice, and a record saved apart from the coins leaves a gap",
+      "trueModel": "ProcessReceipt is one callback, set once from a server script (BindReceiptHandler is the newer route). Record the purchase id in the same save as the grant, then return PurchaseGranted. NotProcessedYet leaves the receipt unresolved: it returns on a rejoin or the next purchase, not on a timer.",
+      "side": "data"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-dev-products",
+      "title": "Developer products",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/developer-products",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-passes",
+      "title": "Passes",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/passes",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-subscriptions",
+      "title": "Subscriptions",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/subscriptions",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-engagement-payouts",
+      "title": "Engagement-based payouts (deprecated)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/engagement-based-payouts",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-creator-rewards",
+      "title": "Creator Rewards",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/creator-rewards",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-roblox-plus",
+      "title": "Roblox Plus",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/roblox-plus",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-price-optimization",
+      "title": "Price optimization",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/price-optimization",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-regional-pricing",
+      "title": "Regional pricing",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/regional-pricing",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-balance-economies",
+      "title": "Balance virtual economies",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/balance-virtual-economies",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-receipt-handling",
+      "title": "Player data purchasing: developer product processing",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing#developer-product-processing",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-marketplace-class",
+      "title": "MarketplaceService: ProcessReceipt and BindReceiptHandler",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/MarketplaceService",
+      "accessed": "2026-11-25"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "m7-review-sessionlock",
+      "lesson": "m6-data-multiplayer/datastores",
+      "kind": "mcq",
+      "skills": [
+        "datastores"
+      ],
+      "data": {
+        "prompt": "What does ProfileStore do that Beacon Yard's hand-rolled DataService did not?",
+        "options": [
+          "Autosave every 300 seconds, which also renews the session lock",
+          "Save to the client",
+          "Skip saving on shutdown",
+          "Store coins in leaderstats"
+        ],
+        "answer": 0,
+        "hint": "Which gap did the datastores lesson find?",
+        "explain": "DataService had no autosave, so its 45-second lock looked expired in a long session. ProfileStore autosaves and renews."
+      }
+    },
+    {
+      "id": "m7-review-ordered",
+      "lesson": "m6-data-multiplayer/leaderboards-badges",
+      "kind": "mcq",
+      "skills": [
+        "leaderboards"
+      ],
+      "data": {
+        "prompt": "Which store holds a global top-100 score list?",
+        "options": [
+          "An OrderedDataStore",
+          "A MemoryStore queue",
+          "leaderstats",
+          "A BindableEvent"
+        ],
+        "answer": 0,
+        "hint": "It must sort and survive restarts.",
+        "explain": "An OrderedDataStore keeps whole-number scores and returns them sorted. leaderstats only lives as long as the server."
+      }
+    },
+    {
+      "id": "m7-review-teleport",
+      "lesson": "m6-data-multiplayer/lobby-and-teleport",
+      "kind": "number",
+      "skills": [
+        "teleport"
+      ],
+      "data": {
+        "prompt": "How many players can one TeleportAsync call move at most?",
+        "answer": 50,
+        "unit": "players",
+        "hint": "It is a documented group limit.",
+        "explain": "No more than 50 players can be teleported with a single TeleportAsync call."
+      }
+    },
+    {
+      "id": "m7-review-security",
+      "lesson": "m3-client-server/security",
+      "kind": "mcq",
+      "skills": [
+        "security"
+      ],
+      "data": {
+        "prompt": "Where is a Robux purchase's grant decided?",
+        "options": [
+          "On the server, in ProcessReceipt",
+          "On the client, after the prompt closes",
+          "In the purchase button's Activated handler",
+          "In leaderstats"
+        ],
+        "answer": 0,
+        "hint": "Never trust the client.",
+        "explain": "The server grants and records, then returns PurchaseGranted. The client only shows a prompt."
+      }
+    },
+    {
+      "id": "m7-review-vfx",
+      "lesson": "m5-ui-audio/vfx",
+      "kind": "number",
+      "skills": [
+        "vfx"
+      ],
+      "data": {
+        "prompt": "An emitter has Rate 12 and an average Lifetime of 2 seconds. About how many particles are alive at once?",
+        "answer": 24,
+        "hint": "Rate times lifetime.",
+        "explain": "12 per second times 2 seconds is about 24 particles alive at any moment."
+      }
+    }
+  ]
+}

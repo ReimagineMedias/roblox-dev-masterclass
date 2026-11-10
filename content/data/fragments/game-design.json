@@ -1,0 +1,54 @@
+{
+  "glossary": [
+    {
+      "id": "core-loop",
+      "term": "Core loop",
+      "short": "The cycle of play a game is built on: constant interaction, the actions repeated most, and the progression they feed.",
+      "thinkOfItAs": "The engine of a game: what turns, what it drives, and what it charges up.",
+      "body": "Roblox's design guide splits a core loop into minute-to-minute interaction, the most repeated set of actions, and a progression engine. In Beacon Yard: moving and dodging; collecting coins and fighting the drone; spending coins on Speed and Shields.",
+      "related": ["retention", "funnel"],
+      "docs": "https://create.roblox.com/docs/production/game-design/core-loops"
+    },
+    {
+      "id": "retention",
+      "term": "Retention (D1, D7, D30)",
+      "short": "The share of new players who come back 1, 7 or 30 days after their first visit.",
+      "thinkOfItAs": "How many first-time visitors become regulars.",
+      "body": "The Creator Hub groups new players into cohorts by their first play date and shows day 1, 7 and 30 retention for each. Day 1 retention reflects the core loop, onboarding and performance; later retention reflects progression, social play and content updates.",
+      "related": ["core-loop", "funnel", "experience-config"],
+      "docs": "https://create.roblox.com/docs/production/analytics/retention"
+    },
+    {
+      "id": "funnel",
+      "term": "Funnel",
+      "short": "A sequence of steps you log per player to see where they drop off.",
+      "thinkOfItAs": "A row of turnstiles, counting how many people pass each one.",
+      "body": "AnalyticsService:LogOnboardingFunnelStepEvent logs one-time steps such as a first coin; LogFunnelStepEvent logs recurring funnels such as a shop visit, with a funnel session id. Events can be sent only from the server and only in published games.",
+      "related": ["retention", "core-loop"],
+      "docs": "https://create.roblox.com/docs/production/analytics/funnel-events"
+    },
+    {
+      "id": "experience-config",
+      "term": "Experience config",
+      "short": "A value you change from the Creator Hub that running servers pick up without a restart.",
+      "thinkOfItAs": "A dial on the yard office wall that every live server can read.",
+      "body": "Configs turn features on and off, tune values such as round length or prices, and schedule timed content. Code reads them through ConfigService. Experiments use configs to give different values to different groups of players and compare the results.",
+      "related": ["retention"],
+      "docs": "https://create.roblox.com/docs/production/configs"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-game-design", "title": "Design games on Roblox", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/game-design", "accessed": "2026-11-13" },
+    { "id": "rbx-core-loops", "title": "Core loops", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/game-design/core-loops", "accessed": "2026-11-13" },
+    { "id": "rbx-design-for-roblox", "title": "Design for Roblox", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/game-design/design-for-roblox", "accessed": "2026-11-13" },
+    { "id": "rbx-onboarding", "title": "Onboarding", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/game-design/onboarding", "accessed": "2026-11-13" },
+    { "id": "rbx-funnel-events", "title": "Funnel events", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/analytics/funnel-events", "accessed": "2026-11-13" },
+    { "id": "rbx-retention", "title": "Retention", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/analytics/retention", "accessed": "2026-11-13" },
+    { "id": "rbx-experiments", "title": "Experiments", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/experiments", "accessed": "2026-11-13" },
+    { "id": "rbx-configs", "title": "Experience configs", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/configs", "accessed": "2026-11-13" },
+    { "id": "rbx-monetization-foundations", "title": "Monetization foundations", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/game-design/monetization-foundations", "accessed": "2026-11-13" },
+    { "id": "rbx-paid-random-items", "title": "Paid random items policy guidelines", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/monetization/paid-random-items", "accessed": "2026-11-13" },
+    { "id": "lostgarden-loops-arcs", "title": "Loops and arcs", "publisher": "Lostgarden (Daniel Cook)", "url": "https://lostgarden.com/2012/04/30/loops-and-arcs/", "accessed": "2026-11-13" },
+    { "id": "schell-art-of-game-design", "title": "The Art of Game Design: A Book of Lenses", "publisher": "Schell Games", "url": "https://schellgames.com/art-of-game-design", "accessed": "2026-11-13" }
+  ]
+}

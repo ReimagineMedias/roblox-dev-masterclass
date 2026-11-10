@@ -1,0 +1,42 @@
+{
+  "analogies": [
+    {
+      "id": "experiment-taste-test",
+      "concept": "Experiments (A/B tests)",
+      "says": "A blind taste test: two cups, and a coin toss decides who drinks which",
+      "maps": [
+        {
+          "analogy": "The two cups",
+          "real": "The control value and the variant value of one config key"
+        },
+        {
+          "analogy": "The coin toss",
+          "real": "Roblox enrolling each player at random on the first GetValue of a per-player snapshot"
+        },
+        {
+          "analogy": "Asking the tasters which cup they preferred",
+          "real": "The goal metric and its confidence interval after the planned days"
+        }
+      ],
+      "breaksWhen": "The tasters share a room: control and variant players share one server, see each other's prices and talk, and the change is noticed because it is new",
+      "trueModel": "An in-game experiment assigns each enrolled player a control or variant value of a config key for its whole duration and compares metrics between the groups. Groups can influence each other in shared servers, so per-player values that a player meets alone give the cleanest results.",
+      "side": "data"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-alerts",
+      "title": "Alerts",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/alerts",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-custom-dashboards",
+      "title": "Custom dashboards",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/custom-dashboards",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

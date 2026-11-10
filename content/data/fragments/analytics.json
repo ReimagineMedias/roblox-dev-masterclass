@@ -1,0 +1,77 @@
+{
+  "analogies": [
+    {
+      "id": "analytics-till-roll",
+      "concept": "Economy events",
+      "says": "The store's till roll",
+      "maps": [
+        {
+          "analogy": "The roll",
+          "real": "The economy events on the dashboard"
+        },
+        {
+          "analogy": "A line for each sale",
+          "real": "One LogEconomyEvent per coin in or out"
+        },
+        {
+          "analogy": "The balance printed on each line",
+          "real": "The balance-after argument"
+        }
+      ],
+      "breaksWhen": "A till roll only records what happened; it cannot restore a lost balance, which lives in the profile",
+      "trueModel": "LogEconomyEvent records a source or sink of a named currency with the balance after it. Analytics events are aggregated for charts and are not a backup of player data.",
+      "side": "data"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-analytics-dashboard",
+      "title": "Analytics dashboard",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/analytics-dashboard",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-analytics-events",
+      "title": "Event types",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/event-types",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-analytics-event-types",
+      "title": "Event tracking limitations",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/event-types#event-tracking-limitations",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-analytics-custom-events",
+      "title": "Custom events",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/custom-events",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-analytics-economy-events",
+      "title": "Economy events",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/economy-events",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-analytics-monetization",
+      "title": "Monetization analytics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/monetization",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-analytics-engagement",
+      "title": "Engagement analytics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/engagement",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

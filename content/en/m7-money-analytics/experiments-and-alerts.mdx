@@ -1,0 +1,633 @@
+---
+title: "Change with evidence: Experiments, error reports and alerts"
+module: m7-money-analytics
+order: 5
+kind: tool
+minutes: 85
+prereqs:
+  - m7-money-analytics/analytics
+  - m7-money-analytics/monetization
+objectives:
+  - Write an experiment plan before the change, with a hypothesis, a goal metric, a guardrail and a decision rule
+  - Run a per-player price experiment on Beacon Yard's Speed item with ConfigService and Roblox Experiments, and read its result by confidence interval
+  - Find a new error in Error Report and set an alert and a custom dashboard that watch a live game for you
+summary: Test a change on part of your players with Roblox Experiments and per-player configs, read the result honestly, and watch a live game with Error Report, alerts and a custom dashboard, using Beacon Yard's Speed price.
+milestone: m14-ship
+---
+
+<Narration>
+
+A teammate wants to raise the price of Speed from twenty-five coins to forty. They are sure players buy it too early. You could change it on Monday and compare with last week. But last week had a weekend, an update and a different crowd. Any difference could be any of those.
+
+An experiment removes the guesswork. Roblox splits players at random. Half see the old price and half see the new one, over the same days, in the same game. Think of a blind taste test: two cups, and a coin toss decides who drinks which.
+
+Write the plan first. One sentence of hypothesis. One goal metric that decides it. One guardrail that must not get worse. And the date you will read the result.
+
+In code, the server asks ConfigService for this player's value, at the moment the player opens the shop. That call enrolls them. Check the value before you use it, because a typo in a config is still a typo.
+
+Then wait. Results are confidence intervals. If the interval still touches zero, you have no evidence, however big the number looks. A small game may never get there, and that is an honest answer too.
+
+The taste test breaks in one place. Players in one server see each other and talk, so the cups are not as separate as they look.
+
+Last, watch the live game. Error Report lists new errors by version. Alerts ping a webhook when crash rate or memory crosses a line. A custom dashboard puts the numbers you care about on one page.
+
+</Narration>
+
+<Step id="the-argument" title="Forty coins or twenty-five?">
+
+A teammate opens a pull request that changes one line in `Config.luau`: `SPEED_PRICE = 25` becomes `SPEED_PRICE = 40`. Their reason is the economy cell from the monetization lesson. A new player earns about 30 coins a round, so Speed costs less than one round and players buy it before they understand the shop.
+
+They might be right. The question is how you would know. The usual first idea is to ship the change on Monday and compare this week's numbers with last week's. Last week, though, had a different number of new players, a weekend event and a bug fix in the crawler. A change in coins spent on Speed could come from any of those, or from nothing at all.
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="SPEED_PRICE = 25," end="SHIELD_PRICE = 40," />
+
+<Ask id="week-compare" kind="mcq" skills={["analytics", "game-design"]} data={{
+  prompt: "Beacon Yard raises Speed to 40 coins on Monday, and Speed sales per player drop 20 percent compared with the week before. What can you conclude?",
+  options: [
+    "Not much: the weeks differ in more ways than the price, so the drop could come from any of them",
+    "The price caused the drop, because nothing else in the shop changed",
+    "The price is now too high and should go back to 25",
+    "Speed sales always fall on Mondays, so the price had no effect"
+  ],
+  answer: 0,
+  why: [
+    "Two weeks differ in players, events and fixes as well as the price, so a before and after comparison cannot separate the price from the rest.",
+    "Other things changed in those weeks even if the shop did not, such as who joined and what else was updated.",
+    "That decision assumes the price caused the drop, which the comparison cannot show.",
+    "Nothing in the data says Mondays are special; the point is that the comparison mixes several causes."
+  ],
+  hint: "List everything that was different between the two weeks.",
+  explain: "A before and after comparison mixes the change with everything else that moved. To see the price alone, both prices have to run at the same time, on players split at random."
+}} />
+
+</Step>
+
+<Step id="split" title="Split the players, not the weeks">
+
+An **experiment**, also called an A/B test, runs two versions of the game at the same time. Roblox puts each player at random into one group: the **control** gets today's value and a **variant** gets the new one. Everything else is the same for both, so a difference between the groups comes from the change<Cite id="rbx-experiments" />.
+
+<Analogy id="experiment-taste-test" stage="introduce" />
+
+<Concept analogy="experiment-taste-test">
+
+An experiment is a blind taste test. Two cups look the same, and a coin toss decides who drinks which. Nobody picks their own cup, so the people in each group are alike, and the only real difference is what is in the cup.
+
+</Concept>
+
+Roblox has two kinds. An **in-game** experiment tests values of a <Term id="experience-config">config</Term> key, with up to two variants and one control. A **matchmaking** experiment tests matchmaking settings and needs no code. In-game experiments run between 14 and 60 days<Cite id="rbx-experiments" />.
+
+You also choose how many players take part. The **rollout** is the share of all players who join the experiment, and the variant percentages split that share. Players outside the rollout get the control value and do not count. Roblox's advice, when in doubt, is one variant, one control, 50/50, on a large rollout.
+
+<Diagram id="rollout-split" title="A 40 percent rollout split 50/50" desc="All players flow into two boxes: 60 percent stay outside the experiment on the control value, 40 percent join it and split into a control group and a variant group of 20 percent each." width={480} height={250} caption="Only the two groups inside the rollout are compared.">
+<Node id="all" x={10} y={97} w={110} h={56} side="shared" label="All players" sub="100%" />
+<Node id="outside" x={190} y={37} w={130} h={56} side="shared" label="Outside" sub="60%, control value" />
+<Node id="inside" x={190} y={157} w={130} h={56} side="data" label="In the rollout" sub="40%" />
+<Node id="control" x={370} y={127} w={100} h={50} side="data" label="Control" sub="20%" />
+<Node id="variant" x={370} y={192} w={100} h={50} side="server" label="Variant" sub="20%" />
+<Edge from="all" to="outside" dashed />
+<Edge from="all" to="inside" side="data" />
+<Edge from="inside" to="control" side="data" />
+<Edge from="inside" to="variant" side="server" />
+</Diagram>
+
+<Ask id="split-number" kind="number" skills={["analytics"]} data={{
+  prompt: "A game has 2,000 players a day. The experiment has a 40 percent rollout split 50/50 between control and one variant. About how many players a day see the variant?",
+  answer: 400,
+  unit: "players",
+  hint: "Take the rollout first, then split it.",
+  explain: "40 percent of 2,000 is 800 players in the experiment, and half of them, 400, get the variant. The other 1,200 get the control value and are not counted."
+}} />
+
+</Step>
+
+<Step id="plan" title="Write the plan before the change">
+
+The docs' first piece of advice is to start with a **hypothesis**: what you change, what you expect to happen, and why<Cite id="rbx-experiments" />. For the Speed argument:
+
+> Raising Speed from 25 to 40 coins makes new players play another round before they buy it, so they spend more coins in the shop overall, without making fewer of them come back the next day.
+
+Every experiment then needs four things written down before it starts.
+
+| Part | What it is | Beacon Yard |
+|---|---|---|
+| Variant | The one value you change | `speed_price` 40 against a control of 25 |
+| Goal metric | The single number that decides | Average coin sink per player, filtered to the `Speed` SKU |
+| Guardrail | A number that must not get worse | D1 retention |
+| Decision date | When you read it, and not before | The planned end, 14 days after the start |
+
+The goal metric comes from events Beacon Yard already logs. `ShopService` sends an economy sink event with the SKU `Speed` for every purchase, and an in-game experiment can turn that into a custom metric: an economy metric on `Coins`, average sink per player, filtered to one item SKU. The docs use almost exactly this example, a speed boost price cut, to explain custom metrics. Custom metrics can only use events that already have data, and they cannot change once the experiment starts.
+
+<Ask id="plan-roles" kind="match" skills={["analytics", "game-design"]} data={{
+  prompt: "Match each line of the Speed experiment plan to its role.",
+  pairs: [
+    ["Speed at 40 coins for half the players", "Variant"],
+    ["Average coins spent on the Speed SKU per player", "Goal metric"],
+    ["D1 retention must not fall", "Guardrail"],
+    ["Read the result after 14 days", "Decision date"]
+  ],
+  hint: "Only one of them is the thing you change.",
+  explain: "The variant is the change. The goal metric decides whether it worked. The guardrail is what you refuse to sacrifice for it. The decision date stops you from reading noise early."
+}} />
+
+</Step>
+
+<Step id="per-player" title="A value for this player, read at the shop">
+
+In-game experiments are configs underneath. The live-ops lesson later uses `ConfigService:GetConfigAsync()` for the Scrap Rush flag, a value shared by the whole server. An experiment needs the per-player call, `ConfigService:GetConfigForPlayerAsync(player)`, because `GetConfigAsync()` does not apply experiments<Cite id="rbx-experiments" />. `ConfigService` is server-only, and a first load can throw, so the call goes in `pcall`<Cite id="rbx-configs" />.
+
+Today the price is a constant. The shop prompt's handler only opens the panel, and `buySpeed` charges `Config.SPEED_PRICE`:
+
+<Source file="game/src/server/ShopService.luau" at="m14-ship" start="local function buySpeed(player: Player)" end="if not DataService.trySpend(player, Config.SPEED_PRICE) then" />
+
+The moment of enrolment matters. Calling `GetValue` on a player's snapshot enrolls that player, and every later call returns the same value. The docs advise waiting until the player reaches the feature: enrol everyone at join and half your "Speed buyers" are players who never walked to the shop, which waters the result down.
+
+```luau
+-- In ShopService, called when the shop prompt is triggered.
+local function speedPriceFor(player: Player): number
+	local ok, raw = pcall(function()
+		return ConfigService:GetConfigForPlayerAsync(player):GetValue("speed_price")
+	end)
+	return ExperimentPrice.speedPrice(if ok then raw else nil, Config.SPEED_PRICE, 10, 60)
+end
+```
+
+<Ask id="enroll-when" kind="predict" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "This version enrolls every player on join. 1,000 players join during the experiment and 300 of them ever open the shop. Who is in the experiment?",
+  code: "Players.PlayerAdded:Connect(function(player)\n\tlocal snapshot = ConfigService:GetConfigForPlayerAsync(player)\n\tprices[player] = snapshot:GetValue(\"speed_price\")\nend)",
+  options: [
+    "All 1,000, including 700 who never saw the price",
+    "Only the 300 who opened the shop",
+    "Nobody, because GetValue at join is ignored",
+    "Only players who bought Speed"
+  ],
+  answer: 0,
+  why: [
+    "GetValue enrolls the player the moment it runs, so everyone who joined is counted, and 700 of them never saw a price.",
+    "That is what reading the value at the shop prompt would give, not reading it on join.",
+    "The call is not ignored: GetValue on a per-player snapshot is exactly what enrolls a player.",
+    "Buying is not what enrolls a player; the GetValue call is."
+  ],
+  hint: "What does the first GetValue call on a per-player snapshot do?",
+  explain: "The first GetValue enrolls the player. Reading it on join puts 700 players who never saw the price into both groups, so any effect on the 300 is diluted by people the change could not touch."
+}} />
+
+</Step>
+
+<Step id="untrusted" title="The server owns the price">
+
+Two rules keep a price experiment safe.
+
+First, a config value is input, even though your team typed it. A typo can turn `40` into `"40"`, a slip can make it `400`, and a missing key returns `nil`. The pure function `speedPrice` checks the type, rounds to whole coins and clamps the value between 10 and 60, so the shop never charges a price nobody meant.
+
+Second, the server remembers the price it showed. The shop panel reads `Config.SPEED_PRICE` on the client when it builds itself. With an experiment, the server writes the player's price into a player attribute before it fires `ShopOpen`, the panel shows that number, and `buySpeed` charges the value the server stored. The client never sends a price: if it did, an exploiter would pick their own.
+
+<Run id="price-guard" expect={`40 -> 40
+"40" -> 25
+nil -> 25
+400 -> 60
+39.6 -> 40`}>
+
+```luau
+local function speedPrice(raw: unknown, default: number, min: number, max: number): number
+	if typeof(raw) ~= "number" or raw ~= raw then
+		return default
+	end
+	return math.clamp(math.round(raw), min, max)
+end
+
+print("40 -> " .. speedPrice(40, 25, 10, 60))
+print('"40" -> ' .. speedPrice("40", 25, 10, 60))
+print("nil -> " .. speedPrice(nil, 25, 10, 60))
+print("400 -> " .. speedPrice(400, 25, 10, 60))
+print("39.6 -> " .. speedPrice(39.6, 25, 10, 60))
+```
+
+</Run>
+
+<Ask id="price-source" kind="mcq" skills={["security", "beacon-yard"]} data={{
+  prompt: "During the experiment, which value should buySpeed pass to DataService.trySpend?",
+  options: [
+    "The price the server stored for this player when it opened the shop",
+    "The price the client sends with the ShopBuy request",
+    "Config.SPEED_PRICE, because the shop always charged that",
+    "The text of the price label in the shop panel"
+  ],
+  answer: 0,
+  why: [
+    "The server chose and stored this player's price, so charging it keeps the shown price and the charged price the same, and nobody can change it.",
+    "A client can send any number it likes, so a price from the client would let an exploiter pay 1 coin.",
+    "A variant player would see 40 and be charged 25, which breaks the experiment and the player's trust.",
+    "The label lives on the client, so it is no safer than a number the client sends."
+  ],
+  hint: "Who decided the price, and who can change it after that?",
+  explain: "The server picks the price once, at the shop, stores it, shows it and charges it. A price that travels from the client is a price the client controls."
+}} />
+
+</Step>
+
+<Step id="create" title="Set it up in the Creator Hub">
+
+Create a number config named `speed_price` with the value 25 (**File, Open Configs** in Studio, or the Configs page in the Creator Hub). A new config is staged, so it reaches Studio play sessions but not live players until you publish it<Cite id="rbx-configs" />. Then, on the game's **Experiments** page, choose **Create experiment**<Cite id="rbx-experiments" />:
+
+1. Type **In-experience**, a name such as "Speed price 40", and the **Custom** metric set.
+2. Add the custom metric: source **Economy**, currency `Coins`, **Average currency sink delta**, filtered to the item SKU `Speed`. Make it the goal metric. D1 retention, D7 retention, playtime, ARPU, ARPPU, payer conversion and session time are tracked anyway.
+3. Duration 14 days, rollout 100 percent, one variant of 40 at 50 percent.
+4. Start now, or schedule it. A scheduled experiment cannot be edited, only rescheduled.
+
+When it starts, Roblox locks the `speed_price` key until it ends, and the docs warn you not to change how your code sends analytics events while it runs.
+
+<Shot id="experiment-variant" src="/media/experiments-and-alerts/experiment-variant.webp" app="browser" hotspots="/media/experiments-and-alerts/experiment-variant.hotspots.json" alt="The Creator Hub's Create experiment page on the variants step, with the speed_price key, a control of 25 and one variant of 40 split 50/50, and the minimum detectable effect shown below.">
+The variants step for `speed_price`. The pins mark the control, the variant, the split and the minimum detectable effect.
+</Shot>
+
+<Ask id="key-locked" kind="mcq" skills={["analytics"]} data={{
+  prompt: "A week into the Speed experiment, a designer wants to try 35 instead of 40 in the variant. What happens?",
+  options: [
+    "They cannot: the config key is locked while the experiment runs, so they would stop it and start a new one",
+    "They edit the variant and the results update to 35",
+    "They change speed_price in the Configs page, and only the control moves",
+    "They publish a new place version with SPEED_PRICE = 35"
+  ],
+  answer: 0,
+  why: [
+    "Roblox locks the key and its rules the moment an experiment runs, so a new value means a new experiment with its own players and dates.",
+    "Variants cannot be edited once the experiment runs; a mixed result would mean nothing anyway.",
+    "The key itself is locked, so neither its default nor its conditions can be edited.",
+    "SPEED_PRICE in code is only the fallback; the experiment reads the config key, so this would change nothing for enrolled players."
+  ],
+  hint: "Read what Roblox does to the config key when an experiment starts.",
+  explain: "A running experiment locks its key. Half a week at 40 and half at 35 would not answer either question, so the honest move is a new experiment."
+}} />
+
+</Step>
+
+<Step id="mde" title="Will it ever answer?">
+
+Before you start, the setup page shows a **minimum detectable effect**: the smallest change in the goal metric the experiment can reliably detect with your player count, rollout and duration. If it says 60 percent, a real 10 percent change will never show up. Roblox warns that games with fewer than 1,000 daily active users might struggle to get useful data<Cite id="rbx-experiments" />.
+
+Early harm checks have a floor too. During the first 24 hours, playtime, ARPU and payer conversion update every 5 minutes, but Roblox makes no harm decision until 10,000 players are enrolled across the variant and the control.
+
+<Run id="enrolled" expect={`100% rollout: 840 per group
+40% rollout: 336 per group
+early harm floor reached: false`}>
+
+```luau
+-- Made-up numbers for a small game: 120 new players a day, 14 days.
+local newPerDay, days = 120, 14
+local function perGroup(rollout: number): number
+	return math.round(newPerDay * days * rollout * 0.5)
+end
+print("100% rollout: " .. perGroup(1) .. " per group")
+print("40% rollout: " .. perGroup(0.4) .. " per group")
+print("early harm floor reached: " .. tostring(perGroup(1) * 2 >= 10000))
+```
+
+</Run>
+
+A game at Beacon Yard's stage would not reach the floor in 14 days. That is a result too: run the experiment at 100 percent rollout for the full 60 days, test a bigger change, or accept that this question waits for more players.
+
+<Ask id="mde-small" kind="mcq" skills={["analytics", "game-design"]} data={{
+  prompt: "The setup page shows a minimum detectable effect of 80 percent for the Speed goal metric. What is the sensible move?",
+  options: [
+    "Raise the rollout and duration, or test a bigger change; if it stays high, do not run it yet",
+    "Run it anyway and act on whatever moves",
+    "Split players into two variants and a control to get more data",
+    "Read the results after three days instead of fourteen"
+  ],
+  answer: 0,
+  why: [
+    "More players per group and more days lower the MDE; a test that can only see an 80 percent change is unlikely to tell you anything.",
+    "Acting on changes that are not significant is acting on noise.",
+    "A second variant splits the same players three ways, which makes each group smaller and the MDE worse.",
+    "Fewer days means fewer players, and early reads swing with novelty."
+  ],
+  hint: "The MDE falls when each group has more players.",
+  explain: "The MDE depends on players per group. A larger rollout and a longer run add players; more variants and shorter runs remove them."
+}} />
+
+</Step>
+
+<Step id="readout" title="Reading the result">
+
+<Analogy id="experiment-taste-test" stage="use" />
+
+Results update every 24 hours. Each metric shows the variant's percent change against the control, with a **confidence interval**: the range the true change probably lies in. A metric is statistically significant when its interval does not overlap 0 percent. The docs' example: ARPU up 2.37 percent, between 0.55 and 4.19, is significant<Cite id="rbx-experiments" />. An interval from -0.5 to 2.5 is not, however good 1 percent looks.
+
+Read it in this order. A **sample ratio mismatch** banner means players were not split in the planned proportions: stop and restart, because the data is spoiled. Before the decision date, wait: novelty makes early results swing. Then the goal metric. Then the guardrails. Goal up and a guardrail significantly down is a trade-off for people to weigh, not a win.
+
+<Run id="intervals" expect={`coin sink on Speed +18% [+9, +27] significant
+D1 retention -1.5% [-4.1, +1.1] not significant
+playtime +0.4% [-2.1, +2.8] not significant`}>
+
+```luau
+-- Made-up readout for the Speed experiment after 14 days.
+local results = {
+	{ "coin sink on Speed", 18, 9, 27 },
+	{ "D1 retention", -1.5, -4.1, 1.1 },
+	{ "playtime", 0.4, -2.1, 2.8 },
+}
+local function signed(x: number): string
+	return (if x >= 0 then "+" else "") .. tostring(x)
+end
+for _, r in results do
+	local significant = r[3] > 0 or r[4] < 0
+	print(string.format("%s %s%% [%s, %s] %s", r[1], signed(r[2]), signed(r[3]), signed(r[4]),
+		if significant then "significant" else "not significant"))
+end
+```
+
+</Run>
+
+When you decide, **Make decision** walks you through a rollout: keep the control, or make the winning variant the config's new default value.
+
+<Ask id="ci-read" kind="multi" skills={["analytics"]} data={{
+  prompt: "Which of these results are statistically significant?",
+  options: [
+    "Coin sink on Speed +18%, interval +9% to +27%",
+    "D1 retention -1.5%, interval -4.1% to +1.1%",
+    "ARPU -3%, interval -5% to -1%",
+    "Session time +6%, interval 0% to +12%"
+  ],
+  answer: [0, 2],
+  hint: "Does the interval cross or touch 0?",
+  explain: "Significant means the whole interval sits on one side of 0. The first is entirely above, the third entirely below. D1 crosses 0, and an interval that starts at exactly 0 still overlaps it."
+}} />
+
+</Step>
+
+<Step id="taste-break" title="Where the taste test breaks">
+
+<Analogy id="experiment-taste-test" stage="break" />
+
+A taste test keeps its tasters apart. Beacon Yard does not. Control and variant players share one yard: they run past each other, fight the same drone and talk in chat. A variant player who pays 40 coins for Speed can watch a control player buy it for 25. Friends compare prices in a party. Players also see the change because it is new, and that novelty fades.
+
+So an experiment on a shared, visible value is less clean than the split suggests. The docs' advice covers part of it: run for the full duration, and do not run experiments at the same time unless you are sure they cannot interact. The rest is your judgement: test values players feel alone, and treat a price that others can see as a test of fairness too.
+
+<Ask id="taste-break-ask" kind="mcq" skills={["analytics", "game-design", "beacon-yard"]} data={{
+  prompt: "Which Beacon Yard change fits a clean per-player experiment best?",
+  options: [
+    "A starter coin bonus each new player gets on their first visit",
+    "ROUND_SECONDS, the length of the drill everyone in the server plays",
+    "The drone's speed, which every player in the yard fights",
+    "Speed at 40 coins, shown next to other players who pay 25"
+  ],
+  answer: 0,
+  why: [
+    "A first-visit bonus is felt by one player at a time, so the groups barely affect each other.",
+    "The round timer is shared by the whole server, so it cannot differ per player at all.",
+    "The drone is one object in a shared yard, so every player in the server meets the same speed.",
+    "This works, but players can see each other's prices, so the groups leak into each other."
+  ],
+  hint: "Which value does one player feel without seeing anyone else's?",
+  explain: "Per-player experiments work best on values a player meets alone. Shared timers and shared enemies cannot be split per player, and visible prices leak between the groups."
+}} />
+
+</Step>
+
+<Step id="errors" title="Error Report: what broke in the new version">
+
+An experiment ships new code, and new code breaks in ways Studio did not show. Players' servers report their errors to **Error Report** in the Creator Hub, under the game's **Monitoring** section: up-to-the-minute Luau errors and warnings from servers and clients, with a count, a type (server or client), the first version that logged each message, and a stack trace when you expand a row<Cite id="rbx-error-report" />. The debugging lesson reads it in more depth.
+
+Two filters fit a release. **Show version** marks each place publish on the error chart, and **New errors since** keeps only messages first seen after a version you pick. Error Report tracks up to 500 unique errors and 500 unique warnings by count, plus the top 100 new errors per version, and these counts reset every 6 hours. So a noisy warning can push a rare error out of view; custom rules on the **Rules** tab ignore or group messages you have already understood, from the moment you save them.
+
+<Shot id="error-report-drill" src="/media/experiments-and-alerts/error-report-drill.webp" app="Creator Hub (illustration)" hotspots="/media/experiments-and-alerts/error-report-drill.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Error Report filtered to new errors since v14, with the v14 publish marker on the chart, one Server error row for [ErrorDrill] and its expanded stack trace.">
+The deliberate `[ErrorDrill]` error from the build-along, filtered to new errors since the latest version. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="new-since" kind="mcq" skills={["debugging", "beacon-yard"]} data={{
+  prompt: "You published the version that reads speed_price per player. Which Error Report setting shows only errors that this version introduced?",
+  options: [
+    "New errors since, set to the version you just published",
+    "Severity set to Warnings",
+    "A custom rule that ignores everything older",
+    "Date range set to the last 30 days"
+  ],
+  answer: 0,
+  why: [
+    "New errors since keeps the messages first seen after the version you pick, which is exactly what the release added.",
+    "Severity changes errors versus warnings, not old versus new.",
+    "Rules only act on errors logged after they are saved, and ignoring old messages would hide real recurring bugs.",
+    "A longer range adds older errors instead of removing them."
+  ],
+  hint: "One filter is about versions.",
+  explain: "New errors since compares against a version, so it shows what this release added. Show version helps too: it marks the publish on the chart, so a spike lines up with a release."
+}} />
+
+</Step>
+
+<Step id="alerts" title="Alerts: let the numbers call you">
+
+Nobody watches a dashboard all night. **Alerts** watch performance and data store metrics for you and send a message when one crosses a line<Cite id="rbx-alerts" />. You create them under **Configurations, Alerts**: a metric such as client crash rate, server memory or server frame rate, a trigger (a fixed value, or a percent change against the hour, day or week before), how many checks in a row must break the rule (1 to 10, at least 5 for minute checks), and a severity. They arrive at an experience-level webhook, so a Discord or Slack channel can receive them, with a summary that says "fired" or "recovered".
+
+Alerts need the performance dashboard's eligibility, 100 or more daily active users, and up to 20 can exist per game. They do not watch Error Report counts. Roblox's advice is to look at 7 to 14 days of the metric first: if crash rate usually sits near 1.2 percent, alert at 2.5 or 3, and use a duration of 5 so a single spike does not wake anyone.
+
+Experiments have their own warning: if early harm is found, the owner gets an email, a Creator Hub notification and, optionally, a webhook call.
+
+<Ask id="alert-duration" kind="predict" skills={["analytics", "debugging"]} data={{
+  prompt: "An alert watches client crash rate every minute, fires above 5, with a duration of 5. These are the last seven checks. Does it fire?",
+  code: "-- crash rate, oldest to newest\n3.1, 4.0, 6.2, 7.5, 5.0, 8.1, 6.4",
+  options: [
+    "No: the 5.0 is not above 5, so there are only two checks in a row above it at the end",
+    "Yes: five of the seven checks are above 5",
+    "Yes: the newest check is above 5",
+    "No: a minute alert needs a duration of at least 10"
+  ],
+  answer: 0,
+  why: [
+    "The run is broken by 5.0, which equals the threshold and does not cross it, so only 8.1 and 6.4 are in a row at the end.",
+    "Duration counts consecutive checks, not checks anywhere in the window.",
+    "One check above the line is exactly the spike a duration of 5 is there to ignore.",
+    "The minimum for minute checks is 5, and this alert uses 5."
+  ],
+  hint: "Count the checks above 5 in a row, ending with the newest.",
+  explain: "A duration counts consecutive breaches. 5.0 is equal, not above, so the run restarts after it and has only two checks. This is the alertFires rule in the level 3 challenge."
+}} />
+
+</Step>
+
+<Step id="dashboard" title="One page for one question">
+
+The built-in pages answer general questions. A **custom dashboard** answers yours. Under **Custom dashboards, Manage all, Create**, you name a dashboard, add widgets (charts, tables and summary cards), set its default time range and press **Publish**: a dashboard is only saved when you publish it. A game can have up to 20, everyone on the team who can view analytics sees them, and **Pin to sidebar** keeps one a click away. Any chart built on the **Explore** page can be sent to a dashboard with **Add to dashboard**<Cite id="rbx-custom-dashboards" />.
+
+For Beacon Yard, a "Scrap Rush" dashboard holds what the team checks during the double-coin weekend: coin sources by item SKU (are pickups paying double?), coin sinks for Speed and Shield, concurrent users and a D1 retention summary card. It answers one question, "is the event healthy?", on one page.
+
+<Diagram id="watch-a-release" title="What watches a Beacon Yard release" desc="Four boxes in a row: a new version feeds Error Report, an alert webhook and a custom dashboard, each answering a different question." width={480} height={250} caption="Each tool answers one question about a release.">
+<Node id="release" x={20} y={95} w={130} h={60} side="server" label="New version" sub="speed_price read" />
+<Node id="errors" x={320} y={10} w={140} h={60} side="data" label="Error Report" sub="what broke?" />
+<Node id="alert" x={320} y={95} w={140} h={60} side="data" label="Alert" sub="is it bad now?" />
+<Node id="board" x={320} y={180} w={140} h={60} side="data" label="Dashboard" sub="is it healthy?" />
+<Edge from="release" to="errors" side="server" />
+<Edge from="release" to="alert" side="server" />
+<Edge from="release" to="board" side="server" />
+</Diagram>
+
+<Ask id="which-tool" kind="match" skills={["analytics", "debugging"]} data={{
+  prompt: "Match each question during the Scrap Rush weekend to the tool that answers it.",
+  pairs: [
+    ["Did Saturday's publish add a new server error?", "Error Report, new errors since that version"],
+    ["Tell me if crash rate passes 3 percent tonight", "An alert with a webhook"],
+    ["Are pickups paying double, and are players spending it?", "A custom dashboard"],
+    ["Does a 40-coin Speed change spending without hurting D1?", "An experiment"]
+  ],
+  hint: "Which one runs without anybody looking at it?",
+  explain: "Error Report lists errors by version. Alerts push a message when a metric crosses a line. A dashboard collects the charts for one question. Only an experiment can say what a change caused."
+}} />
+
+</Step>
+
+<Step id="choices" title="How studios test and watch">
+
+<Alternatives items={[
+  { name: "Roblox Experiments", what: "Built-in A/B tests on config keys or matchmaking, with confidence intervals, early harm checks and a guided rollout.", when: "Any in-game value you can read from a config, in a game with enough daily players.", tradeoffs: "Needs players: under about 1,000 daily users the minimum detectable effect is often too large; keys lock while it runs.", link: "https://create.roblox.com/docs/production/experiments" },
+  { name: "Before and after comparison", what: "Ship the change and compare periods.", when: "Only for changes you cannot split, such as a new map, read alongside player feedback.", tradeoffs: "Every other change in those weeks mixes into the result." },
+  { name: "Your own split and data pipeline", what: "Hash the user id into groups and send events to your own backend through HttpService.", when: "Studios with a data team and questions the built-in metrics do not cover.", tradeoffs: "You build the statistics, the storage and the privacy rules yourself." },
+  { name: "Thumbnail personalization", what: "Roblox shows different thumbnails and measures play through rate.", when: "Testing the store page, not the game.", tradeoffs: "Answers which picture brings players in, nothing about what they do inside.", link: "https://create.roblox.com/docs/production/promotion/experience-thumbnails" }
+]} />
+
+<Pro>
+
+A live team writes the hypothesis, goal metric, guardrail and decision date into the issue before anyone touches a config, and records the result there afterwards, including "no significant change". They read values per player at the moment the feature is used, clamp every config on the server, run one experiment per area at a time, and never stop early because a number looks good. Before each publish they open Error Report with New errors since; after it, alerts on crash rate and memory page whoever is on call, and the event dashboard is pinned for the weekend.
+
+</Pro>
+
+<Ask id="pro-record" kind="mcq" skills={["analytics", "game-design"]} data={{
+  prompt: "The Speed experiment ends with no significant change in coin sink and no change in D1. What does a professional team do?",
+  options: [
+    "Keep the control, and write the result and the interval into the issue so nobody repeats the test blindly",
+    "Ship 40 anyway, because the variant was slightly ahead",
+    "Delete the experiment so the dashboard stays clean",
+    "Rerun it with a 10 percent rollout to get a different answer"
+  ],
+  answer: 0,
+  why: [
+    "No evidence means no change, and a recorded null result saves the next designer from running the same test again.",
+    "A lead inside the interval is not evidence; shipping it is acting on noise.",
+    "The result is knowledge; deleting it throws away what the players taught you.",
+    "A smaller rollout makes the groups smaller, so it can only make the answer less clear."
+  ],
+  hint: "A null result is still a result.",
+  explain: "Keep the control, record the result with its interval, and decide whether a bigger change is worth testing. The docs ask for exactly this: document findings and decisions."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: a Speed price experiment">
+
+This extends the finished game. Work on a branch of `m14-ship` and a private test copy of the experience, never the live one.
+
+<BuildAlong from="m14-ship" files={["challenges/work/experiment_rules.luau", "src/server/ShopService.luau", "src/client/ShopGui.luau"]}>
+
+<Do expect="The level 3 challenge prints TEST PASS for every check, including price_text, price_nan and price_clamped.">
+
+Write `speedPrice` in `challenges/work/experiment_rules.luau` and run the `experiments-and-alerts` test from the server command bar.
+
+</Do>
+
+<Do expect="Opening the shop in Play sets a SpeedPrice attribute of 25 on your player, and buying Speed spends 25.">
+
+Copy the passing `speedPrice` into a new server module. In `ShopService`, read `speed_price` with `GetConfigForPlayerAsync` in `pcall` when the prompt is triggered, store the price per player, set the `SpeedPrice` attribute, then fire `ShopOpen`. Make `buySpeed` charge the stored price and log it as the sink amount.
+
+</Do>
+
+<Do expect="The shop label shows the SpeedPrice attribute when it is set, and Config.SPEED_PRICE before it is.">
+
+Make `ShopGui` read the `SpeedPrice` attribute for the Speed label and update when the attribute changes.
+
+</Do>
+
+<Do expect="With a testing value of 40, the first shop visit sets SpeedPrice to 40; in a new session with 400, it sets 60.">
+
+Create a staged `speed_price` config of 25. Press Play and, before you visit the shop, run `game:GetService("ConfigService"):SetTestingValue("speed_price", 40)` in the server command bar, then open the shop. Stop, play again and repeat with 400. Testing values last only for that server; `ClearTestingValue` removes them.
+
+</Do>
+
+<Do expect="Error Report lists one server error containing [ErrorDrill], first seen in the version you just published.">
+
+Add a temporary server `Script` named `ErrorDrill` that runs `error("[ErrorDrill] deliberate test error")`, publish to your private test copy, join it from the Roblox app, then open Error Report with New errors since. Delete the script and publish again.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="experiments-plan" level={1} start="m14-ship" criteria={[
+  "An issue in your game repository titled with the change, such as Speed price 40",
+  "A one-sentence hypothesis with the change, the expected effect and the reason",
+  "One goal metric built from an event Beacon Yard already logs, one guardrail, and a decision date",
+  "What you will do if the result is not significant"
+]} hints={[
+  "Start from the table in Write the plan before the change.",
+  "The Speed SKU sink event already exists in ShopService.",
+  "Decide the null result before you see any data."
+]}>
+
+Write the experiment plan for a change you would like to test in Beacon Yard, such as a starter coin bonus or the Shield price.
+
+</Challenge>
+
+<Challenge id="experiments-watch" level={2} start="A private test copy of Beacon Yard" criteria={[
+  "A published custom dashboard named Scrap Rush with a coin sources chart by item SKU and at least one summary card",
+  "An experience webhook pointing at a channel you own, with Test Response passing",
+  "An alert on client crash rate with a duration of 5 and the webhook as its delivery channel, or, if the game is below 100 daily users, the same rule written into the issue for later"
+]} hints={[
+  "Build the chart in Explore, then use Add to dashboard.",
+  "A dashboard is only saved when you press Publish.",
+  "Alerts are under Configurations, Alerts; webhooks under Configurations, Webhooks."
+]}>
+
+Set up the watch for a Scrap Rush weekend: one dashboard, one webhook and one alert rule.
+
+</Challenge>
+
+<Ask id="srm-first" kind="mcq" skills={["analytics"]} data={{
+  prompt: "Day 14. The goal metric is significantly up, and a Sample Ratio Mismatch banner is showing. What should the team do?",
+  options: [
+    "restart, because the players were not split as planned, so no metric can be trusted",
+    "ship variant, because the goal metric is significant",
+    "trade-off, because the banner counts as a guardrail",
+    "wait, because the banner means the experiment is still running"
+  ],
+  answer: 0,
+  why: [
+    "A mismatch means the groups are not the random split the test depends on, so the readout is spoiled whatever it says.",
+    "A significant result from a broken split is not evidence.",
+    "The banner is not a metric; it says the data itself is unreliable.",
+    "The banner is about enrolment, not time; Roblox recommends stopping and restarting."
+  ],
+  hint: "Which check comes first in decide?",
+  explain: "Trust the data before you read it. Roblox recommends stopping and restarting an experiment with a sample ratio mismatch, and the rule checks it first."
+}} />
+
+<Challenge id="experiments-rules" level={3} start="m14-ship" test="experiments-and-alerts" criteria={[
+  "speedPrice returns the default for nil, text and NaN, rounds to whole coins and clamps between min and max",
+  "significant is true only when the interval is entirely above or entirely below 0",
+  "decide returns restart, wait, keep control, trade-off with the first guardrail in alphabetical order, or ship variant, in that order of checks",
+  "durationValid and alertFires follow the Alerts rules: 1 to 10 whole checks, at least 5 for minute, strictly above the threshold",
+  "challenges/experiments-and-alerts.luau prints TEST PASS for every check"
+]} hints={[
+  "NaN is the only value that is not equal to itself.",
+  "Sort the guardrail names before you look for one that is significantly down; a Luau table has no order.",
+  "For alertFires, check the last duration points and return false as soon as one is not above."
+]}>
+
+Write the five rules in `challenges/work/experiment_rules.luau`. The test is `challenges/experiments-and-alerts.luau` and the written solution is `challenges/solutions/experiments-and-alerts.md`. Run it with the command in the footer.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="experiment-taste-test" stage="retire" />
+
+<Recap points={[
+  "An experiment splits players at random into a control and up to two variants over the same days, so a difference comes from the change; write the hypothesis, goal metric, guardrail and decision date first.",
+  "In code, read the value with ConfigService:GetConfigForPlayerAsync(player) when the player reaches the feature, because GetValue enrolls them; clamp it on the server and charge the price the server stored.",
+  "A result is significant only when its confidence interval does not overlap 0; check the split and the duration first, and expect a small game to wait.",
+  "Error Report shows new errors by version, alerts send performance and data store breaches to a webhook, and a custom dashboard puts one question on one page."
+]} analogies={["experiment-taste-test"]} review={["enroll-when", "price-source", "ci-read", "alert-duration"]} next="m7-money-analytics/game-design" />
+
+</Step>

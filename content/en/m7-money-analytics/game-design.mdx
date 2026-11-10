@@ -1,0 +1,374 @@
+---
+title: "Game design for Roblox: loops, retention, fairness"
+module: m7-money-analytics
+order: 6
+kind: concept
+minutes: 65
+prereqs:
+  - m4-gameplay/round-loop
+  - m7-money-analytics/analytics
+objectives:
+  - Describe a core loop and a session, using Beacon Yard's real numbers
+  - Plan an onboarding funnel that gets new players to the fun in the first minute
+  - Judge when a paid item becomes pay-to-win, and what Roblox's paid random items policy requires
+  - Use retention, funnels, Experiments and Configs to change one thing at a time and measure it
+summary: Design for Roblox with Beacon Yard as the case study, covering core loops, session length, onboarding, retention, fairness and pay-to-win, and iterating with analytics, experiments and configs.
+milestone: m06-drone-wrench
+---
+
+<Step id="one-round" title="One round of Beacon Yard">
+
+Back in <XRef to="m4-gameplay/core-loop-design" /> you traced Beacon Yard's `Config.luau` numbers (40-second drill, 8-second cooldown, 5 coins a pad, 10-coin survival bonus, 34 wrench damage against 100 drone health, Speed 25, Shield 40):
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="ROUND_SECONDS = 40," end="SHIELD_PRICE = 40," />
+
+None of those numbers is just code: together they shape session length, multi-day retention, fairness and whether paying players have an edge. This lesson is the fundamentals overview of operating a live game; Module 14 (**Game design craft**) takes each section below to studio depth on Beacon Yard.
+
+<Ask id="hits-to-down" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "How many wrench hits does it take to bring a drone from full health to 0 or below?",
+  answer: 3,
+  unit: "hits",
+  hint: "34 per hit against 100 health.",
+  explain: "Two hits leave 32 health; the third takes it below 0. Change WRENCH_DAMAGE to 50 and it becomes two hits, which changes how a round feels more than any art pass would."
+}} />
+
+</Step>
+
+<Step id="core-loop" title="The core loop">
+
+Recap from <XRef to="m4-gameplay/core-loop-design" />: Roblox splits a <Term id="core-loop">core loop</Term> into minute-to-minute interaction (moving and dodging), repeated actions (coins and combat) and a progression engine (the shop)<Cite id="rbx-core-loops" />. Notice how thin Beacon Yard's progression engine is: two items, and Speed is bought once. That is the first thing a live-game designer would expand (deep dives in Module 14: <XRef to="m14-design-craft/pillars-and-loops" /> and <XRef to="m14-design-craft/progression-design" />).
+
+<Ask id="loop-match" kind="match" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Match each part of the core loop to Beacon Yard.",
+  pairs: [
+    ["Minute-to-minute interaction", "Running around the yard and dodging the drone"],
+    ["Most repeated set of actions", "Collecting coins and swinging the wrench"],
+    ["Progression engine", "Spending coins on Speed and Shields"]
+  ],
+  hint: "Which part turns repeated actions into something that grows?",
+  explain: "Movement is the constant baseline, coins and combat are what you repeat, and the shop is where repetition becomes progress."
+}} />
+
+</Step>
+
+<Step id="loops-and-arcs" title="Loops and arcs">
+
+<Concept title="Loops and arcs">
+
+Designer Daniel Cook separates **loops**, systems you exercise again and again until you understand them deeply, from **arcs**, content you go through once, like a story beat or a tutorial: "an arc is a broken loop you exit immediately"<Cite id="lostgarden-loops-arcs" />. Loops keep people playing; arcs give them reasons and moments.
+
+</Concept>
+
+Beacon Yard is almost all loop. There is no first-time story, no milestone after buying Speed, nothing that unfolds over days. That is fine for a teaching game. A live game would add arcs on top of the loop: a first-drill tutorial, a weekly event, a badge for the tenth drone.
+
+<Ask id="arc-or-loop" kind="mcq" skills={["game-design"]} data={{
+  prompt: "Which of these would add an arc to Beacon Yard rather than more loop?",
+  options: [
+    "A one-time story beat where the beacon reveals why the drones attack",
+    "A third shop item bought with coins",
+    "A faster coin respawn",
+    "A second drone during the round"
+  ],
+  answer: 0,
+  why: [
+    "A story reveal happens once and is done, which makes it an arc and not more loop.",
+    "A third shop item adds something to buy again and again, which is loop.",
+    "Faster coin respawn changes the repeating reward rhythm, which is loop.",
+    "A second drone adds more pressure in every round, which is loop."
+  ],
+  hint: "An arc is consumed once.",
+  explain: "A story reveal happens once and then it is done. The other three change the repeated loop: more to buy, faster rewards, more pressure."
+}} />
+
+</Step>
+
+<Step id="session" title="Designing the session">
+
+<Analogy id="round-traffic-light" stage="use" />
+
+A **session** is one visit, from join to leave. Players on Roblox hop between games with friends, so a session needs natural stopping points and natural reasons to stay<Cite id="rbx-design-for-roblox" />. Beacon Yard's round is a 48-second cycle (40 active, 8 cooldown) plus however long the beacon waits for a press. Short rounds suit phones and quick visits; the risk is that each round feels the same. Module 14 builds return reasons and wave pacing in <XRef to="m14-design-craft/retention-design" /> and <XRef to="m14-design-craft/difficulty-and-balance" />.
+
+<Ask id="rounds-per-session" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "If players press the beacon the moment the cooldown ends, how many full rounds fit in a 10-minute session?",
+  answer: 12,
+  unit: "rounds",
+  hint: "One cycle is ROUND_SECONDS + COOLDOWN_SECONDS.",
+  explain: "48 seconds per cycle. 600 / 48 = 12.5, so 12 full rounds. Twelve near-identical rounds is a lot, which is why designers vary rounds (events, a second drone, a bonus pad) long before they add content."
+}} />
+
+<Analogy id="round-traffic-light" stage="break" />
+
+<Ask id="idle-gap" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's round stays Idle until someone presses the beacon. What design risk does that create for a server with one new player?",
+  options: [
+    "Nothing happens until they find and press the beacon, so the first minute can be empty",
+    "Rounds start too often",
+    "The drone attacks during Idle",
+    "Coins stop paying during Idle"
+  ],
+  answer: 0,
+  why: [
+    "The round waits for a press, so a new player who misses the beacon can face an empty first minute.",
+    "Rounds start only when someone presses the beacon, so they cannot start too often.",
+    "The drone is part of the Active round, so it does not attack while the round is Idle.",
+    "Coins are paid during the Active round, and Idle is when nothing is happening at all."
+  ],
+  hint: "A traffic light changes on its own. This one waits for a condition.",
+  explain: "The Idle to Active transition needs a press. A new player who does not notice the prompt never sees the core loop. Onboarding has to point them at the beacon."
+}} />
+
+</Step>
+
+<Step id="onboarding" title="Onboarding: the first minute">
+
+Roblox's onboarding guide names three goals for the first-time user experience: **teach the essentials**, **get to the fun quickly**, and **leave players wanting more**. Its success is measured by day 1 retention and by how many players get through each step of the onboarding funnel<Cite id="rbx-onboarding" />.
+
+In Beacon Yard a new player spawns at the spawn pad, 30 studs from the centre, with pads on a 22-stud ring and a sign board nearby. A funnel turns "did they get it?" into numbers: log one event when each step is first reached, then see where players drop off<Cite id="rbx-funnel-events" />. Module 14 expands this into a full five-minute state machine and experiment in <XRef to="m14-design-craft/ftue" />.
+
+There is a catch. If you log a later step without an earlier one, the funnel counts the earlier steps as complete<Cite id="rbx-funnel-events" />. A player can press the beacon before picking up any coin, and logging `drill_started` would then show `first_coin` as passed when it never happened. Either enforce the order in the game, or read the funnel as "got at least this far" instead of "did every step". Beacon Yard's `Analytics.onboarding` takes the second path: it saves the furthest step in the profile and never logs an earlier step late.
+
+<Shot id="active-round" src="/media/game-design/active-round.webp" app="studio" hotspots="/media/game-design/active-round.hotspots.json" tour alt="Beacon Yard during an active round in a Studio playtest: the HUD shows the phase and time left, the player holds the wrench near a coin pad, and the drone is closing in.">
+The first round a new player should reach. The pins mark the round timer, the coin counter, a pad with a coin, the drone and the beacon.
+</Shot>
+
+<Ask id="funnel-order" kind="order" skills={["game-design", "beacon-yard", "analytics"]} data={{
+  prompt: "Put Beacon Yard's onboarding funnel steps in the order a new player should reach them.",
+  items: [
+    "joined",
+    "first_coin",
+    "drill_started",
+    "first_purchase"
+  ],
+  hint: "The pads are closer to the spawn than the shop, and the shop needs coins.",
+  explain: "Joining, then a first coin from a nearby pad, then a first drill at the beacon, then a first purchase once they have enough coins. The big drop between two steps is where to work first."
+}} />
+
+</Step>
+
+<Step id="economy" title="Economy: how long until the shop?">
+
+How fast players earn decides when progression kicks in. Predict how many rounds a 3-pickup player needs to buy both Speed (25) and Shield (40) with the 10-coin survival bonus before pressing Run. For a full sources-and-sinks spreadsheet and 30-day simulation across player types, continue with <XRef to="m14-design-craft/economy-design" /> in Module 14.
+
+<Run id="economy" expect={`1 pickups: 15 coins a round, both items after 5 rounds (4.0 min)
+3 pickups: 25 coins a round, both items after 3 rounds (2.4 min)
+6 pickups: 40 coins a round, both items after 2 rounds (1.6 min)`}>
+
+```luau
+-- Beacon Yard's numbers, from Config.luau
+local COIN_VALUE, SURVIVAL_BONUS = 5, 10
+local ROUND_SECONDS, COOLDOWN_SECONDS = 40, 8
+local SPEED_PRICE, SHIELD_PRICE = 25, 40
+
+local function coinsPerRound(pickups: number, survived: boolean): number
+	return pickups * COIN_VALUE + (if survived then SURVIVAL_BONUS else 0)
+end
+
+-- Rounds to save up for both items, if the next drill starts as soon as it can.
+local cycle = ROUND_SECONDS + COOLDOWN_SECONDS
+for _, pickups in { 1, 3, 6 } do
+	local perRound = coinsPerRound(pickups, true)
+	local rounds = math.ceil((SPEED_PRICE + SHIELD_PRICE) / perRound)
+	print(string.format("%d pickups: %d coins a round, both items after %d rounds (%.1f min)", pickups, perRound, rounds, rounds * cycle / 60))
+end
+```
+
+</Run>
+
+<Ask id="economy-predict" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "You raise COIN_VALUE from 5 to 10 and leave everything else alone. How many rounds does the 3-pickup player now need for both items (65 coins)?",
+  code: "local perRound = 3 * 10 + 10\nprint(math.ceil(65 / perRound))",
+  options: ["2", "3", "1", "4"],
+  answer: 0,
+  why: [
+    "Three pickups plus the bonus pay 40 per round, so it takes two rounds to reach 65.",
+    "Three rounds were needed at the old pickup value, and two now pay 80.",
+    "The first round pays 40, leaving the player 25 short of both items.",
+    "With 40 coins per round, the player passes 65 after the second round."
+  ],
+  hint: "3 pickups at 10 plus the survival bonus.",
+  explain: "40 coins a round, and 65 / 40 rounds up to 2. Doubling the coin value cut the wait from about 2.4 minutes to about 1.6, and the shop runs out of things to buy even sooner."
+}} />
+
+</Step>
+
+<Step id="fairness" title="Fairness and pay-to-win">
+
+<Analogy id="server-referee" stage="use" />
+
+The Coin Pack sells 50 coins for Robux. Coins buy Speed and Shields. So money buys an advantage. Whether that is **pay-to-win** depends on who it is an advantage over. Beacon Yard is cooperative: everyone fights the same drone, so a faster teammate helps the team. In a game where players race or fight each other, the same item would let money beat skill, which drives free players away and, with them, the crowd the payers came for. Roblox's monetization guide separates **enhancement** items (speed, protection, tools) from **expression** items (skins, emotes)<Cite id="rbx-monetization-foundations" />; expression is the safe default for anything competitive.
+
+Fairness also needs a referee. Beacon Yard decides coins, damage and purchases on the server, so a cheat cannot simply claim them.
+
+If you ever sell random rewards, Roblox's policy applies: any random item bought directly or indirectly with Robux, including through a currency Robux can buy, must show every outcome and its numerical odds, as percentages summing to 100%<Cite id="rbx-paid-random-items" />. Module 14 audits value ladders, contextual offers and ethics in <XRef to="m14-design-craft/monetization-design" />, and co-op roles and trading risks in <XRef to="m14-design-craft/designing-for-groups" />.
+
+<Ask id="scrap-crate" kind="multi" skills={["game-design", "beacon-yard", "monetization"]} data={{
+  prompt: "You add a Scrap Crate that costs 30 coins and gives a random cosmetic. Which statements are true?",
+  options: [
+    "It is a paid random item, because coins can be bought with Robux through the Coin Pack",
+    "You must show every possible cosmetic and its odds as percentages that sum to 100%",
+    "Selling cosmetics rather than Speed keeps it from being pay-to-win",
+    "It is exempt from the policy because the price is in coins, not Robux"
+  ],
+  answer: [0, 1, 2],
+  hint: "The policy covers currency that can be bought with Robux.",
+  explain: "Coins are purchasable through the Coin Pack, so the crate is a paid random item and needs full odds. Cosmetics are expression items, so they do not tip the game toward payers."
+}} />
+
+</Step>
+
+<Step id="analytics" title="Measure, then change one thing">
+
+Beacon Yard already logs three custom events from the server, through one guarded function:
+
+<Source file="game/src/server/Analytics.luau" at="m14-ship" start="function Analytics.log" end="AnalyticsService:LogCustomEvent(player, eventName, value)" />
+
+Those events (`round_started`, `coin_collected`, `item_bought`) show what players do; **retention** (D1, D7 and D30) shows whether they come back<Cite id="rbx-retention" />. When a design hypothesis needs causal proof rather than a week-over-week guess, wire a per-player <Term id="experience-config">config</Term> and **Experiment** using the `ConfigService:GetConfigForPlayerAsync(player)` workflow from <XRef to="m7-money-analytics/experiments-and-alerts" /><Cite id="rbx-configs" /><Cite id="rbx-experiments" />. For cohort LTV, ARPDAU and recommender signals, see <XRef to="m15-running-a-hit/metrics-that-matter" />.
+
+<Alternatives items={[
+  { name: "Creator Hub analytics", what: "Built-in dashboards: engagement, retention, monetization, funnels, custom and economy events.", when: "Every Roblox game. It is free and needs no setup beyond logging events.", tradeoffs: "Events only from the server and only in published games; you work within its charts.", link: "https://create.roblox.com/docs/production/analytics/funnel-events" },
+  { name: "Experiments and Configs", what: "Roblox's per-player A/B tests and live global config values (covered in the previous lesson).", when: "Testing one per-player design change against a hypothesis and guardrail before shipping to everyone.", tradeoffs: "Server-only, needs enough players over 14 to 60 days, and cannot split a shared server timer per player.", link: "https://create.roblox.com/docs/production/experiments" },
+  { name: "Third-party analytics over HttpService", what: "Sending your own events to an external service or warehouse.", when: "Studios with a data team that wants raw events and custom queries.", tradeoffs: "Privacy and data-protection duties, HTTP limits, and code to maintain." },
+  { name: "Playtests and watching players", what: "Sitting next to a player, or recording sessions with consent.", when: "Early, before you have numbers, and whenever numbers say where but not why.", tradeoffs: "Small samples; your friends are not your audience." }
+]} />
+
+<Pro>
+
+Designers pair quantitative signals with observation: funnels and retention tell you *where* players drop off, playtests tell you *why*, and one focused change at a time with a written guardrail tells you whether your fix actually helped.
+
+</Pro>
+
+<Ask id="causal-tool" kind="mcq" skills={["game-design", "analytics"]} data={{
+  prompt: "Day 1 retention rose the week you added a first-drill arrow, and a big YouTuber also played that week. Why is comparing this week's retention with last week's misleading?",
+  options: [
+    "Week-over-week numbers mix the onboarding change with the new audience from the YouTuber; an A/B experiment over the same days isolates the design change",
+    "Retention numbers are never comparable across months",
+    "YouTuber traffic is excluded from Creator Hub retention charts",
+    "Funnel events stop recording during high traffic"
+  ],
+  answer: 0,
+  why: [
+    "Splitting players over the same days isolates the design change, while comparing weeks mixes it with the YouTuber's audience.",
+    "Cohorts can be compared across time, but a simultaneous external spike confounds a before-and-after check.",
+    "Creator Hub retention counts all live players regardless of how they found the game.",
+    "Funnel events keep recording normally; the problem is attributing the lift to the right cause."
+  ],
+  hint: "Two things changed during the same week.",
+  explain: "Week-over-week numbers mix your design change with the influx of new players. Only testing both variants over the same days isolates the effect."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="design-doc" level={1} start="Beacon Yard at m06-drone-wrench" criteria={[
+  "One page naming Beacon Yard's minute-to-minute interaction, repeated actions and progression engine",
+  "Two arcs you would add, each with the day it would appear for a new player",
+  "One number from Config.luau you would change first, and why"
+]} hints={[
+  "Use the three-part loop from the core loop step.",
+  "An arc is consumed once: a story beat, a first-drill tutorial, a badge.",
+  "Pick the number that affects the first five minutes most."
+]}>
+
+Write a one-page design note for Beacon Yard as a live game.
+
+</Challenge>
+
+<Challenge id="onboarding-arc-plan" level={2} start="Beacon Yard at m06-drone-wrench" criteria={[
+  "A first-minute onboarding plan that solves the Idle-beacon risk and maps each beat to a funnel step",
+  "A cosmetic-only Scrap Crate table listing every item and its numerical odds summing to exactly 100%",
+  "One primary retention metric and one monetization guardrail you would watch after shipping the change"
+]} hints={[
+  "Point new players toward a coin pad and the beacon without taking away movement control.",
+  "Check that every item in the crate is an expression item (no gameplay edge) and that percentages add up to 100%.",
+  "Write the guardrail before you ship so a gain in retention does not hide a drop in Coin Pack revenue."
+]}>
+
+Design Beacon Yard's first-minute onboarding arc and a policy-compliant cosmetic Scrap Crate table, ready to test against your funnel and retention numbers.
+
+</Challenge>
+
+<Ask id="guardrail" kind="mcq" skills={["game-design", "analytics", "beacon-yard"]} data={{
+  prompt: "Your Speed-price experiment (20 vs 25 coins) has day 1 retention as its primary metric. Which guardrail fits Beacon Yard best?",
+  options: [
+    "Coin Pack purchases per player, so a cheaper upgrade does not quietly cut revenue",
+    "The colour of the HUD",
+    "The number of pads",
+    "Total place visits across all games"
+  ],
+  answer: 0,
+  why: [
+    "Coin Pack purchases show whether a cheaper upgrade quietly cuts revenue while retention improves.",
+    "HUD colour is not tied to the price change, so it tells you nothing about its side effects.",
+    "Pad count is a design setting, so it is not something the price experiment could harm.",
+    "Visits across all games are far too broad to show an effect of one price change."
+  ],
+  hint: "A guardrail is a metric that must not get worse while the primary one improves.",
+  explain: "Lowering Speed's price lets players afford it sooner, which might reduce Coin Pack sales. Watching that alongside retention stops a win on one metric from hiding a loss on another."
+}} />
+
+<Challenge id="game-design" level={3} start="m14-ship" test="game-design" criteria={[
+  "challenges/work/onboarding_funnel.luau lists steps starting with joined, with first_coin before drill_started",
+  "Each step logs once per tracker, with its position in STEPS",
+  "Repeats and unknown steps log nothing",
+  "The game-design challenge prints TEST PASS for all four checks"
+]} hints={[
+  "table.find(Funnel.STEPS, stepName) gives the step number or nil.",
+  "Keep a logged table inside Funnel.new, so each player has their own.",
+  "Return early for nil or already-logged steps."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then build the onboarding funnel tracker that feeds `AnalyticsService:LogOnboardingFunnelStepEvent`. This tracker accepts known steps in any order, and the test needs that: a `first_coin` logged first must still log. So it does not stop a skipped step. The dashboard will count any step before the one you log as complete, so read its numbers as "got at least this far". Run it with `game.ServerScriptService.RunGameTests:Invoke("game-design")`.
+
+</Challenge>
+
+<Ask id="funnel-studio" kind="mcq" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "You wire the tracker into CoinService and play in Studio. The funnel page on the Creator Hub stays empty. Why?",
+  options: [
+    "Funnel events are sent only from the server of a published game, never from Studio",
+    "The tracker has a bug",
+    "Funnels need at least 1,000 players",
+    "Funnel events must be sent from the client"
+  ],
+  answer: 0,
+  why: [
+    "Funnel events send only from the server of a published game, so Studio plays send nothing.",
+    "The tracker is built to guard these calls, and the empty page comes from the Studio rule.",
+    "The empty page comes from playing in Studio, and a player-count threshold is not the cause.",
+    "Events can only be sent from the server, and sending from a client would not work."
+  ],
+  hint: "Analytics.log wraps its call in pcall for the same reason.",
+  explain: "The docs say events can only be sent from the server and in published games. In Studio the call throws, which is why Beacon Yard's analytics calls are guarded and warn once."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="server-referee" stage="retire" />
+
+With server-owned rules keeping Beacon Yard fair and a 48-second round cycle giving players a clear session rhythm, you can retire both metaphors and read the real `Config.luau` numbers directly.
+
+<Analogy id="round-traffic-light" stage="retire" />
+
+<Recap points={[
+  "A core loop is minute-to-minute play, the actions you repeat and a progression engine; Beacon Yard's engine (two shop items) is the thinnest part.",
+  "Sessions and onboarding decide retention: get a new player to a coin and a drill in the first minute, and measure each step with a funnel.",
+  "Money for advantage is pay-to-win only where players compete; paid random items need full odds; change one Config value at a time through an Experiment."
+]} analogies={["round-traffic-light", "server-referee"]} review={["loop-match", "rounds-per-session", "idle-gap", "scrap-crate", "causal-tool"]} next="m8-art/blender-basics-1" />
+
+<Narration>
+
+Beacon Yard is a handful of numbers. Forty seconds of drill. Five coins a pickup. Thirty-four damage against a hundred health. Twenty-five coins for Speed. None of those is code. Each one is a design decision, and together they decide how long people play, whether they come back, and whether paying gives anyone an edge.
+
+Start with the core loop. You move and dodge every second. You repeat two actions: grabbing coins and hitting the drone. And a progression engine turns that into growth, which in Beacon Yard is just a shop with two items. That thin engine is the first thing a designer would fix, along with the lack of arcs: one-time moments like a story beat or a first-drill tutorial.
+
+Then the session. A round plus cooldown is forty-eight seconds, about twelve rounds in ten minutes, and nothing happens until someone presses the beacon. So onboarding matters: get a new player to a coin and a drill in the first minute, and log each step as a funnel to see where they drop off.
+
+Fairness next. Coins can be bought with Robux, and coins buy speed. In a cooperative game that helps the team. In a competitive one it would be pay-to-win. And if you ever sell random rewards, Roblox requires you to show the odds.
+
+Finally, measure. Retention tells you whether players return. Experiments tell you why. Change one number at a time.
+
+</Narration>
+
+</Step>

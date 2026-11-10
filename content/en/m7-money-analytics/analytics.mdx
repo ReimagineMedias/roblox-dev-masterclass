@@ -1,0 +1,503 @@
+---
+title: "Analytics: funnels, economy events, retention"
+module: m7-money-analytics
+order: 4
+kind: tool
+minutes: 70
+prereqs:
+  - m7-money-analytics/monetization
+  - m6-data-multiplayer/profilestore
+objectives:
+  - Choose between custom, funnel, journey and economy events, and send each from the server with the right arguments
+  - Read Beacon Yard's onboarding funnel and coin economy events, and say what each dashboard chart would show
+  - Explain D1, D7 and D30 retention and the limits that keep events cheap and charts readable
+summary: Measure a Roblox game with Beacon Yard's real analytics code, covering custom, funnel, journey and economy events, the dashboards, retention metrics and the limits that shape what you log.
+milestone: m11-two-places
+---
+
+<Step id="empty-dashboard" title="A dashboard with nothing on it">
+
+Open Creator Hub's analytics page for a brand-new private experience and every card is empty. No sessions, no retention, no economy. That is expected: `AnalyticsService` events can only be sent from a **live server in a published game**, never from the client or from Roblox Studio<Cite id="rbx-analytics-economy-events" />. To verify your events before launch, join a published private server through the Roblox client and open **View Events** on the Economy, Funnel or Custom page for a near real-time list; full charts take up to 24 hours, and the complete dashboard needs more than 10 daily active users and 10 play hours for 7 days in a row<Cite id="rbx-analytics-dashboard" /><Cite id="rbx-analytics-events" />.
+
+So the work of this lesson happens before launch: deciding which questions you will ask, and sending the events that answer them. Nobody can add data about last week afterwards.
+
+<Ask id="why-empty" kind="mcq" skills={["analytics"]} data={{
+  prompt: "You press Play in Studio on a published place, collect coins, and check Creator Hub's Analytics page. Why did no events arrive?",
+  options: [
+    "AnalyticsService events are sent only from live servers in a published game, never from Studio",
+    "You forgot to turn on Studio access to API services",
+    "Charts only update on Mondays",
+    "You must pay for the dashboard"
+  ],
+  answer: 0,
+  why: [
+    "Analytics events are sent from servers of published games, while this play session is in Studio.",
+    "That toggle controls service access for Studio and does not make this session send Analytics events.",
+    "The chart may need time to update, but these Studio calls do not send live events.",
+    "The source of the events is the issue here, regardless of dashboard access."
+  ],
+  hint: "Studio API access unlocks DataStores, not AnalyticsService.",
+  explain: "Roblox's docs state that AnalyticsService events can only be sent from the server in published games, never from the client or Studio. Join a published private server in the Roblox client and use View Events to verify them."
+}} />
+
+</Step>
+
+<Step id="three-kinds" title="Four kinds of event">
+
+Roblox's `AnalyticsService` takes four kinds of event, and each has its own dashboard page<Cite id="rbx-analytics-events" />.
+
+| Kind | Method | Question it answers | Beacon Yard example |
+|---|---|---|---|
+| Custom | `LogCustomEvent` | How often does X happen? | `round_started` with the round length |
+| Funnel | `LogOnboardingFunnelStepEvent`, `LogFunnelStepEvent` | Where do players stop in a linear flow? | Joined, FirstCoin, StartedDrill, SurvivedDrill, FirstPurchase |
+| Journey | `LogJourneyEvent` | Which branching paths do players take? | Not used (Beacon Yard's onboarding is a straight funnel) |
+| Economy | `LogEconomyEvent` | Where does currency come from and go? | Coins from a pickup, coins spent on Speed |
+
+Every call is made on the server, for a `Player`, after something really happened. The docs warn to log after a successful operation: an economy event for a purchase that failed makes the charts lie<Cite id="rbx-analytics-event-types" />.
+
+<Ask id="event-kind" kind="match" skills={["analytics"]} data={{
+  prompt: "Match each question to the kind of event.",
+  pairs: [
+    ["How many players got as far as surviving a drill?", "Funnel event"],
+    ["How many coins entered the game from pickups this week?", "Economy event"],
+    ["How long was the average round?", "Custom event with a value"],
+    ["Which shop item takes the most coins out?", "Economy event"]
+  ],
+  hint: "Progress through steps is a funnel; currency flow is economy.",
+  explain: "Funnels show drop-off between ordered steps. Economy events track a named currency as a source or a sink. Custom events count anything else, with an optional number."
+}} />
+
+</Step>
+
+<Step id="custom" title="Custom events">
+
+`LogCustomEvent(player, name, value?)` counts an event and, if you pass a value, sums, averages and bounds it. At `m06` the game logged `round_started` with the round length. A game can have up to 100 custom event names, and the docs advise custom fields instead of new names whenever you can, because the limit on names is much tighter<Cite id="rbx-analytics-custom-events" />.
+
+<Source file="game/src/server/Analytics.luau" at="m12-money" start="function Analytics.log(player: Player, eventName: string, value: number?)" end="end)" />
+
+Notice what is **not** here: a loop. One event per round, per purchase or per defeat is a signal. One per `Heartbeat` is noise, and it burns the rate limit, which is 120 plus 20 per concurrent user per minute for all `AnalyticsService` calls<Cite id="rbx-analytics-event-types" />.
+
+<Ask id="not-heartbeat" kind="mcq" skills={["analytics"]} data={{
+  prompt: "Why should you never log a custom event inside a Heartbeat connection?",
+  options: [
+    "It would spend the global rate limit in seconds and tell you nothing useful",
+    "Heartbeat only runs on the client",
+    "Custom events cannot carry numbers",
+    "The dashboard refuses events faster than once a day"
+  ],
+  answer: 0,
+  why: [
+    "A callback that logs every frame can exhaust the event budget and mostly measures frames.",
+    "Heartbeat also runs on the server, where logging every frame would still be too frequent.",
+    "Custom metrics can include numbers, but that is separate from how often you send them.",
+    "The rate limit applies across requests, so a per-frame event quickly spends the shared budget."
+  ],
+  hint: "How many frames are there in a minute?",
+  explain: "Heartbeat runs about 60 times a second. The limit is 120 + 20 × CCU requests a minute, so a handful of players would exhaust it, and the chart would show frames, not behaviour."
+}} />
+
+</Step>
+
+<Step id="funnel" title="The onboarding funnel">
+
+A funnel is an ordered list of steps. Each player who reaches step 3 should also have reached 1 and 2, and the chart shows how many dropped between each pair. Roblox has a dedicated call for the first-session funnel: `LogOnboardingFunnelStepEvent(player, stepNumber, stepName)`. Step numbers start at 1, a game can have up to 10 funnels with up to 100 steps each, and a saved step expires after 180 days without events<Cite id="rbx-funnel-events" />.
+
+Beacon Yard's funnel is five steps, in the order of a new player's first session:
+
+1. **Joined**, once the profile has loaded.
+2. **FirstCoin**, on the first pickup.
+3. **StartedDrill**, when a drill starts.
+4. **SurvivedDrill**, when the round returns to Idle and the player is alive.
+5. **FirstPurchase**, on the first shop buy (Speed or Shield) or the first Coin Pack.
+
+<Diagram id="onboarding-funnel" title="Beacon Yard's five-step onboarding funnel" desc="Five ordered boxes from left to right showing Beacon Yard's first-session funnel: Joined, FirstCoin, StartedDrill, SurvivedDrill, and FirstPurchase, each logged once per player." width={480} height={116} caption="Each step logs once per player; a sharp drop between two neighbours shows what to fix first.">
+<Node id="s1" x={4} y={28} w={76} h={56} side="shared" label="1. Joined" sub="profile" />
+<Node id="s2" x={100} y={28} w={78} h={56} side="data" label="2. Coin" sub="first pad" />
+<Node id="s3" x={198} y={28} w={78} h={56} side="server" label="3. Drill" sub="beacon" />
+<Node id="s4" x={296} y={28} w={82} h={56} side="server" label="4. Survive" sub="round end" />
+<Node id="s5" x={398} y={28} w={78} h={56} side="server" label="5. Buy" sub="first item" />
+<Edge from="s1" to="s2" side="data" />
+<Edge from="s2" to="s3" side="server" />
+<Edge from="s3" to="s4" side="server" />
+<Edge from="s4" to="s5" side="server" />
+</Diagram>
+
+The module logs each step **once per player**. It saves the furthest step in the profile (`onboardingStep`), so a returning player does not log Joined again, and a step reached late is not logged at all.
+
+<Source file="game/src/server/Analytics.luau" at="m12-money" start="function Analytics.onboarding(player: Player, step: OnboardingStep): boolean" end="return true" />
+
+<Ask id="funnel-once" kind="predict" skills={["analytics", "datastores"]} data={{
+  prompt: "A player has onboardingStep = 3. The code calls Analytics.onboarding(player, \"FirstCoin\"). What happens?",
+  code: "-- ONBOARDING = { Joined, FirstCoin, StartedDrill, SurvivedDrill, FirstPurchase }\nlocal index = Analytics.onboardingIndex(\"FirstCoin\") -- 2\nif index <= data.onboardingStep then\n\treturn false\nend",
+  options: [
+    "It returns false and logs nothing, because step 2 is behind the player's furthest step",
+    "It logs step 2 again",
+    "It resets the player to step 2",
+    "It throws an error"
+  ],
+  answer: 0,
+  why: [
+    "FirstCoin is step 2, so step 3 trips the early return before anything gets logged.",
+    "The duplicate check rejects older steps even when the player earns another coin.",
+    "The function exits before changing the player's furthest step.",
+    "Both step numbers are valid, and the guard handles an older step by returning false."
+  ],
+  hint: "Read the first check in onboarding.",
+  explain: "index <= data.onboardingStep means this step, or a later one, was already reached. The function returns false at once, so the funnel counts each player once per step."
+}} />
+
+</Step>
+
+<Step id="funnel-lab" title="Read a funnel">
+
+A funnel chart is a column of counts. The useful number is not the total at the end; it is the **biggest drop between two steps**, because that is where players leave. The numbers below are invented to practise reading one, and are not from a real Beacon Yard launch.
+
+<Run id="funnel-reading" expect={`FirstCoin 80%
+StartedDrill 50%
+SurvivedDrill 88%
+FirstPurchase 71%
+biggest drop: StartedDrill`}>
+
+```luau
+-- Made-up counts for 1000 new players, in funnel order.
+local steps = {
+	{ "Joined", 1000 },
+	{ "FirstCoin", 800 },
+	{ "StartedDrill", 400 },
+	{ "SurvivedDrill", 350 },
+	{ "FirstPurchase", 250 },
+}
+
+local worstName, worstKept = "", 2
+for i = 2, #steps do
+	local kept = steps[i][2] / steps[i - 1][2]
+	print(steps[i][1] .. " " .. math.round(kept * 100) .. "%")
+	if kept < worstKept then
+		worstKept, worstName = kept, steps[i][1]
+	end
+end
+print("biggest drop: " .. worstName)
+```
+
+</Run>
+
+In this made-up data, half of the players who found a coin never started a drill. The fix would be in the game, not the dashboard: the objective text, the beacon sign, a prompt that is easy to see. That is the point of the funnel.
+
+<Ask id="biggest-drop" kind="mcq" skills={["analytics", "game-design"]} data={{
+  prompt: "In the made-up data, 800 players got a first coin and 400 started a drill. What would you try first?",
+  options: [
+    "Make the way to the beacon clearer for new players, then watch the same step",
+    "Raise the Speed price",
+    "Remove the FirstPurchase step",
+    "Add more coins to the yard"
+  ],
+  answer: 0,
+  why: [
+    "The drop comes after the coin and before the drill, so try making the beacon easier to find and measure that step again.",
+    "Speed pricing affects a later purchase choice rather than the step with the biggest drop here.",
+    "Removing a later step would hide information without helping players start the drill.",
+    "More coins change the step these players already completed instead of the one where they stopped."
+  ],
+  hint: "Fix the step with the biggest drop.",
+  explain: "The loss is between FirstCoin and StartedDrill, so the fix belongs there. Change one thing, then watch whether that step's percentage moves."
+}} />
+
+</Step>
+
+<Step id="economy" title="Economy events">
+
+An economy event says that a named currency moved. `LogEconomyEvent(player, flowType, currency, amount, balanceAfter, transactionType, itemSku?)`<Cite id="rbx-analytics-economy-events" />. A **source** puts currency into the game, a **sink** takes it out. The amount is always positive, and the dashboard shows sinks as negative itself.
+
+At `m12-money`, `CoinService` logs every pickup as a source with type `Gameplay` and item `CoinPickup`. `ShopService` logs Speed and Shield as sinks of type `Shop`. The Coin Pack grants coins as an `IAP` source. Every call carries the balance **after** the change, so the dashboard can chart the average balance too.
+
+<Source file="game/src/server/Analytics.luau" at="m12-money" start="function Analytics.coinSource(" end="end)" />
+
+<Analogy id="analytics-till-roll" stage="introduce" />
+
+<Concept analogy="analytics-till-roll">
+
+The economy events are the store's till roll. Every coin that comes in and every coin that goes out gets a line with the new balance. The profile is still the bank: the roll is a record for you to read and cannot restore a lost balance.
+
+</Concept>
+
+Economy events have their own limits: up to 10 currencies, and after 20 distinct transaction types or 100 distinct item SKUs the extras are grouped as "Other"<Cite id="rbx-analytics-event-types" />. That is why Beacon Yard has one currency, `Coins`, and a handful of SKUs.
+
+<Ask id="source-or-sink" kind="match" skills={["analytics"]} data={{
+  prompt: "Match each coin movement to its flow type and transaction type.",
+  pairs: [
+    ["Picking up a coin (+5)", "Source, Gameplay, CoinPickup"],
+    ["Buying Shield (-40)", "Sink, Shop, Shield"],
+    ["Coin Pack paid with Robux (+50)", "Source, IAP"],
+    ["Surviving a drill (+10)", "Source, Gameplay"]
+  ],
+  hint: "Does the balance go up or down?",
+  explain: "Coins entering the game are sources: pickups, bonuses and bought packs. Coins leaving are sinks. The transaction type says why: Gameplay for earning, Shop for spending and IAP for a Robux purchase."
+}} />
+
+</Step>
+
+<Step id="limits" title="Limits that shape what you log">
+
+Three limits decide how to design events<Cite id="rbx-analytics-event-types" />.
+
+<Reference id="analytics-limits" title="AnalyticsService limits, checked 2026-11-23" api={[
+  { name: "Rate limit", signature: "120 + 20 × CCU requests per minute", summary: "All AnalyticsService calls from the experience together." },
+  { name: "Custom fields", signature: "3 per event", summary: "Filter economy, funnel and custom events. After 8,000 combined values they are grouped as Other." },
+  { name: "Custom event names", signature: "100", summary: "Use fields, not new names, for variants." },
+  { name: "Economy", signature: "10 currencies, 20 types, 100 SKUs", summary: "Beyond 20 transaction types or 100 SKUs the extras are grouped as Other." },
+  { name: "Funnels", signature: "10 funnels, 100 steps each", summary: "A saved step expires after 180 days without events." },
+  { name: "Retention of data", signature: "90 days", summary: "Each event rolls off 90 days after its last data." }
+]}>
+
+Limits reset daily, and the docs say they may change.
+
+</Reference>
+
+Custom fields are how you avoid a new event for every variant. Three fields can carry, say, the item name, the round number and the team, and the dashboard can break any chart down by them. Do not put a player's user id in a field: it has thousands of values and uses up the 8,000 before anything useful does.
+
+<Ask id="field-cardinality" kind="mcq" skills={["analytics"]} data={{
+  prompt: "You want to chart Speed and Shield sales separately. What is the best way?",
+  options: [
+    "One economy event with the item SKU Speed or Shield",
+    "A new currency for each item",
+    "A new custom event name per item per player",
+    "Put the player's user id in custom field 1"
+  ],
+  answer: 0,
+  why: [
+    "Use the item SKU to separate sales while keeping one event shape and currency.",
+    "Speed and Shield are items bought with the same currency, and SKU distinguishes them directly.",
+    "Making many event names breaks up the report without adding a useful sales grouping.",
+    "A player identifier creates many distinct values, while the item SKU gives the two groups you need."
+  ],
+  hint: "Count how many distinct values each choice creates.",
+  explain: "The SKU is built for this and has room for 100 values. A currency per item would hit the 10-currency limit, and user ids would use up the 8,000 field-value budget."
+}} />
+
+</Step>
+
+<Step id="retention" title="Retention: do they come back?">
+
+**Retention** is the share of new players who return. **D1** counts players who first played on one day and came back the next. **D7** counts those who returned a week later and **D30** a month later<Cite id="rbx-retention" />. The most recent days on the D7 and D30 charts are empty because the week or the month has not passed yet.
+
+D1 is the first thing to improve, and Roblox's guide names three levers: the core loop, the first-time user experience and performance. Beacon Yard's loop is coins to a drill to a shop, and the onboarding funnel is a map of that first experience. A drop at SurvivedDrill says the loop is too hard; a drop at FirstCoin says the yard did not explain itself.
+
+<Run id="retention-calc" expect={`D1 40%
+D7 15%
+D30 6%`}>
+
+```luau
+-- Made-up cohort: 500 players first played on one day.
+local cohort = 500
+local returned = { D1 = 200, D7 = 75, D30 = 30 }
+for _, day in { "D1", "D7", "D30" } do
+	print(day .. " " .. math.round(returned[day] / cohort * 100) .. "%")
+end
+```
+
+</Run>
+
+<Ask id="d7-empty" kind="mcq" skills={["analytics"]} data={{
+  prompt: "Today is the 27th. The D7 chart shows no value for players who first played on the 24th. Why?",
+  options: [
+    "Seven days have not passed since the 24th, so their D7 is not known yet",
+    "Those players were banned",
+    "D7 only counts weekends",
+    "The chart is broken"
+  ],
+  answer: 0,
+  why: [
+    "The players have not reached day seven yet, so there is no D7 observation for that cohort.",
+    "A blank recent cohort is expected before the measurement date and does not imply moderation.",
+    "D7 measures the seventh day after first play regardless of the day of the week.",
+    "The chart is waiting for seven days of time to pass for that cohort."
+  ],
+  hint: "When does the cohort's D7 data arrive?",
+  explain: "A cohort's D7 value appears seven days after it first played. The latest days of D7 and D30 are always empty."
+}} />
+
+Retention sits beside two other Creator Hub dashboards: **Engagement** and **Monetization**. The Engagement page tracks **average session time**: total time users spend in your game divided by the number of sessions<Cite id="rbx-analytics-engagement" />. The Monetization Overview page defines four core revenue metrics<Cite id="rbx-analytics-monetization" />:
+
+| Metric | Definition | Formula |
+|---|---|---|
+| **Conversion rate** | Percent of daily active users (DAU) who are also paying users | `payingUsers / dau * 100` |
+| **Paying users** | Daily active users who purchased a game-related item | Count of buyers that day |
+| **ARPPU** | Average revenue per paying user | `revenue / payingUsers` |
+| **ARPDAU** | Average revenue per daily active user | `revenue / dau` (also `conversion * ARPPU`) |
+
+Before pressing Run, predict conversion rate, ARPPU and ARPDAU for 2,000 DAU, 80 paying users and 12,000 Robux revenue. For cohort LTV, recommender signals and real benchmarks, continue with <XRef to="m15-running-a-hit/metrics-that-matter" /> in Module 15.
+
+<Run id="business-metrics" expect={`Conversion 4.0%
+ARPPU 150 Robux
+ARPDAU 6.00 Robux
+Avg session 12.0 min`}>
+
+```luau
+-- Made-up daily snapshot for a live Roblox game.
+local dau = 2000
+local payingUsers = 80
+local revenueRobux = 12000
+local sessions = 3200
+local totalMinutes = 38400
+
+local conversionPct = (payingUsers / dau) * 100
+local arppu = revenueRobux / payingUsers
+local arpdau = revenueRobux / dau
+local avgSessionMin = totalMinutes / sessions
+
+print(string.format("Conversion %.1f%%", conversionPct))
+print(string.format("ARPPU %.0f Robux", arppu))
+print(string.format("ARPDAU %.2f Robux", arpdau))
+print(string.format("Avg session %.1f min", avgSessionMin))
+```
+
+</Run>
+
+<Ask id="arpdau-formula" kind="number" skills={["analytics", "monetization"]} data={{
+  prompt: "On another day, 1,000 daily active users produce 25 paying users who spend 5,000 Robux in total. What is ARPDAU in Robux?",
+  answer: 5,
+  unit: "Robux",
+  hint: "ARPDAU divides total revenue by all daily active users, not just paying users.",
+  explain: "5,000 Robux / 1,000 DAU = 5 Robux ARPDAU. ARPPU is 5,000 / 25 = 200 Robux, and 2.5% conversion times 200 Robux gives the same 5 Robux ARPDAU."
+}} />
+
+</Step>
+
+<Step id="tools" title="What else studios use">
+
+<Analogy id="analytics-till-roll" stage="use" />
+
+<Alternatives items={[
+  { name: "Creator Hub analytics", what: "Built-in dashboards for engagement, retention, monetization, funnels and economy, plus custom dashboards.", when: "Always; it needs no extra setup and costs nothing.", tradeoffs: "Limited to the documented events and fields; data rolls off after 90 days.", link: "https://create.roblox.com/docs/production/analytics" },
+  { name: "Custom dashboards and Insights", what: "Your own charts built from the same events, and guidance from Roblox on what to improve.", when: "A live game with several people reading numbers.", tradeoffs: "Still limited to what you logged.", link: "https://create.roblox.com/docs/production/analytics/custom-dashboards" },
+  { name: "Experiments and Configs", what: "A/B test a change on part of your players and change values without a restart.", when: "Tuning prices, rewards and events.", tradeoffs: "Needs enough players for a result.", link: "https://create.roblox.com/docs/production/experiments" },
+  { name: "Your own backend via HttpService or Open Cloud", what: "Send events to a warehouse or dashboard you control.", when: "Large studios with their own data team and questions the built-in tools cannot answer.", tradeoffs: "You build, secure and pay for it; HttpService has its own limits." }
+]} />
+
+<Pro>
+
+Studios decide their questions before they write the events. They keep one analytics module that is the only caller of AnalyticsService, send from the server after the operation succeeded, log funnel steps once per player, read funnels and retention together, and change one thing at a time so a chart can be compared before and after. They never use analytics as a backup of anything: it is a record, not a save.
+
+</Pro>
+
+<Analogy id="analytics-till-roll" stage="break" />
+
+<Ask id="not-a-save" kind="mcq" skills={["analytics", "datastores"]} data={{
+  prompt: "A bad deploy wipes some players' coins. Can the economy events restore them?",
+  options: [
+    "No: they are aggregated charts, not a backup; restore from DataStore versions instead",
+    "Yes, replay the events",
+    "Yes, Creator Hub has a restore button for balances",
+    "Only for the last day"
+  ],
+  answer: 0,
+  why: [
+    "The charts summarize economy activity, so recovery depends on saved profile versions rather than event totals.",
+    "Aggregated reporting is not a complete replayable record of balances.",
+    "Analytics can show the drop, while recovering the balance requires a saved profile record.",
+    "The chart cannot restore the balance even when yesterday's events are present."
+  ],
+  hint: "Where is the player's balance actually stored?",
+  explain: "The profile is the balance, and DataStores keep earlier versions you can restore. Events are for reading trends, not for rebuilding accounts."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: read your own events">
+
+<Analogy id="analytics-till-roll" stage="retire" />
+
+<BuildAlong from="m11-two-places" to="m12-money" files={["src/server/Analytics.luau", "src/server/CoinService.luau", "src/server/ShopService.luau", "src/server/DataMigration.luau"]}>
+
+<Do expect="Output shows no script errors (or one warning if the place is unpublished).">
+
+Open the `m12-money` code in Studio and play. Collect a coin and buy Shield to confirm your code calls `Analytics` cleanly. Studio itself does not send analytics events to Creator Hub, and in an unpublished place you will see the module's one warning while the yard keeps running.
+
+</Do>
+
+<Do expect="The profile has an onboardingStep field, and DataMigration.template lists it with a default of 0.">
+
+Read `DataMigration.luau` and `Analytics.onboarding`. Find where `onboardingStep` is saved, and why a second FirstCoin never logs.
+
+</Do>
+
+<Do expect="Creator Hub's Analytics, Economy, View Events list shows your Coins events from the live private server.">
+
+Publish your test experience as a private experience, join a live server through the Roblox client (not Studio), collect a coin and buy an item, then open **Analytics, Economy** in Creator Hub and select **View Events** to see your events in near real time. Dashboard charts take up to 24 hours to appear.
+
+</Do>
+
+<Do expect="A second Coin Pack purchase logs one IAP source event with the new balance.">
+
+In `MonetizationService.process`, find the `IAP` source call after the receipt record is written, and confirm it is logged only when this server wrote the receipt.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="analytics-sku-fields" level={2} start="m12-money" criteria={[
+  "Every coin source event carries the round number in custom field 1",
+  "The round number stays under a small bounded range",
+  "No user id appears in any field"
+]} hints={[
+  "Custom fields use Enum.AnalyticsCustomFieldKeys.CustomField01.Name as the key.",
+  "RoundService knows the round count; keep it in an attribute.",
+  "Look at the 8,000-value budget before you add a field."
+]}>
+
+Add the round number as a custom field on coin source events, without using up the field budget.
+
+</Challenge>
+
+<Challenge id="analytics-opened-shop" level={3} start="m12-money" test="analytics-funnel" criteria={[
+  "A new OpenedShop step sits between SurvivedDrill and FirstPurchase",
+  "It is logged once per player when the shop opens, and steps after it are renumbered",
+  "challenges/analytics-funnel.luau prints TEST PASS for every check"
+]} hints={[
+  "A step's number is its position in the ONBOARDING list.",
+  "Add the name to the type and to the list.",
+  "Log it from ShopService.start where the prompt opens the shop."
+]}>
+
+Add an OpenedShop funnel step. The test is `challenges/analytics-funnel.luau` and the written solution is `challenges/solutions/analytics-funnel.md`. Run it from a bindable in the server script, as the challenges README shows.
+
+</Challenge>
+
+<Ask id="renumber" kind="number" skills={["analytics"]} data={{
+  prompt: "After you insert OpenedShop between SurvivedDrill and FirstPurchase, what step number does FirstPurchase get?",
+  answer: 6,
+  hint: "Count the list from 1.",
+  explain: "Joined 1, FirstCoin 2, StartedDrill 3, SurvivedDrill 4, OpenedShop 5, FirstPurchase 6. Inserting in the middle shifts everything after it, and players saved at the old step 5 need care: their onboardingStep points to a different step now."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Custom events count things, funnel events show where players stop in a linear flow, journey events track branching paths, and economy events track a currency as sources and sinks; all are sent from live published servers after the action succeeded, never from Studio.",
+  "Beacon Yard logs a five-step onboarding funnel once per player (the furthest step is saved in the profile) and every coin in or out with the balance after it.",
+  "Retention is D1, D7 and D30, rate limits and field budgets decide how many events and fields you can use, and none of it is a backup."
+]} analogies={["analytics-till-roll"]} review={["funnel-once", "source-or-sink", "field-cardinality"]} next="m7-money-analytics/experiments-and-alerts" />
+
+<Narration>
+
+Open the analytics page for a new private game and every card is empty. That is right. Analytics events are sent only from live servers in a published game, never from Studio, and the full dashboard needs more than ten daily players for a week. So the work happens before launch: deciding what you will ask, and sending events that answer it.
+
+There are four kinds. Custom events count things, like a round starting. Funnel events show where players stop in a straight sequence. Journey events track paths that branch and reconnect. Economy events show where a currency comes from and where it goes.
+
+Beacon Yard's funnel has five steps: joined, first coin, started a drill, survived a drill, first purchase. Each is logged once per player, and the furthest step is saved in the profile so a returning player never logs the same step twice. A funnel is useful for one number, the biggest drop between two steps. That is where players leave.
+
+Every coin that enters or leaves is an economy event, with the balance after it. Pickups are sources. Shop buys are sinks. Think of it as the store's till roll. And here the picture breaks. The till roll is a record. It is not the bank. Analytics can never restore a lost balance. Your profile does that.
+
+Mind the limits. The rate limit is one hundred twenty plus twenty per player each minute, so never log a Heartbeat. And keep user ids out of custom fields.
+
+Finally, retention. D1, D7 and D30 are the share of new players who come back after a day, a week and a month.
+
+</Narration>
+
+</Step>

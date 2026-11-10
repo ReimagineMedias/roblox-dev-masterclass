@@ -1,0 +1,382 @@
+---
+title: "Blender basics for Roblox, part 1: the window, the camera and the stud"
+module: m8-art
+order: 1
+kind: tool
+minutes: 40
+prereqs:
+  - m4-gameplay/world-building
+objectives:
+  - Find the 3D Viewport, Outliner and Properties editor in Blender and say what each does
+  - Orbit, pan and zoom the camera without moving the mesh, and switch between Object Mode and Edit Mode
+  - Set Blender up so 1 Blender unit is 1 stud, and convert a point from Blender's Z-up axes to Roblox's Y-up axes
+summary: Start modelling for Roblox in Blender. Learn the window, the camera, Object and Edit Mode, why Beacon Yard models 1 Blender unit as 1 stud, and how Z-up becomes Y-up.
+milestone: m12-money
+---
+
+<Step id="a-coin-in-blender" title="A coin, built from three cylinders">
+
+The coin you collect in Beacon Yard started life in Blender, a free 3D program. Watch it get built: a new file, the default cube deleted, then a rim, a raised face and a small pip in the middle. Nothing here is code. It is points in space that you push around with the mouse.
+
+<Clip src="/media/blender-basics/model-coin.mp4" poster="/media/blender-basics/model-coin-poster.jpg" transcript="/media/blender-basics/model-coin.vtt" title="Modelling the coin in Blender" beats={[
+  { t: 9, do: "Count the cylinders as they appear. How many make one coin?" },
+  { t: 42, do: "Notice the header change when the mode switches. What does it say now?" }
+]}>
+The coin from an empty file to a finished disc. This footage is from an earlier pass of the course; the steps are the same in today's Blender.
+</Clip>
+
+<Ask id="coin-parts" kind="mcq" skills={["blender"]} data={{
+  prompt: "In the clip, what is the coin made of?",
+  options: [
+    "Three cylinders on one mesh: a rim, a raised face and a centre pip",
+    "One cylinder with a texture painted on it",
+    "A sphere squashed flat",
+    "A Roblox Part imported into Blender"
+  ],
+  answer: 0,
+  why: [
+    "The rim, raised face and pip are three cylinders joined into one coin mesh.",
+    "The raised details come from separate cylinder geometry, so one textured cylinder would be a different model.",
+    "The clip stacks cylinders with flat ends rather than flattening a sphere.",
+    "The coin's pieces are built in Blender and later imported into Studio."
+  ],
+  hint: "Watch the stretch of the clip between 9 and 40 seconds.",
+  explain: "The coin is three stacked cylinders of different radius, joined into one mesh. Simple shapes stacked together is how most props start."
+}} />
+
+</Step>
+
+<Step id="the-window" title="Four parts of the window">
+
+Blender opens on a busy screen, but four regions do most of the work. The big middle area is the **3D Viewport**, where you see and edit the model. Top right is the **Outliner**, a list of every object in the file; it is the closest thing Blender has to Studio's Explorer. Under it is the **Properties editor**, with tabs for the object, the scene, modifiers and materials; it plays the part of Studio's Properties window. Along the bottom is the **Timeline**, which matters later for animation<Cite id="art-rbx-blender" />.
+
+<Shot src="/media/blender-basics/drone.png" app="blender" hotspots="/media/blender-basics/drone.hotspots.json" tour alt="Blender with the Beacon Yard drone body selected in the 3D Viewport. The Statistics overlay reads Objects 1 / 6 and Triangles 84 / 304, the Outliner shows Drone with five child meshes collapsed under it, and the Properties editor shows location 0 m, rotation 0 degrees and scale 1.">
+The drone open in Blender (with default metric unit labels still on before you switch Unit System to None). The statistics in the top-left corner count the selected body (`1 / 6` objects, `84` triangles) and the whole six-object drone (`304` triangles).
+</Shot>
+
+<Ask id="window-match" kind="match" skills={["blender"]} data={{
+  prompt: "Match each Blender region to the Studio window that does the same job.",
+  pairs: [
+    ["Outliner", "Explorer"],
+    ["Properties editor", "Properties"],
+    ["3D Viewport", "The 3D view in the middle of Studio"],
+    ["Timeline", "The Animation Editor's track"]
+  ],
+  hint: "One lists objects, one edits the selected object's settings.",
+  explain: "The Outliner lists objects like Explorer lists instances. The Properties editor edits the selection like Studio's Properties window. The viewport is the 3D view, and the Timeline holds keyframes like the Animation Editor."
+}} />
+
+</Step>
+
+<Step id="the-camera" title="Move the camera, not the mesh">
+
+Hold the middle mouse button and drag to orbit around the model. Hold Shift with the middle button to pan, and roll the wheel to zoom. Number-pad 1, 3 and 7 snap to front, side and top views, and the axis gizmo in the corner does the same with a click<Cite id="art-blender-navigation" />. A laptop has no number pad: turn on **Emulate Numpad** under **Edit > Preferences > Input**, and the number keys along the top of the keyboard do the same job.
+
+<Platforms>
+
+<Platform os="windows">
+
+- **Orbit, pan, zoom:** middle mouse drag orbits, **Shift + middle mouse** pans, and the scroll wheel zooms.
+- **Undo / Save:** **Ctrl+Z** undoes a stray move; **Ctrl+S** saves.
+- **No middle mouse button:** drag the hand and magnifier icons at the right edge of the viewport, or turn on **Edit, Preferences, Input, Emulate 3 Button Mouse** to orbit with **Alt + left drag**.
+
+</Platform>
+
+<Platform os="macos">
+
+- **Orbit, pan, zoom:** two-finger drag on a trackpad orbits, **Shift + two-finger drag** pans, and pinch zooms (or use a three-button mouse the same way as Windows).
+- **Undo / Save:** **Cmd+Z** undoes a stray move; **Cmd+S** saves.
+- **No middle mouse button:** drag the hand and magnifier icons at the right edge of the viewport, or turn on **Blender, Settings, Input, Emulate 3 Button Mouse** to orbit with **Option + left drag**.
+
+</Platform>
+
+</Platforms>
+
+All of this moves your view. The vertices stay where they are.
+
+<Clip src="/media/blender-basics/viewport-nav.mp4" poster="/media/blender-basics/viewport-nav-poster.jpg" transcript="/media/blender-basics/viewport-nav.vtt" title="Orbit, pan and zoom around the drone" beats={[
+  { t: 3, do: "Open Blender and orbit the default cube the same way." },
+  { t: 16, do: "Zoom with the wheel until the cube fills the view." }
+]}>
+Orbit, pan and zoom around the drone. The object name in the Outliner never changes, because nothing about the mesh changed.
+</Clip>
+
+<Ask id="orbit-moves" kind="mcq" skills={["blender"]} data={{
+  prompt: "You orbit around the drone for a minute and then save the file. What changed in the drone mesh?",
+  options: [
+    "Nothing: orbiting moves the view, not the vertices",
+    "The drone rotated to face the new view",
+    "The drone's origin moved to the centre of the screen",
+    "The drone's scale changed with the zoom"
+  ],
+  answer: 0,
+  why: [
+    "Orbiting changes what you see without editing the vertices of the saved mesh.",
+    "The viewpoint goes around the mesh, while the drone's own rotation stays as it was.",
+    "Screen centering affects your view without moving the object's origin.",
+    "Zooming changes the view of the drone without applying a scale to it."
+  ],
+  hint: "Is the camera part of the mesh?",
+  explain: "Orbit, pan and zoom move your viewpoint. Blender saves the view in the file, but the mesh data is untouched."
+}} />
+
+</Step>
+
+<Step id="two-modes" title="Object Mode and Edit Mode">
+
+Press Tab to switch modes. **Object Mode** moves, rotates and scales the whole object, the way you drag a Part around in Studio. **Edit Mode** reaches inside the object to its <Term id="vertex">vertices</Term>, edges and faces. Blender's manual describes the usual flow: block out a shape with simple primitives, then add detail in Edit Mode<Cite id="art-blender-mesh-intro" />.
+
+The header in the top-left corner always tells you which mode you are in. When a click "does nothing", check that first.
+
+<Concept title="Two kinds of change">
+
+Object Mode changes where the object is. Edit Mode changes what the object is. Moving a coin across the scene is Object Mode; making the rim thicker is Edit Mode.
+
+</Concept>
+
+<Ask id="mode-order" kind="order" skills={["blender"]} data={{
+  prompt: "Put the steps in order to make the coin's rim a little thicker.",
+  items: [
+    "Select the coin in the Outliner",
+    "Press Tab to enter Edit Mode",
+    "Select the rim's top ring of vertices",
+    "Move them up with G, then Z",
+    "Press Tab to go back to Object Mode"
+  ],
+  hint: "You cannot select vertices until you are inside the object.",
+  explain: "Pick the object, go into Edit Mode, select the vertices, move them, and return to Object Mode so the next click selects objects again."
+}} />
+
+</Step>
+
+<Step id="one-unit-one-stud" title="One Blender unit is one stud">
+
+Roblox measures length in <Term id="stud" />s, and its units page sets one stud to 28 cm<Cite id="rbx-units" />. Blender starts in metres. Roblox's own Blender guide says to open Scene Properties, then Units, and set **Unit System** to **None**, so a length in Blender reads as a plain number you treat as studs<Cite id="art-rbx-blender" />.
+
+<Shot id="units-panel" src="/media/blender-basics/units-panel.webp" app="blender" hotspots="/media/blender-basics/units-panel.hotspots.json" tour alt="Blender on a new file with the cube selected. The Properties editor is on the Scene tab with the Units panel open: Unit System reads None and Rotation reads Degrees. The sidebar in the 3D Viewport lists the cube's Dimensions as 2.000, 2.000, 2.000 with no unit after them.">
+The Units panel after the change. With Unit System None, the Dimensions of the default cube read 2.000 with no `m` after them.
+</Shot>
+
+Beacon Yard follows that rule: **1 Blender unit is 1 stud**. The repo's model templates say so in their README, and the sizes in them are stud sizes. The coin is about 2 studs across and a third of a stud thick:
+
+<Source at="m06-drone-wrench" file="game/assets/templates/Coin.rbxmx" start='<string name="Name">Coin</string>' end='<Vector3 name="size">' />
+
+<Ask id="metre-in-studs" kind="number" skills={["blender", "units", "beacon-yard"]} data={{
+  prompt: "The shipped coin is 1.992 studs across. One stud is 0.28 metres. How many metres across is it?",
+  answer: 0.558,
+  tolerance: 0.005,
+  unit: "metres",
+  hint: "Multiply the studs by the length of one stud in metres.",
+  explain: "1.992 times 0.28 is about 0.558 metres, a little over half a metre. Modelling 1 unit per stud keeps the number you type the number Studio shows."
+}} />
+
+</Step>
+
+<Step id="up-is-different" title="Z is up in Blender, Y is up in Roblox">
+
+Look at the axis gizmo in each program. In Blender the blue Z axis points up, because a model rises out of a flat drawing. In Studio, Y points up, because characters walk on the ground and jump<Cite id="art-rbx-blender" />. Same object, two ways of writing where its points are.
+
+<Analogy id="axes-two-maps" stage="introduce" />
+
+<Concept analogy="axes-two-maps">
+
+Moving between the two programs is like reading two maps of the same town that print the axes differently. A landmark does not move; only the way you write its position changes.
+
+</Concept>
+
+Roblox's Blender guide exports with **Z Forward** and **Y Up**<Cite id="art-rbx-blender" />. Beacon Yard's v1 templates were built with Blender's default pair, **Forward -Z, Up Y**, which is also the pair Blender's manual gives for programs that use Y as up<Cite id="art-blender-fbx-legacy" />, and the numbers in this lesson use that pair. In numbers, a Blender point `(x, y, z)` becomes the Roblox point `(x, z, -y)`. With Z Forward the exported file would hold `(-x, z, y)` instead, a half-turn about the vertical axis, so the drone offsets below are the -Z ones. For your own exports follow Roblox's guide and check which way the Importer preview faces.
+
+<Ask id="axis-convert" kind="predict" skills={["blender", "math-3d"]} data={{
+  prompt: "Using Roblox = (x, z, -y), where does the Blender point (0, 1, 0) land in Roblox?",
+  code: "-- Blender (x, y, z) to Roblox (x, z, -y)\nlocal bx, by, bz = 0, 1, 0\nprint(bx, bz, -by)",
+  options: ["0 0 -1", "0 1 0", "0 0 1", "1 0 0"],
+  answer: 0,
+  why: [
+    "Blender's Y becomes negative Roblox Z, so (0, 1, 0) becomes (0, 0, -1).",
+    "That would leave Y as 1, but Roblox's Y comes from Blender's Z, which is zero here.",
+    "Blender's Y moves to Z with its sign flipped, giving -1.",
+    "X stays zero because the conversion leaves the X coordinate on the same axis."
+  ],
+  hint: "Write the Blender y into the Roblox z slot, with its sign flipped.",
+  explain: "x stays 0, Blender's z (0) becomes Roblox's y, and Blender's y (1) becomes Roblox's z as -1. Blender's forward, +Y, lands on -Z in Roblox, the direction a Part's front faces."
+}} />
+
+</Step>
+
+<Step id="read-the-drone" title="Read a real position both ways">
+
+<Analogy id="axes-two-maps" stage="use" />
+
+The drone template places its front-left rotor at a Roblox position of X 1.0735, Y 0.696, Z -0.791, measured from the drone body:
+
+<Source at="m06-drone-wrench" file="game/assets/templates/Drone.rbxmx" start='<string name="Name">RotorFL</string>' end='<CoordinateFrame name="CFrame">' />
+
+That number is what Studio reads. When you open the drone in Blender later to rig it, you will see the same rotor at a different-looking position. Work it out before you get there.
+
+<Ask id="rotor-in-blender" kind="mcq" skills={["blender", "math-3d"]} data={{
+  prompt: "Roblox position (1.0735, 0.696, -0.791) came from Blender with Roblox = (x, z, -y). What was the Blender position?",
+  options: [
+    "(1.0735, 0.791, 0.696)",
+    "(1.0735, 0.696, -0.791)",
+    "(1.0735, -0.791, 0.696)",
+    "(0.696, 1.0735, 0.791)"
+  ],
+  answer: 0,
+  why: [
+    "Keep X, negate Roblox Z to get Blender Y, and use Roblox Y as Blender Z.",
+    "That leaves the coordinates in Roblox order and skips the inverse axis conversion.",
+    "The Blender Y component is the negative of Roblox Z, so it must be positive 0.791.",
+    "Blender X is still 1.0735 because the conversion keeps X in place."
+  ],
+  hint: "Roblox y is Blender z. Roblox z is minus Blender y.",
+  explain: "Blender z = Roblox y = 0.696, and Blender y = -(Roblox z) = 0.791. So the rotor sat at (1.0735, 0.791, 0.696) in Blender: forward is +Y there, up is +Z."
+}} />
+
+</Step>
+
+<Step id="where-maps-break" title="Where the two-maps picture breaks">
+
+Two maps that only swap labels would be easy: rotate the paper and read on. Try to say why that is not quite enough here before you open the breakdown.
+
+<Analogy id="axes-two-maps" stage="break" />
+
+<Ask id="mirror-trap" kind="mcq" skills={["blender", "math-3d"]} data={{
+  prompt: "Someone converts with Roblox = (x, z, y), dropping the minus sign. The coin is symmetric, so it looks fine. What goes wrong on the drone?",
+  options: [
+    "It comes in mirrored front to back: the eye ends up at the rear",
+    "Nothing; the minus sign only matters for size",
+    "It comes in upside down",
+    "It comes in 100 times too big"
+  ],
+  answer: 0,
+  why: [
+    "Swapping axes without flipping a sign mirrors front and back, moving the drone's eye to the rear.",
+    "The sign changes the facing direction even when the mesh dimensions stay the same.",
+    "The up axis still maps from Blender Z to Roblox Y, while the front and back get reversed.",
+    "The formula rearranges coordinates without multiplying their magnitudes by 100."
+  ],
+  hint: "Swapping two axes without a sign flip turns a left hand into a right hand.",
+  explain: "Swapping y and z alone is a reflection, not a rotation. Symmetric props hide it; anything with a front, like the drone's eye at Z -0.52, shows it. The minus sign keeps the model a rotation of itself."
+}} />
+
+</Step>
+
+<Step id="set-up-blender" title="Build it: a Blender ready for studs">
+
+<Alternatives items={[
+  { name: "Blender", what: "Free, open-source 3D suite: modelling, sculpting, texture unwrapping, rigging, animation.", when: "The default for Roblox creators and indie teams; Roblox's own art docs give Blender steps first.", tradeoffs: "A large interface with many shortcuts; Z-up axes and metre defaults need setting up.", link: "https://docs.blender.org/manual/en/latest/" },
+  { name: "Autodesk Maya", what: "Paid industry modelling and animation package.", when: "Studios with film or console pipelines, and character animators trained on it. Roblox's export docs include Maya steps.", tradeoffs: "Subscription cost; most Roblox tutorials assume Blender." },
+  { name: "Blockbench", what: "Free low-poly and cuboid modeller with painting built in.", when: "Blocky or voxel-style props and quick low-poly assets.", tradeoffs: "Not built for organic shapes or complex rigs.", link: "https://www.blockbench.net" },
+  { name: "Parts in Studio", what: "Building from Parts and unions inside Studio.", when: "Layout, greyboxing and simple architecture.", tradeoffs: "No custom texture layouts, no bevels or smooth curves without many parts; hard to reuse outside Roblox." }
+]} />
+
+<Pro>
+
+Pros set units and axes once, save that as their startup file, and never think about it again. Every prop then arrives in Studio at the size it was modelled, and a teammate's file opens with the same rules.
+
+</Pro>
+
+<Analogy id="axes-two-maps" stage="retire" />
+
+<BuildAlong from="m12-money" files={[]}>
+
+<Do expect="Blender opens on a new General file with a cube, a camera and a light.">
+
+Install Blender from blender.org and start a new **General** file. The steps follow the Blender manual for version 5.3, the current release when this lesson was written. Roblox's own rigging guides were written for Blender 3.0, so a menu can sit in a different place in your version. The manual's search box finds it.
+
+</Do>
+
+<Do expect="The Units panel shows Unit System None and Rotation Degrees.">
+
+In the Properties editor, open the **Scene** tab, expand **Units**, and set **Unit System** to **None** and **Rotation** to **Degrees**.
+
+</Do>
+
+<Do expect="The cube's Dimensions in the N panel read 2, 2, 2 with no unit after them.">
+
+Select the cube, press N to open the sidebar, and read its **Dimensions**.
+
+</Do>
+
+<Do expect="Opening Blender again starts with Unit System None.">
+
+Choose **File, Defaults, Save Startup File** so every new file starts with stud-friendly units.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="blender-basics-1-orbit" level={1} start="A new Blender file" criteria={[
+  "You can orbit, pan and zoom around the default cube without moving it",
+  "You can name the mode in the header after pressing Tab twice"
+]} hints={[
+  "Middle mouse drag (or two-finger drag on a Mac trackpad) orbits; Shift plus that pans; the wheel or pinch zooms.",
+  "If the cube moves, you were in a move tool. Press Ctrl+Z on Windows or Cmd+Z on macOS, then orbit without selecting a transform tool."
+]}>
+
+Get comfortable with the camera. Orbit a full circle round the cube, pan it to one corner of the view, then zoom until it fills the screen. Check in the Properties editor that its location is still 0, 0, 0.
+
+</Challenge>
+
+<Challenge id="blender-basics-1-rotor" level={2} start="m12-money" criteria={[
+  "You converted all four rotor positions in assets/templates/Drone.rbxmx from Roblox to Blender coordinates",
+  "Your four answers are mirror images across the X and Y axes in Blender"
+]} hints={[
+  "RotorFL, RotorFR, RotorBL and RotorBR each have a CoordinateFrame with X, Y and Z.",
+  "Blender x = Roblox X, Blender y = minus Roblox Z, Blender z = Roblox Y."
+]}>
+
+Open `assets/templates/Drone.rbxmx` in a text editor. Convert each rotor's position to Blender coordinates and write the four answers down. You will place bones at these points in the rigging lesson.
+
+</Challenge>
+
+<Ask id="startup-file" kind="mcq" skills={["blender", "units"]} data={{
+  prompt: "Why does Beacon Yard keep 1 Blender unit equal to 1 stud instead of modelling in metres?",
+  options: [
+    "Sizes in Blender then match the stud sizes in the templates and in Studio, so nothing is multiplied by 0.28 on the way",
+    "Blender cannot model in metres",
+    "Roblox refuses meshes modelled in metres",
+    "It makes the triangle count smaller"
+  ],
+  answer: 0,
+  why: [
+    "A one-to-one unit convention keeps the model sizes equal to the stud values used in Studio.",
+    "Blender can display metric units, while the team chooses a one-to-one export convention.",
+    "Meshes made at another scale can be imported with a conversion, which this workflow avoids.",
+    "Unit scale changes size and leaves the mesh's triangle count alone."
+  ],
+  hint: "Compare the coin template's size with what you would type in Blender.",
+  explain: "With one unit per stud, a 2-stud coin is 2 units in Blender and 2 studs in Studio. Any conversion step is a chance for a size bug."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "The 3D Viewport, Outliner and Properties editor do the jobs of Studio's 3D view, Explorer and Properties; orbiting moves the view, never the mesh.",
+  "Object Mode moves whole objects; Edit Mode changes vertices, edges and faces. Tab switches.",
+  "Beacon Yard models 1 Blender unit as 1 stud with Unit System None, and converts Blender (x, y, z) to Roblox (x, z, -y)."
+]} analogies={["axes-two-maps"]} review={["axis-convert", "rotor-in-blender", "metre-in-studs"]} next="m8-art/blender-basics-2" />
+
+<Narration>
+
+The coin you pick up in Beacon Yard was made in Blender, a free 3D program. It is three cylinders stacked on top of each other: a rim, a raised face and a little pip in the middle.
+
+Blender's window has four parts that matter today. The big view in the middle is where you look at the model. The list in the top corner, the Outliner, is like Explorer in Studio. Under it, the Properties editor is like Studio's Properties window. And along the bottom sits the timeline, for later.
+
+Hold the middle mouse button and drag to orbit. Add Shift to pan. Roll the wheel to zoom. None of that touches the model. You are only moving your eyes.
+
+Press Tab and you switch between Object Mode, where you move whole things, and Edit Mode, where you push the points inside them.
+
+Two settings make Blender line up with Roblox. First, units. Roblox measures in studs, so set the unit system to None and treat one Blender unit as one stud. Then a two-stud coin is simply two units.
+
+Second, up. Blender points Z up. Roblox points Y up. Think of two maps of the same town with the axes printed differently. The town does not move. You just write positions another way: Blender x, y, z becomes Roblox x, z, minus y. And that minus sign matters, because without it the drone would arrive facing backwards.
+
+</Narration>
+
+</Step>

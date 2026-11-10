@@ -1,0 +1,17 @@
+{
+  "glossary": [
+    {
+      "id": "skinned-mesh",
+      "term": "Skinned mesh",
+      "short": "A rigged mesh whose vertices follow bones by weight, so it can bend.",
+      "thinkOfItAs": "A glove over a hand: the fingers move and the glove follows.",
+      "body": "In Roblox a skinned mesh is one MeshPart with Bone instances inside it. Posing a Bone deforms the mesh's look; collision stays the MeshPart's shape. Bone.Transform is not replicated, so cosmetic bone motion runs on each client or through an Animator.",
+      "related": ["bone", "armature"],
+      "docs": "https://create.roblox.com/docs/art/modeling/rigging"
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-bone", "title": "Bone (engine reference)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/Bone", "accessed": "2026-11-13" },
+    { "id": "art-rbx-avatar-setup", "title": "Avatar Setup", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar-setup", "accessed": "2026-11-13" }
+  ]
+}

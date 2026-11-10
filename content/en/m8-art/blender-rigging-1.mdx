@@ -1,0 +1,361 @@
+---
+title: "Rigging and skinning in Blender, part 1: an armature for the drone"
+module: m8-art
+order: 4
+kind: tool
+minutes: 40
+prereqs:
+  - m8-art/blender-to-roblox
+objectives:
+  - Explain why the drone's rotors cannot spin today, and compare a rigid rig, a skinned mesh and a scripted spin
+  - Build an armature in Blender with a root bone, a body bone and four rotor bones placed from the template's positions
+  - Bind the mesh to the armature and set weights so each rotor follows exactly one bone, within Roblox's rigging rules
+summary: Rig Beacon Yard's drone in Blender. Learn armatures, bones and weight painting, place rotor bones from the game's own numbers, and follow Roblox's rules for root bones and influences.
+milestone: m12-money
+---
+
+<Step id="rotors-that-never-spin" title="Four rotors that never spin">
+
+Watch the drone chase you across the yard. It glides, turns and stuns, but its four rotors are frozen. Nothing is broken. When the server dresses the drone in its uploaded model, it welds every part to the gameplay part:
+
+<Source at="m12-money" file="game/src/server/DroneService.luau" start="for _, descendant in visual:GetDescendants() do" end="weld.Parent = descendant" />
+
+<Ask id="why-frozen" kind="mcq" skills={["rigging", "beacon-yard"]} data={{
+  prompt: "Why do the drone's rotors never spin before m13-art-pass?",
+  options: [
+    "Every visual part, rotors included, is welded to the gameplay part, so they move only as one block",
+    "Rotors cannot spin in Roblox",
+    "The rotor meshes are too detailed to animate",
+    "The server has not loaded the rotor meshes yet"
+  ],
+  answer: 0,
+  why: [
+    "Welded rotors move rigidly with the root, so they have no joint that lets them spin separately.",
+    "Roblox can move rotors using joints, which this earlier welded build lacks.",
+    "The weld is what prevents independent motion, rather than the number of triangles.",
+    "A loaded rotor would still be locked to the root by its weld."
+  ],
+  hint: "Read what the loop creates for each BasePart.",
+  explain: "A WeldConstraint locks two parts together. With every rotor welded to the root, the whole drone moves as one rigid object."
+}} />
+
+The next milestone, `m13-art-pass`, changes exactly this. It finds the parts that a Motor6D joint drives, and welds only the others:
+
+<Source at="m13-art-pass" file="game/src/server/DroneService.luau" start="-- Rotors hang on Motor6D joints so RotorClient can spin them." end="driven[descendant.Part1] = true" />
+
+<Ask id="driven-parts" kind="mcq" skills={["rigging", "beacon-yard"]} data={{
+  prompt: "In m13-art-pass, which drone parts does DroneService leave without a WeldConstraint?",
+  options: [
+    "The parts that are Part1 of a Motor6D: the four rotors",
+    "The drone's eye",
+    "The drone's landing skids",
+    "The body"
+  ],
+  answer: 0,
+  why: [
+    "The four rotors already connect through Motor6D joints, so they are skipped by the weld pass.",
+    "The eye remains a rigid part of the drone and can be welded to the root.",
+    "The skids do not spin and stay welded with the rest of the rigid visuals.",
+    "The body stays fixed to the gameplay assembly, while the rotor joints need to move."
+  ],
+  hint: "Read the loop that fills the driven table.",
+  explain: "A rotor already hangs on a joint, and a weld on top would hold it still. Everything else is still welded to the gameplay part."
+}} />
+
+</Step>
+
+<Step id="three-ways" title="Three ways to make a rotor turn">
+
+There are three common ways to move one piece of a model independently:
+
+1. **A scripted spin.** Keep separate rotor parts and turn each one in code every frame.
+2. **A rigid rig.** Keep separate parts and join them with Motor6D joints that an animation can turn. Roblox's classic R6 and R15 characters work this way.
+3. **A skinned mesh.** One mesh with an internal skeleton of **bones**. Each vertex follows one or more bones. Roblox calls rigging "connecting a mesh with an internal poseable skeleton", and skinning the step that makes it bend naturally<Cite id="art-rbx-rigging" />.
+
+Beacon Yard's own `m13-art-pass` drone uses option 2: each rotor hangs on a Motor6D joint named `Rotor<XX>Motor`, and a client script turns it. Its script, `RotorClient`, also accepts Bones named `Rotor<XX>`, so a skinned drone could turn the same way. This lesson builds option 3, because it is the one that needs an art tool, and because a drone that someday wobbles or folds its arms needs bones anyway.
+
+<Analogy id="armature-puppet" stage="introduce" />
+
+<Concept analogy="armature-puppet">
+
+An armature is the wooden frame inside a puppet. Strings pull the frame, and the cloth and stuffing around it go along. Bones are the frame's pieces; the mesh is the cloth.
+
+</Concept>
+
+<Ask id="pick-a-way" kind="match" skills={["rigging"]} data={{
+  prompt: "Match each approach to what moves the rotor.",
+  pairs: [
+    ["Scripted spin", "Code sets the rotor part's CFrame every frame"],
+    ["Rigid rig", "A Motor6D joint between body and rotor, driven by an animation"],
+    ["Skinned mesh", "A Bone inside one MeshPart, with the rotor's vertices weighted to it"]
+  ],
+  hint: "Which ones keep separate parts?",
+  explain: "Scripted spins and rigid rigs move separate parts. A skinned mesh keeps one MeshPart and moves its vertices through bones."
+}} />
+
+</Step>
+
+<Step id="add-an-armature" title="An armature and its bones">
+
+In Blender an **armature** is an object that holds bones. **Add, Armature** creates one with a single bone at the 3D cursor. In the armature's Object Data properties, turn on **Viewport Display, In Front** so you can see bones inside the mesh. With the armature selected, Tab into Edit Mode: there **E** extrudes a new bone from the tip of the selected one<Cite id="art-rbx-skin-simple" />, and **Add, Single Bone** adds a loose one<Cite id="art-rbx-rig-simple" />.
+
+Name every bone in the Outliner as you go. Roblox keeps bone names on import, so `RotorFL` in Blender is `RotorFL` in Studio<Cite id="art-rbx-skin-simple" />.
+
+<Ask id="armature-order" kind="order" skills={["rigging", "blender"]} data={{
+  prompt: "Put the steps in order to get a visible armature with a second bone.",
+  items: [
+    "Add, Armature",
+    "Turn on Viewport Display, In Front",
+    "Tab into Edit Mode on the armature",
+    "Select the bone's tip and press E to extrude a new bone",
+    "Rename both bones in the Outliner"
+  ],
+  hint: "You can only extrude bones inside the armature's Edit Mode.",
+  explain: "Create the armature, make it visible through the mesh, edit it, extrude the next bone, and name them before you forget which is which."
+}} />
+
+</Step>
+
+<Step id="the-drone-skeleton" title="A skeleton for the drone">
+
+Roblox's rigging rules shape this skeleton. The **root** bone sits at 0, 0, 0 and influences no vertices. Every bone has rotation 0 and scale 1 when you export. A vertex may follow at most four bones<Cite id="art-rbx-specifications" />.
+
+So the drone gets six bones: `Root` at the origin, `Body` parented to it, and `RotorFL`, `RotorFR`, `RotorBL` and `RotorBR` parented to `Body`. Each rotor bone's head goes at the rotor's centre. You already know where those are: the template stores them in Roblox coordinates, and the basics lesson showed how to convert back to Blender's.
+
+<Shot src="/media/blender-basics/drone.png" app="blender" hotspots="/media/blender-basics/drone.hotspots.json" alt="The drone in Blender: a red box body with arms and skids selected as Drone, with five child mesh objects (the four flat grey rotor discs and eye) collapsed under it in the Outliner, reading Objects 1 / 6 and Triangles 84 / 304.">
+The drone before joining into one mesh for rigging. Each grey rotor disc gets its own bone, with its head at the disc's centre.
+</Shot>
+
+<Ask id="rotor-bone-head" kind="mcq" skills={["rigging", "math-3d", "beacon-yard"]} data={{
+  prompt: "The template puts RotorBR at Roblox (-1.0735, 0.696, 0.791). Where does the RotorBR bone's head go in Blender, using Blender (x, -z, y) from Roblox (x, y, z), the conversion of the template's Forward -Z export?",
+  options: [
+    "(-1.0735, -0.791, 0.696)",
+    "(-1.0735, 0.696, 0.791)",
+    "(-1.0735, 0.791, 0.696)",
+    "(1.0735, -0.791, 0.696)"
+  ],
+  answer: 0,
+  why: [
+    "The inverse conversion keeps X at -1.0735, flips Z to get Y = -0.791, and uses 0.696 for Z.",
+    "Those are the original Roblox coordinates, which still need the axis conversion.",
+    "The Blender Y value takes the opposite sign of Roblox Z, so it is negative for this rear rotor.",
+    "The conversion preserves the negative X coordinate for this rotor."
+  ],
+  hint: "Blender y is minus Roblox z; Blender z is Roblox y.",
+  explain: "x stays -1.0735, Blender y = -(0.791) = -0.791, and Blender z = 0.696. A back rotor sits at negative y, because forward is +y in Blender."
+}} />
+
+</Step>
+
+<Step id="bind-the-mesh" title="Bind the mesh to the armature">
+
+Parenting with weights binds the mesh. In Object Mode, select the mesh first, then Shift-select the armature so it is active, and choose **Parent, With Automatic Weights**. Blender adds an **Armature** modifier and creates one **vertex group** per bone, named after it, with weights it guesses from distance<Cite id="art-rbx-rig-simple" />.
+
+Automatic weights suit bodies that bend. A rotor should not bend at all: it should follow its bone completely and nothing else. For a machine like this, the Roblox guide's robot example does it by hand: in Edit Mode select the rotor's vertices, pick its vertex group, set the weight to 1 and **Assign**<Cite id="art-rbx-rig-simple" />. Assign the body's vertices to `Body` the same way.
+
+<Ask id="auto-vs-assign" kind="mcq" skills={["rigging"]} data={{
+  prompt: "Automatic weights gave some rim vertices of RotorFL a little influence from Body. What happens when RotorFL spins?",
+  options: [
+    "Those vertices lag behind and the rotor's rim smears toward the body",
+    "Nothing; Body never moves",
+    "The whole drone spins",
+    "Blender refuses to export"
+  ],
+  answer: 0,
+  why: [
+    "Partial Body influence pulls those vertices away from the full rotor rotation, so the rim deforms.",
+    "A stationary Body can still influence the rim by holding part of its weight at the original pose.",
+    "The unwanted weights blend the rim's motion without making other body vertices follow the rotor.",
+    "The weights can export successfully and still give the wrong deformation."
+  ],
+  hint: "A vertex with two weights moves part of the way with each bone.",
+  explain: "Shared weights blend the two bones' motion, which is right for an elbow and wrong for a propeller. Assign rotor vertices fully to their rotor bone."
+}} />
+
+</Step>
+
+<Step id="weight-paint" title="Read the weights in Weight Paint mode">
+
+**Weight Paint** mode shows one vertex group at a time as colour: blue is 0, red is 1, green and yellow are in between. Select a bone's group and the mesh lights up where that bone pulls<Cite id="art-blender-weight-paint" />. For the drone you want each rotor solid red in its own group and solid blue in every other group.
+
+Then test before you export. Switch the armature to **Pose Mode**, select `RotorFL`, press **R**, then **Z**, and turn it. Only that rotor should move. Clear the test rotation when you finish<Cite id="art-rbx-rig-simple" />.
+
+<Platforms>
+
+<Platform os="windows">
+
+- **Clear pose rotation:** **Alt+R**
+- **Join selected meshes:** **Ctrl+J** (or **Object, Join**)
+- **Undo:** **Ctrl+Z**
+
+</Platform>
+
+<Platform os="macos">
+
+- **Clear pose rotation:** **Option+R**
+- **Join selected meshes:** **Ctrl+J** (or **Object, Join**; Blender keeps Control for Join on macOS)
+- **Undo:** **Cmd+Z**
+
+</Platform>
+
+</Platforms>
+
+<Analogy id="armature-puppet" stage="use" />
+
+<Ask id="weight-rules" kind="multi" skills={["rigging"]} data={{
+  prompt: "Which of these follow Roblox's rigging rules for the drone?",
+  options: [
+    "The Root bone at 0, 0, 0 with no vertices weighted to it",
+    "Each rotor's vertices weighted 1 to their rotor bone",
+    "Body vertices weighted to Root so the drone moves as one",
+    "A vertex weighted to five bones for a smoother blend"
+  ],
+  answer: [0, 1],
+  hint: "Roblox says no influences on the root, and at most four per vertex.",
+  explain: "Root stays at the origin and drives nothing directly; Body carries the body's vertices. No vertex may follow more than four bones."
+}} />
+
+</Step>
+
+<Step id="puppet-breaks" title="Where the puppet picture breaks">
+
+In a puppet, each piece of cloth is sewn to one piece of the frame. Think about what weights let a vertex do that cloth cannot, then open the breakdown.
+
+<Analogy id="armature-puppet" stage="break" />
+
+<Ask id="split-vertex" kind="number" skills={["rigging"]} data={{
+  prompt: "A vertex on an elbow is weighted 0.75 to UpperArm and 0.25 to LowerArm. LowerArm moves the vertex's target point 8 studs; UpperArm does not move. Roughly how far does the vertex move?",
+  answer: 2,
+  tolerance: 0.01,
+  unit: "studs",
+  hint: "Each bone pulls in proportion to its weight.",
+  explain: "0.25 of 8 studs is 2 studs. Blended weights are how skin bends smoothly, and why a rotor must have one weight of 1."
+}} />
+
+</Step>
+
+<Step id="rig-the-drone" title="Build it: rig the drone">
+
+<Alternatives items={[
+  { name: "Skinned mesh with bones (Blender or Maya)", what: "One MeshPart with an internal skeleton; vertices follow bones by weight.", when: "Creatures, characters, anything that bends, and machines you want to animate as one asset.", tradeoffs: "Needs rigging skill; bones change the look only, not collision." },
+  { name: "Rigid parts with Motor6D", what: "Separate MeshParts joined by Motor6D joints, posed by the Animation Editor.", when: "Robots, vehicles and the classic R15 avatar, where pieces never bend.", tradeoffs: "Many parts to manage; seams show if parts bend." },
+  { name: "Scripted spin", what: "Code turns a part every frame on the client.", when: "Simple constant motion such as fans and rotors.", tradeoffs: "No art tool needed, but every motion is code to maintain." }
+]} />
+
+<Pro>
+
+Riggers name every bone for what it drives, keep the root clean at the origin, and test every bone in Pose Mode before export. A rig that only fails in Studio costs an import round trip each time.
+
+</Pro>
+
+<BuildAlong from="m12-money" to="m13-art-pass" files={[]}>
+
+This build is for learning the rig. The game loads a drone only by the name `Drone`, in `ReplicatedStorage.Assets`, and part 2 saves your result as `DroneRig`, a name nothing in the game loads. So your rigged drone will not appear in Play. It is there to inspect and to test.
+
+<Do expect="One mesh object named Drone sits at the origin with its scale applied.">
+
+Open your drone model, or model a simple one: a box body and four flat discs at the template's rotor positions. Join it into one object with **Ctrl+J** (**Object, Join** on both Windows and macOS), name it `Drone` and apply all transforms.
+
+</Do>
+
+<Do expect="The Outliner shows an armature with Root, Body, RotorFL, RotorFR, RotorBL and RotorBR, the rotors parented to Body.">
+
+Add an armature at the origin. In its Edit Mode name the first bone `Root`, extrude `Body` from it, and add four bones for the rotors with their heads at the rotor centres. Set each rotor bone's parent to `Body` in the Bone properties.
+
+</Do>
+
+<Do expect="The Drone mesh has an Armature modifier and six vertex groups named after the bones.">
+
+Select `Drone`, Shift-select the armature, and choose **Parent, With Automatic Weights**.
+
+</Do>
+
+<Do expect="Each rotor is solid red in its own group in Weight Paint mode, and the Root group is empty.">
+
+In the mesh's Edit Mode, assign each rotor's vertices to its rotor group at weight 1 and the body's vertices to `Body`. Remove those vertices from every other group.
+
+</Do>
+
+<Do expect="Rotating RotorFL in Pose Mode turns only that rotor; Alt+R (Option+R on macOS) puts it back.">
+
+Test every rotor bone in Pose Mode, then save as `drone-rig.blend`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="blender-rigging-1-bones" level={1} start="A new Blender file" criteria={[
+  "An armature with three named bones in a chain",
+  "In Front is on, so the bones show through a mesh"
+]} hints={[
+  "Add, Armature, then Tab into Edit Mode.",
+  "Select the tip of a bone and press E to extrude the next."
+]}>
+
+Make a three-bone chain and name the bones `Root`, `Base` and `Tip`.
+
+</Challenge>
+
+<Ask id="rig-or-script" kind="mcq" skills={["rigging", "beacon-yard"]} data={{
+  prompt: "How do the rotors of Beacon Yard's m13-art-pass drone spin?",
+  options: [
+    "Motor6D joints hold the rotors on the server, and RotorClient writes each joint's Transform every frame on every client",
+    "The server sets Bone.Transform on a skinned mesh",
+    "Each rotor is welded to the body and rotated by its own Script",
+    "An animation clip plays on the server"
+  ],
+  answer: 0,
+  why: [
+    "The server supplies the joints, and RotorClient changes each joint's Transform locally to spin the blades.",
+    "Beacon Yard's shipped rotor motion uses Motor6D parts instead of server-driven bones.",
+    "A weld would hold the rotor rigidly to its parent, defeating the movement the joint allows.",
+    "The actual implementation updates transforms in client code rather than playing a server clip."
+  ],
+  hint: "Re-read the second step of this lesson (you will inspect RotorClient.luau in part 2 at m13-art-pass).",
+  explain: "In m13-art-pass the rotors hang on Motor6D joints on the server and are spun by RotorClient on each client, because Transform does not replicate and a spinning blade is a look, not a game rule."
+}} />
+
+<Challenge id="blender-rigging-1-drone" level={2} start="Your drone model" criteria={[
+  "Six bones named Root, Body, RotorFL, RotorFR, RotorBL and RotorBR",
+  "Root at 0, 0, 0 with an empty vertex group",
+  "Each rotor turns alone in Pose Mode"
+]} hints={[
+  "Use the template positions converted to Blender coordinates.",
+  "In Weight Paint mode, a rotor should be red only in its own group."
+]}>
+
+Finish the drone rig from the build-along and screenshot Pose Mode with one rotor turned 45 degrees.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Before m13-art-pass every drone part is welded to the gameplay part, so the rotors never spin; a scripted spin, a Motor6D rig or a skinned mesh can change that.",
+  "An armature holds bones; parenting With Automatic Weights binds the mesh and makes one vertex group per bone.",
+  "Roblox's rules: root at the origin with no influences, bones at rotation 0 and scale 1, at most four bones per vertex; rotors take weight 1 on one bone."
+]} analogies={["armature-puppet"]} review={["why-frozen", "rotor-bone-head", "weight-rules"]} next="m8-art/blender-rigging-2" />
+
+<Narration>
+
+Watch the drone in Beacon Yard and you will notice something. Its rotors never spin. That is because the server welds every piece of the drone's costume to one invisible part, so the whole thing moves as a single block.
+
+There are three ways to fix that. You can spin the rotor parts with a script. You can join the parts with Motor6D joints and animate them. Or you can rig the mesh: give it an internal skeleton of bones, and let each part of the mesh follow a bone. Today is the rig.
+
+Think of a puppet. Inside is a wooden frame, and the cloth goes wherever the frame goes. In Blender the frame is called an armature, and its pieces are bones.
+
+The drone gets six bones. A root at the origin that drives nothing. A body bone. And one bone for each rotor, placed at the rotor's centre, using the same numbers the game's template stores.
+
+Then you bind the mesh. Parent it to the armature with automatic weights, and Blender makes one group of vertices per bone. Weights say how strongly each bone pulls each vertex. For an elbow, you want them blended. For a propeller, you want each rotor fully on its own bone, weight one, and nothing else.
+
+Test in Pose Mode. Turn a rotor bone, and only that rotor should move.
+
+</Narration>
+
+</Step>

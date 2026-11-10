@@ -1,0 +1,394 @@
+---
+title: "From Blender to Roblox: FBX, the Importer and MeshParts"
+module: m8-art
+order: 3
+kind: tool
+minutes: 75
+prereqs:
+  - m8-art/blender-basics-2
+objectives:
+  - Export a mesh from Blender as FBX at the right scale and axes, and recognise the 100-times-too-big centimetre import
+  - Choose the Importer settings that decide size, ownership, upload and rigging, and set collision on the MeshPart
+  - Get an uploaded mesh into Beacon Yard through Ids.local.luau, scripts/gen-assets.mjs and an .rbxmx template
+summary: Take a Blender mesh into a Roblox game. Export FBX at stud scale, read the 3D Importer's settings, avoid the centimetre import, and wire the asset id into Beacon Yard's templates.
+milestone: m12-money
+---
+
+<Step id="seven-hops" title="Seven hops from .blend to the yard">
+
+Press Play in a fresh clone of Beacon Yard and the coins are glowing yellow balls. That is not a bug. The repo ships no uploaded meshes, because an uploaded mesh belongs to a Roblox account. Your coin reaches the yard in seven hops, and this lesson walks every one.
+
+<Shot src="/media/blender-basics/coin.png" app="blender" hotspots="/media/blender-basics/coin.hotspots.json" alt="The Beacon Yard coin selected in Blender, a gold beveled disc with its origin in the middle and a triangle count of 608 in the statistics overlay.">
+The start of the trip: one object, named Coin, origin in the middle, scale 1.
+</Shot>
+
+<Ask id="pipeline-order" kind="order" skills={["meshes", "assets"]} data={{
+  prompt: "Put the hops in order, from Blender to the coin you see in Play.",
+  items: [
+    "Export Coin from Blender as FBX",
+    "Import the FBX in Studio with Upload to Roblox on",
+    "Copy the new mesh asset id",
+    "Put the id in src/shared/Ids.local.luau as COIN_MESH_ID",
+    "Run node scripts/gen-assets.mjs",
+    "Rebuild the place file with rojo build and reopen it",
+    "Press Play: CoinService clones ReplicatedStorage.Assets.Coin"
+  ],
+  hint: "The id has to exist before any file can mention it.",
+  explain: "Export, import and upload, copy the id, store it in your git-ignored Ids file, generate the model from its template, rebuild so Studio sees it, then Play."
+}} />
+
+</Step>
+
+<Step id="export-fbx" title="Export FBX with the axes Roblox expects">
+
+FBX is the format Roblox's docs recommend for meshes because it carries everything the Importer understands: hierarchy, textures, rigs and animation<Cite id="art-rbx-export-settings" />. In Blender, select only the mesh and choose **File, Export, FBX**. The settings that matter:
+
+- **Limit to Selected Objects**, so the camera and light stay out.
+- **Forward Z Forward, Up Y Up**, the pair Roblox's Blender guide gives for keeping Blender's forward and up axes<Cite id="art-rbx-blender" />. Beacon Yard's own v1 templates were built with Blender's default pair, Forward -Z, instead (see the box in the next step).
+- **Apply Scalings: FBX Unit Scale**, which Roblox's Blender guide calls the recommended way to keep scale<Cite id="art-rbx-blender" />.
+- **Add Leaf Bones** off and **Bake Animation** off for a prop with no rig<Cite id="art-rbx-export-settings" />.
+
+<Shot id="fbx-export-dialog" src="/media/blender-to-roblox/fbx-export-dialog.webp" app="blender" hotspots="/media/blender-to-roblox/fbx-export-dialog.hotspots.json" alt="The options panel of Blender's Export FBX file window. Under Include, Limit to Selected Objects is ticked. Under Transform, Apply Scalings reads FBX Units Scale, Forward reads Z Forward and Up reads Y Up. Under Armature, Add Leaf Bones is unticked. The Animation section is collapsed with its box unticked, and the Export FBX and Cancel buttons sit along the bottom.">
+Blender's Export FBX window with the four settings set, before pressing Export FBX.
+</Shot>
+
+Roblox also accepts glTF and OBJ. Its guide notes that glTF does not need the FBX scaling settings at all<Cite id="art-rbx-blender" />.
+
+<Concept title="Settings are part of the asset">
+
+The FBX is not just the mesh; it is the mesh plus the export choices. Two people exporting the same .blend with different settings produce two different files. Write the settings down once, or save them as an export preset, and use them every time.
+
+</Concept>
+
+<Ask id="export-settings" kind="multi" skills={["meshes"]} data={{
+  prompt: "Which export choices does a static prop like the coin need?",
+  options: [
+    "Selected objects only",
+    "Z Forward and Y Up",
+    "Bake Animation on",
+    "Apply Scalings set to FBX Unit Scale",
+    "Add Leaf Bones on"
+  ],
+  answer: [0, 1, 3],
+  hint: "The coin has no bones and no animation.",
+  explain: "Export only the coin, with Z Forward and Y Up, and Apply Scalings set to FBX Unit Scale so it keeps its scale in Studio. Leaf bones and baked animation are for rigged, animated models."
+}} />
+
+</Step>
+
+<Step id="hundred-times" title="The coin that came in 100 times too big">
+
+When this course first imported its meshes, every one arrived enormous. The Blender files used 1 unit per stud and the export did not convert units, but Studio's Importer read the FBX file's unit as centimetres. Each MeshPart came in 100 times its intended size. Roblox's guide describes the same symptom: when you export FBX with Blender's default settings, models "often import at an unexpectedly large scale"<Cite id="art-rbx-blender" />.
+
+The guide lists three ways to fix it. The recommended one is to export with **Transform, Apply Scalings: FBX Unit Scale** and leave every other scale value at 1.0. The alternatives are an export **Scale** of 0.01, or **Scene Properties, Units, Unit Scale** of 0.01, which can cause camera and modifier trouble in Blender. glTF needs none of this<Cite id="art-rbx-blender" />. Whichever you use, check that **Scale Unit** in File Geometry reads **Studs** and look at the preview size<Cite id="art-rbx-importer" />. Applying transforms in Object Mode is good hygiene, but it is a different thing: it bakes the object's Scale into its vertices and does not change how the FBX file's unit is read.
+
+<Pro title="What the game's committed templates did">
+
+Beacon Yard's v1 templates came from an export with scale 1, Apply Unit off and Forward -Z, Up Y, not the settings above. The meshes arrived 100 times too big, and the template for each model sets the MeshPart's `Size` in studs, which scales the mesh down to the intended size. So the committed models look right either way. Nothing shipped was changed; the lesson teaches the setting Roblox recommends, which gets a mesh to the right size before the template has to correct it.
+
+</Pro>
+
+<Ask id="hundred-size" kind="number" skills={["meshes", "units"]} data={{
+  prompt: "The coin is 1.992 studs across. Imported as centimetres, how many studs across does it arrive?",
+  answer: 199.2,
+  tolerance: 0.1,
+  unit: "studs",
+  hint: "The mistake multiplies every length by 100.",
+  explain: "1.992 times 100 is 199.2 studs, wider than the whole 96-stud yard. Spot it in the Importer preview before you upload."
+}} />
+
+</Step>
+
+<Step id="the-importer" title="Read the Importer before you press Import">
+
+**File, Import** opens the 3D Importer with a preview and settings. Most defaults are right for a prop; these are the ones to read every time<Cite id="art-rbx-importer" />:
+
+- **Upload to Roblox** is on by default and adds the asset to your inventory. Turn it off for a size check, or every try makes a new asset.
+- **Creator** decides who owns the asset: you, or the group that owns the game.
+- **Add to Workspace** inserts the model and, for a saved or published game, grants that game permission to use the asset.
+- **Rig Type** should be **No Rig** for a prop. **Import as Package** stays off for something you are still shaping.
+- **World Forward** and **World Up** under File Transform should read **Front** and **Top**, which keeps the model facing the way it faced in Blender<Cite id="art-rbx-blender" />.
+- **Scale Unit** under File Geometry should read **Stud**.
+
+<Shot id="importer-preview" src="/media/blender-to-roblox/importer-preview.webp" app="studio" hotspots="/media/blender-to-roblox/importer-preview.hotspots.json" alt="Studio's 3D Importer with the coin in the preview, Upload to Roblox off, Add to Workspace on and Scale Unit reading Stud under File Geometry." />
+
+Warnings appear in the hierarchy and settings panels; read them before importing.
+
+<Deeper title="glTF arrives as a different tree">
+
+The Importer builds a different hierarchy for glTF than for FBX. An FBX mesh lands as a MeshPart directly inside the top Model; a glTF mesh lands as a Model inside the top Model, holding one MeshPart per primitive. If you switch formats, check the tree before you weld anything, or you will weld the wrapper and leave the mesh behind.
+
+</Deeper>
+
+<Ask id="upload-off" kind="mcq" skills={["meshes", "assets"]} data={{
+  prompt: "You only want to check whether your coin comes in at the right size. Which Importer setting should you turn off?",
+  options: ["Upload to Roblox", "Add to Workspace", "Set Pivot to Scene Origin", "Scale Unit"],
+  answer: 0,
+  why: [
+    "Turn off Upload to Roblox to inspect the import without creating an inventory asset.",
+    "Keep Add to Workspace on if you want to check the size in the scene.",
+    "The pivot setting changes where the object is centered, without controlling whether it uploads.",
+    "Scale Unit controls import size, while the upload toggle controls creating a Roblox asset."
+  ],
+  hint: "Which setting creates a permanent inventory asset?",
+  explain: "With Upload off the model still lands in Workspace for a look, but no inventory asset is created. Turn Upload on for the import you mean to keep."
+}} />
+
+</Step>
+
+<Step id="the-meshpart" title="What arrives: a MeshPart">
+
+A plain mesh imports as a **MeshPart**: a part whose shape is the mesh, with position, size, anchoring and collision like any other part<Cite id="art-rbx-meshes" />. Two properties decide what it costs. **CollisionFidelity** is how closely the invisible physics shape follows the mesh: Default, Hull, Box, PreciseConvexDecomposition or Tunable. **RenderFidelity** controls how much detail is drawn at a distance. Beacon Yard's coin template sets collision to Box and switches collision, touch and queries off, because the costume never plays the game:
+
+<Source at="m06-drone-wrench" file="game/assets/templates/Coin.rbxmx" start='<bool name="Anchored">false</bool>' end='<token name="RenderFidelity">2</token>' />
+
+<Analogy id="mesh-costume" stage="use" />
+
+<Ask id="collision-box" kind="mcq" skills={["meshes", "physics"]} data={{
+  prompt: "Why is Box the right CollisionFidelity for the coin's visual?",
+  options: [
+    "Nobody stands on it or walks through it, and its collision is off anyway, so the cheapest shape is enough",
+    "Box makes the mesh render faster",
+    "Box is required for uploaded meshes",
+    "Box keeps the gold colour"
+  ],
+  answer: 0,
+  why: [
+    "A simple box is enough for this visual, which players are not meant to stand on and which has collision disabled.",
+    "CollisionFidelity selects a physics shape and does not simplify the rendered mesh.",
+    "Other shapes can be used for meshes that need more precise collisions.",
+    "Collision shape settings leave the rendered colour unchanged."
+  ],
+  hint: "CollisionFidelity only matters to physics, not to the picture.",
+  explain: "Box is the cheapest physics shape. Precise shapes are for things players walk on or through, like an arch."
+}} />
+
+</Step>
+
+<Step id="ids-and-templates" title="Your id, the template and gen-assets">
+
+After an upload, you need the **mesh** asset id, not the model id. The Importer's **Copy asset ID** gives you the id of the Model that wraps the mesh<Cite id="art-rbx-importer" />, and the `MeshId` on a MeshPart needs the mesh itself. Select the MeshPart inside the imported model in Workspace, find **MeshId** in Properties, and copy the numeric id (the digits at the end of the asset URL). That number belongs to your account, so it never goes in a committed file. Beacon Yard keeps every account number in `src/shared/Ids.luau` at 0, and you put yours in the git-ignored `Ids.local.luau`. Then one script builds the models:
+
+<Source at="m06-drone-wrench" file="game/scripts/gen-assets.mjs" start="// Builds the account-bound art from your ids." end="// plain parts and materials with an [Ids] warning." />
+
+Here is that script run twice in a clean checkout: once as cloned, and once with a placeholder coin id.
+
+<Evidence file="content/evidence/m8-art/gen-assets.log" start="# Run 1" end="(no output: nothing to commit)" />
+
+<Shot id="gen-assets-run" src="/media/blender-to-roblox/gen-assets-run.webp" app="terminal" hotspots="/media/blender-to-roblox/gen-assets-run.hotspots.json" alt="A PowerShell window after node scripts/gen-assets.mjs: one line writes model Coin to assets/roblox/Coin.rbxmx, seven lines skip models and materials whose ids are not set, and a summary reads 1 written, 7 skipped.">
+gen-assets writes only the models whose ids are set.
+</Shot>
+
+<Ask id="gen-assets-coin" kind="mcq" skills={["assets", "beacon-yard"]} data={{
+  prompt: "Ids.local.luau sets COIN_MESH_ID but not DRONE_EYE_MESH_ID. After node scripts/gen-assets.mjs and a rebuild, what does Play show?",
+  options: [
+    "Your coin mesh, and the drone as a plain stand-in with one [Ids] warning",
+    "Your coin mesh and a drone with no eye",
+    "No meshes at all, because one id is missing",
+    "An error that stops the server"
+  ],
+  answer: 0,
+  why: [
+    "The coin has the ID it needs, while the incomplete drone template uses the stand-in and warns.",
+    "The generator needs the full set of drone IDs and skips the drone template when one is missing.",
+    "Missing drone data does not stop the independent coin template from being built.",
+    "The runtime can warn and use the stand-in without stopping the game."
+  ],
+  hint: "Read the log: a model is written only when all of its mesh ids are set.",
+  explain: "The Coin template needs only COIN_MESH_ID, so it is written. Drone needs six mesh ids; with one missing, gen-assets skips it and AssetModels warns once and uses the stand-in."
+}} />
+
+</Step>
+
+<Step id="privacy-and-rbxmx" title="Who may load it, and why the files are .rbxmx">
+
+Uploaded meshes are **Restricted** by default once you enable **Asset Privacy** (under **Creator Dashboard, Settings, Advanced**): only experiences you grant can load them. Without Asset Privacy enabled, newly uploaded meshes, images and decals default irreversibly to **Open Use**, which lets any experience load the id<Cite id="art-rbx-privacy" />. Enable Asset Privacy first, keep course art Restricted and grant your own experience. **Add to Workspace** does that grant for the saved or published game you import into. The place you build with `rojo build` is a different, local file, so that grant may not cover it. If the coin fails to load there, Output shows a clickable error: click it and allow the game, or grant the experience under the asset's permissions in Creator Dashboard. A game grant cannot be revoked later.
+
+The generated models are XML `.rbxmx`, not binary `.rbxm`. When this course first saved its models, Rojo 7.5.1 refused the binary files: it expected `MeshPart.Tags` as one type and found another. XML loads cleanly, and it also diffs as text.
+
+<Ask id="restricted-why" kind="mcq" skills={["assets"]} data={{
+  prompt: "A friend clones Beacon Yard and puts your COIN_MESH_ID in their Ids.local.luau. Your mesh is Restricted to your experience. What do they see?",
+  options: [
+    "Their place cannot load the mesh, so they need to upload their own",
+    "Your mesh, because ids are public",
+    "Your mesh, but only in Studio",
+    "A copy of the mesh is made in their inventory"
+  ],
+  answer: 0,
+  why: [
+    "The friend's game lacks permission to load the mesh, so the friend needs an allowed asset of their own.",
+    "Knowing a public ID is different from having permission to load the asset.",
+    "Studio also checks restricted asset permissions when it tries to load the mesh.",
+    "Putting someone else's ID in a project does not create a new asset owned by that project."
+  ],
+  hint: "Restricted assets load only in experiences that were granted access.",
+  explain: "Restricted means the permission is checked when the asset loads. That is why Beacon Yard asks every learner to upload their own art and keeps ids out of the repo."
+}} />
+
+</Step>
+
+<Step id="costume-breaks" title="Where the costume picture breaks again">
+
+The costume rule says art never changes gameplay. One import setting quietly breaks that if you are not watching. Decide which before you open the breakdown.
+
+<Analogy id="mesh-costume" stage="break" />
+
+<Ask id="anchored-import" kind="mcq" skills={["meshes", "physics"]} data={{
+  prompt: "You import the coin with Add to Workspace on and leave the new MeshPart in Workspace with its default collision. What can happen?",
+  options: [
+    "Players bump into a solid coin-shaped part that no script owns",
+    "The coin pays out twice",
+    "The Importer deletes CoinService",
+    "Nothing; imported MeshParts never collide"
+  ],
+  answer: 0,
+  why: [
+    "The extra Workspace mesh can collide with players even though it is not part of the game's coin logic.",
+    "The loose mesh has no CoinService payout attached to it.",
+    "Importing a mesh does not remove the script that manages gameplay coins.",
+    "A MeshPart with collisions enabled can block characters just like other physical parts."
+  ],
+  hint: "An imported MeshPart is a normal part until you change it.",
+  explain: "Imported MeshParts collide by default. Beacon Yard only uses the model inside ReplicatedStorage.Assets, and clones it as a costume with collision off. Delete the copy the Importer dropped into Workspace."
+}} />
+
+</Step>
+
+<Step id="import-your-coin" title="Build it: your coin in the yard">
+
+<Alternatives items={[
+  { name: "3D Importer (File, Import)", what: "Studio's own importer with preview, warnings and settings.", when: "The everyday path for one or a few models.", tradeoffs: "One person, by hand; settings must be checked each time." },
+  { name: "Roblox Blender plugin", what: "Roblox's open-source Blender add-on that uploads selected objects through Open Cloud.", when: "Artists who iterate in Blender and want to skip the export and import step.", tradeoffs: "Another add-on to install and sign in; still produces asset ids to manage.", link: "https://github.com/Roblox/roblox-blender-plugin" },
+  { name: "Asset Manager bulk import", what: "Import many files at once through the Asset Manager.", when: "Batches of static meshes, images and audio.", tradeoffs: "Roblox's docs say it does not handle rigged, skinned or animated meshes." },
+  { name: "Open Cloud Assets API", what: "Upload assets over HTTP from a script or CI.", when: "Fully managed pipelines where art lives in Git.", tradeoffs: "Needs an API key and tooling; covered in the deploy lesson." }
+]} />
+
+<Pro>
+
+Studios keep art uploads repeatable. The id goes into one config file, a script turns templates into models, and nobody hand-edits a model to paste an id. Beacon Yard's `Ids.local.luau` and `gen-assets.mjs` are that pattern at small scale.
+
+</Pro>
+
+<BuildAlong from="m12-money" files={[]}>
+
+The two files this build writes, `Ids.local.luau` and `assets/roblox/Coin.rbxmx`, are git-ignored. They are your own outputs, so no tag diff contains them.
+
+<Do expect="coin.fbx is written next to your coin.blend.">
+
+In Blender, select your `Coin`, choose **File, Export, FBX**, tick **Selected Objects**, set Forward to **Z Forward** and Up to **Y Up**, set **Apply Scalings** to **FBX Unit Scale**, and export `coin.fbx`.
+
+</Do>
+
+<Do expect="The preview shows a coin about 2 studs across, and File Geometry reads Studs.">
+
+In Studio on your Beacon Yard place, **File, Import** the FBX with **Upload to Roblox off**. Under File Transform, set **World Forward** to **Front** and **World Up** to **Top**. Check the size against a 2-stud part, then cancel. If the preview faces the wrong way, change World Forward or re-export with the other Forward value. The axis box in the next step explains why.
+
+</Do>
+
+<Do expect="The import finishes and you have copied the number from the MeshPart's MeshId, not the Model's id.">
+
+Import again with **Upload to Roblox on** and **Creator** set to you. In Workspace, select the MeshPart inside the imported model, open **Properties**, and copy the numeric id from **MeshId** (the digits at the end of the asset URL). Do not use **Copy asset ID** in the Importer here, because it copies the Model's id. Delete the copy that landed in Workspace.
+
+</Do>
+
+<Do expect="node scripts/gen-assets.mjs prints model Coin -> assets/roblox/Coin.rbxmx.">
+
+Copy `src/shared/Ids.local.example.luau` to `src/shared/Ids.local.luau`, set `COIN_MESH_ID` to your id, then run `node scripts/gen-assets.mjs`.
+
+</Do>
+
+<Do expect="In Play, each coin shows your mesh, and the Output has no [Ids] warning about the Coin model.">
+
+Run `rojo build -o beacon-yard.rbxlx`, reopen the built place in Studio, and press Play. If the coin does not load and Output shows an asset permission error, use the recovery from the step on who may load it: click the error to grant the game access.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="blender-to-roblox-read" level={1} start="m12-money" criteria={[
+  "You named the three FBX export settings Beacon Yard relies on: selected only, Z Forward and Y Up, and Apply Scalings set to FBX Unit Scale",
+  "You said that FBX Unit Scale is the recommended fix for oversized imports, and named one alternative"
+]} hints={[
+  "Look back at the export step.",
+  "Scale problems come from the scale setting, not from the axes. Roblox's guide lists three controls."
+]}>
+
+Without opening Blender, write down the export settings for a static prop. Then say which setting Roblox recommends for the oversized FBX import, and name one alternative.
+
+</Challenge>
+
+<Ask id="ids-local-ignored" kind="mcq" skills={["assets", "git"]} data={{
+  prompt: "Why does Beacon Yard put your mesh id in Ids.local.luau instead of the template?",
+  options: [
+    "The id belongs to your account; the local file is git-ignored and the id guard fails on ids in committed files",
+    "Templates cannot hold numbers",
+    "Rojo cannot read templates",
+    "Ids.local.luau loads faster"
+  ],
+  answer: 0,
+  why: [
+    "The ignored local file keeps account-specific IDs out of the source and lets the guard enforce that boundary.",
+    "Templates can contain numbers, while the concern is publishing account-specific IDs in them.",
+    "Rojo uses generated assets in the project, while the local IDs are inputs to that generation.",
+    "Keeping these IDs local is about ownership and source control, rather than loading speed."
+  ],
+  hint: "Run node scripts/check-ids.mjs with a real id in a template and see.",
+  explain: "Ids are account-bound. Templates hold placeholders, Ids.local.luau holds your numbers and stays out of Git, and the CI id guard catches a slip."
+}} />
+
+<Challenge id="blender-to-roblox-size" level={2} start="m12-money" criteria={[
+  "You imported your coin FBX with Upload off and compared it with a 2-stud part",
+  "You created no new asset"
+]} hints={[
+  "If the preview dwarfs the yard, check Apply Scalings and Scale Unit.",
+  "Cancel the import if the only way forward creates an asset."
+]}>
+
+Do a size check only. Say whether your coin matches the 2-stud template size, and fix the export if it does not.
+
+</Challenge>
+
+<Challenge id="blender-to-roblox-coin" level={3} start="m14-ship" test="blender-to-roblox" criteria={[
+  "ReplicatedStorage.Assets.Coin is a Model whose MeshPart Coin has a MeshId",
+  "That MeshPart has CollisionFidelity Box, CanCollide off and CanTouch off",
+  "During Play, a coin in Workspace.Yard wears an uploaded MeshVisual model, not the neon stand-in",
+  "The test prints TEST PASS for coin_template, coin_costume_flags and coin_visual_uploaded"
+]} hints={[
+  "Set COIN_MESH_ID in Ids.local.luau, run node scripts/gen-assets.mjs, then rebuild and reopen the place.",
+  "The stand-in is a single neon Part named MeshVisual; the uploaded visual is a Model named MeshVisual.",
+  "challenges/README.md shows how to run a challenge from the server during Play."
+]}>
+
+Get your own coin mesh into the yard. The check (`challenges/blender-to-roblox.luau`) is in the game repo at `m14-ship`; the steps are in `challenges/solutions/blender-to-roblox.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Export FBX with selected objects only, Z Forward and Y Up, and Apply Scalings set to FBX Unit Scale; default FBX exports import unexpectedly large, and a file read as centimetres arrives 100 times too big.",
+  "Read the Importer every time: Upload off for size checks, Creator for ownership, Add to Workspace grants this game, No Rig for props.",
+  "Your id goes in the git-ignored Ids.local.luau; gen-assets fills the .rbxmx template, and the game wears it as a costume with collision off."
+]} analogies={["mesh-costume"]} review={["pipeline-order", "hundred-size", "gen-assets-coin"]} next="m8-art/blender-rigging-1" />
+
+<Narration>
+
+Clone Beacon Yard, press Play, and the coins are glowing yellow balls. That is on purpose. An uploaded mesh belongs to a Roblox account, so the repo cannot ship one. Your coin gets into the yard in seven hops.
+
+First, export from Blender as FBX. Export only the coin, set forward to Z forward and up to Y up, and set Apply Scalings to FBX Unit Scale. That last setting matters. When this course first imported its meshes, Studio read the file as centimetres, and every mesh arrived a hundred times too big. A two-stud coin became wider than the whole yard.
+
+Second, import in Studio. Read the settings before you press the button. Turn Upload off for a size check, so you are not filling your inventory with test copies. When it looks right, import again with Upload on, and copy the mesh id from the MeshPart's MeshId property.
+
+That id is yours, so it never goes in a committed file. Put it in Ids dot local dot luau, which Git ignores. Then run the gen-assets script. It fills the coin template with your id and writes a model that Rojo puts in ReplicatedStorage.
+
+Rebuild the place, press Play, and the coin you modelled is in the yard. It is still a costume: collision off, touch off, welded to the invisible part the server actually checks.
+
+</Narration>
+
+</Step>

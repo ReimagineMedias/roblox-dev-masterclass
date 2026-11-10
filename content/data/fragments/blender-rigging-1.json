@@ -1,0 +1,54 @@
+{
+  "glossary": [
+    {
+      "id": "armature",
+      "term": "Armature",
+      "short": "A Blender object that holds bones: the skeleton you bind a mesh to.",
+      "thinkOfItAs": "The wooden frame inside a puppet.",
+      "body": "You add an armature, edit its bones in Edit Mode, pose them in Pose Mode, and bind a mesh to it with an Armature modifier. Exported as FBX, its bones become Bone instances inside the imported MeshPart.",
+      "related": ["bone", "weight-painting"],
+      "analogy": "armature-puppet",
+      "docs": "https://docs.blender.org/manual/en/latest/animation/armatures/index.html"
+    },
+    {
+      "id": "bone",
+      "term": "Bone",
+      "short": "One joint of a rig. Moving a bone moves the vertices weighted to it.",
+      "thinkOfItAs": "One stick of the puppet frame, with its own string.",
+      "body": "In Blender, bones live in an armature. In Roblox, a Bone is an Attachment-like instance inside a rigged MeshPart; its Transform poses the mesh. Bones change how the mesh looks, not its collision, and Roblox does not replicate Bone.Transform.",
+      "related": ["armature", "skinned-mesh"],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/Bone"
+    },
+    {
+      "id": "weight-painting",
+      "term": "Weight painting",
+      "short": "Setting how strongly each bone pulls each vertex, from 0 to 1.",
+      "thinkOfItAs": "Deciding how much of a sleeve each string of the puppet tugs.",
+      "body": "Blender stores weights in vertex groups named after bones and shows them in Weight Paint mode, blue for 0 and red for 1. Roblox allows at most four bone influences per vertex and none on the root bone.",
+      "related": ["armature", "bone"],
+      "docs": "https://docs.blender.org/manual/en/latest/sculpt_paint/weight_paint/index.html"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "armature-puppet",
+      "concept": "An armature and its bones",
+      "says": "The wooden frame inside a puppet",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The wooden frame", "real": "The armature" },
+        { "analogy": "Each stick of the frame", "real": "A bone" },
+        { "analogy": "The cloth sewn to the frame", "real": "The mesh's vertices, bound by weights" }
+      ],
+      "breaksWhen": "Cloth is sewn to one stick, but a vertex can be split between up to four bones, moving part of the way with each; that blend is how skin bends at an elbow",
+      "trueModel": "Each vertex stores a weight per bone, and its final position is the weighted blend of where those bones would carry it. Weights of 1 on a single bone give rigid parts; shared weights give smooth bends."
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-rigging", "title": "Rigging and skinning", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/rigging", "accessed": "2026-11-13" },
+    { "id": "art-rbx-rig-simple", "title": "Rig a simple mesh", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/rig-a-simple-mesh", "accessed": "2026-11-13" },
+    { "id": "art-rbx-skin-simple", "title": "Skin a simple mesh", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/skin-a-simple-mesh", "accessed": "2026-11-13" },
+    { "id": "art-blender-weight-paint", "title": "Weight Paint", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/sculpt_paint/weight_paint/index.html", "accessed": "2026-11-13" },
+    { "id": "art-blender-armatures", "title": "Armatures", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/animation/armatures/index.html", "accessed": "2026-11-13" }
+  ]
+}

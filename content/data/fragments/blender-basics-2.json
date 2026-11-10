@@ -1,0 +1,42 @@
+{
+  "glossary": [
+    {
+      "id": "mesh",
+      "term": "Mesh",
+      "short": "A 3D shape stored as points (vertices) joined into faces. Roblox imports meshes as MeshParts.",
+      "thinkOfItAs": "A wireframe sculpture with a skin stretched over it.",
+      "body": "Meshes are built in programs such as Blender and imported into Studio. Roblox draws every face as triangles, caps one mesh at 20,000 triangles, and expects it to be watertight. In Beacon Yard a mesh is only ever the look of a gameplay part, never the part that runs the rules.",
+      "related": ["vertex", "mesh-origin"],
+      "docs": "https://create.roblox.com/docs/parts/meshes"
+    },
+    {
+      "id": "mesh-origin",
+      "term": "Origin (of a mesh)",
+      "short": "The point an object moves, rotates and scales around; it becomes the mesh's pivot in Studio.",
+      "thinkOfItAs": "The pin a spinning sign turns on.",
+      "body": "Blender draws the origin as a small orange dot. Put it where the prop pivots or rests: the centre of a coin, the centre of a cone's base. Beacon Yard welds each mesh to its gameplay part at this point.",
+      "related": ["mesh"],
+      "docs": "https://docs.blender.org/manual/en/latest/scene_layout/object/origin.html"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "mesh-costume",
+      "concept": "A mesh on a gameplay part",
+      "says": "A mascot costume over a player on the field",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The player inside", "real": "The invisible gameplay part with the touch handler and the tag" },
+        { "analogy": "The costume", "real": "The uploaded MeshPart welded on with CanTouch and CanCollide off" },
+        { "analogy": "The referee watching the player", "real": "Server code that reads the gameplay part, never the mesh" }
+      ],
+      "breaksWhen": "A MeshPart is a full BasePart: turn its collision or touch back on and the costume starts playing the game, blocking players or firing Touched",
+      "trueModel": "Any MeshPart can collide, be touched and carry scripts. Beacon Yard chooses to keep rules on plain parts and switches those properties off on every visual, so art changes cannot change gameplay."
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-specifications", "title": "General specifications (modeling)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/specifications", "accessed": "2026-11-13" },
+    { "id": "art-blender-origin", "title": "Object Origin", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/scene_layout/object/origin.html", "accessed": "2026-11-13" },
+    { "id": "art-blender-apply", "title": "Apply (object transforms)", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/scene_layout/object/editing/apply.html", "accessed": "2026-11-13" }
+  ]
+}

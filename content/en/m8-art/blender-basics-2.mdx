@@ -1,0 +1,334 @@
+---
+title: "Blender basics for Roblox, part 2: model a prop the game can use"
+module: m8-art
+order: 2
+kind: tool
+minutes: 70
+prereqs:
+  - m8-art/blender-basics-1
+objectives:
+  - Block out a low-poly prop from primitives and read its triangle count
+  - Put the origin where the prop pivots and apply transforms so the object scale is 1
+  - Name objects the way Beacon Yard's templates look them up, and explain why a mesh is a costume on a gameplay part
+summary: Model a stud-scale prop in Blender for a Roblox game. Build from primitives, set the origin, apply transforms, keep the triangle count honest and name the object the way the game expects.
+milestone: m12-money
+---
+
+<Step id="the-shipped-coin" title="Read the coin that shipped">
+
+Here is the coin as it was finished for Beacon Yard, open in Blender with the statistics overlay on. Before you build your own prop, read this one like a reviewer would: what is it called, where is its pivot, and how heavy is it?
+
+<Shot src="/media/blender-basics/coin.png" app="blender" hotspots="/media/blender-basics/coin.hotspots.json" tour alt="Blender showing the Beacon Yard coin, a beveled gold disc, selected in the viewport. The statistics overlay reads 312 vertices and 608 triangles, and the Outliner lists one object named Coin.">
+The shipped coin (captured with Blender's default `m` unit label still on; the numbers are stud counts at 1 unit per stud). Select a pin to read what it shows.
+</Shot>
+
+<Shot id="statistics-overlay" src="/media/blender-basics/statistics-overlay.webp" app="blender" hotspots="/media/blender-basics/statistics-overlay.hotspots.json" tour alt="Blender with the shipped coin selected and the Statistics overlay on in the top-left of the 3D Viewport: Objects 1 / 1, Vertices 312 / 312, Edges 624 / 624, Faces 320 / 320, Triangles 608 / 608. The Outliner lists one object named Coin and the Object properties show location 0, rotation 0 and scale 1.000 on every axis, with no unit labels.">
+The same coin with Unit System set to None, so the Transform fields are plain numbers. The overlay is the block of statistics in the top-left corner of the viewport, switched on from the viewport Overlays menu.
+</Shot>
+
+<Ask id="coin-triangles" kind="number" skills={["blender", "meshes"]} data={{
+  prompt: "Read the statistics overlay. How many triangles is the shipped coin?",
+  answer: 608,
+  unit: "triangles",
+  hint: "The last row of the overlay in the top-left corner.",
+  explain: "608 triangles. Blender counts triangles after splitting every face, which is how Roblox will draw it."
+}} />
+
+</Step>
+
+<Step id="points-and-faces" title="Points, edges and faces">
+
+A <Term id="mesh" /> is a list of <Term id="vertex">vertices</Term> and the faces that join them. Blender lets a face have any number of corners, but a game engine draws triangles, so a four-cornered face costs two triangles and a ten-sided cap costs eight. That is why the overlay's **Triangles** row is the number to watch, not **Faces**<Cite id="art-blender-mesh-intro" />.
+
+Roblox's general specifications set the hard limits: one mesh may not exceed 20,000 triangles, it should be watertight with no holes, use quads where possible, and have some thickness<Cite id="art-rbx-specifications" />. A game budget is far below the hard limit. Beacon Yard's shipped meshes are 608 triangles for the coin, 304 for the drone, 116 for the beacon and 76 for the wrench.
+
+<Ask id="faces-to-tris" kind="number" skills={["meshes"]} data={{
+  prompt: "A cylinder has 16 sides, a 16-sided cap on top and one on the bottom. Each side face is a quad. How many triangles is it once triangulated?",
+  answer: 60,
+  unit: "triangles",
+  hint: "Each quad is 2 triangles. A cap with n corners is n minus 2 triangles.",
+  explain: "16 sides times 2 is 32, and each 16-sided cap is 14, so 32 + 14 + 14 = 60."
+}} />
+
+</Step>
+
+<Step id="block-it-out" title="Block it out from primitives">
+
+Most props start the way the coin did. Add a primitive with **Add, Mesh, Cylinder** and set its vertex count in the panel that appears in the bottom-left corner straight away; that panel disappears after your next action. Then refine in Edit Mode: **E** extrudes a face, **I** insets a ring inside it, and a **Mirror** modifier models half of a symmetric shape and copies it across<Cite id="art-rbx-blender" />.
+
+Keep the side count low. A coin 2 studs wide reads as round with 24 sides; 64 sides cost far more and nobody can see the difference from a character's height.
+
+<Clip src="/media/blender-basics/model-coin.mp4" poster="/media/blender-basics/model-coin-poster.jpg" transcript="/media/blender-basics/model-coin.vtt" title="Blocking out the coin" start={9} end={46} beats={[
+  { t: 18, do: "Pause and add a cylinder in your own file, setting its vertex count in the bottom-left panel." }
+]}>
+The rim, face and pip blocked out from three cylinders.
+</Clip>
+
+<Ask id="block-order" kind="order" skills={["blender"]} data={{
+  prompt: "Put the steps in order to make a coin with a raised face.",
+  items: [
+    "Add a cylinder with 24 vertices",
+    "Scale it flat in Object Mode and apply the scale",
+    "Enter Edit Mode and select the top face",
+    "Inset the top face with I",
+    "Extrude the inset face up a little with E"
+  ],
+  hint: "Shape the whole object first, then work on its faces.",
+  explain: "Make the cylinder, flatten and apply, then inset the top face and extrude the inner part to raise it."
+}} />
+
+</Step>
+
+<Step id="the-costume" title="A mesh is a costume">
+
+In Beacon Yard the thing you touch is never the mesh. `CoinService` makes a plain part, tags it and connects its touch handler, then dresses it in the uploaded coin model. `MeshForge`, the fallback, says it in its first line:
+
+<Source at="m06-drone-wrench" file="game/src/shared/MeshForge.luau" start="-- A mesh is a costume on a gameplay part" end="-- parent whenever gameplay code sets the parent's CFrame." />
+
+<Analogy id="mesh-costume" stage="introduce" />
+
+<Concept analogy="mesh-costume">
+
+The gameplay part is the player on the field and the mesh is the mascot costume over them. The referee tracks the player inside; the costume is what the crowd sees.
+
+</Concept>
+
+<Ask id="costume-touch" kind="mcq" skills={["meshes", "world-building"]} data={{
+  prompt: "Your new coin mesh is a thin disc 0.34 studs thick. How far away can a player still pick the coin up?",
+  options: [
+    "The same as before: the pickup is the invisible gameplay part, not the mesh",
+    "Only when they touch the thin disc itself",
+    "Nowhere, because meshes cannot fire Touched",
+    "Anywhere in the yard"
+  ],
+  answer: 0,
+  why: [
+    "The same invisible gameplay part handles pickups, so a thinner visual disc changes no pickup distances.",
+    "The disc has touch disabled and the separate gameplay part still detects contact.",
+    "MeshParts can participate in touch events when enabled, while this costume leaves that job to the gameplay part.",
+    "The invisible part still limits pickup contact to the original area."
+  ],
+  hint: "Which object did CoinService connect Touched to?",
+  explain: "The costume is welded on with CanTouch off. The gameplay part keeps its size, so a thinner mesh does not make the coin harder to collect."
+}} />
+
+</Step>
+
+<Step id="the-origin" title="Put the origin where it pivots">
+
+Every object has an <Term id="mesh-origin" />, the small orange dot. Blender moves, rotates and scales the object around it, and it becomes the mesh's pivot in Studio<Cite id="art-blender-origin" />. **Object, Set Origin, Origin to Geometry** puts it in the middle of the vertices.
+
+The right place depends on how the prop is used. A coin spins about its centre, so the origin goes in the middle of the disc. A traffic cone stands on the ground, so its origin goes at the centre of its base, and placing it at height 0 sits it on the floor instead of half buried.
+
+<Analogy id="mesh-costume" stage="use" />
+
+The costume is welded to the gameplay part at the pivot. An origin on the coin's rim makes the costume swing around the pickup instead of spinning in place.
+
+<Ask id="origin-choice" kind="multi" skills={["blender", "meshes"]} data={{
+  prompt: "Which origins are sensible for Beacon Yard props?",
+  options: [
+    "Coin: the centre of the disc",
+    "Traffic cone: the centre of its base",
+    "Drone: the centre of the body",
+    "Coin: a point on the rim, so it is easy to grab in Blender"
+  ],
+  answer: [0, 1, 2],
+  hint: "Ask how each prop moves or sits in the game.",
+  explain: "The coin spins and the drone flies about their centres; the cone sits on the floor. A rim origin makes the welded visual orbit the pickup."
+}} />
+
+</Step>
+
+<Step id="apply-transforms" title="Apply transforms before export">
+
+Scaling in Object Mode does not change the vertices. It sets the object's Scale to, say, 2 and leaves the mesh at its old size. Exporters then multiply that scale in, or do not, depending on settings. **Object, Apply, All Transforms** bakes location, rotation and scale into the vertices and resets the object to location 0, rotation 0, scale 1<Cite id="art-blender-apply" />.
+
+The rule is simple: when you are happy with the shape, apply, then check that Scale reads 1, 1, 1 in the Properties editor.
+
+<Ask id="unapplied-scale" kind="number" skills={["blender", "units"]} data={{
+  prompt: "You model a 2-stud coin, then scale the object by 1.5 in Object Mode and do not apply it. The exporter multiplies the object scale in. How many studs wide is the coin in Studio?",
+  answer: 3,
+  unit: "studs",
+  hint: "The mesh is still 2 units wide; the object scale sits on top.",
+  explain: "2 times 1.5 is 3 studs. Apply the scale first and Blender shows you the real 3-unit width before anything leaves the file."
+}} />
+
+</Step>
+
+<Step id="names-matter" title="Names are part of the file">
+
+The game finds models by name. `DroneService` asks for the template called `Drone`, and the template's parts are named `Drone`, `Eye`, `RotorFL`, `RotorFR`, `RotorBL` and `RotorBR`:
+
+<Source at="m06-drone-wrench" file="game/src/shared/AssetModels.luau" start="function AssetModels.template(name: string): Model?" end="local found = if folder ~= nil then folder:FindFirstChild(name) else nil" />
+
+A version suffix breaks the lookup. So do the reserved endings Roblox uses for avatar pieces: names ending in `_InnerCage` or `_OuterCage` are read as cage meshes, not ordinary meshes<Cite id="art-rbx-specifications" />.
+
+<Ask id="name-fix" kind="fix" skills={["blender", "meshes"]} data={{
+  prompt: "Your Outliner lists these objects for the drone. Which name will the game never find?",
+  lines: ["Drone", "Eye", "RotorFL", "RotorFR_final_v2", "RotorBL", "RotorBR"],
+  answer: 3,
+  fixed: "RotorFR",
+  hint: "Compare each name with the template's part names.",
+  explain: "FindFirstChild matches the exact name. RotorFR_final_v2 is not RotorFR, so that rotor would be missing. Keep versions in the file name or in Git, not in the object name."
+}} />
+
+</Step>
+
+<Step id="costume-breaks" title="Where the costume picture breaks">
+
+A mascot costume never changes the rules of the game. Before you open the breakdown, think about what a MeshPart can do that a costume cannot.
+
+<Analogy id="mesh-costume" stage="break" />
+
+<Ask id="meshpart-collides" kind="mcq" skills={["meshes", "physics"]} data={{
+  prompt: "Which change would make the coin's costume start affecting gameplay?",
+  options: [
+    "Setting CanCollide and CanTouch to true on the MeshPart",
+    "Painting the mesh a different colour",
+    "Adding 50 more triangles",
+    "Renaming the Blender material"
+  ],
+  answer: 0,
+  why: [
+    "Turning on collisions and touch lets this visual part participate in gameplay interactions.",
+    "Painting changes its appearance while the interaction settings stay off.",
+    "More triangles change the visual mesh without enabling collision or touch.",
+    "Renaming the Blender material leaves the Roblox interaction properties unchanged."
+  ],
+  hint: "A MeshPart is still a BasePart.",
+  explain: "A MeshPart has collision and touch like any part. Beacon Yard switches them off on every visual, which is what keeps the costume a costume."
+}} />
+
+</Step>
+
+<Step id="model-a-prop" title="Build it: model a coin you could ship">
+
+<Alternatives items={[
+  { name: "Box modelling in Blender", what: "Start from primitives and shape them with extrude, inset and modifiers.", when: "Most game props, including every Beacon Yard mesh.", tradeoffs: "Fast and light; organic shapes need many careful edges." },
+  { name: "Sculpt, then retopologise", what: "Sculpt a dense model (Blender Sculpt Mode or ZBrush), then build a light mesh over it and bake the detail into a normal map, a picture that fakes small bumps for the light.", when: "Characters, creatures and detailed hero props.", tradeoffs: "Two models and a bake step; far more time per asset." },
+  { name: "Blockbench", what: "A cuboid-first low-poly modeller with built-in painting.", when: "Blocky or stylised low-poly props.", tradeoffs: "Limited for curves and organic shapes.", link: "https://www.blockbench.net" },
+  { name: "Studio Parts and Solid Modeling", what: "Build from Parts and unions inside Studio.", when: "Greyboxing a level before art exists.", tradeoffs: "No custom texture layouts or proper bevels; heavy when detailed." }
+]} />
+
+<Pro>
+
+A professional hands over a prop that someone else can import without asking questions: one object, the agreed name, origin at the pivot, scale 1, triangulated count under the budget, and a note of that count in the commit message or task.
+
+</Pro>
+
+<BuildAlong from="m12-money" to="m13-art-pass" files={[]}>
+
+<Do expect="A cylinder 2 units wide and 0.3 units tall sits at the origin, and the Scale fields read 1, 1, 1 after applying.">
+
+In a new file with your stud startup settings, add a cylinder with 24 vertices, scale it to about 2 by 2 by 0.3 units, then **Object, Apply, All Transforms**.
+
+</Do>
+
+<Do expect="The top of the coin has a raised inner disc.">
+
+In Edit Mode, select the top face, inset it with **I**, and extrude the inner face up by about 0.05 with **E**.
+
+</Do>
+
+<Do expect="The orange origin dot sits in the middle of the disc.">
+
+Back in Object Mode, choose **Object, Set Origin, Origin to Geometry**.
+
+</Do>
+
+<Do expect="The Outliner shows one object named Coin, and the overlay's Triangles row is well under 1,000.">
+
+Rename the object to `Coin`, turn on **Statistics** in the viewport Overlays menu, and read the triangle count.
+
+</Do>
+
+<Do expect="coin.blend is saved in a folder outside the game repo.">
+
+Save the file as `coin.blend` somewhere you keep art sources. The game repo does not store `.blend` files.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="blender-basics-2-read" level={1} start="Any Blender file with a mesh" criteria={[
+  "You can name the selected object, point to its origin and read its triangle count"
+]} hints={[
+  "The Outliner shows the name. The orange dot is the origin.",
+  "Overlays menu, Statistics, shows triangles in the top-left corner."
+]}>
+
+Open any model, select it, and say three facts out loud: its name, where its origin is, and how many triangles it has.
+
+</Challenge>
+
+<Challenge id="blender-basics-2-edge" level={2} start="A copy of your coin.blend" criteria={[
+  "You added one edge loop in Edit Mode",
+  "You wrote down the triangle count before and after",
+  "The original coin.blend is unchanged"
+]} hints={[
+  "Ctrl+R adds an edge loop around a cylinder's side (same shortcut on Windows and macOS).",
+  "If a Mirror modifier is on, apply it before you trust the count."
+]}>
+
+Duplicate your coin file, add one edge loop around the rim, and record how many triangles that cost.
+
+</Challenge>
+
+<Ask id="budget-check" kind="multi" skills={["meshes"]} data={{
+  prompt: "Which of these are true of Beacon Yard's meshes and Roblox's limits?",
+  options: [
+    "The shipped coin is 608 triangles and the drone 304",
+    "One mesh may not exceed 20,000 triangles",
+    "A Subdivision Surface modifier can multiply the count several times over",
+    "Roblox counts faces, not triangles"
+  ],
+  answer: [0, 1, 2],
+  hint: "Engines draw triangles.",
+  explain: "The game's meshes are a few hundred triangles each, far below the 20,000 hard limit. Subdivision Surface quadruples the face count per level (each quad splits into four), which is how a first model quietly becomes huge."
+}} />
+
+<Challenge id="blender-basics-2-cone" level={3} start="An empty Blender file" criteria={[
+  "One mesh object named TrafficCone, at 1 Blender unit per stud",
+  "About 2.5 studs tall with a base about 1.2 studs across",
+  "Origin at the centre of the base, and Scale reads 1, 1, 1",
+  "Fewer than 500 triangles after triangulating",
+  "A screenshot shows the name, the origin and the statistics overlay"
+]} hints={[
+  "A real cone is about 70 cm tall, and one stud is 28 cm.",
+  "Start from a cone primitive with 12 to 16 vertices.",
+  "Snap the 3D cursor to the base centre, then Set Origin to 3D Cursor."
+]}>
+
+Model a traffic cone the yard could use. There is no Luau test for this one: the checklist in `challenges/solutions/blender-basics.md` in the game repo is the acceptance. The next lesson walks through importing your coin into Studio, and the exact same steps import this cone too.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Build from primitives, refine in Edit Mode, and watch the Triangles row: the shipped coin is 608, the drone 304, the hard limit 20,000.",
+  "Put the origin where the prop pivots, then apply all transforms so Scale reads 1.",
+  "Name objects exactly as the game looks them up; the mesh is a costume welded to a gameplay part that keeps the rules."
+]} analogies={["mesh-costume"]} review={["coin-triangles", "unapplied-scale", "name-fix"]} next="m8-art/blender-to-roblox" />
+
+<Narration>
+
+Before you model anything, read a finished model like a reviewer. Beacon Yard's coin is one object, named Coin, with its little orange origin dot in the middle of the disc. The statistics say six hundred and eight triangles. That is the number to watch, because games draw everything as triangles.
+
+Most props start from simple shapes. Add a cylinder, flatten it, then go into Edit Mode and inset and extrude the top face to raise a ring. Keep the side count low. Nobody standing in the yard can tell twenty-four sides from sixty-four.
+
+Here is the idea that matters most. In Beacon Yard, the mesh is a costume. The thing a player touches is a plain, invisible part that the server made. The mesh is welded on top, with touch and collision switched off, like a mascot costume over a player. The referee watches the player, not the costume.
+
+That is why the origin matters. The costume is welded at its pivot, so a coin's origin goes in the middle, and a cone's goes at the centre of its base.
+
+Two more habits. Apply all transforms before you export, so the scale reads one and nothing gets multiplied by surprise. And name things exactly the way the game looks them up. RotorFR is found. RotorFR final version two is not.
+
+</Narration>
+
+</Step>

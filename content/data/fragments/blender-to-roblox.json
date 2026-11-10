@@ -1,0 +1,38 @@
+{
+  "glossary": [
+    {
+      "id": "fbx",
+      "term": "FBX",
+      "short": "A 3D exchange file format that carries meshes, hierarchy, materials, rigs and animation between programs.",
+      "thinkOfItAs": "A shipping crate that every 3D program knows how to open.",
+      "body": "Roblox's docs recommend FBX for meshes because the Importer reads everything it can hold. Export from Blender with selected objects only, Z Forward and Y Up, and Apply Scalings set to FBX Unit Scale, or the file can arrive 100 times too big. glTF is the other format the Importer handles well.",
+      "related": ["mesh", "meshpart"],
+      "docs": "https://create.roblox.com/docs/art/modeling/export-requirements"
+    },
+    {
+      "id": "meshpart",
+      "term": "MeshPart",
+      "short": "A part whose shape is an imported mesh. It has size, position, anchoring and collision like any part.",
+      "thinkOfItAs": "A Part wearing a custom shape.",
+      "body": "The 3D Importer turns each mesh into a MeshPart. CollisionFidelity sets how closely physics follows the shape, RenderFidelity how much detail is drawn far away, and a SurfaceAppearance child adds PBR textures. Beacon Yard clones MeshParts as welded visuals with collision and touch off.",
+      "related": ["mesh", "fbx"],
+      "docs": "https://create.roblox.com/docs/parts/meshes"
+    },
+    {
+      "id": "asset-privacy",
+      "term": "Asset privacy",
+      "short": "Whether any experience may load an asset (Open Use) or only the experiences you grant (Restricted).",
+      "thinkOfItAs": "A guest list on the door of your asset.",
+      "body": "Restricted assets are checked when they load. Studio's Importer grants the current game when Add to Workspace is on. Beacon Yard's art stays Restricted, which is why every learner uploads their own meshes and textures.",
+      "related": ["meshpart"],
+      "docs": "https://create.roblox.com/docs/projects/assets/privacy"
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-export-settings", "title": "Export settings", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/export-requirements", "accessed": "2026-11-13" },
+    { "id": "art-rbx-importer", "title": "Importer", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/importer", "accessed": "2026-11-13" },
+    { "id": "art-rbx-meshes", "title": "Meshes", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/parts/meshes", "accessed": "2026-11-13" },
+    { "id": "art-rbx-privacy", "title": "Asset privacy", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/assets/privacy", "accessed": "2026-11-13" },
+    { "id": "art-rbx-blender-plugin", "title": "Roblox Blender plugin", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/roblox-blender-plugin", "accessed": "2026-11-13" }
+  ]
+}

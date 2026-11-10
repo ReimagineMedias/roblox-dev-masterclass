@@ -1,0 +1,122 @@
+{
+  "glossary": [
+    {
+      "id": "vertex",
+      "term": "Vertex",
+      "short": "One point of a mesh. Edges join vertices, and faces fill the space between edges.",
+      "thinkOfItAs": "A pin stuck in the model; move the pin and the surface follows.",
+      "body": "A mesh is a list of vertices plus a list of faces that connect them. In Blender you move vertices in Edit Mode. Roblox draws every face as triangles, so a mesh's cost is counted in triangles.",
+      "related": ["mesh-origin"],
+      "docs": "https://docs.blender.org/manual/en/latest/modeling/meshes/introduction.html"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "axes-two-maps",
+      "concept": "Blender's Z-up axes and Roblox's Y-up axes",
+      "says": "Two maps of the same town that print the axes differently",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The town", "real": "The model: its shape does not change between programs" },
+        { "analogy": "Each map's grid labels", "real": "Blender's axes (Z up, Y forward) and Roblox's axes (Y up)" },
+        { "analogy": "Rewriting an address for the other map", "real": "Converting Blender (x, y, z) to Roblox (x, z, -y)" }
+      ],
+      "breaksWhen": "Swapping two axes on a map is harmless, but in 3D a swap without a sign flip mirrors the model: a left hand becomes a right hand, and a drone's eye ends up at its rear",
+      "trueModel": "The conversion is a rotation of 90 degrees about X, written as Roblox (x, z, -y). The minus sign keeps it a rotation; dropping it turns it into a reflection that symmetric props hide and asymmetric props reveal."
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-blender", "title": "Blender", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/blender", "accessed": "2026-11-13" },
+    { "id": "art-blender-navigation", "title": "Navigation (3D Viewport)", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/editors/3dview/navigate/navigation.html", "accessed": "2026-11-13" },
+    { "id": "art-blender-mesh-intro", "title": "Meshes: introduction", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/modeling/meshes/introduction.html", "accessed": "2026-11-13" },
+    { "id": "art-blender-fbx-legacy", "title": "FBX (Legacy) import and export", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/files/import_export/fbx_legacy.html", "accessed": "2026-11-13" }
+  ],
+  "quizReview": [
+    {
+      "id": "m8-review-anchored",
+      "lesson": "m1-studio/parts-and-world",
+      "kind": "mcq",
+      "skills": ["parts-and-world", "physics"],
+      "data": {
+        "prompt": "You place a static scrap crate in Workspace and forget to set Anchored = true. What happens when you press Play?",
+        "options": [
+          "Physics acts on it immediately, so it falls or gets pushed around by players",
+          "Studio refuses to start Play until every part is anchored",
+          "It becomes invisible to clients",
+          "Nothing; parts in Workspace stay fixed by default"
+        ],
+        "answer": 0,
+        "hint": "What does Anchored = false tell the physics solver?",
+        "explain": "Unanchored parts are simulated by the physics engine. Static scenery and props need Anchored = true so gravity and collisions do not move them."
+      }
+    },
+    {
+      "id": "m8-review-profilestore-reconcile",
+      "lesson": "m6-data-multiplayer/profilestore",
+      "kind": "mcq",
+      "skills": ["profilestore", "datastores"],
+      "data": {
+        "prompt": "Why does Beacon Yard's DataService call session:Reconcile() right after StartSessionAsync?",
+        "options": [
+          "To fill in any new template fields from DataMigration.template() missing from older saved profiles",
+          "To wipe the player's coins back to zero",
+          "To force an immediate DataStore write before the player spawns",
+          "To copy the profile to every client's PlayerGui"
+        ],
+        "answer": 0,
+        "hint": "Think about what happens when an existing player joins after you add a new field to the profile template.",
+        "explain": "Reconcile() compares the loaded profile against the template and adds any missing keys without overwriting existing saved values."
+      }
+    },
+    {
+      "id": "m8-review-process-receipt",
+      "lesson": "m7-money-analytics/monetization",
+      "kind": "mcq",
+      "skills": ["monetization", "datastores"],
+      "data": {
+        "prompt": "In MonetizationService.process, when should ProcessReceipt return Enum.ProductPurchaseDecision.PurchaseGranted?",
+        "options": [
+          "Only after the coins are added, the profile is saved and the receipt id is recorded",
+          "At the very top of ProcessReceipt before any DataStore call",
+          "Inside the client's ShopGui button handler",
+          "Even when saving the profile failed, so Roblox does not retry"
+        ],
+        "answer": 0,
+        "hint": "Remember the courier who redelivers until you sign.",
+        "explain": "Returning PurchaseGranted tells Roblox the transaction is final. Returning NotProcessedYet on failure lets Roblox safely redeliver the receipt."
+      }
+    },
+    {
+      "id": "m8-review-predict-udim2",
+      "lesson": "m5-ui-audio/ui",
+      "kind": "predict",
+      "skills": ["ui"],
+      "data": {
+        "prompt": "A frame is 400 pixels wide. What pixel width does UDim2.new(0.5, -20, 0, 40) compute for its X axis?",
+        "code": "local parentWidth = 400\nlocal xScale, xOffset = 0.5, -20\nprint(xScale * parentWidth + xOffset)",
+        "options": ["180", "200", "220", "380"],
+        "answer": 0,
+        "hint": "Pixel size is scale * parentSize + offset.",
+        "explain": "0.5 * 400 = 200, and 200 + (-20) = 180 pixels."
+      }
+    },
+    {
+      "id": "m8-review-analytics-side",
+      "lesson": "m7-money-analytics/analytics",
+      "kind": "mcq",
+      "skills": ["analytics"],
+      "data": {
+        "prompt": "Why does Beacon Yard's Analytics.luau live in src/server/ and wrap its AnalyticsService calls in pcall?",
+        "options": [
+          "Analytics events must be sent from the server of a published place, and they throw in an unpublished Studio session",
+          "AnalyticsService only works inside LocalScripts",
+          "pcall doubles the rate limit for custom events",
+          "Client scripts cannot require modules in ReplicatedStorage"
+        ],
+        "answer": 0,
+        "hint": "Where can AnalyticsService log events, and what happens in an unpublished place?",
+        "explain": "AnalyticsService events are server-only and require a published experience, so Analytics.luau runs on the server and uses pcall to warn once instead of crashing local tests."
+      }
+    }
+  ]
+}

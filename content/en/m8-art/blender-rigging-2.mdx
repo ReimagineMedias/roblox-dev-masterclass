@@ -1,0 +1,363 @@
+---
+title: "Rigging and skinning in Blender, part 2: bones in Roblox"
+module: m8-art
+order: 5
+kind: tool
+minutes: 70
+prereqs:
+  - m8-art/blender-rigging-1
+objectives:
+  - Export a rigged mesh from Blender and import it so its bones arrive as Bone instances in a skinned MeshPart
+  - Spin the drone's rotor bones on the client and explain why Bone.Transform is not set on the server
+  - Say what the Avatar Setup tool automates, and when a studio uses it instead of rigging by hand
+summary: Bring a rigged Blender mesh into Roblox. Export with bones, import a skinned MeshPart, drive Bone instances from a client script, and see where Avatar Setup fits.
+milestone: m12-money
+---
+
+<Step id="bones-in-studio" title="The same skeleton, now in Studio">
+
+You built a drone with six bones in Blender. After import, Studio shows them as **Bone** instances nested inside the MeshPart, in the same hierarchy and with the same names. Turn on **Show Constraint Details** from the View menu and they appear as points inside the mesh<Cite id="art-rbx-rigging" />.
+
+Here is the drone before you joined its parts and added bones:
+
+<Shot src="/media/blender-basics/drone.png" app="blender" hotspots="/media/blender-basics/drone.hotspots.json" alt="The drone in Blender before joining for rigging: a red box body selected as Drone with five child mesh objects (four flat grey rotor discs and eye) collapsed under it in the Outliner, reading Objects 1 / 6 and Triangles 84 / 304.">
+The four grey rotor discs are the pieces that follow the rotor bones once joined and rigged.
+</Shot>
+
+<Ask id="bone-names" kind="mcq" skills={["rigging"]} data={{
+  prompt: "In Blender the bone is named RotorFL. What is its name in Studio after import?",
+  options: ["RotorFL", "Bone.003", "RotorFL_Bone", "Armature.RotorFL"],
+  answer: 0,
+  why: [
+    "The imported bone keeps its explicit Blender name RotorFL.",
+    "A default name such as Bone.003 would only help if you had left the Blender bone with that name.",
+    "The importer can preserve RotorFL without adding an extra bone suffix.",
+    "The armature hierarchy does not need a dotted prefix in this bone's name."
+  ],
+  hint: "Roblox's skinning guide says names survive the trip.",
+  explain: "Bone names stay the same on import, which is why naming bones in Blender is worth the minute it takes."
+}} />
+
+</Step>
+
+<Step id="export-with-bones" title="Export with the armature">
+
+Select the mesh **and** the armature, then **File, Export, FBX**. Roblox's export settings for a rig add three rules to the prop settings you already use: select the armature together with the mesh, turn **Add Leaf Bones** off, and leave **Bake Animation** off unless you are exporting keyframes<Cite id="art-rbx-export-settings" />. Leaf bones are extra end bones Blender adds to mark each chain's length; Roblox does not need them.
+
+Roblox's general specifications repeat the earlier rules at export time: bones at rotation 0 and scale 1, the root at the origin, no root influences, at most four per vertex. An FBX can carry only one animation track, so separate clips need separate exports<Cite id="art-rbx-specifications" />.
+
+<Concept title="Rig and mesh travel together">
+
+Selecting only the mesh exports a mesh with weights that point at bones that are not in the file. Always select both.
+
+</Concept>
+
+<Ask id="leaf-bones" kind="mcq" skills={["rigging", "meshes"]} data={{
+  prompt: "You exported with Add Leaf Bones on and imported with Keep Zero Influence Bones on. What extra objects can appear in Studio?",
+  options: [
+    "Extra tip bones such as RotorFL_end that drive no vertices",
+    "No bones at all",
+    "The rotors doubled in size",
+    "The import refuses to start"
+  ],
+  answer: 0,
+  why: [
+    "The export adds extra tip bones, which may be visible if the import keeps zero-influence bones.",
+    "The existing rig exports with the additional tips rather than losing its original bones.",
+    "Adding a tip bone does not scale the rotor geometry.",
+    "The import can still start, and the tips may be kept or dropped depending on the import settings."
+  ],
+  hint: "Leaf bones are added at the tip of each bone chain.",
+  explain: "Leaf bones are tip markers with no influence. They clutter the tree and the Importer may drop them as zero-influence bones; Roblox's settings say to turn them off."
+}} />
+
+</Step>
+
+<Step id="import-the-rig" title="Import a skinned MeshPart">
+
+In the Importer, a file with rig data shows the **Rig General** section. **Rig Type** offers R15, Custom and No Rig, and the Importer tries to pick the right one from the rig it finds; for a drone, **Custom** is right. **Keep Zero Influence Bones** is off by default, so bones that move no vertices are removed<Cite id="art-rbx-importer" />.
+
+That default bites the drone: `Root` deliberately has no influence. If your Root bone is missing from the tree after import, import again with **Keep Zero Influence Bones** on. As before, do the first import with **Upload to Roblox** off and read the warnings.
+
+<Ask id="zero-influence" kind="mcq" skills={["rigging"]} data={{
+  prompt: "After import the drone's bones start at Body, and Root is gone. What changed and what do you do?",
+  options: [
+    "The Importer removed Root because it influences no vertices; re-import with Keep Zero Influence Bones on",
+    "Root was renamed to Body; nothing to fix",
+    "Studio merges the first two bones; rename them",
+    "Root failed the triangle budget; simplify the mesh"
+  ],
+  answer: 0,
+  why: [
+    "Keep Zero Influence Bones preserves the unweighted Root that the importer otherwise removes.",
+    "Body remains Body, while the unweighted Root was left out of the imported hierarchy.",
+    "The setting restores Root without requiring you to rename or merge bones.",
+    "Root was missing because of its vertex influences, independently of the triangle count."
+  ],
+  hint: "Which bone did Roblox's rules say must have no influences?",
+  explain: "Roblox wants no influence on the root, and the Importer removes zero-influence bones by default. Keeping them preserves the hierarchy you built."
+}} />
+
+</Step>
+
+<Step id="bones-on-the-client" title="Spin the rotors on the client">
+
+A Bone works like an Attachment that also bends the mesh. Its **Transform** property is an offset from the rest pose, and the Bone reference says Roblox does not replicate or save it<Cite id="art-rbx-bone" />. Motor6D has a `Transform` too, and works the same way. A server script that sets either would be wasted: no player would see it.
+
+So the spin belongs on the client, and Beacon Yard's `m13-art-pass` milestone (which this lesson's build-along targets) adds `RotorClient.luau` to do it. `RotorClient` finds every joint or bone whose name starts with `Rotor`, advances one angle per drone, and writes it to all of them. Every other rotor turns the other way, like a real quad:
+
+<Source at="m13-art-pass" file="game/src/client/RotorClient.luau" start="local function step(dt: number)" end="joint.Transform = turn" />
+
+The speed comes from `Config.ROTOR_SPIN_SPEED`, 40 radians per second. Try the arithmetic the script does each frame:
+
+<Run id="rotor-angle" expect="3.717">
+
+```luau
+local SPIN_SPEED = 40 -- Config.ROTOR_SPIN_SPEED, radians per second
+local function step(angle: number, dt: number): number
+	return (angle + SPIN_SPEED * dt) % (2 * math.pi)
+end
+
+local angle = 0
+for _ = 1, 15 do
+	angle = step(angle, 1 / 60)
+end
+print(string.format("%.3f", angle))
+```
+
+</Run>
+
+<Ask id="quarter-second" kind="mcq" skills={["rigging", "luau-basics", "beacon-yard"]} data={{
+  prompt: "Why does the cell print 3.717 after 15 frames?",
+  options: [
+    "40 rad/s for a quarter second is 10 radians, and the modulo takes off one full turn of 6.283",
+    "Every rotor starts at 3.717",
+    "The modulo resets the angle to pi",
+    "PreSimulation always runs 15 frames"
+  ],
+  answer: 0,
+  why: [
+    "The motion covers 10 radians in a quarter second, and wrapping by one full turn leaves about 3.717.",
+    "3.717 is the wrapped angle after running, while the loop starts from the initial angle.",
+    "Modulo by 2 pi keeps the remainder after full turns, which is not fixed at pi.",
+    "The example chooses 15 steps, and frame counts can vary with the frame rate."
+  ],
+  hint: "Fifteen frames at 60 per second is how many seconds?",
+  explain: "15/60 is 0.25 seconds, 40 times 0.25 is 10 radians, and 10 mod 2 pi is 3.717. Scaling by dt keeps the speed the same on a 30 or a 144 frames-per-second device."
+}} />
+
+</Step>
+
+<Step id="animate-instead" title="Or animate the bones">
+
+A script is fine for a spin you can write as a formula. For anything authored, such as the drone dipping when stunned or folding its arms, you animate the bones instead. Rigged meshes work with the **Animation Editor** like any rig, and the clip plays through an `Animator` inside an `AnimationController` on the model<Cite id="art-rbx-rigging" />. You can also key the animation in Blender and export it, one track per FBX<Cite id="art-rbx-specifications" />.
+
+<Concept title="Code for formulas, clips for timing">
+
+If you can write the motion as a formula, such as a steady spin, a script is shorter. If an artist needs to time it by eye, it should be a clip.
+
+</Concept>
+
+<Ask id="script-or-clip" kind="match" skills={["rigging", "animation"]} data={{
+  prompt: "Match each drone motion to the tool you would reach for.",
+  pairs: [
+    ["Rotors spinning at a steady speed forever", "A client script writing Bone.Transform"],
+    ["A one-second dip and wobble when stunned", "An animation clip played by an Animator"],
+    ["Arms folding for a flying pose authored by an artist", "Keys in Blender or the Animation Editor, exported as a clip"]
+  ],
+  hint: "Code is good at formulas; clips are good at hand-made timing.",
+  explain: "Steady maths suits code. Hand-timed motion suits clips, made in Blender or the Animation Editor and played by an Animator."
+}} />
+
+</Step>
+
+<Step id="avatar-setup" title="Where Avatar Setup fits">
+
+Studio's **Avatar Setup** tool rigs for you, but only for avatar items. It can add an R15 rigging armature to a body, skin it, generate facial animation data, add cages for layered clothing, split a body into the 15 R15 parts, and add accessory attachments. Its **Development Avatar** preset makes a less strict setup for NPCs and starter characters; **Platform Avatar** is for items sold on the Marketplace<Cite id="art-rbx-avatar-setup" />.
+
+A drone is not a body or an accessory, so Avatar Setup does not apply. If Beacon Yard ever gets a humanoid NPC, that is when it earns its place.
+
+<Ask id="avatar-setup-for" kind="multi" skills={["rigging", "avatar"]} data={{
+  prompt: "Which jobs would you hand to Avatar Setup?",
+  options: [
+    "Rigging and skinning a custom humanoid body for an NPC",
+    "Adding cages so a jacket layers over a body",
+    "Rigging Beacon Yard's drone rotors",
+    "Splitting a single body mesh into the 15 R15 parts"
+  ],
+  answer: [0, 1, 3],
+  hint: "It processes character bodies and accessories.",
+  explain: "Avatar Setup automates humanoid rigs, cages and partitioning. A machine like the drone still needs a hand-made rig."
+}} />
+
+</Step>
+
+<Step id="what-bones-cannot-do" title="What bones cannot do">
+
+Bones move the costume. Before you open the breakdown, decide what they do not move.
+
+<Analogy id="mesh-costume" stage="break" />
+
+Because bones deform only the visible mesh costume, Beacon Yard keeps hit detection on the server's distance check rather than on spinning rotor blades. That wraps up the puppet picture as well: once you know which joints drive the mesh and which colliders drive gameplay, you can rig with the real engine rules directly.
+
+<Analogy id="armature-puppet" stage="retire" />
+
+<Ask id="bones-collision" kind="mcq" skills={["rigging", "physics"]} data={{
+  prompt: "A rotor bone swings a long blade out 3 studs past the drone body. Can the blade hit a player?",
+  options: [
+    "No: bones change how the mesh looks, not its collision, and the costume's collision is off anyway",
+    "Yes, because skinned meshes collide where they are drawn",
+    "Only on the client that sees it",
+    "Only when the server sets Bone.Transform"
+  ],
+  answer: 0,
+  why: [
+    "The bone deforms the visible blade, while collision and the server's damage rule stay separate.",
+    "A rendered mesh deformation does not extend the physical hit shape to the blade tip.",
+    "Seeing the blade locally still does not give it a collision shape of its own.",
+    "Changing Bone.Transform on a server does not turn the visual blade into a gameplay hitbox."
+  ],
+  hint: "Roblox's rigging page has a note about collision.",
+  explain: "Roblox says bones affect appearance but not the physical shape. Damage in Beacon Yard comes from the server's distance check anyway, never from a mesh."
+}} />
+
+</Step>
+
+<Step id="rig-in-studio" title="Build it: the rigged drone in Studio">
+
+<Alternatives items={[
+  { name: "Rig by hand in Blender", what: "Armature, bones and weights you place yourself.", when: "Machines, creatures and anything not humanoid.", tradeoffs: "Slowest, most control." },
+  { name: "Avatar Setup", what: "Studio's automatic rigging, skinning, caging and partitioning for avatar bodies and accessories.", when: "Humanoid bodies, NPCs that use R15 animations, Marketplace items.", tradeoffs: "Avatar items only; check its output like any generated asset.", link: "https://create.roblox.com/docs/avatar-setup" },
+  { name: "Rig in Maya", what: "The same armature and skin work in Autodesk's package.", when: "Teams whose riggers trained on Maya; Roblox documents Maya export settings.", tradeoffs: "Paid licence; fewer Roblox-specific tutorials." },
+  { name: "Animate in Studio", what: "Studio's Animation Editor, or the paid Moon Animator plugin, on an imported rig.", when: "Gameplay animators who want to see the result in the game while they key.", tradeoffs: "Less powerful curves and tools than Blender or Maya." }
+]} />
+
+<Pro>
+
+Studios check a rig in the engine before anyone animates it: every bone present and named, the root where it should be, and a test pose in Studio. Then they write down which bones scripts touch, so an artist who renames one knows code depends on it.
+
+</Pro>
+
+<Analogy id="mesh-costume" stage="retire" />
+
+<BuildAlong from="m12-money" to="m13-art-pass" files={["assets/roblox/DroneRig.rbxmx"]}>
+
+<Do expect="drone-rig.fbx is written; the export included the armature.">
+
+In Blender, select the drone mesh and its armature, export FBX with **Selected Objects**, Forward **Z Forward**, Up **Y Up**, Apply Scalings **FBX Unit Scale**, **Add Leaf Bones** off and **Bake Animation** off. The rotor positions in the last lesson came from a Forward -Z export, so the file may face the other way in the Importer preview; the bone names and tree, which the check reads, do not change.
+
+</Do>
+
+<Do expect="Explorer shows a Model with a MeshPart that contains Root, Body and the four rotor Bones.">
+
+Import with **Upload to Roblox** off, **Rig Type** Custom and **Keep Zero Influence Bones** on. Expand the result in Explorer.
+
+</Do>
+
+<Do expect="The rotor bones appear as points in the viewport, and the rotor on RotorFL turns 45 degrees when you set its Bone's Transform.">
+
+Turn on **View, Show Constraint Details** and select `RotorFL` in Explorer. In the command bar run `game:GetService("Selection"):Get()[1].Transform = CFrame.Angles(0, math.rad(45), 0)`, and run it again with `CFrame.new()` to put the rotor back. `Transform` is the pose offset that deforms the mesh, the property animations and `RotorClient` write. `CFrame` and `Orientation` set the rest pose and move the bind with it, so they are the wrong way to test a spin.
+
+</Do>
+
+<Do expect="assets/roblox/DroneRig.rbxmx exists and, after a rebuild, ReplicatedStorage.Assets.DroneRig is in Explorer.">
+
+Import again with Upload on, rename the Model to `DroneRig`, right-click it and **Save to File** as `assets/roblox/DroneRig.rbxmx` (a git-ignored folder), then rebuild the place.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="blender-rigging-2-tree" level={1} start="A rigged FBX imported with Upload off" criteria={[
+  "You can name every Bone in the MeshPart and say which one is the parent of the rotors"
+]} hints={[
+  "Expand the MeshPart in Explorer; Bones nest like the Blender hierarchy.",
+  "Show Constraint Details draws the bones in the viewport."
+]}>
+
+Import your rig without uploading and read the Bone tree back. Delete the import afterwards.
+
+</Challenge>
+
+<Ask id="server-transform" kind="mcq" skills={["rigging", "client-server"]} data={{
+  prompt: "A teammate spins the rotors from DroneService on the server by setting Bone.Transform. What do players see?",
+  options: [
+    "Still rotors: Bone.Transform does not replicate to clients",
+    "Spinning rotors with a little lag",
+    "Spinning rotors only for the drone's target",
+    "An error in Output"
+  ],
+  answer: 0,
+  why: [
+    "A direct Bone.Transform write stays on the server, so players do not see that spin.",
+    "Waiting for replication cannot deliver a property marked as not replicated.",
+    "The target does not get a special copy of that unreplicated property.",
+    "A write can succeed on the server without reaching any player's rendered pose."
+  ],
+  hint: "Read the Bone reference's note on replication.",
+  explain: "The Bone instances themselves replicate so every client sees the rig, but the Bone.Transform property is not replicated or serialized, so a server-side Transform never reaches a player's screen. Cosmetic motion runs on each client."
+}} />
+
+<Challenge id="blender-rigging-2-spin" level={2} start="m13-art-pass" test="rotor-spin" criteria={[
+  "RotorClient.speedFor takes a third argument, healthRatio",
+  "At full health the speed is ROTOR_SPIN_SPEED, at half health 1.5 times that, and with no health twice that",
+  "Stunned and reduced motion keep their own speeds, and reduced motion still wins over health",
+  "The client test prints TEST PASS rotor_spin_health"
+]} hints={[
+  "Stunned and reduced motion return first, as they do now.",
+  "hurt = 1 - clamp(healthRatio, 0, 1), and the speed is base * (1 + hurt).",
+  "The root's Health attribute replicates; read it in step."
+]}>
+
+Make a hurt drone's rotors race. Check out `m13-art-pass` (where `RotorClient.luau` and `challenges/rotor-spin.luau` live); the steps are in `challenges/solutions/rotor-spin.md`. Run it on the client.
+
+</Challenge>
+
+<Challenge id="blender-rigging-2-rig" level={3} start="m14-ship" test="blender-rigging" criteria={[
+  "ReplicatedStorage.Assets.DroneRig is a Model with one MeshPart that has a MeshId",
+  "That MeshPart contains Bones named Body, RotorFL, RotorFR, RotorBL and RotorBR",
+  "All four rotor Bones are descendants of the Body Bone",
+  "The test prints TEST PASS for rig_model, rig_bones and rig_hierarchy"
+]} hints={[
+  "Save the imported Model to assets/roblox/DroneRig.rbxmx and rebuild the place.",
+  "Bones nest: a rotor Bone's parent should be Body, not the MeshPart.",
+  "Run the check from the server during Play, as challenges/README.md shows."
+]}>
+
+Get your rigged drone into the place with the bone tree the game will rely on. The check (`challenges/blender-rigging.luau`) is in the game repo at `m14-ship`, and the steps are in `challenges/solutions/blender-rigging.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Export mesh and armature together with Add Leaf Bones and Bake Animation off; import as a Custom rig, and keep zero-influence bones if Root must survive.",
+  "Bones arrive as Bone instances inside one skinned MeshPart; Bone.Transform poses them and is not replicated, so cosmetic spins run on the client.",
+  "Avatar Setup automates rigging, skinning and caging for avatar bodies and accessories, not for machines like the drone."
+]} analogies={["armature-puppet", "mesh-costume"]} review={["zero-influence", "quarter-second", "server-transform"]} next="m8-art/textures-pbr" />
+
+<Narration>
+
+You rigged the drone in Blender. Now it has to survive the trip into Roblox.
+
+Export the mesh and the armature together. Turn Add Leaf Bones off, because those are extra tip bones Roblox does not need, and leave Bake Animation off unless you are exporting keyframes.
+
+In Studio's Importer, choose a Custom rig. Watch one setting: Keep Zero Influence Bones. It is off by default, which means bones that move nothing get removed. Your root bone moves nothing on purpose, so turn that setting on if Root goes missing.
+
+What arrives is one MeshPart with Bone instances inside it, named exactly as you named them. Change a bone's orientation and the rotor turns.
+
+Here is the twist. A bone's Transform is not replicated. If the server spins the rotors, no player sees it. So the spin goes in a client script. Beacon Yard's RotorClient does it: every frame it adds speed times frame time to an angle, and writes it to every rotor joint or bone. The speed is forty radians a second, so a quarter of a second is ten radians, a bit more than one and a half turns. Every other rotor turns the other way.
+
+For hand-made motion, like a wobble when the drone is stunned, animate the bones instead and play the clip through an Animator.
+
+And remember the costume rule. Bones move what you see. They never move collision. The server still decides who gets hurt.
+
+</Narration>
+
+</Step>

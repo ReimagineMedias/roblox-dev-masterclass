@@ -1,0 +1,416 @@
+---
+title: "The toolchain: Rokit, Wally, pesde, StyLua, Selene, luau-lsp"
+module: m9-pro-workflow
+order: 4
+kind: tool
+minutes: 70
+prereqs:
+  - m9-pro-workflow/rojo-and-git
+objectives:
+  - Read rokit.toml, wally.toml and stylua.toml, and say what each tool does and what it never does
+  - Run stylua --check, selene and wally install on Beacon Yard, and read their exit codes
+  - Compare Wally with pesde, and say what luau-lsp needs from Rojo
+summary: Pin and use the tools around a Roblox project. Rokit installs exact versions, Wally installs libraries, StyLua formats, Selene lints and luau-lsp type-checks, with pesde as the alternative package manager and real output from Beacon Yard's repo.
+milestone: m13-art-pass
+---
+
+<Step id="shadow-board" title="Using the pinned tools every day">
+
+You already installed Rokit and Beacon Yard's pinned tools in Setup. Now use them as your daily check loop: format, lint, type-check and build before every commit.
+
+Open `rokit.toml`. At `m13-art-pass` it pins four tools (at `m14-ship` it adds a fifth, `luau-lsp`). Every machine and every CI run installs these exact pins. Below are the course's pins beside the latest GitHub releases checked on 2026-11-23, plus Rokit's command list:
+
+<Evidence file="content/evidence/m9-pro-workflow/toolchain-versions.log" start="# Tool pins and newest releases" end="Print version" />
+
+<Shot id="four-versions" src="/media/toolchain/four-versions.webp" app="terminal" hotspots="/media/toolchain/four-versions.hotspots.json" alt="A PowerShell window: rokit install links 4 tools, then rojo 7.5.1, stylua 2.1.0, selene 0.32.0 and wally 0.3.2, a silent stylua --check, and selene src tests reporting 0 errors, 0 warnings and 0 parse errors.">
+The same four tools on every machine.
+</Shot>
+
+Notice the honest gap: this course pins Rojo `7.5.1` (latest release `v7.7.1`, 2 Oct 2026) and StyLua `2.1.0` (latest release `v2.6.0`, 10 Oct 2026) so every milestone tag builds identically, while Selene (`0.32.0`), Wally (`0.3.2`) and `luau-lsp` (`1.70.1` at `m14-ship`) match their latest releases.
+
+<Analogy id="toolbox-shadow-board" stage="introduce" />
+
+<Concept analogy="toolbox-shadow-board">
+
+A shadow board is a toolbox wall with each tool's outline painted on it. You see at a glance which tool is missing, and which is the wrong size.
+
+</Concept>
+
+<Ask id="rokit-which" kind="match" skills={["toolchain"]} data={{
+  prompt: "Quick recap from Setup: match each Rokit command in the log above to what it does.",
+  pairs: [
+    ["rokit install", "Install every tool in rokit.toml at its pinned version"],
+    ["rokit add", "Pin a new tool and install it"],
+    ["rokit trust", "Mark a tool's source as trusted"],
+    ["rokit update", "Move pins to the latest version"]
+  ],
+  hint: "Read the Commands section of rokit --help in the log above.",
+  explain: "install follows the file, add changes it, trust approves a source before it runs, and update moves the pins forward."
+}} />
+
+</Step>
+
+<Step id="bump-a-pin" title="How to bump a pin cleanly">
+
+Pins stay behind the latest release on purpose until a teammate tests the upgrade. Raising a pin is its own small branch and commit, never mixed into a gameplay change. A newer StyLua can reformat dozens of files, and burying a gameplay fix inside a 30-file whitespace diff makes review impossible.
+
+Here is the safe loop when you want to move Rojo from `7.5.1` to `7.7.1` (to gain `rojo syncback`) or StyLua from `2.1.0` to `2.6.0`:
+
+1. Create a branch just for the upgrade, such as `chore/bump-stylua`.
+2. Edit one line in `rokit.toml` (or run `rokit update stylua`), then run `rokit install`.
+3. Run the tool across the repo (`stylua --check .`, `selene src tests`, `rojo build`). If the new StyLua reformats files, run `stylua .` and inspect `git diff --stat`.
+4. Commit the `rokit.toml` change and any reformat together as one focused commit, with zero gameplay edits.
+
+<Alternatives title="Ways to manage pinned tool versions" items={[
+  { name: "Rokit", what: "A toolchain manager for Roblox projects, compatible with the older Foreman and Aftman.", when: "Most Roblox repos. Roblox's own Rojo page uses it in its examples, and Beacon Yard's CI installs it with setup-rokit.", tradeoffs: "Another tool to install first. A tool must be trusted once before Rokit will run it.", link: "https://github.com/rojo-rbx/rokit" },
+  { name: "Download each binary by hand", what: "Fetch a release from GitHub and put it on your PATH.", when: "A one-off try of a tool.", tradeoffs: "Every teammate ends up with a different version, which is the problem a manager solves." },
+  { name: "mise", what: "A general toolchain manager for many languages; pesde's README recommends it for installing pesde.", when: "Projects that mix Roblox tools with other languages.", tradeoffs: "Not Roblox-specific, so fewer Roblox examples.", link: "https://github.com/pesde-pkg/pesde" }
+]} />
+
+<Ask id="pins-behind" kind="mcq" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "Read the log above. Which two tools pinned at m13-art-pass are behind their latest GitHub releases?",
+  options: [
+    "Rojo (7.5.1 vs v7.7.1) and StyLua (2.1.0 vs v2.6.0)",
+    "Selene and Wally",
+    "Rojo and Wally",
+    "StyLua and Selene"
+  ],
+  answer: 0,
+  why: [
+    "The snapshot shows Rojo and StyLua pinned below the stable versions listed in the log.",
+    "Both Selene and Wally match the stable versions in the snapshot.",
+    "The Rojo pin is behind, while the Wally pin matches the snapshot.",
+    "StyLua is behind in the log, while Selene's pin matches."
+  ],
+  hint: "Compare each line of rokit.toml with the newest release lines below it.",
+  explain: "Beacon Yard pins Rojo 7.5.1 (latest v7.7.1) and StyLua 2.1.0 (latest v2.6.0). Selene 0.32.0 and Wally 0.3.2 already match their latest releases."
+}} />
+
+</Step>
+
+<Step id="stylua" title="StyLua formats, and fails the check">
+
+<Term id="stylua" /> reprints your Luau in one fixed style<Cite id="m9-gh-stylua" />, so nobody argues about tabs or line length. Beacon Yard's choices are in `stylua.toml`:
+
+<Source at="m13-art-pass" file="game/stylua.toml" start="column_width = 120" end="collapse_simple_statement" />
+
+`stylua --check .` changes nothing. It exits 0 if every file already matches the reprint, and 1 if any would change. That exit code is what CI reads. Here it is on a clean checkout of `m13-art-pass`:
+
+<Evidence file="content/evidence/m9-pro-workflow/ci-checks.log" start="$ stylua --check ." end="exit 0" />
+
+<Ask id="column-width" kind="number" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "What column width does stylua.toml set for Beacon Yard?",
+  answer: 120,
+  unit: "columns",
+  hint: "It is the first line of the excerpt.",
+  explain: "column_width is 120. A line longer than that is wrapped by StyLua, which is why a long string or call in the repo is stacked over several lines."
+}} />
+
+</Step>
+
+<Step id="selene" title="Selene lints, and is not the test suite">
+
+<Term id="selene" /> reads your code and warns about likely mistakes, such as a variable that is never used<Cite id="m9-gh-selene" />. `selene.toml` says which standard library to trust (`std = "roblox"`). Here Selene finds an unused variable in a probe file, as the CI challenge asks you to try, and then goes quiet when the file is gone:
+
+<Evidence file="content/evidence/m9-pro-workflow/selene-probe.log" start="$ selene src" end="exit 1" />
+
+With `std = "roblox"`, Selene automatically generates its Roblox standard library and refreshes it every six hours<Cite id="m9-selene-std" />. You can force a refresh with `selene update-roblox-std`, or freeze a local `roblox.yml` file with `selene generate-roblox-std` (or set `roblox-std-source = "pinned"`) if you want offline or deterministic CI runs. When Roblox ships a brand-new API before your pinned or cached definition updates, refreshing the standard library brings Selene back in step.
+
+<Ask id="selene-warning" kind="mcq" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "The probe file has `local forgotten = 1` and nothing else uses it. What does selene src print, and what exit code does CI see?",
+  options: [
+    "A warning that forgotten is assigned a value but never used, and exit 1",
+    "Nothing, and exit 0",
+    "An error that stops the game from starting",
+    "A formatting diff"
+  ],
+  answer: 0,
+  why: [
+    "Selene reports the unused local and exits with status 1, which makes lint fail.",
+    "The unused local is enough to trigger Selene's warning and a failing status.",
+    "Selene analyzes the source for CI without starting the Roblox game.",
+    "The problem is an unused variable, while formatting is a different job."
+  ],
+  hint: "Look at the unused_variable line in the log.",
+  explain: "Selene reports warning[unused_variable] and exits 1, so CI's lint job fails until the file is fixed. Selene is a linter: it reads files and never runs the game."
+}} />
+
+</Step>
+
+<Step id="wally" title="Wally and pesde install libraries">
+
+Rokit pins programs. <Term id="wally" /> pins Luau libraries. At `m13-art-pass`, Beacon Yard's `wally.toml` lists React-lua under `[dependencies]` and ProfileStore under `[server-dependencies]`:
+
+<Source at="m13-art-pass" file="game/wally.toml" start="[dependencies]" end="ProfileStore = " />
+
+A package belongs to a **realm**. The default `[dependencies]` block installs to `Packages/`, which Rojo maps into `ReplicatedStorage` for shared use, while `[server-dependencies]` installs to `ServerPackages/`, which the project file maps under `ServerScriptService` so clients never receive it<Cite id="m9-gh-wally" />. `wally install` writes the packages and a `wally.lock`. Commit the lock file, not the folders. This is the command in the same clean checkout:
+
+<Evidence file="content/evidence/m9-pro-workflow/ci-checks.log" start="$ wally install" end="ServerPackages" />
+
+ProfileStore is `lm-loleris/profilestore` version 1.0.3, published from its GitHub repository<Cite id="m9-wally-profilestore" />. pesde reads Wally dependencies too, and its docs say to use them only in Roblox projects<Cite id="m9-pesde-dependencies" />, while its README describes it as a package manager for Luau<Cite id="m9-gh-pesde" />. Roblox lists the community tools you will meet, with links, on one page<Cite id="m9-rbx-external-tools" />.
+
+<Alternatives title="Package managers for Luau" items={[
+  { name: "Wally", what: "A package manager for Roblox with its own registry and a wally.toml, in the shape of Cargo and npm.", when: "Beacon Yard and most Roblox projects. Roblox's file-workflow page lists Wally among the community tools, and does not list pesde.", tradeoffs: "Its newest release is from June 2023, so it moves slowly.", link: "https://github.com/UpliftGames/wally" },
+  { name: "pesde", what: "A package manager for Luau, built to avoid lock-in to one runtime. Its dependency guide covers Wally packages too.", when: "Projects that want multiple runtimes, or typed package links, and teams happy to adopt a newer tool.", tradeoffs: "Another tool and registry to learn. Its docs say Wally dependencies should be used only in Roblox projects.", link: "https://docs.pesde.dev/" },
+  { name: "Copy the module in", what: "Paste a library's source into src/ and commit it.", when: "A tiny single-file helper you never plan to update.", tradeoffs: "No version number, no update path, and you now own its bugs." }
+]} />
+
+<Ask id="realm" kind="mcq" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "ProfileStore is listed under [server-dependencies]. Where does Wally put it, and what stops clients from receiving it?",
+  options: [
+    "In ServerPackages/, which the project file maps under ServerScriptService",
+    "In Packages/, which the project file maps under ReplicatedStorage",
+    "Inside src/shared",
+    "In wally.lock"
+  ],
+  answer: 0,
+  why: [
+    "Wally installs the server dependency under ServerPackages, which maps into ServerScriptService.",
+    "Packages under ReplicatedStorage are shared, while this dependency is declared in the server realm.",
+    "src/shared is project source, while Wally puts the dependency into its generated server package folder.",
+    "The lockfile records its version, while the installed modules live in ServerPackages."
+  ],
+  hint: "Look at the realm comment in wally.toml and the ServerPackages path in default.project.json.",
+  explain: "Server-realm packages install to ServerPackages/, and default.project.json maps that folder under ServerScriptService, which is never sent to players."
+}} />
+
+</Step>
+
+<Step id="luau-lsp" title="luau-lsp, and what it needs from Rojo">
+
+<Term id="luau-lsp" /> is the language server: it gives autocomplete, hover docs and type errors in VS Code. To understand `game.ReplicatedStorage.Shared`, it reads a **sourcemap**, a small JSON description of the tree that Rojo writes. The repo's editor settings turn that on:
+
+<Source at="m13-art-pass" file="game/.vscode/settings.json" start='"luau-lsp.sourcemap.enabled": true' end='"luau-lsp.sourcemap.rojoProjectFile"' />
+
+<Shot id="luau-lsp-editor" src="/media/toolchain/luau-lsp-editor.webp" app="vscode" hotspots="/media/toolchain/luau-lsp-editor.hotspots.json" alt="VS Code with CoinService.luau from beacon-yard open: --!strict on line 1, a hover box showing function playerFromHit(hit: BasePart): Player?, and Luau in the status bar.">
+The language server reads Rojo's sourcemap.
+</Shot>
+
+`.luaurc` sets every file to strict mode and defines aliases for the four source folders:
+
+<Source at="m13-art-pass" file="game/.luaurc" start='"languageMode": "strict"' end='"Loading": "src/loading"' />
+
+<Ask id="strict-mode" kind="mcq" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "What does .luaurc's \"languageMode\": \"strict\" do for the Beacon Yard repo?",
+  options: [
+    "Opts every file into strict type checking, the same as --!strict at the top of a file",
+    "Makes Rojo refuse untyped files",
+    "Formats the code",
+    "Stops the game from running with errors"
+  ],
+  answer: 0,
+  why: [
+    "The configuration sets strict as the project's default checking mode, which individual scripts can override.",
+    "Rojo maps the files without using this annotation policy to reject them.",
+    "The type checker uses .luaurc, while the formatter has its own configuration.",
+    "The stricter static check reports type errors without becoming a runtime gate."
+  ],
+  hint: "The language server and analyzer read this file.",
+  explain: "languageMode sets the default mode for the project, and each file can still say so itself. Only the type checker uses it: Studio runs untyped code the same."
+}} />
+
+The same tool runs without an editor: `luau-lsp analyze` type-checks the project from the command line so CI can block a pull request on a type error<Cite id="gh-luau-lsp" />. Starting at `m14-ship`, Beacon Yard pins `luau-lsp = "JohnnyMorganz/luau-lsp@1.70.1"` in `rokit.toml` and runs `scripts/typecheck.sh` in CI's `types` job:
+
+<Source at="m14-ship" file="game/scripts/typecheck.sh" start="rojo sourcemap default.project.json" end="src tests" />
+
+<Ask id="typecheck-sourcemap" kind="mcq" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "Why does scripts/typecheck.sh run rojo sourcemap right before luau-lsp analyze?",
+  options: [
+    "So luau-lsp knows how folders like src/shared map to DataModel paths such as game.ReplicatedStorage.Shared",
+    "Because Rojo compiles Luau into bytecode",
+    "So StyLua knows which files to format",
+    "To publish the place to Roblox"
+  ],
+  answer: 0,
+  why: [
+    "The generated sourcemap tells luau-lsp which source files correspond to the Roblox instance paths.",
+    "The command generates path mapping data, rather than compiling the scripts.",
+    "The formatter can work on files directly, while the type checker needs the engine paths.",
+    "The sourcemap is used by local checks and does not publish a place."
+  ],
+  hint: "What file does --sourcemap sourcemap.json pass to luau-lsp?",
+  explain: "Without the sourcemap, luau-lsp cannot resolve Roblox DataModel require paths like ReplicatedStorage.Shared or ServerPackages."
+}} />
+
+</Step>
+
+<Step id="board-breaks" title="Where the shadow board picture breaks">
+
+<Analogy id="toolbox-shadow-board" stage="use" />
+
+The outline on a shadow board shows which tool belongs there. Ask what it cannot tell you before you open the breakdown.
+
+<Analogy id="toolbox-shadow-board" stage="break" />
+
+<Ask id="board-lag" kind="mcq" skills={["toolchain", "beacon-yard"]} data={{
+  prompt: "rokit.toml pins Rojo 7.5.1 and Selene 0.32.0, and rokit install succeeds cleanly. Yet `rojo syncback` fails and a pinned Selene standard library can miss a newly added Roblox API. What is the lesson?",
+  options: [
+    "A pin guarantees every machine gets the same version, not that the tool or its bundled API data is up to date with newer features",
+    "The pin is broken and Rokit should be removed",
+    "rokit install silently skipped Rojo",
+    "Pins automatically upgrade themselves every six hours"
+  ],
+  answer: 0,
+  why: [
+    "Pins make versions consistent across machines, so you still need to update them deliberately for new features.",
+    "A successful install of an older version can be correct even when it lacks a desirable command.",
+    "Rojo can be installed correctly and still predate syncback.",
+    "Pinned versions stay where the project set them until someone changes the pin."
+  ],
+  hint: "Think about the difference between reproducibility and freshness.",
+  explain: "The shadow board promises every teammate holds the exact same tool version. It does not keep that version current: you still have to bump pins deliberately and refresh API definitions when the platform moves."
+}} />
+
+</Step>
+
+<Step id="run-the-tools" title="Build it: run the daily loop and test a pin bump">
+
+<Pro>
+
+Professionals run the same commands locally that CI runs, in the same order, before they push. If it passes on their machine with pinned tools, a red CI means something real.
+
+</Pro>
+
+<BuildAlong from="m13-art-pass" files={["rokit.toml"]}>
+
+<Do expect="stylua --check . prints nothing and exits 0.">
+
+In your existing Beacon Yard clone, run `stylua --check .` from the repo root.
+
+</Do>
+
+<Do expect="Selene prints 0 errors, 0 warnings and 0 parse errors.">
+
+Run `selene src tests`.
+
+</Do>
+
+<Do expect="wally install downloads the packages (18 at m13-art-pass) and creates Packages/ and ServerPackages/, neither listed by git status.">
+
+Run `wally install`, then `git status`.
+
+</Do>
+
+<Do expect="Selene prints warning[unused_variable] for forgotten, and the exit code is 1; after deleting the file it is 0 again.">
+
+Create `src/server/SeleneProbe.luau` with `local forgotten = 1` inside a function that returns 0. Run `selene src`, then delete the file and run it again.
+
+</Do>
+
+<Do expect="On a temporary branch, bumping Rojo to 7.7.1 and running rokit install makes rojo --version print 7.7.1 and rojo syncback --help work; switching back restores 7.5.1.">
+
+Practise a pin bump: create branch `chore/try-rojo-77`, change `rojo` in `rokit.toml` to `"rojo-rbx/rojo@7.7.1"`, run `rokit install`, then `rojo syncback --help`. Discard the experiment afterwards: `git checkout -- rokit.toml` restores the 7.5.1 pin, `rokit install` reinstalls the pinned tools, and `git switch -` takes you back to the branch you came from. Then delete the test branch with `git branch -D chore/try-rojo-77`. Capital `-D` is needed because the branch was never merged. It throws away the branch's commits, which is what you want for a throwaway test.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="toolchain-read" level={1} start="m13-art-pass" criteria={[
+  "You named the four pinned tools and their versions without opening a terminal",
+  "You said which pins are behind their newest release"
+]} hints={[
+  "rokit.toml is four lines.",
+  "The version log lists the newest releases."
+]}>
+
+Read `rokit.toml` and say what each tool does in one line.
+
+</Challenge>
+
+<Challenge id="toolchain-format" level={2} start="m13-art-pass" criteria={[
+  "You ran stylua --check on one file and got its exit code",
+  "You changed nothing, or you formatted in a commit by itself"
+]} hints={[
+  "Exit 0 means the file already matches; 1 means StyLua would change it.",
+  "A formatting commit should not carry a gameplay change."
+]}>
+
+Check one file with StyLua, and decide how you would commit a format change.
+
+</Challenge>
+
+<Ask id="format-commit" kind="mcq" skills={["toolchain", "git"]} data={{
+  prompt: "StyLua would reformat 30 files after you raise its pin. How do you commit that?",
+  options: [
+    "As a commit of its own, apart from any gameplay change",
+    "Together with the next gameplay change",
+    "Never, since formatting is optional",
+    "By editing the files by hand"
+  ],
+  answer: 0,
+  why: [
+    "A standalone formatting commit keeps the mass reflow separate from changes in behaviour.",
+    "Mixing formatting with gameplay changes makes the lines that affect behaviour harder to find.",
+    "If the team upgrades the formatter, a dedicated commit records the resulting format cleanup clearly.",
+    "Running the pinned formatter produces the same cleanup across the team without manual edits."
+  ],
+  hint: "Think about how a reviewer reads a diff.",
+  explain: "A format commit is pure whitespace and wrapping. Buried under a gameplay change, it hides the line that matters."
+}} />
+
+<Challenge id="toolchain-promise" level={3} start="m03-coins-count" test="toolchain" criteria={[
+  "ReplicatedStorage.Packages.Promise is a ModuleScript from the Wally package evaera/promise at 4.0.0",
+  "Shared.WallyProbe.tag() returns promise",
+  "The test prints TEST PASS for wally_promise_present, wally_probe_present and wally_probe_tag"
+]} hints={[
+  "wally install writes Packages and a lock file, but Rojo needs a $path for that folder or Studio never sees Promise.",
+  "The module checks that Promise.new and Promise.resolve are functions.",
+  "The manifest lines, the project snippet and the module are in challenges/solutions/toolchain.md."
+]}>
+
+Install a package and use it. This is the game's own challenge, `challenges/toolchain.luau`. It starts from `m03-coins-count`, but you can do it on a later checkout: the path mapping is the same idea as ServerPackages.
+
+</Challenge>
+
+<Ask id="lock-committed" kind="mcq" skills={["toolchain", "git", "beacon-yard"]} data={{
+  prompt: "After wally install, which of these should you commit?",
+  options: [
+    "wally.toml and wally.lock",
+    "ServerPackages/ and Packages/",
+    "Only the downloaded package folders",
+    "None of them"
+  ],
+  answer: 0,
+  why: [
+    "The manifest records the desired dependencies and the lockfile makes the resolved versions reproducible.",
+    "These two folders are generated during install and can be recreated from tracked dependency files.",
+    "Committing only installed files would omit the manifest and version resolution the team needs to recreate them.",
+    "Track the dependency instructions and resolution while leaving generated packages ignored."
+  ],
+  hint: "Which files let someone else get the same versions, and which can they regenerate?",
+  explain: "The manifest and the lock file record what to install. The folders can be regenerated, so .gitignore leaves them out."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="toolbox-shadow-board" stage="retire" />
+
+<Recap points={[
+  "rokit.toml pins exact tool versions (Rojo 7.5.1 and StyLua 2.1.0 at m13-art-pass, plus luau-lsp at m14-ship). Raising a pin is its own focused commit.",
+  "StyLua and Selene read files and report with an exit code; neither runs the game. Selene refreshes its Roblox standard library every six hours or when you run update-roblox-std.",
+  "Wally installs libraries by realm and commits wally.lock; pesde is the newer alternative; luau-lsp needs a Rojo sourcemap and runs in CI from m14-ship."
+]} analogies={["toolbox-shadow-board"]} review={["pins-behind", "selene-warning", "realm"]} next="m9-pro-workflow/ecosystem-tools" />
+
+<Narration>
+
+You already installed Rokit and Beacon Yard's tools in Setup. Now use them as your daily check loop. Open rokit dot toml: four lines pin Rojo, StyLua, Selene and Wally, and m14-ship adds luau-lsp. Every machine and every CI run installs those exact versions.
+
+Think of a shadow board on a workshop wall. Each tool has its outline painted on the board, so you see at once what is missing or the wrong size. Rokit checks the board.
+
+A pin can lag the newest release on purpose. Beacon Yard pins Rojo at seven point five and StyLua at two point one while newer releases exist. Raising a pin gets its own branch and commit, because a new StyLua might reformat dozens of files and bury a gameplay change.
+
+StyLua formats. Run it with the check flag and it changes nothing, exiting one if a file would change. Selene lints. It warns about an unused variable, and exits one. Neither runs the game. With std set to roblox, Selene refreshes its Roblox standard library every six hours, or whenever you run update-roblox-std.
+
+Wally installs libraries by realm. React goes into Packages for shared code, and ProfileStore goes into ServerPackages so clients never receive it. Commit the lock file, not the folders. And at m14-ship, luau-lsp reads a Rojo sourcemap and type-checks the project in CI.
+
+Remember where the shadow board breaks: a pin guarantees every teammate has the same tool version, not that the tool or its API data is up to date. Bump pins deliberately when you need newer features.
+
+</Narration>
+
+</Step>

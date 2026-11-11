@@ -1,0 +1,308 @@
+{
+  "analogies": [
+    {
+      "id": "pegboard-tools",
+      "concept": "The tool ecosystem",
+      "says": "A pegboard of tools above the workbench",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "A hook on the pegboard",
+          "real": "One tool pinned in rokit.toml, with a version"
+        },
+        {
+          "analogy": "Taking down only what the job needs",
+          "real": "A project uses Lune, darklua or roblox-ts only when it has that job"
+        },
+        {
+          "analogy": "A tool that is gone from its hook",
+          "real": "A tool whose repository says it is no longer maintained"
+        }
+      ],
+      "breaksWhen": "Pegboard tools do not care what was done before them, but build tools run in a pipeline where order and versions matter: a rule that needs a value runs after the rule that injects it, and a build needs its packages installed first",
+      "trueModel": "Ecosystem tools are separate programs that you chain: install pinned versions, install packages, transform code, build the place. Each step feeds the next, so the order and the exact versions are part of the project and belong in files that CI also reads."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "darklua",
+      "term": "darklua",
+      "short": "A command line tool that rewrites Lua and Luau files using configurable rules.",
+      "thinkOfItAs": "A find-and-replace that understands code, run on a whole folder.",
+      "body": "darklua process <input> <output> reads each Luau file, passes it through the rules in a config file (.darklua.json), and writes the result. Rules remove comments, rename variables, convert how modules are required and more, and the order of the rules can matter. It also has a bundler. It is MIT licensed and written in Rust.",
+      "related": [
+        "lune",
+        "rojo"
+      ],
+      "docs": "https://darklua.com/docs/"
+    },
+    {
+      "id": "roblox-ts",
+      "term": "roblox-ts",
+      "short": "A compiler from TypeScript to Luau for Roblox.",
+      "thinkOfItAs": "A translator that writes the Luau for you from TypeScript.",
+      "body": "A project starts with npm init roblox-ts, the compiler runs with npx rbxtsc -w, and Rojo syncs the output into Studio. Roblox API types come from the @rbxts/types package. Teams choose it for TypeScript's tools; the cost is a build step and a second language to debug.",
+      "related": [
+        "rojo",
+        "luau"
+      ],
+      "docs": "https://roblox-ts.com/docs/"
+    },
+    {
+      "id": "pesde",
+      "term": "pesde",
+      "short": "A package manager for Luau with its own registry and per-runtime package targets.",
+      "thinkOfItAs": "Wally's newer cousin that also works outside Roblox.",
+      "body": "pesde reads a pesde.toml manifest, installs packages that target Roblox or Lune, and can install Wally packages through a wally_indices list. It is MIT licensed and still before version 1.0.",
+      "related": [
+        "wally",
+        "rokit"
+      ],
+      "docs": "https://docs.pesde.dev"
+    }
+  ],
+  "tools": [
+    {
+      "id": "darklua",
+      "name": "darklua",
+      "category": "Code transformer",
+      "what": "Rewrites Lua and Luau files with an ordered list of rules, and can bundle files.",
+      "why": "Convert how modules are required, remove comments or rename variables across a folder before building a place.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "url": "https://darklua.com/docs/",
+      "verify": "darklua --version",
+      "alternatives": [
+        {
+          "name": "Rojo plus plain Luau",
+          "what": "No transform step; Rojo syncs your files as they are.",
+          "when": "Most projects.",
+          "tradeoffs": "Code cannot be shared between a place and a Lune script when requires differ.",
+          "link": "https://rojo.space/docs/v7/"
+        }
+      ]
+    },
+    {
+      "id": "roblox-ts",
+      "name": "roblox-ts",
+      "category": "Language",
+      "what": "A TypeScript to Luau compiler with Roblox type definitions.",
+      "why": "Teams that already write TypeScript get its editor tools and type system for Roblox code.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "url": "https://roblox-ts.com/docs/",
+      "verify": "npx rbxtsc --version",
+      "alternatives": [
+        {
+          "name": "Luau",
+          "what": "The language Roblox runs, with type annotations and strict mode.",
+          "when": "Most studios and every Roblox doc example.",
+          "tradeoffs": "Fewer ecosystem tools than TypeScript.",
+          "link": "https://luau.org"
+        }
+      ]
+    },
+    {
+      "id": "pesde",
+      "name": "pesde",
+      "category": "Package manager",
+      "what": "A package manager for Luau with a registry, per-runtime targets and Wally compatibility.",
+      "why": "New projects that also run Luau outside Roblox, or that mix pesde and Wally packages.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "url": "https://docs.pesde.dev",
+      "verify": "pesde --version",
+      "alternatives": [
+        {
+          "name": "Wally",
+          "what": "The established Roblox package manager with a GitHub-hosted registry.",
+          "when": "Most studios today.",
+          "tradeoffs": "Roblox only. Latest release is from 2023.",
+          "link": "https://github.com/UpliftGames/wally"
+        }
+      ]
+    },
+    {
+      "id": "mantle",
+      "name": "Mantle",
+      "category": "Infrastructure as code",
+      "what": "Publishes Roblox places, game passes, and products automatically from a config file.",
+      "why": "It was used to keep an experience's configuration in files. Its README now says it is no longer maintained.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "url": "https://github.com/blake-mealey/mantle",
+      "alternatives": [
+        {
+          "name": "Open Cloud calls from Lune or CI",
+          "what": "Call the Open Cloud APIs directly from a script.",
+          "when": "New projects. Learn the raw APIs, then wrap only what you repeat.",
+          "tradeoffs": "You write and keep the glue code.",
+          "link": "https://create.roblox.com/docs/cloud"
+        }
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "et-lune-docs",
+      "title": "Lune documentation",
+      "publisher": "Lune",
+      "url": "https://lune-org.github.io/docs",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-lune-security",
+      "title": "Lune: Security",
+      "publisher": "Lune documentation",
+      "url": "https://lune-org.github.io/docs/getting-started/4-security/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-lune-roblox",
+      "title": "Lune: The Roblox Library",
+      "publisher": "Lune documentation",
+      "url": "https://lune-org.github.io/docs/roblox/1-introduction/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-darklua-start",
+      "title": "darklua: Getting started",
+      "publisher": "darklua documentation",
+      "url": "https://darklua.com/docs/getting-started/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-darklua-rules",
+      "title": "darklua: Rules",
+      "publisher": "darklua documentation",
+      "url": "https://darklua.com/docs/rules/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-darklua-require",
+      "title": "darklua: convert_require",
+      "publisher": "darklua documentation",
+      "url": "https://darklua.com/docs/rules/convert_require/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-rts-quick",
+      "title": "roblox-ts: Quick Start",
+      "publisher": "roblox-ts",
+      "url": "https://roblox-ts.com/docs/quick-start/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-wally",
+      "title": "UpliftGames/wally",
+      "publisher": "GitHub",
+      "url": "https://github.com/UpliftGames/wally",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-pesde",
+      "title": "pesde documentation",
+      "publisher": "pesde",
+      "url": "https://docs.pesde.dev",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-cargo-deps",
+      "title": "Specifying dependencies (caret requirements)",
+      "publisher": "The Cargo Book",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-selene-roblox",
+      "title": "selene: Roblox",
+      "publisher": "selene documentation",
+      "url": "https://kampfkarren.github.io/selene/roblox.html",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-stylua",
+      "title": "JohnnyMorganz/StyLua (configuration)",
+      "publisher": "GitHub",
+      "url": "https://github.com/JohnnyMorganz/StyLua#configuration",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-darklua-config",
+      "title": "darklua: Configuration overview",
+      "publisher": "darklua documentation",
+      "url": "https://darklua.com/docs/config/",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "et-mantle",
+      "title": "blake-mealey/mantle",
+      "publisher": "GitHub",
+      "url": "https://github.com/blake-mealey/mantle",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "qr-et-caret-zero",
+      "lesson": "m9-pro-workflow/ecosystem-tools",
+      "kind": "mcq",
+      "skills": [
+        "ecosystem-tools"
+      ],
+      "data": {
+        "prompt": "A manifest asks for 0.4.2 with no prefix. Which release does it accept?",
+        "options": [
+          "0.4.9",
+          "0.5.0",
+          "1.0.0",
+          "0.3.9"
+        ],
+        "answer": 0,
+        "hint": "Below 1.0.0, which number is the breaking one?",
+        "explain": "A bare version is a caret requirement. For 0.4.2 it means at least 0.4.2 and below 0.5.0, so 0.4.9 fits."
+      }
+    },
+    {
+      "id": "qr-et-lune-trust",
+      "lesson": "m9-pro-workflow/ecosystem-tools",
+      "kind": "mcq",
+      "skills": [
+        "ecosystem-tools",
+        "security"
+      ],
+      "data": {
+        "prompt": "What can a Lune script you downloaded do when you run it?",
+        "options": [
+          "Anything your user account can do, including reading your files",
+          "Only read the folder it is in",
+          "Only call the Roblox website",
+          "Nothing until you approve each action"
+        ],
+        "answer": 0,
+        "hint": "Is Lune a sandbox?",
+        "explain": "Lune scripts have full access to the device. Read untrusted scripts first or run them in a sandbox, container or virtual machine."
+      }
+    }
+  ]
+}

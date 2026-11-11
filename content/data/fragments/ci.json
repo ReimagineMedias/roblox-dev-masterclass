@@ -1,0 +1,8 @@
+{
+  "citations": [
+    { "id": "m9-gh-understand-actions", "title": "Understanding GitHub Actions", "publisher": "GitHub Docs", "url": "https://docs.github.com/en/actions/get-started/understand-github-actions", "accessed": "2026-11-23" },
+    { "id": "m9-gh-workflow-syntax", "title": "Workflow syntax for GitHub Actions", "publisher": "GitHub Docs", "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax", "accessed": "2026-11-23" },
+    { "id": "m9-gh-protected-branches", "title": "About protected branches", "publisher": "GitHub Docs", "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches", "accessed": "2026-11-23" },
+    { "id": "m9-gh-setup-rokit", "title": "CompeyDev/setup-rokit", "publisher": "GitHub", "url": "https://github.com/CompeyDev/setup-rokit", "accessed": "2026-11-23" }
+  ]
+}

@@ -1,0 +1,444 @@
+---
+title: "Continuous integration: every check, blocking"
+module: m9-pro-workflow
+order: 6
+kind: tool
+minutes: 70
+prereqs:
+  - m9-pro-workflow/toolchain
+  - m-1-before-you-start/pre-github
+objectives:
+  - Read a GitHub Actions YAML workflow (on, jobs, runs-on, needs, steps, uses, run) and name Beacon Yard's nine m14-ship jobs
+  - Say the difference between a red job, a failed workflow and a blocked merge, and turn on GitHub branch protection with required status checks
+  - Turn each local check red on purpose, read its message, and fix it
+summary: Read Beacon Yard's nine CI jobs, set up branch protection with every check required and see what the workflow does not test.
+milestone: m14-ship
+---
+
+<Step id="yaml-primer" title="Ten lines of GitHub Actions YAML">
+
+Before reading Beacon Yard's full workflow, learn the seven words every GitHub Actions file uses<Cite id="m9-gh-understand-actions" />. A workflow is a `.yml` file in `.github/workflows/`<Cite id="m9-gh-workflow-syntax" />:
+
+```yaml
+name: check                    # Display name shown in the Actions tab
+on: [push, pull_request]       # Events that start this workflow
+jobs:                          # One or more jobs; they run in parallel by default
+  lint:                        # Job id
+    runs-on: ubuntu-latest     # Fresh virtual machine image (Linux)
+    steps:                     # Ordered list of steps inside the job
+      - uses: actions/checkout@v4  # Reusable action: downloads your repository
+      - run: selene src tests      # Shell command; exit code 0 passes, non-zero fails
+  build:
+    needs: lint                # Optional: wait until the 'lint' job passes first
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rojo build -o build/game.rbxlx
+```
+
+Indentation matters in YAML (two spaces per level). Without `needs`, jobs start at the same time on separate fresh machines.
+
+<Ask id="yaml-needs" kind="mcq" skills={["ci"]} data={{
+  prompt: "In the ten-line workflow above, what does `needs: lint` under `build` do?",
+  options: [
+    "Makes the build job wait until the lint job finishes and passes",
+    "Installs Selene inside the build job",
+    "Runs build and lint at the same time",
+    "Allows the build job to ignore lint failures"
+  ],
+  answer: 0,
+  why: [
+    "The dependency makes build wait for lint, and the default skips build if lint fails.",
+    "needs links jobs, while software installation belongs to a step inside a job.",
+    "The dependency prevents build from starting alongside its required lint job.",
+    "The default dependency behavior requires the lint job to succeed before build runs."
+  ],
+  hint: "Jobs run in parallel unless one names another with needs.",
+  explain: "needs creates an explicit dependency between jobs. If lint fails, GitHub skips build instead of wasting runner minutes."
+}} />
+
+</Step>
+
+<Step id="nine-jobs" title="Beacon Yard's nine jobs at m14-ship">
+
+Every time someone pushes or opens a pull request, GitHub runs `.github/workflows/ci.yml` on fresh Linux machines. The <Term id="ci" /> idea is that a machine nobody has touched is the judge. Here is the entire file at `m14-ship`, which is also what `main` runs:
+
+<Diagram id="ci-parallel-jobs" title="Beacon Yard's nine parallel CI jobs" desc="A Push or PR triggers three parallel lanes of GitHub Actions checks (code quality: commits, format, lint, types; repo guards: ids, challenges, actions-pinned; place builds: build, milestones), all feeding into required status checks before a merge to main." width={480} height={210} caption="All nine jobs run in parallel with no needs dependencies; branch protection blocks merges until every required check passes.">
+<Node id="trigger" x={6} y={75} w={76} h={56} side="client" label="Push / PR" sub="ci.yml" />
+<Node id="quality" x={156} y={10} w={164} h={50} side="server" label="Code quality" sub="commits, format, lint, types" />
+<Node id="guards" x={156} y={78} w={164} h={50} side="data" label="Repo guards" sub="ids, challenges, pinned" />
+<Node id="builds" x={156} y={146} w={164} h={50} side="shared" label="Place builds" sub="build (2), milestones (15)" />
+<Node id="gate" x={394} y={75} w={80} h={56} side="server" label="Merge gate" sub="branch rules" />
+<Edge from="trigger" to="quality" side="server" />
+<Edge from="trigger" to="guards" side="data" />
+<Edge from="trigger" to="builds" side="shared" />
+<Edge from="quality" to="gate" side="server" />
+<Edge from="guards" to="gate" side="data" />
+<Edge from="builds" to="gate" side="shared" />
+</Diagram>
+
+<Source at="m14-ship" file="game/.github/workflows/ci.yml" start="name: ci" end="run: node scripts/check-actions-pinned.mjs" />
+
+None of the nine jobs sets `needs`, so they can run in parallel. Each checks out the repo. Jobs that need Roblox development tools install the versions pinned in `rokit.toml` with `CompeyDev/setup-rokit`<Cite id="m9-gh-setup-rokit" />.
+
+Notice what the workflow gained on top of `m13-art-pass`:
+
+- **`commit subjects`**: runs only on pull requests. It runs `node scripts/check-commit-range.mjs` over every commit in the pull request and fails if any subject is not a Conventional Commit, in the shape `type(scope): lowercase description`, for example `ci: check that every commit follows conventional commits`. A commit like `Respawn coins after 3 seconds` turns this job red, and so does one bad commit in the middle of a long branch. On a plain push with no pull request the job is skipped, and GitHub counts a skipped required check as passing.
+- **`types`**: installs Wally packages and runs `bash scripts/typecheck.sh`, which uses `luau-lsp analyze` against sourcemaps for `src/`, `tests/` and `unit/`.
+- **`lint` and `build` for tests**: `lint` also runs `selene unit`, and `build` compiles both `default.project.json` and `test.project.json` (the Jest-Lua test place).
+
+The workflow also runs `challenges` to check the challenge index and `actions-pinned` to check that Actions dependencies use commit hashes. Neither job launches Roblox.
+
+<Ask id="job-count" kind="mcq" skills={["ci", "beacon-yard"]} data={{
+  prompt: "A pull request passes a string to a function that expects a number in a `--!strict` module. Which job in Beacon Yard's ci.yml catches that mistake?",
+  options: [
+    "types (type check), because it runs scripts/typecheck.sh with luau-lsp analyze",
+    "format, because StyLua checks types",
+    "ids, because it checks scripts/check-ids.mjs",
+    "build, because Rojo type-checks every Luau file"
+  ],
+  answer: 0,
+  why: [
+    "The types job runs the Luau checker, which can see the source argument and parameter types disagree.",
+    "StyLua formats text and does not type-check the call.",
+    "The id guard checks for account-bound literals rather than argument types.",
+    "Rojo assembles the place tree, while luau-lsp checks the call's types."
+  ],
+  hint: "Look at which job invokes scripts/typecheck.sh.",
+  explain: "StyLua formats whitespace, Selene lints code patterns, check-ids guards against real account numbers, and Rojo builds the tree. Only the types job runs luau-lsp analyze."
+}} />
+
+</Step>
+
+<Step id="same-commands" title="The commands are yours too">
+
+<Concept analogy="ci">
+
+CI is an inspector at the workshop door. Whatever arrives gets the same checklist, whoever sent it.
+
+</Concept>
+
+<Analogy id="ci" stage="use" />
+
+The checklist is the same commands you run locally before pushing. Here are the core four on a clean checkout of `m13-art-pass` with the pinned tools (at `m14-ship`, you also run `bash scripts/typecheck.sh`):
+
+<Evidence file="content/evidence/m9-pro-workflow/ci-checks.log" start="$ stylua --check ." end="built file" />
+
+<Ask id="same-four" kind="match" skills={["ci", "beacon-yard"]} data={{
+  prompt: "Match each CI job to the command it runs.",
+  pairs: [
+    ["format", "stylua --check ."],
+    ["lint", "selene src tests"],
+    ["id guard", "node scripts/check-ids.mjs"],
+    ["build", "rojo build default.project.json -o build/beacon-yard.rbxlx"]
+  ],
+  hint: "Read each command line in the evidence log above.",
+  explain: "Each job runs the same command you can run locally. The build job also runs wally install first, and at m14-ship builds test.project.json too."
+}} />
+
+</Step>
+
+<Step id="exit-codes" title="Exit codes become red and green">
+
+CI knows nothing about your code. It only reads each command's <Term id="exit-code">exit code</Term>: 0 is green, anything else is red. Here is Selene on a file with an unused variable, and the other three checks failing on purpose too:
+
+<Evidence file="content/evidence/m9-pro-workflow/ci-failures.log" start="## 2. lint" end="exit 1" />
+
+The same log tries each check:
+
+<Evidence file="content/evidence/m9-pro-workflow/ci-failures.log" start="## 3. id guard" end="exit 1" />
+
+A failing command fails its step, which fails its job, which fails the workflow. There is a way to hide that: a step marked `continue-on-error` is allowed to fail without failing the job<Cite id="m9-gh-workflow-syntax" />. Beacon Yard uses it nowhere, so every check is a real check.
+
+<Ask id="red-where" kind="mcq" skills={["ci", "beacon-yard"]} data={{
+  prompt: "You push a file containing `local id = 123456789` in src/shared. Which job goes red?",
+  options: [
+    "The id guard, because it finds a nine-digit number outside the Ids files",
+    "The build, because Rojo rejects numbers",
+    "The format job, because the number is too long",
+    "None; CI does not read numbers"
+  ],
+  answer: 0,
+  why: [
+    "The literal matches the guard's numeric pattern in a tracked source file outside the allowed location.",
+    "Rojo can build source containing numbers, but the course guard rejects this one.",
+    "The number can be formatted correctly and still fail the ID policy.",
+    "The ID check explicitly scans tracked text for long numeric literals."
+  ],
+  hint: "Read check 3 in the log.",
+  explain: "scripts/check-ids.mjs fails on any nine-digit number or asset URL outside Ids.luau, so a real account id cannot slip into a commit."
+}} />
+
+</Step>
+
+<Step id="blocking" title="Red is not the same as blocked">
+
+A red job tells you something is wrong. It does not stop anyone. To make a check **block**, you turn on a branch protection rule (or a repository ruleset) for `main` and mark each job as a required status check<Cite id="m9-gh-protected-branches" />:
+
+1. On GitHub, open your repository and click **Settings**.
+2. In the left sidebar under **Code and automation**, click **Branches**, then **Add branch protection rule** (or open **Rules > Rulesets > New branch ruleset**).
+3. Enter `main` as the **Branch name pattern**.
+4. Tick **Require status checks to pass before merging** (and optionally **Require branches to be up to date before merging**).
+5. Search for and add the check names that have run on the repository. Add all nine: `commit subjects`, `format`, `lint`, `type check`, `id guard`, `challenge index`, `build`, `every milestone tag` and `actions pinned`. A name only appears in the search after the job has run once, so open one pull request first. A job you leave off the list can fail and the merge still goes through.
+6. Click **Create** or **Save changes**.
+
+Until you do that, a red check is only a loud suggestion.
+
+<Alternatives title="Where checks can run" items={[
+  { name: "GitHub Actions", what: "Workflows in .github/workflows, run on GitHub's machines for pushes and pull requests.", when: "Repos hosted on GitHub. Roblox's place CI/CD demo uses it, with Rojo, Selene and StyLua.", tradeoffs: "Tied to GitHub, and the versions of the actions you call need updating by hand.", link: "https://github.com/Roblox/place-ci-cd-demo" },
+  { name: "GitLab CI/CD", what: "Pipelines described in .gitlab-ci.yml, run by GitLab.", when: "Repos hosted on GitLab, including many company and university servers.", tradeoffs: "A different file format, so a workflow does not copy across.", link: "https://docs.gitlab.com/ci/" },
+  { name: "Git hooks on your machine", what: "Scripts Git runs before a commit or a push.", when: "Catching a format slip in two seconds, before the push.", tradeoffs: "Nobody has to install them and anyone can skip them, so they cannot be the only check.", link: "https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks" },
+  { name: "No automation", what: "A person reads every change and runs the commands.", when: "A solo project in its first week.", tradeoffs: "It works until the one day the person is tired." }
+]} />
+
+<Ask id="protect-main" kind="mcq" skills={["ci", "git"]} data={{
+  prompt: "The lint job fails on a pull request. What stops the merge?",
+  options: [
+    "Branch protection (or a ruleset) with Require status checks to pass before merging enabled for lint",
+    "The red job itself, even with no required status check",
+    "The format job",
+    "Rojo"
+  ],
+  answer: 0,
+  why: [
+    "Require lint as a status check on the protected branch so a failing lint run blocks merging.",
+    "A failed job can just report a result unless a branch rule requires it.",
+    "Passing format does not clear a required lint check.",
+    "Rojo builds the place and has no say in GitHub's merge rules."
+  ],
+  hint: "Who decides which checks are required?",
+  explain: "A failed job only reports. The repository owner turns on Require status checks to pass before merging and picks which jobs block the merge."
+}} />
+
+</Step>
+
+<Step id="every-tag" title="One job checks every milestone">
+
+Beacon Yard's milestones are a stack of git tags, and each tag has to build and pass the checks, or a learner who starts there hits a broken lesson. The `milestones` job runs `scripts/check-milestones.sh`. For each tag it makes a temporary worktree, installs packages where there is a `wally.lock`, and runs StyLua, Selene, the id guard and a Rojo build. Here is the real run on 2026-11-23:
+
+<Evidence file="content/evidence/m9-pro-workflow/check-milestones.log" start="PASS m00-baseplate" end="PASS m01-first-parts" />
+
+<Evidence file="content/evidence/m9-pro-workflow/check-milestones.log" start="check-milestones: 15 tag(s) passed" end="exit 0" />
+
+<Ask id="tag-count" kind="number" skills={["ci", "beacon-yard"]} data={{
+  prompt: "How many milestone tags passed in that run?",
+  answer: 15,
+  unit: "tags",
+  hint: "The last line before the exit code says it.",
+  explain: "The script reported 15 tags passed: m00 to m14, one per milestone. Every new tag joins the same run."
+}} />
+
+</Step>
+
+<Step id="ci-breaks" title="Where the inspector picture breaks">
+
+<Analogy id="ci" stage="use" />
+
+An inspector tests what is on the checklist. Think about what is not on Beacon Yard's before you open the breakdown.
+
+<Analogy id="ci" stage="break" />
+
+<Ask id="what-ci-misses" kind="mcq" skills={["ci", "beacon-yard"]} data={{
+  prompt: "A pull request sets COIN_VALUE to 5000 in Config.luau. Format, lint, type check, id guard and build all pass. What does CI say?",
+  options: [
+    "All green: none of the jobs plays the game or checks whether that coin value is balanced",
+    "Red, because the number is too high",
+    "Red, because Rojo notices a gameplay change",
+    "It asks a human to review"
+  ],
+  answer: 0,
+  why: [
+    "The configured checks pass because they do not evaluate whether 5,000 coins is a balanced reward.",
+    "A numeric value can be valid source and still cause a gameplay problem that needs a playtest.",
+    "Rojo builds the place from that value without judging the resulting economy.",
+    "The automatic jobs can all finish green before a human investigates the change."
+  ],
+  hint: "Does any job check how much a coin should be worth?",
+  explain: "CI formats, lints, type-checks and builds both place files, including test.project.json, but it does not run Roblox itself. Playtests (RunGameTests) and Jest-Lua specs still run inside Studio (or through Open Cloud Luau Execution, which this repo does not wire up in CI)."
+}} />
+
+<Pro>
+
+Studios add checks whenever a bug slips through: a type check, a unit test, a size limit. From `m14-ship` on, Beacon Yard runs `luau-lsp analyze` and builds the Jest-Lua unit-test place (`test.project.json`) in CI, while keeping the actual Jest-Lua and playtest runs in Studio (running them in CI requires Open Cloud Luau Execution against a staging place, which the next lesson explains).
+
+</Pro>
+
+</Step>
+
+<Step id="read-it-yourself" title="Build it: turn each check red, then green">
+
+First, make sure your `build/` folder exists using the command for your operating system:
+
+<Platforms>
+
+<Platform os="windows">
+
+```powershell
+New-Item -ItemType Directory -Force build
+```
+
+</Platform>
+
+<Platform os="macos">
+
+```bash
+mkdir -p build
+```
+
+</Platform>
+
+<Platform os="linux">
+
+```bash
+mkdir -p build
+```
+
+</Platform>
+
+</Platforms>
+
+<BuildAlong from="m14-ship" files={[".github/workflows/ci.yml"]}>
+
+<Do expect="All five commands exit 0 before you start.">
+
+In a clean checkout run `wally install` first, because the Rojo project maps the `Packages` and `ServerPackages` folders and the build needs them. Then run `stylua --check .`, `selene src tests`, `node scripts/check-ids.mjs`, and `rojo build default.project.json -o build/beacon-yard.rbxlx`.
+
+</Do>
+
+<Do expect="stylua --check prints a diff showing the extra spaces and exits 1; after stylua on the file it exits 0.">
+
+Create `src/shared/Messy.luau` containing `local  x   =  1` and `return   x`. Run `stylua --check .`, then `stylua src/shared/Messy.luau`, then delete the file.
+
+</Do>
+
+<Do expect="selene prints warning[unused_variable] and exits 1; with the file deleted it exits 0.">
+
+Create the Selene probe from `challenges/solutions/ci.md` in `src/server/`. Run `selene src tests`, then delete it.
+
+</Do>
+
+<Do expect="The id guard prints the file, the line and the number, and exits 1.">
+
+Write `local id = 123456789` in a new file under `src/shared`. Run `node scripts/check-ids.mjs`, then delete the file.
+
+</Do>
+
+<Do expect="Rojo prints that the $path could not be turned into an Instance, and exits 1; restoring the file makes it exit 0.">
+
+Change `src/loading` in `default.project.json` to a folder that does not exist. Run `rojo build`, then restore the file with `git checkout -- default.project.json` (or `git restore default.project.json`).
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ci-read" level={1} start="m14-ship" criteria={[
+  "You named the nine jobs at m14-ship and said what each runs",
+  "You said which two jobs install Wally packages first"
+]} hints={[
+  "Look for wally install in ci.yml.",
+  "Compare the step names with the commands in the log."
+]}>
+
+Read `.github/workflows/ci.yml` at `m14-ship` and write one line for each job.
+
+</Challenge>
+
+<Challenge id="ci-versions" level={2} start="m14-ship" criteria={[
+  "You found the version of actions/checkout and of actions/upload-artifact that ci.yml uses",
+  "You looked up the newest release of each on its GitHub page and wrote down the gap",
+  "You said who decides when to raise them"
+]} hints={[
+  "ci.yml pins each action to a commit hash and marks the release in a trailing comment, `# v4` for both.",
+  "On 2026-11-23 the newest tags were v7.0.1 for checkout and v7.0.2 for upload-artifact."
+]}>
+
+Pins in a workflow lag like pins in `rokit.toml`. Measure how far.
+
+</Challenge>
+
+<Ask id="check-the-actions" kind="mcq" skills={["ci", "beacon-yard"]} data={{
+  prompt: "ci.yml pins actions/checkout to a commit hash that its comment labels v4, and the newest release is v7.0.1. What does that mean for Beacon Yard's CI?",
+  options: [
+    "It still runs the v4 line of the action; moving to v7 is a deliberate change to test, like raising a tool pin",
+    "CI is broken",
+    "GitHub upgrades it automatically on every run",
+    "The workflow cannot run until it is upgraded"
+  ],
+  answer: 0,
+  why: [
+    "The workflow still requests the v4 commit, so moving to a new major version takes an explicit edit.",
+    "A newer release existing does not by itself break the configured action.",
+    "The hash in the workflow controls the requested action version on each run.",
+    "An available upgrade does not stop the currently configured action from running."
+  ],
+  hint: "A hash pins one exact release, and the comment says which.",
+  explain: "A workflow calls an action by tag or commit hash, so it keeps using that exact version until someone changes the line. Raise it on a branch and let CI check itself."
+}} />
+
+<Challenge id="ci-four-reds" level={3} start="m14-ship" criteria={[
+  "Each of format, lint, id guard and build was made to fail on purpose, one at a time, and the exit code was 1",
+  "Each was fixed, and all four commands exit 0 together at the end",
+  "git status is clean, and no probe file is left behind",
+  "You can say what each message told you to do"
+]} hints={[
+  "Do them one at a time, and restore with git checkout -- default.project.json or by deleting the probe.",
+  "The log in this lesson shows all four messages.",
+  "The written steps are in challenges/solutions/ci.md."
+]}>
+
+Make the four checks red and green again. The grader is the commands themselves: each prints its own pass or fail through its exit code, so there is no Luau test, and GitHub is the checker for the push. The steps are in `challenges/solutions/ci.md`.
+
+</Challenge>
+
+<Ask id="clean-after" kind="mcq" skills={["ci", "git"]} data={{
+  prompt: "You finished the four-reds challenge. What should git status show?",
+  options: [
+    "Nothing to commit, with no probe files and the project file restored",
+    "The probe files, committed for later",
+    "A modified default.project.json",
+    "A new build/ folder"
+  ],
+  answer: 0,
+  why: [
+    "The probes and temporary project edit should be gone, leaving the challenge checkout clean.",
+    "Committing a deliberately broken probe would leave the test fixture in the project.",
+    "The exercise's temporary project edit needs to be restored.",
+    "build is ignored, so generated files there should stay out of status."
+  ],
+  hint: "The probes were experiments.",
+  explain: "A probe is deleted and the project file restored. build/ is git-ignored, so it would not show anyway."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="ci" stage="retire" />
+
+<Recap points={[
+  "A GitHub Actions YAML file declares on, jobs, runs-on, needs, steps, uses and run. At m14-ship, ci.yml runs nine jobs: commits (named commit subjects, pull requests only), format, lint, types, ids, challenges, build, milestones and actions-pinned.",
+  "CI reads exit codes: 0 is green, anything else is red. A red job blocks merges only after you enable branch protection with Require status checks to pass before merging, and only the jobs you add to the required list block.",
+  "CI only checks its checklist: it type-checks and builds test.project.json, but does not run Roblox itself, so playtests and Jest-Lua still run in Studio unless you add Open Cloud Luau Execution."
+]} analogies={["ci"]} review={["same-four", "protect-main", "what-ci-misses"]} next="m9-pro-workflow/deploy" />
+
+<Narration>
+
+Every time someone pushes to Beacon Yard, GitHub runs a file called ci dot yml on fresh Linux machines. At m14-ship, nine jobs can run in parallel. One checks that every commit message in a pull request is a conventional commit. The others format, lint, type-check, guard IDs, check the challenge index, build both places, check the milestone tags and verify that Actions are pinned.
+
+A GitHub Actions workflow uses a few simple keywords: on says when to start, jobs lists the work, runs-on picks the machine, needs orders jobs when one depends on another, uses calls a reusable action, and run executes a shell command.
+
+Think of an inspector at the workshop door. Whatever arrives gets the same checklist, whoever sent it. And the checklist is not magic. It is the same commands you run locally: stylua with the check flag, selene, scripts typecheck, the id guard, and rojo build.
+
+CI only reads exit codes. Zero is green. Anything else is red. Put an unused variable in a file and selene exits one. Put a nine-digit number outside the ids file and the id guard exits one.
+
+But red is not the same as blocked. Open Settings, then Branches, add a branch protection rule for main, and tick Require status checks to pass before merging, then add every job to the list.
+
+And remember what the inspector misses: Beacon Yard's CI builds the test place and checks types, but it does not run the game in Roblox. A pull request that sets the coin value to five thousand still passes green. CI is only as strong as its checklist.
+
+</Narration>
+
+</Step>

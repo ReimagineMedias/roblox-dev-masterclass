@@ -1,0 +1,483 @@
+---
+title: "Ecosystem tools: Lune, darklua, roblox-ts"
+module: m9-pro-workflow
+order: 5
+kind: tool
+minutes: 70
+prereqs:
+  - m9-pro-workflow/toolchain
+objectives:
+  - Say what Lune, darklua and roblox-ts each do, and when a studio reaches for each one
+  - Compare Wally and pesde, and read a version requirement such as 0.7.5 or ^1.2.3
+  - Read Beacon Yard's selene.toml and stylua.toml and say what each setting does
+  - Check a tool's repository and say honestly whether it is still maintained
+summary: Meet the tools around Rojo that studios actually use. Run a Lune script, see what darklua rewrites, compare roblox-ts with Luau, choose between Wally and pesde, and check each tool's maintenance state before you depend on it.
+milestone: m06-drone-wrench
+---
+
+<Step id="the-pegboard" title="A pegboard of tools">
+
+A workshop wall has a pegboard. Every tool has a hook, and you take down only what the job needs. The Roblox ecosystem works like that. Rojo, Rokit, StyLua and Selene are already on your wall. This lesson adds the tools you will see on other studios' walls:
+
+<Analogy id="pegboard-tools" stage="introduce" />
+
+- **Lune** runs Luau scripts outside Roblox: build scripts, deploy scripts, admin tools.
+- **darklua** rewrites Luau files with rules, for example to change how modules are required.
+- **roblox-ts** compiles TypeScript to Luau, for teams that prefer TypeScript.
+- **Wally** and **pesde** install other people's libraries.
+- **Mantle** deployed whole experiences from a config file. Its state needs a careful look, which comes later.
+
+<Ask id="tool-match" kind="match" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "Match each job to the tool you would take off the pegboard.",
+  pairs: [
+    ["Read rokit.toml and print the pinned tools from a terminal", "Lune"],
+    ["Strip comments and rewrite requires across a folder of Luau files", "darklua"],
+    ["Write the game in TypeScript and get Luau out", "roblox-ts"],
+    ["Download ProfileStore at a pinned version into the project", "Wally or pesde"]
+  ],
+  hint: "One of these runs scripts, one rewrites files, one is a different language, one downloads libraries.",
+  explain: "Lune is a runtime for scripts, darklua is a code transformer, roblox-ts is a compiler, and Wally and pesde are package managers."
+}} />
+
+</Step>
+
+<Step id="lune" title="Lune: Luau with a terminal">
+
+<Term id="lune" /> is a standalone Luau runtime. It runs `.luau` files from a terminal, with built-in libraries for the filesystem, networking, JSON and TOML, and the command line<Cite id="et-lune-docs" />. It ships as one small executable. It is not Roblox: its own docs list running full Roblox games outside Roblox as a non-goal. Its security page warns that any script you run has full access to your device<Cite id="et-lune-security" />. It can also read and write place and model files, which is why studios use it for build and deploy scripts<Cite id="et-lune-roblox" />.
+
+Beacon Yard already has something a script could read. Its tools are pinned in one file.
+
+<Source at="m06-drone-wrench" file="game/rokit.toml" start="[tools]" end="wally" />
+
+<Ask id="pinned-count" kind="number" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "How many tools does Beacon Yard's rokit.toml pin at the m06 milestone?",
+  answer: 4,
+  unit: "tools",
+  hint: "Count the lines under [tools] above.",
+  explain: "Rojo, StyLua, Selene and Wally: four lines, each pinned to an exact version so every machine and CI run uses the same tools."
+}} />
+
+</Step>
+
+<Step id="lune-script" title="Write your first Lune script">
+
+Lune is installed the same way as the rest of your toolchain, with Rokit<Cite id="et-lune-docs" />. A script that parses `rokit.toml` is about ten lines.
+
+```luau
+-- tools/tools.luau: list the tools this project pins in rokit.toml.
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+
+local manifest = serde.decode("toml", fs.readFile("rokit.toml"))
+local names = {}
+for name in manifest.tools do
+	table.insert(names, name)
+end
+table.sort(names)
+for _, name in names do
+	print(name, manifest.tools[name])
+end
+```
+
+<BuildAlong from="m06-drone-wrench" files={["tools/tools.luau", "rokit.toml"]}>
+
+<Do expect="rokit.toml gains a lune line, and lune --version prints a version number inside the repo folder.">
+
+In your clone, run `rokit add lune`.
+
+</Do>
+
+<Do expect="The file exists in a tools folder next to src.">
+
+Save the script above as `tools/tools.luau`.
+
+</Do>
+
+<Do expect="Five lines print in alphabetical order: lune (the one you just added), rojo, selene, stylua and wally, each with its owner, name and version.">
+
+Run `lune run tools/tools`.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="lune-trust" kind="mcq" skills={["ecosystem-tools"]} data={{
+  prompt: "A stranger sends you a handy .luau script. What do Lune's own docs say you should know before you run it?",
+  options: [
+    "It has full access to your files and programs, so read it first or run it in a sandbox, container or virtual machine",
+    "Lune always asks permission before touching files",
+    "Scripts can only read the folder they live in",
+    "It is safe because it is Luau and not Python"
+  ],
+  answer: 0,
+  why: [
+    "A Lune program can access the device, so inspect it first or isolate it before running it.",
+    "Lune does not make every file operation wait for your approval.",
+    "The script's working folder does not act as a security sandbox.",
+    "The runtime's permissions matter even when the language is Luau."
+  ],
+  hint: "Lune is a general-purpose runtime, not Studio's sandbox.",
+  explain: "Lune's security page says any script you run has full access to your device and suggests a sandbox, a container or a virtual machine for untrusted scripts. A Lune script is a program, so treat it like one."
+}} />
+
+</Step>
+
+<Step id="darklua" title="darklua: rewrite the code before it ships">
+
+<Term id="darklua" /> reads Lua and Luau files, passes each through a list of rules, and writes new files. The command is `darklua process <input> <output>`, with an optional config file<Cite id="et-darklua-start" />. Rules do things like remove comments, rename variables, or convert how a module is required<Cite id="et-darklua-rules" />. They run one after another, and the docs warn that the order sometimes matters<Cite id="et-darklua-config" />.
+
+The most useful rule for Roblox is `convert_require`. Code written with file paths or aliases can be turned into the instance paths Roblox needs<Cite id="et-darklua-require" />. This cell shows the idea in ten lines. Real darklua reads a config file and your project's sourcemap.
+
+<Run id="require-rewrite" expect={`local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Thing = require("@other/Thing")`}>
+
+```luau
+-- The idea behind darklua's convert_require: rewrite a require that uses a
+-- file alias into the form the target understands. Real darklua reads a
+-- config file and a sourcemap; this is only the idea.
+local aliases = {
+	["@shared"] = 'game:GetService("ReplicatedStorage").Shared',
+	["@server"] = 'game:GetService("ServerScriptService").Server',
+}
+
+local function rewrite(line: string): string
+	local result = string.gsub(line, 'require%("(@%w+)/([%w_]+)"%)', function(alias: string, name: string)
+		local root = aliases[alias]
+		if root == nil then
+			return nil
+		end
+		return "require(" .. root .. "." .. name .. ")"
+	end)
+	return result
+end
+
+print(rewrite('local Config = require("@shared/Config")'))
+print(rewrite('local Thing = require("@other/Thing")'))
+```
+
+</Run>
+
+<Ask id="darklua-unknown" kind="mcq" skills={["ecosystem-tools"]} data={{
+  prompt: "The second line has an alias the table does not know. Why does the cell leave it alone instead of guessing?",
+  options: [
+    "A rewrite tool should change only what it understands; a wrong guess would ship broken code",
+    "Luau cannot rewrite text",
+    "Aliases that start with @ are always illegal",
+    "gsub can only change one line"
+  ],
+  answer: 0,
+  why: [
+    "Leaving the unknown alias unchanged avoids inventing a path the transformer cannot verify.",
+    "Luau can rewrite the known alias, and this callback deliberately skips the unknown one.",
+    "The issue is missing mapping information rather than whether the alias starts with @.",
+    "The substitution can scan the input, and returning nil keeps this particular match unchanged."
+  ],
+  hint: "What would a guess do to a require that points nowhere?",
+  explain: "The callback returns nil, which keeps the original text. A transformer that guesses can turn a visible error into a hidden one."
+}} />
+
+</Step>
+
+<Step id="roblox-ts" title="roblox-ts: another language on the same road">
+
+<Term id="roblox-ts" /> compiles TypeScript to Luau. A project starts with `npm init roblox-ts`, the compiler runs with `npx rbxtsc -w`, and Rojo syncs the output into Studio, so it slots into the workflow you already know<Cite id="et-rts-quick" />. Teams pick it for TypeScript's tooling and types, or because the team already writes TypeScript elsewhere.
+
+Its cost is a second language and a build step between your source and what Studio runs, so you debug code that was generated for you. Roblox's API types also come from a separate package, @rbxts/types. Its state needs checking too, as a later step shows.
+
+<Alternatives items={[
+  { name: "Luau (plain)", what: "The language Roblox runs. Type annotations and strict mode are built in.", when: "Most studios, and everything in this course. It is the fastest path from an idea to Studio and every Roblox doc example is in it.", tradeoffs: "Luau's type checker is younger than TypeScript's and has fewer ecosystem tools.", link: "https://luau.org" },
+  { name: "roblox-ts", what: "TypeScript compiled to Luau, with Roblox types from the @rbxts packages.", when: "Teams that already write TypeScript and want its editor tools, and that accept a compile step.", tradeoffs: "A second language and toolchain. Its stable release is 3.0.0 from 2024, with newer development builds on npm's next tag.", link: "https://roblox-ts.com/docs/" },
+  { name: "Luau plus darklua", what: "Write Luau, then transform the files with rules before building.", when: "Code that must run in more than one place, such as a Roblox place and a Lune script.", tradeoffs: "One more pipeline step to pin and debug.", link: "https://darklua.com/docs/" }
+]} />
+
+<Ask id="ts-cost" kind="mcq" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "If Beacon Yard were rewritten in roblox-ts instead of plain Luau, which would be a real cost?",
+  options: [
+    "A compile step, and debugging code that was generated from your source",
+    "It cannot call Roblox services",
+    "It cannot be used with Rojo",
+    "It makes the game run slower than any Luau"
+  ],
+  answer: 0,
+  why: [
+    "The team adds a compilation step and may need to trace generated Luau back to the TypeScript source.",
+    "The generated Luau can still call Roblox services.",
+    "A roblox-ts project can build its Luau and sync the output through Rojo.",
+    "The definite extra work is compilation and debugging, rather than a guaranteed runtime slowdown."
+  ],
+  hint: "Think about what sits between your source file and what Studio runs.",
+  explain: "roblox-ts calls the same services and syncs through Rojo. The cost is the build step and a second language to debug."
+}} />
+
+</Step>
+
+<Step id="packages" title="Wally or pesde">
+
+Both tools download libraries into your project. <Term id="wally" /> is the established one. Its registry is a GitHub repository, its manifest is `wally.toml`, and Beacon Yard uses it from `m10-memory` to install ProfileStore (and from `m09-react-shop` for React-lua)<Cite id="et-wally" />. <Term id="pesde" /> is newer. It supports packages that target Roblox or Lune, can install Wally packages through a `wally_indices` list, and has its own registry<Cite id="et-pesde" />.
+
+Both read a version requirement. In Wally, a bare `1.2.3` means the same as `^1.2.3`, which matches Cargo's rule<Cite id="et-wally" /><Cite id="et-cargo-deps" />. The rule is about what a safe upgrade is: the leftmost non-zero number must not change.
+
+<Alternatives items={[
+  { name: "Wally", what: "Package manager for Roblox with a GitHub-hosted registry and a lockfile.", when: "The default in most studios today, and what Roblox's own guides mention.", tradeoffs: "Roblox only. Its latest release, 0.3.2, is from 2023, though the repository is still updated.", link: "https://github.com/UpliftGames/wally" },
+  { name: "pesde", what: "Package manager for Luau with its own registry and per-runtime targets.", when: "New projects that also run Luau outside Roblox, or that want to install Wally packages and pesde packages together.", tradeoffs: "Pre-1.0 (0.7.x), with a smaller registry. Read its docs for the version you install.", link: "https://docs.pesde.dev" },
+  { name: "Vendoring", what: "Copy the library's files into your repository by hand.", when: "One tiny dependency, or a library you will fork.", tradeoffs: "No version check and no upgrade path. You own every fix." }
+]} />
+
+<Ask id="caret-predict" kind="predict" skills={["ecosystem-tools"]} data={{
+  prompt: "A manifest asks for 0.7.5. Which is the first release it refuses?",
+  code: "requirement  first refused\n1.2.3        2.0.0\n^1.2.3       2.0.0\n0.7.5        ?",
+  lang: "luau",
+  options: ["0.8.0", "1.0.0", "0.7.6", "0.7.10"],
+  answer: 0,
+  why: [
+    "For this caret range, 0.8.0 is the first version outside the allowed 0.7 patch releases.",
+    "The range already excludes 0.8.0, which comes before 1.0.0.",
+    "0.7.6 is a newer patch in the same 0.7 range, so it is allowed.",
+    "Patch 10 is newer than patch 5 and still belongs to the allowed 0.7 range."
+  ],
+  hint: "Below 1.0.0, the minor number is the breaking one.",
+  explain: "For a version that starts with 0, a caret requirement keeps the minor number fixed, so 0.7.5 accepts 0.7.9 and refuses 0.8.0. This is why pre-1.0 tools break more often on updates."
+}} />
+
+<Run id="caret-demo" expect={`1.2.3 refuses 2.0.0 and later
+^1.2.3 refuses 2.0.0 and later
+0.7.5 refuses 0.8.0 and later
+0.0.3 refuses 0.0.4 and later`}>
+
+```luau
+-- What does a requirement allow? Find the first release it refuses.
+local function firstRefused(requirement: string): string
+	local major, minor, patch = string.match(requirement, "^%^?(%d+)%.(%d+)%.(%d+)$")
+	local a, b, c = tonumber(major) :: number, tonumber(minor) :: number, tonumber(patch) :: number
+	if a > 0 then
+		return string.format("%d.0.0", a + 1)
+	elseif b > 0 then
+		return string.format("0.%d.0", b + 1)
+	end
+	return string.format("0.0.%d", c + 1)
+end
+
+for _, requirement in { "1.2.3", "^1.2.3", "0.7.5", "0.0.3" } do
+	print(requirement .. " refuses " .. firstRefused(requirement) .. " and later")
+end
+```
+
+</Run>
+
+<Ask id="profilestore-range" kind="mcq" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "From m10-memory, Beacon Yard's wally.toml asks for lm-loleris/profilestore@1.0.3. A later wally update may install which of these?",
+  options: ["1.9.0, but never 2.0.0", "Only exactly 1.0.3", "2.0.0, because it is newer", "Nothing; Wally never updates"],
+  answer: 0,
+  why: [
+    "The caret range accepts compatible 1.x releases at or above 1.0.3 and excludes 2.0.0.",
+    "The lockfile can pin the installed version, while the manifest's range accepts more than one.",
+    "A higher major version falls outside the caret range even if it is newer.",
+    "An update can resolve a newer version when the manifest's range allows it."
+  ],
+  hint: "A bare version is a caret requirement.",
+  explain: "A bare 1.0.3 means ^1.0.3, which accepts any release that is at least 1.0.3 and below 2.0.0. The lockfile pins the exact version that was installed, so the update happens only when someone runs it."
+}} />
+
+</Step>
+
+<Step id="configs" title="Two tiny config files">
+
+Two of the tools on your wall are configured by files small enough to read in a breath. Beacon Yard's are at the top of the repository.
+
+<Source at="m06-drone-wrench" file="game/selene.toml" start="std" end="std" />
+
+<Source at="m06-drone-wrench" file="game/stylua.toml" start="column_width" end="collapse_simple_statement" />
+
+`std = "roblox"` tells Selene to use Roblox's globals, such as `game` and `Vector3`, instead of plain Lua 5.1. Selene generates that definition itself and refreshes it every six hours, which needs an internet connection. A project can pin it with `roblox-std-source = "pinned"`<Cite id="et-selene-roblox" />. StyLua's seven settings are the same as its defaults, so the file records the style instead of changing it<Cite id="et-stylua" />.
+
+<Ask id="stylua-defaults" kind="number" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "StyLua's defaults are column_width 120, Unix line endings, Tabs, indent_width 4, AutoPreferDouble, Always and Never. How many of Beacon Yard's seven settings differ from them?",
+  answer: 0,
+  unit: "settings",
+  hint: "Compare the file above with the defaults in the question, one line at a time.",
+  explain: "None differ. Writing defaults down still helps: a new contributor sees the style in one place, and a future StyLua release cannot silently change it."
+}} />
+
+<Ask id="stylua-fix" kind="fix" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "A teammate changes stylua.toml and CI's stylua --check starts failing on every Luau file. Which line broke it?",
+  lines: [
+    "column_width = 120",
+    "line_endings = \"Unix\"",
+    "indent_type = \"Spaces\"",
+    "quote_style = \"AutoPreferDouble\""
+  ],
+  lang: "toml",
+  answer: 2,
+  fixed: "indent_type = \"Tabs\"",
+  hint: "Beacon Yard's files are indented with a character that is not a space.",
+  explain: "The repository is formatted with tabs. With Spaces, StyLua wants every indent rewritten, so the check fails on every file. The formatter's file and the committed code must agree."
+}} />
+
+</Step>
+
+<Step id="where-pegboard-breaks" title="Where the pegboard breaks">
+
+<Analogy id="pegboard-tools" stage="use" />
+
+A pegboard tool does not care what you used before it. Build tools do. Answer before you read the breakdown.
+
+<Analogy id="pegboard-tools" stage="break" />
+
+<Ask id="rule-order" kind="mcq" skills={["ecosystem-tools"]} data={{
+  prompt: "darklua's docs warn that the order of rules sometimes matters. What would go wrong if a rule that computes constant expressions ran before the rule that injects the constant's value?",
+  options: [
+    "It would find nothing to compute, because the value is not there yet",
+    "darklua would refuse to start",
+    "The output would be larger",
+    "Nothing; rules are independent"
+  ],
+  answer: 0,
+  why: [
+    "The compute rule can only fold values that already exist, so injection has to come first.",
+    "The pipeline can start and still miss an optimization because the input has not yet been rewritten.",
+    "The important effect is that the compute rule misses the value before it is injected.",
+    "Each rule receives the previous rule's output, so order can change the result."
+  ],
+  hint: "Think of two steps that feed each other.",
+  explain: "Rules run one by one and each feeds the next, so inject the value first, then compute with it. A pipeline is not a pegboard: order and versions matter."
+}} />
+
+</Step>
+
+<Step id="maintenance" title="Is it still alive?">
+
+Before a team puts a tool in its pipeline, someone opens the repository and looks: the last release, the last commit, open issues, the README's first lines. The table below is what that check showed on 2026-11-23.
+
+<Reference id="tool-state" title="Tool state on 2026-11-23" api={[
+  { name: "Lune", signature: "v0.11.1, 21 Oct 2026, MPL-2.0", summary: "Active. Recent release and commits." },
+  { name: "darklua", signature: "v0.19.0, 10 Jun 2026, MIT", summary: "Active. The last release is five months old; the last push was 13 Jul 2026." },
+  { name: "roblox-ts", signature: "v3.0.0, 12 Sep 2024, MIT", summary: "Stable release is over two years old. Development builds are on npm's next tag (latest 1 Oct 2026) and the repository was pushed to on 30 Oct 2026. Active, but check which build you need." },
+  { name: "Wally", signature: "v0.3.2, 5 Jun 2023, MPL-2.0", summary: "Last release is three years old. Repository pushed to on 12 Oct 2026. Roblox's own guides still list it." },
+  { name: "pesde", signature: "v0.7.5, 22 Nov 2026, MIT", summary: "Very active. Pre-1.0, so expect changes." },
+  { name: "Mantle", signature: "v0.11.18, 14 Mar 2025, MIT", summary: "Its README says it is no longer maintained and not to expect fixes or replies. Do not start a new project on it." },
+  { name: "Rojo", signature: "v7.7.1, 2 Oct 2026, MPL-2.0", summary: "Active. Beacon Yard pins 7.5.1, two minor versions behind." }
+]}>
+
+Dates and versions come from each project's GitHub releases page and README, read on that day. Mantle's notice is the first thing its README says<Cite id="et-mantle" />. These facts go stale quickly, so repeat the check yourself.
+
+</Reference>
+
+<Pro>
+
+A studio pins every tool to an exact version in `rokit.toml`, upgrades one tool at a time with the tests running, and keeps a short list of who owns each tool. When a tool turns out to be abandoned, they plan the move before it breaks. For Mantle, that means learning the Open Cloud APIs it called. The deploy lesson shows the calls.
+
+</Pro>
+
+<Ask id="abandoned" kind="mcq" skills={["ecosystem-tools"]} data={{
+  prompt: "A tool's README starts with 'no longer maintained'. Your build already uses it and works. What is the best next step?",
+  options: [
+    "Pin it, note the risk, and plan a replacement before the day it breaks",
+    "Ignore the notice because it works today",
+    "Delete the project",
+    "Wait for the maintainers to answer an issue"
+  ],
+  answer: 0,
+  why: [
+    "Keep the known working version and plan a replacement before you depend on an unavailable fix.",
+    "Working today tells you little about whether the next platform change will break it.",
+    "You can preserve the working build while you look for a maintained substitute.",
+    "A retired project may not provide an answer or patch, so make your own fallback plan."
+  ],
+  hint: "Working today is not the same as safe to depend on.",
+  explain: "An unmaintained tool keeps working until an API it calls changes. Pin the version so it does not move under you, write down what replaces it, and move at a calm time. Mantle's README says not to expect replies or fixes."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="eco-lune-pins" level={1} start="m06-drone-wrench with Lune installed" criteria={[
+  "tools/tools.luau prints the tools sorted by name",
+  "It also prints how many tools are pinned",
+  "It exits with an error when a tool's version string has no @ in it"
+]} hints={[
+  "process.exit(1) from @lune/process ends the script with a failure code.",
+  "string.find(value, \"@\", 1, true) does a plain search.",
+  "Count in the loop that already prints."
+]}>
+
+Turn the listing script into a check a CI job could run.
+
+</Challenge>
+
+<Challenge id="eco-darklua" level={2} start="m06-drone-wrench with darklua installed (rokit add seaofvoices/darklua)" criteria={[
+  "A .darklua.json that lists the remove_comments rule",
+  "darklua process src out writes a copy of the Luau files in out",
+  "No comment lines remain in the out copy, and src is unchanged"
+]} hints={[
+  "The config is a JSON object with a rules array.",
+  "The process command takes an input path and an output path.",
+  "Delete out afterwards, or add it to .gitignore; it is build output."
+]}>
+
+Process the game's code through one darklua rule and check what changed.
+
+</Challenge>
+
+<Ask id="wally-range" kind="mcq" skills={["ecosystem-tools", "beacon-yard"]} data={{
+  prompt: "Why does the level 3 challenge compare 1.9.0 and 1.10.0 as numbers?",
+  options: [
+    "As text, 1.10.0 sorts before 1.9.0, so a text compare picks the wrong release",
+    "Because version numbers cannot contain letters",
+    "Because Wally refuses two-digit numbers",
+    "It does not; the challenge only tests 1.9.0"
+  ],
+  answer: 0,
+  why: [
+    "Comparing the numeric components puts minor version 10 after minor version 9.",
+    "Version parsing uses numbers here so the minor components compare correctly.",
+    "Two-digit components are valid, and comparing them as text gives the wrong order.",
+    "The point of the comparison is to handle a case where 1.10.0 must rank above 1.9.0."
+  ],
+  hint: "Which comes first alphabetically, 1.1 or 1.9?",
+  explain: "Alphabetical order puts 1.10.0 before 1.9.0 because the character 1 sorts before 9. Compare each part as a number."
+}} />
+
+<Challenge id="ecosystem-tools" level={3} start="m14-ship" test="ecosystem-tools" criteria={[
+  "challenges/work/version_req.luau treats 1.2.3 and ^1.2.3 as the same caret rule",
+  "A version below 1.0.0 keeps its left-most non-zero number fixed",
+  "~1.2.3 allows patch changes only and =1.2.3 allows exactly 1.2.3",
+  "Parts are compared as numbers and junk input returns false",
+  "The ecosystem-tools challenge prints TEST PASS for all seven checks"
+]} hints={[
+  "The stock file compares the two strings for equality.",
+  "Split each version into three numbers with string.match, then compare part by part.",
+  "Build the first refused version from the requirement, then require the release to be below it."
+]}>
+
+Write the rule your package manager uses to decide which updates are safe. Start from the `m14-ship` tag in the game repo, then run it with `game.ServerScriptService.RunGameTests:Invoke("ecosystem-tools")`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="pegboard-tools" stage="retire" />
+
+<Recap points={[
+  "Lune runs Luau scripts outside Roblox with full file access, darklua rewrites code with ordered rules, and roblox-ts compiles TypeScript to Luau at the cost of a build step.",
+  "Wally and pesde both read caret version requirements, where below 1.0.0 the minor number is the breaking one. Beacon Yard's wally.toml and rokit.toml pin exactly what CI uses.",
+  "Check a tool's repository before you depend on it: Mantle is unmaintained, roblox-ts's stable release is two years old, and Wally's last release is from 2023."
+]} analogies={["pegboard-tools"]} review={["tool-match", "pinned-count", "caret-predict", "profilestore-range", "abandoned"]} next="m9-pro-workflow/ci" />
+
+<Narration>
+
+A workshop wall has a pegboard. Every tool has a hook, and you take down only what the job needs. This lesson adds the tools you will see on other studios' walls.
+
+Lune is Luau with a terminal. It reads files, calls the internet and parses JSON and TOML, so a build script can be written in the same language as the game. It has full access to your computer, so read a stranger's script before you run it.
+
+darklua rewrites Luau files with a list of rules, and the order of the rules matters. roblox-ts compiles TypeScript into Luau. Teams use it if they already love TypeScript, and they pay for it with a build step and a second language.
+
+Wally and pesde download libraries. Both read version requirements. A bare one point two point three means the caret rule: any newer release, as long as the leftmost non-zero number stays the same. Below one point zero, that means the minor number. Beacon Yard's StyLua file shows another useful habit: it writes down the defaults, so the style is visible.
+
+Last, look before you depend. Mantle's own README says it is no longer maintained. roblox-ts has a stable release from two years ago and development builds since. Wally's last release was in twenty twenty-three. Pin every tool, upgrade one at a time, and plan a way out before a tool breaks.
+
+</Narration>
+
+</Step>

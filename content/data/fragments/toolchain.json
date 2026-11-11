@@ -1,0 +1,27 @@
+{
+  "analogies": [
+    {
+      "id": "toolbox-shadow-board",
+      "concept": "Pinned tool versions",
+      "says": "A shadow board: each tool's outline is painted on the wall",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The painted outline of each tool", "real": "A line in rokit.toml: the tool and its exact version" },
+        { "analogy": "Checking the board when you open the shop", "real": "rokit install on every machine and in CI" },
+        { "analogy": "A tool that is missing or the wrong size", "real": "A tool that is not installed, or an older version than the pin" }
+      ],
+      "breaksWhen": "The board shows every teammate holds the same pinned version, not that the tool or its API data is current: pinned Rojo 7.5.1 lacks rojo syncback from 7.7, and a pinned Selene standard library misses newer Roblox APIs until you refresh it",
+      "trueModel": "A pin guarantees reproducibility across machines and CI. It does not guarantee freshness: when you need a newer command or updated Roblox API definitions, bump one pin on its own branch or refresh the standard library."
+    }
+  ],
+  "citations": [
+    { "id": "m9-selene-std", "title": "Roblox Guide", "publisher": "Selene Documentation", "url": "https://kampfkarren.github.io/selene/roblox.html", "accessed": "2026-11-23" },
+    { "id": "m9-gh-wally", "title": "UpliftGames/wally", "publisher": "GitHub", "url": "https://github.com/UpliftGames/wally", "accessed": "2026-11-23" },
+    { "id": "m9-gh-pesde", "title": "pesde-pkg/pesde", "publisher": "GitHub", "url": "https://github.com/pesde-pkg/pesde", "accessed": "2026-11-23" },
+    { "id": "m9-pesde-dependencies", "title": "Specifying Dependencies", "publisher": "pesde docs", "url": "https://docs.pesde.dev/guides/dependencies/", "accessed": "2026-11-23" },
+    { "id": "m9-wally-profilestore", "title": "ProfileStore on GitHub (the source of lm-loleris/profilestore)", "publisher": "GitHub (MadStudioRoblox/ProfileStore)", "url": "https://github.com/MadStudioRoblox/ProfileStore", "accessed": "2026-11-23" },
+    { "id": "m9-gh-stylua", "title": "JohnnyMorganz/StyLua", "publisher": "GitHub", "url": "https://github.com/JohnnyMorganz/StyLua", "accessed": "2026-11-23" },
+    { "id": "m9-gh-selene", "title": "Kampfkarren/selene", "publisher": "GitHub", "url": "https://github.com/Kampfkarren/selene", "accessed": "2026-11-23" },
+    { "id": "m9-rbx-external-tools", "title": "Third-party tools", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/external-tools", "accessed": "2026-11-23" }
+  ]
+}

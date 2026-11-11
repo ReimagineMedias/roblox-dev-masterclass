@@ -1,0 +1,47 @@
+{
+  "glossary": [
+    {
+      "id": "roblox-group",
+      "term": "Group (community)",
+      "short": "A Roblox account that many people belong to. It can own experiences, assets and Robux, and its roles decide who may do what.",
+      "thinkOfItAs": "A company that holds the yard's lease, with key cards for its staff.",
+      "body": "Creating a group costs 100 Robux. Members get one or more roles, and each role carries permissions such as Edit experiences, Publish experiences, Manage API keys or Manage and spend group revenue. A game owned by a group stays with the team when one person leaves.",
+      "related": ["group-role", "experience", "asset-privacy"],
+      "docs": "https://create.roblox.com/docs/projects/groups"
+    },
+    {
+      "id": "group-role",
+      "term": "Group role",
+      "short": "A named set of permissions inside a group, such as Builder or Deploy bot, ranked from lowest to highest.",
+      "thinkOfItAs": "A key card that opens some doors in the yard and not others.",
+      "body": "Roles are listed in hierarchy order. Some permissions, such as Manage roles, only reach roles below your own highest role. Granting Manage roles, Assign or remove roles from members, Manage access to this group's resources, Manage and spend group revenue or Delete Data Stores for experiences needs two-step verification.",
+      "related": ["roblox-group", "api-key"],
+      "docs": "https://create.roblox.com/docs/projects/groups"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "yard-lease",
+      "concept": "Moving an experience into a group",
+      "says": "Signing the yard's lease over to a company",
+      "side": "data",
+      "maps": [
+        { "analogy": "The company", "real": "The Roblox group" },
+        { "analogy": "The lease", "real": "Ownership of the experience: its game id, place ids, URL and revenue" },
+        { "analogy": "Staff key cards", "real": "Roles and their permissions" },
+        { "analogy": "Tools on your personal tab", "real": "Assets uploaded under your own account, such as the wrench swing animation" }
+      ],
+      "breaksWhen": "When a building is sold, what is bolted to the floor usually goes with it. On Roblox the lease moves but every asset keeps its own owner, and some things, such as built-in rbxasset files and Open Use meshes, were never on anyone's tab",
+      "trueModel": "A transfer moves the experience and keeps its game id, place ids and URL. Assets are owned separately: animations, packages and private modules owned by your account are re-owned under the group, Restricted assets need the game's permission, and an API key acts with the access of the account that made it."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-game-ownership-transfer",
+      "title": "Game ownership transfer",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/game-ownership-transfer",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

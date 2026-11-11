@@ -1,0 +1,358 @@
+---
+title: "Rojo and Git day to day"
+module: m9-pro-workflow
+order: 1
+kind: tool
+minutes: 70
+prereqs:
+  - m-1-before-you-start/pre-git
+  - m0-orientation/setup-3
+objectives:
+  - Read default.project.json as the map from folders to services, and use rojo serve, build, sourcemap and syncback day to day
+  - Compare Rojo, Argon, Studio's Script Sync and Team Create, and say which source of truth each one gives you
+  - Use a branching strategy, milestone tags and worktrees, and resolve a real text merge conflict in Git
+summary: Use Rojo and Git day to day on Beacon Yard. Read default.project.json, understand rojo syncback and the course's 7.5.1 pin, compare alternatives, adopt a branching strategy, and practise resolving a merge conflict.
+milestone: m13-art-pass
+---
+
+<Step id="the-map" title="A file that maps folders to services">
+
+You already installed Rokit, Rojo and the Studio plugin in Setup, and you met commits and branches in Module -1. This lesson is about using them every day on a real project.
+
+Open `default.project.json` in Beacon Yard and read it like a street map. Each `$path` says which folder on your disk becomes which place in the game's tree.
+
+<Source at="m13-art-pass" file="game/default.project.json" start='"ReplicatedStorage": {' end='"$path": "src/client"' />
+
+<Term id="rojo" /> reads this file, and its docs describe the format<Cite id="m9-rojo-docs" />. It is a community tool, not a Roblox product: a local server plus a Studio plugin, with commands that build places and sourcemaps from the same map<Cite id="m9-rbx-rojo" />. Because the code is plain files, it works with Git, any editor, a linter and CI.
+
+<Ask id="map-client" kind="mcq" skills={["rojo", "beacon-yard"]} data={{
+  prompt: "In Beacon Yard's project file, where does src/client end up in Studio?",
+  options: [
+    "StarterPlayer.StarterPlayerScripts.Client",
+    "ServerScriptService.Server",
+    "ReplicatedStorage.Shared",
+    "Workspace"
+  ],
+  answer: 0,
+  why: [
+    "The project puts src/client under StarterPlayerScripts in the Client instance.",
+    "ServerScriptService.Server is the destination for server source.",
+    "ReplicatedStorage.Shared maps the shared files rather than the client folder.",
+    "Workspace holds the world, while the project maps the client code to StarterPlayerScripts."
+  ],
+  hint: "Find the folder whose $path is src/client.",
+  explain: "The StarterPlayer entry maps src/client to StarterPlayerScripts, under a folder named Client. Server code is under ServerScriptService and shared code under ReplicatedStorage."
+}} />
+
+</Step>
+
+<Step id="daily-loop" title="The daily Rojo loop: serve, build, sourcemap">
+
+Day to day you run three Rojo commands. Start `rojo serve` in your repo folder and click **Connect** in the Rojo plugin (localhost, port 34872) so every save in `src/` updates Explorer live. Run `rojo build` whenever `default.project.json` or uploaded meshes change, or when you need a fresh `.rbxlx` file to open or upload. Run `rojo sourcemap` so `luau-lsp` knows what `game.ReplicatedStorage.Shared` resolves to<Cite id="gh-luau-lsp" />.
+
+<Shot id="rojo-connected" src="/media/rojo-and-git/rojo-connected.webp" app="studio" hotspots="/media/rojo-and-git/rojo-connected.hotspots.json" alt="Studio with the Rojo plugin showing Connected to the beacon-yard project on localhost port 34872, and Explorer open on ReplicatedStorage, Shared, Config.">
+Saves under src/ flow into this place.
+</Shot>
+
+<Evidence file="content/evidence/m9-pro-workflow/rojo-commands.log" start="$ rojo serve" end="Visit" />
+
+<Analogy id="rojo-photocopier" stage="use" />
+
+<Evidence file="content/evidence/m9-pro-workflow/rojo-commands.log" start="$ rojo sourcemap" end="exit 0" />
+
+<Evidence file="content/evidence/m9-pro-workflow/ci-checks.log" start="$ mkdir -p build" end="built file" />
+
+The built place file is output, not source: at `m13-art-pass` it is 2,199,083 bytes of noisy XML that Git cannot diff cleanly, so `build/` and `*.rbxlx` stay in `.gitignore`.
+
+<Ask id="place-is-output" kind="mcq" skills={["rojo", "git", "beacon-yard"]} data={{
+  prompt: "The built place is 2,199,083 bytes at m13-art-pass. Why is build/ in .gitignore instead of the repo?",
+  options: [
+    "It is output you can rebuild from the files, and Git cannot show a useful diff of it",
+    "Git cannot store files that large",
+    "Roblox forbids committing places",
+    "Studio refuses to open committed places"
+  ],
+  answer: 0,
+  why: [
+    "The place can be rebuilt from tracked source, and its generated diff adds little insight.",
+    "The concern is useful review and reproducibility, rather than Git's ability to hold a file of this size.",
+    "The repository chooses to ignore the generated output, which is a workflow decision.",
+    "Studio can open a place file regardless of whether Git tracks it."
+  ],
+  hint: "If you can regenerate a file, do you need its history?",
+  explain: "The project file and src/ are the source; the place is rebuilt from them. Committing it would add noise to every diff."
+}} />
+
+</Step>
+
+<Step id="who-owns-the-truth" title="Alternatives and rojo syncback">
+
+Every file-based setup answers one question: where does the source of truth live? Roblox's docs name three answers. In a **Studio-native** workflow the place on Roblox is the truth and Script Sync copies scripts out. In a **partially managed** workflow Git owns the code and Roblox owns the art and level. In a **fully managed** workflow Git owns everything and CI publishes the places<Cite id="m9-rbx-file-workflows" />. Rojo's own docs say that nearly every older alternative has been deprecated or left unmaintained, and name Lune, rbxmk, Argon and Lync as what remains<Cite id="m9-rojo-alternatives" />.
+
+<Alternatives title="Ways to get code out of the place and into files" items={[
+  { name: "Rojo", what: "A community tool: a local server and Studio plugin that sync files into Studio, plus builds from a project file.", when: "Teams with Git, linters and CI. Roblox's docs recommend partially managed Rojo for most teams that use Git, and Rojo's own docs call it the de facto standard for file syncing.", tradeoffs: "Two tools to keep in step, and one-way by default. Version 7.7 added `rojo syncback`, which pulls an existing place back into files; the 7.5.1 this course pins does not have it.", link: "https://rojo.space/docs/v7/" },
+  { name: "Argon", what: "A community CLI with two-way sync, builds and CI helpers (its README lists them).", when: "People who want two-way sync of scripts and other instances in a Rojo-style project.", tradeoffs: "A smaller community than Rojo, and not the tool Roblox's docs describe.", link: "https://argon.wiki/" },
+  { name: "Studio Script Sync", what: "Roblox's own sync of scripts and folders to files on your disk, in both directions.", when: "Small teams that want files and Git for code but stay in Studio for everything else. The docs call it a good fit for fewer than five creators on a single-place game.", tradeoffs: "Only scripts and folders sync, so models, parts, attributes and tags are not in Git; two people editing one synced script can overwrite each other.", link: "https://create.roblox.com/docs/scripting/sync" },
+  { name: "Team Create only", what: "Live collaborative editing in Studio, with no files.", when: "Building, level design and art, with several people in one place.", tradeoffs: "No review of every change, and no diffs. Studio's Version History is your undo.", link: "https://create.roblox.com/docs/projects/collaboration" }
+]} />
+
+Script Sync's limits are in its own docs<Cite id="m9-rbx-script-sync" />, and Studio's Version History is the undo for a Team Create session<Cite id="m9-rbx-version-history" />. Argon has its own repository<Cite id="m9-argon" />.
+
+What if you already built half a game in Studio and want to bring it into Git? That is what **`rojo syncback`** does. Introduced in Rojo 7.7 (the latest GitHub release on 2026-11-23 is `v7.7.1`, published 2 Oct 2026), `rojo syncback default.project.json --input my-place.rbxl` reads a saved place file and writes its scripts, models and properties back into the folders mapped by your project file. You can control which properties and paths sync back with `syncbackRules` in `default.project.json`.
+
+Syncback can overwrite and remove files in your source folders. Start from a clean branch and run it with `--dry-run --list` first: it prints what it would add or remove and writes nothing. Run it for real only when that list looks right, then check `git diff` before you commit.
+
+Beacon Yard pins Rojo `7.5.1` in `rokit.toml` so every milestone log and command matches one fixed version. Because `7.5.1` predates `syncback`, running it on this repo's pinned tool prints an error until you bump the pin to `7.7.1` (the Toolchain lesson shows how to bump a pin cleanly):
+
+<Evidence file="content/evidence/m9-pro-workflow/rojo-commands.log" start="$ rojo syncback --help" end="exit 2" />
+
+<Ask id="syncback-version" kind="mcq" skills={["rojo", "beacon-yard"]} data={{
+  prompt: "You want rojo syncback to turn an existing Studio place into project files. Beacon Yard pins Rojo 7.5.1, while the latest release is 7.7.1. What happens if you run it without bumping the pin?",
+  options: [
+    "Rojo 7.5.1 reports that it does not know the syncback command; you need Rojo 7.7 or later",
+    "It works and creates src/",
+    "It publishes the place",
+    "It asks you to log in"
+  ],
+  answer: 0,
+  why: [
+    "The pinned Rojo predates syncback, so it reports an unknown command.",
+    "A compatible Rojo version is needed before syncback can generate source files.",
+    "syncback extracts a project and is separate from publishing a place.",
+    "The pinned CLI fails at command parsing, before login could matter."
+  ],
+  hint: "Look at the rojo syncback line in the evidence log, and compare the pinned version with 7.7.1.",
+  explain: "The log shows `Found argument 'syncback' which wasn't expected` for 7.5.1. Syncback arrived in Rojo 7.7, so you raise the pin in rokit.toml to 7.7.1 and run rokit install first."
+}} />
+
+</Step>
+
+<Step id="branching-strategy" title="Branching strategy, tags and worktrees">
+
+In Module -1 you learned commits and branches. On a real game, a **branching strategy** keeps `main` always buildable and ready to ship<Cite id="m9-git-book-branching" />:
+
+- **`main` stays green.** Never experiment directly on `main`. Every change lands through a short-lived branch and a pull request.
+- **One branch, one job.** Name branches `type/short-topic`, such as `fix/coin-debounce` or `feat/shield-hud`. Small branches finish in hours or a couple of days, so they rarely collide.
+- **Tags mark milestones and releases.** A tag never moves. Beacon Yard tags every milestone from `m00-baseplate` to `m14-ship`, and studios tag releases like `v1.4.0`.
+- **Worktrees let you inspect another tag without disturbing your work.** `git worktree add ../yard-m03 m03-coins-count` opens a second folder on that tag while your branch stays untouched.
+
+Here is Beacon Yard's real history, including the diff between `m12-money` and `m13-art-pass`, and a worktree check:
+
+<Evidence file="content/evidence/m9-pro-workflow/git-milestones.log" start="$ git tag --list" end="removed" />
+
+<Analogy id="git-commit-branch" stage="use" />
+
+<Ask id="tag-diff" kind="number" skills={["git", "beacon-yard"]} data={{
+  prompt: "Read the log. How many files does the m13-art-pass milestone change compared with m12-money?",
+  answer: 45,
+  unit: "files",
+  hint: "It is the first number in the diff summary line.",
+  explain: "git diff --stat m12-money m13-art-pass reports 45 files changed, 648 insertions and 158 deletions. Keeping changes in text files lets reviewers read diffs like that."
+}} />
+
+</Step>
+
+<Step id="merge-practice" title="Merge practice: when two branches touch the same line">
+
+Suppose you branch off `main` to raise `COIN_VALUE` from `5` to `7` in `src/shared/Config.luau`. Meanwhile a teammate merges a branch that raised `COIN_VALUE` from `5` to `6`. When you run `git merge main`, Git cannot guess which price you want, so it stops and writes **conflict markers** into the file:
+
+```luau
+local Config = {
+	ROUND_SECONDS = 40,
+<<<<<<< HEAD
+	COIN_VALUE = 7,
+=======
+	COIN_VALUE = 6,
+>>>>>>> main
+```
+
+Resolving a conflict is four calm steps:
+
+1. Read both halves: `HEAD` is your branch (`7`); the lower half is `main` (`6`).
+2. Decide the right value (ask your teammate if needed), delete the three marker lines (`<<<<<<<`, `=======`, `>>>>>>>`), and leave only clean Luau.
+3. Run your checks (`stylua --check .`, `selene src tests`, and Play) to prove the resolved file still works.
+4. Stage and finish the merge: `git add src/shared/Config.luau` and `git commit`.
+
+Text files merge cleanly like this. Binary place files do not: two edits to a `.rbxl` collide on the whole file, which is why `.gitignore` keeps built places, local ids and downloaded packages out of Git.
+
+<Source at="m13-art-pass" file="game/.gitignore" start="# Rojo output and Studio files" end="assets/materials/*.rbxmx" />
+
+<Ask id="ignore-which" kind="multi" skills={["git", "beacon-yard"]} data={{
+  prompt: "Quick recap from Setup: which of these does Beacon Yard keep out of Git?",
+  options: [
+    "build/beacon-yard.rbxlx",
+    "src/shared/Ids.local.luau",
+    "ServerPackages/",
+    "wally.lock"
+  ],
+  answer: [0, 1, 2],
+  hint: "Which of them can be regenerated, and which hold your own ids?",
+  explain: "The built place, your local ids and the downloaded packages are ignored. wally.lock is committed on purpose, to pin package versions."
+}} />
+
+<Ask id="conflict-order" kind="order" skills={["git", "beacon-yard"]} data={{
+  prompt: "git merge main stops with a conflict in src/shared/Config.luau. Put the resolution steps in order.",
+  items: [
+    "Open Config.luau and read both sides of the conflict markers",
+    "Choose the right value and delete all three marker lines",
+    "Run checks and verify the game still builds and runs",
+    "Run git add src/shared/Config.luau and git commit"
+  ],
+  hint: "Check the code works before you commit the merge.",
+  explain: "Always remove the conflict markers, check that the resolved code formats, lints and runs, then stage the file and commit the merge."
+}} />
+
+</Step>
+
+<Step id="run-it" title="Build it: branch, sync and resolve a conflict">
+
+<Pro>
+
+Professionals treat Studio as the runtime, keep `main` clean, do every task on a short-lived branch, and resolve merge conflicts locally before opening or updating a pull request.
+
+</Pro>
+
+<BuildAlong from="m13-art-pass" files={["src/shared/Config.luau"]}>
+
+<Do expect="git status is clean, and you are on a new branch named practice/coin-tuning.">
+
+In your existing Beacon Yard clone, run `git switch -c practice/coin-tuning`, then `rojo serve` and connect the Studio plugin.
+
+</Do>
+
+<Do expect="ReplicatedStorage.Shared.Config updates in Explorer without rebuilding.">
+
+Add a comment line above `COIN_VALUE` in `src/shared/Config.luau` and save it. Select `Config` in Studio Explorer to see the live sync.
+
+</Do>
+
+<Do expect="git diff shows one added line, and git log -1 shows your commit on practice/coin-tuning.">
+
+Run `git diff`, then stage and commit: `git add src/shared/Config.luau` and `git commit -s -m "docs(config): note coin value"`.
+
+</Do>
+
+<Do expect="git merge practice/coin-tuning stops with a conflict in src/shared/Config.luau; after you edit out the markers, git add and git commit complete the merge cleanly.">
+
+Switch back to a second branch (`git switch -c practice/coin-alt m13-art-pass`), edit the same line in `src/shared/Config.luau` with a different comment, commit it, and run `git merge practice/coin-tuning`. Resolve the conflict, run `stylua --check .`, then finish the merge.
+
+</Do>
+
+<Do expect="You are back on your starting branch and the two practice branches are gone.">
+
+Clean up: switch back and run `git branch -D practice/coin-tuning practice/coin-alt`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="rojo-and-git-map" level={1} start="m13-art-pass" criteria={[
+  "You named the Studio location of src/shared, src/server, src/client and src/loading from default.project.json"
+]} hints={[
+  "Look for each $path value in the file.",
+  "Tests live at ReplicatedStorage.GameTests."
+]}>
+
+Without opening Studio, say where each source folder lands.
+
+</Challenge>
+
+<Challenge id="rojo-and-git-comment" level={2} start="m13-art-pass" criteria={[
+  "You saw your comment appear in Explorer under ReplicatedStorage.Shared.Config",
+  "You removed it, and git status is clean"
+]} hints={[
+  "If nothing changes, check that the plugin says Connected.",
+  "A script edited only in Studio is replaced the next time Rojo syncs, so edit the file."
+]}>
+
+Sync one comment into Studio and take it out again.
+
+</Challenge>
+
+<Analogy id="rojo-photocopier" stage="break" />
+
+<Ask id="studio-only-edit" kind="mcq" skills={["rojo", "beacon-yard"]} data={{
+  prompt: "You type a new line into Config in Studio's script editor while Rojo is connected, and never save the file on disk. What happens at the next sync?",
+  options: [
+    "The disk file wins and your Studio-only line is overwritten",
+    "Your line is saved to src/ for you",
+    "Rojo merges both",
+    "The sync stops"
+  ],
+  answer: 0,
+  why: [
+    "The next sync restores the mapped file from the version on disk.",
+    "The running Rojo sync does not turn the Studio edit into a source-file change.",
+    "One-way sync writes the disk contents without merging two editors' changes.",
+    "The sync can proceed by replacing the mapped script with the source."
+  ],
+  hint: "Rojo copies files into Studio, one way.",
+  explain: "Files on disk are the source of truth. A change made only in Studio is a draft that the next sync replaces, so edit the file."
+}} />
+
+<Challenge id="rojo-and-git-probe" level={3} start="m03-coins-count" test="rojo-and-git" criteria={[
+  "A new module src/server/SyncProbe.luau appears as ServerScriptService.Server.SyncProbe without rebuilding the place",
+  "SyncProbe.stamp() returns rojo-sync",
+  "The test prints TEST PASS for sync_probe_synced and sync_probe_stamp"
+]} hints={[
+  "A new file under src/server becomes a child of Server, named after the file.",
+  "Press Play and run the check from the server command bar.",
+  "The module and the exact check are in challenges/solutions/rojo-and-git.md."
+]}>
+
+Add a module on disk and watch it appear. This is the game's own challenge, `challenges/rojo-and-git.luau`, and it starts from `m03-coins-count`.
+
+</Challenge>
+
+<Ask id="probe-delete" kind="mcq" skills={["rojo", "git"]} data={{
+  prompt: "You finished the SyncProbe challenge. What should you do with the file before your next commit?",
+  options: [
+    "Delete it, unless you meant to keep it, and never commit the built place",
+    "Commit it with build/ so the place travels with it",
+    "Rename it Config.luau",
+    "Move it into ReplicatedStorage by hand"
+  ],
+  answer: 0,
+  why: [
+    "Remove the temporary probe unless it is intentional source, and leave the built place ignored.",
+    "The probe was only for the exercise and the built place can be regenerated.",
+    "Renaming it would keep the temporary exercise code and might replace a real source file.",
+    "Moving it in Studio does not clean up the source file you created for the check."
+  ],
+  hint: "The challenge file is a probe, not a feature.",
+  explain: "The solution notes say to delete the probe when you are done. The built place is ignored output and is never committed."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="rojo-photocopier" stage="retire" />
+
+<Recap points={[
+  "default.project.json maps folders to services; rojo serve copies saves into Studio one way, rojo build writes a place you never commit, and rojo sourcemap feeds the language server.",
+  "Rojo, Argon, Studio Script Sync and Team Create put the source of truth in different places; Roblox recommends partially managed Rojo for most teams that use Git.",
+  "Git gives save points, branches and tags. Keep output, ids and downloaded packages out of commits, and review one-line diffs."
+]} analogies={["rojo-photocopier", "git-commit-branch"]} review={["map-client", "tag-diff", "ignore-which"]} next="m9-pro-workflow/groups-ownership" />
+
+<Narration>
+
+Open default dot project dot json in Beacon Yard. It is a street map. Each path says which folder on your disk becomes which place in the game. Source client lands in StarterPlayerScripts. Source server lands in ServerScriptService. Rojo reads that map.
+
+Think of Rojo as a photocopier from your folders to Studio. You edit the original, in any editor you like, and the copy follows when you save. It copies one way. If you type something only into Studio, the next sync replaces it.
+
+Run rojo serve, press Connect in the plugin, and the server listens on port thirty-four eight seventy-two on your own machine. Run rojo build and you get a place file. That file is output. It is big, and Git cannot show a useful difference for it, so it stays out of commits.
+
+Studio's Script Sync is Roblox's own option. It syncs scripts both ways and needs no extra tools, but only scripts and folders. Argon is a community tool with two-way sync. Roblox's docs recommend partially managed Rojo for most teams that use Git.
+
+Git is your save points. A branch is a parallel save file. Beacon Yard's milestones are tags, and the difference between two tags is the lesson. Changing a coin price is one line in Config dot luau, which a reviewer can read in a second.
+
+Keep out of commits: the built place, your local ids, and downloaded packages.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,446 @@
+---
+title: "Team workflow: Team Create, Git, reviews, Packages"
+module: m9-pro-workflow
+order: 3
+kind: concept
+minutes: 70
+prereqs:
+  - m9-pro-workflow/rojo-and-git
+objectives:
+  - Choose between a Studio-native, a partially managed and a fully managed workflow for a given team
+  - Say what belongs in Git, what stays in the place, and where Team Create and Packages fit
+  - Use branches, pull requests and a CODEOWNERS file so the right person reviews each change
+  - Explain why a place file cannot be merged, and what teams do instead
+summary: How Roblox teams share one game. Compare Team Create, Script Sync, partially and fully managed Rojo, then set up branches, code review, CODEOWNERS and Packages for Beacon Yard.
+milestone: m06-drone-wrench
+---
+
+<Step id="two-people-one-place" title="Two people, one shop, one Friday">
+
+Imagine two of you fix Beacon Yard's shop on the same Friday. One moves the Speed button. The other changes its price. Each of you opens the place, edits, and saves. Whoever saves last wins, and the other change is gone without a warning.
+
+Roblox solved this first with <Term id="team-create" />: you turn it on, add collaborators, and everyone edits the same place at the same time. Each person gets a colour, and you see their selections in the Explorer and the 3D view<Cite id="tw-collaboration" />. Studio's own Experience Settings window has the switch.
+
+<Shot id="team-create-settings" src="/media/team-workflow/team-create-settings.webp" app="Roblox Studio" hotspots="/media/team-workflow/team-create-settings.hotspots.json" tour alt="Studio's Experience Settings window on the Basic Info page. Team Create is switched on. Below it, Enable Drafts Mode is switched off.">
+Experience Settings in Studio. The pins mark Team Create and the Drafts Mode switch under it.
+</Shot>
+
+<Ask id="drafts-default" kind="mcq" skills={["team-workflow"]} data={{
+  prompt: "In the picture, which of the two switches is off until a team turns it on?",
+  options: [
+    "Enable Drafts Mode, which lets each person edit scripts privately and commit them later",
+    "Team Create, which is off for every new game",
+    "Both are on for every game",
+    "Neither can be changed after the first save"
+  ],
+  answer: 0,
+  why: [
+    "Enable Drafts Mode starts off and can be turned on to keep script edits private until committed.",
+    "The switch described by the question is Drafts Mode inside Team Create.",
+    "Live scripting is the default, so drafts need to be enabled separately.",
+    "The team can change the drafts setting after creating the place."
+  ],
+  hint: "One of the two is described as working like source control.",
+  explain: "Drafts Mode is disabled by default. Live scripting, where everyone edits the same script at once, is the default inside Team Create."
+}} />
+
+</Step>
+
+<Step id="team-create" title="What Team Create is good at">
+
+Team Create is the right tool for the work that lives in the place: building, terrain, lighting, UI layout and art. It saves the place to the cloud for you every four minutes. It has comments you can pin to an object, with `@name` mentions. The owner can restore an older version from Version History<Cite id="tw-version-history" />.
+
+It has limits you should know about before you rely on it:
+
+- Adding someone to work with you needs an age check first, and Edit access on a game you own can go only to Roblox friends. A group can give roles Edit access instead.
+- Reverting is not safe while others are connected. Their next auto-save can overwrite your revert, so Roblox tells the owner to turn Team Create off first.
+- It has no review step. A change is live for the whole team the moment it is made.
+
+<Ask id="team-create-facts" kind="multi" skills={["team-workflow"]} data={{
+  prompt: "Which of these are true of Team Create?",
+  options: [
+    "Teammates see each other's selections in different colours",
+    "A change waits for a reviewer before teammates see it",
+    "The place is saved to the cloud automatically while the session runs",
+    "The owner can revert to an older version, but should disable Team Create first",
+    "It merges two people's edits to the same script line by line, like Git"
+  ],
+  answer: [0, 2, 3],
+  hint: "Think about what happens the instant someone types.",
+  explain: "Team Create is live: changes appear at once and there is no review step. It auto-saves, and the owner can revert, ideally with Team Create off. Drafts Mode, not live editing, is the source-control style option."
+}} />
+
+</Step>
+
+<Step id="git-for-code" title="Git for the code, and why places do not merge">
+
+In the last lesson you used branches and resolved a text merge conflict in `Config.luau`. That is what Git gives a team that Team Create cannot: a reviewed history, short-lived feature branches, and a way to catch mistakes before they reach `main`.
+
+<Analogy id="git-commit-branch" stage="use" />
+
+One recap check ties the two worlds together before you choose a team setup: why do studios keep code in Git and keep place files out of it?
+
+<Ask id="binary-merge" kind="mcq" skills={["team-workflow", "git", "beacon-yard"]} data={{
+  prompt: "Two teammates each edit a saved copy of Beacon Yard's binary place file in Studio and commit it to Git. What can plain Git do without a Roblox-aware merge driver?",
+  options: [
+    "Nothing smart: a place file is binary, so Git sees a changed blob and one version has to win",
+    "Merge the two edits property by property",
+    "Merge them line by line, as it does for Luau",
+    "Reject both commits"
+  ],
+  answer: 0,
+  why: [
+    "The normal Git binary merge sees two whole-file changes and cannot combine their internal edits.",
+    "A property-aware merge requires tooling beyond the ordinary binary merge in this example.",
+    "A binary place file has no text lines for Git to combine like Luau.",
+    "Git can record both commits, then ask for a resolution when the files collide during merge."
+  ],
+  hint: "Git merges lines. Does a binary file have lines?",
+  explain: "Git cannot merge a binary place file, and even the XML .rbxlx form is huge and noisy. That is why teams build places from code in Git or edit the live place together in Team Create."
+}} />
+
+</Step>
+
+<Step id="three-setups" title="Three ways to combine them">
+
+Roblox's own guide frames it as one question: for each part of the game, where is the source of truth? It names three common answers<Cite id="tw-file-based" />:
+
+1. **Studio-native.** The place is the truth. Script Sync copies scripts to files so Git can track and review them<Cite id="tw-script-sync" />.
+2. **Partially managed Rojo.** Git is the truth for code and config. The place is the truth for art, terrain and UI, edited in Team Create<Cite id="tw-rojo-partial" />.
+3. **Fully managed Rojo.** Git is the truth for everything. The place is build output that CI publishes<Cite id="tw-rojo-full" />.
+
+<Alternatives items={[
+  { name: "Team Create only", what: "No Git. Everyone edits the live place and Version History is the safety net.", when: "Solo creators and small art-heavy teams that rarely write scripts together.", tradeoffs: "No review step and no readable history of who changed which line.", link: "https://create.roblox.com/docs/projects/collaboration" },
+  { name: "Script Sync plus Team Create", what: "Studio's own feature writes scripts to a folder in your Git repository.", when: "Roblox's guide suggests it for teams of fewer than five on a single-place game, and it adopts into an existing game at any time.", tradeoffs: "Only scripts and folders sync. Merging a branch does not update the place for the team.", link: "https://create.roblox.com/docs/scripting/sync" },
+  { name: "Partially managed Rojo", what: "Rojo syncs code and config from Git; art stays in the place, shared by Team Create and Packages.", when: "Roblox's guide recommends it for most teams that use Git: several programmers, or more than one place.", tradeoffs: "You run Rojo, linters and CI, and you must keep Studio-only edits out of Rojo-managed folders.", link: "https://create.roblox.com/docs/projects/rojo/partially-managed" },
+  { name: "Fully managed Rojo", what: "Everything, models and images included, is files in Git, and CI builds and publishes the place.", when: "Teams that need review and history for every instance. Roblox's own sample CI repository assumes it.", tradeoffs: "The most tooling to maintain. Roblox's guide says most teams do not need it.", link: "https://create.roblox.com/docs/projects/rojo/fully-managed" }
+]} />
+
+<Ask id="pick-setup" kind="match" skills={["team-workflow"]} data={{
+  prompt: "Match each team to the setup Roblox's guide would suggest.",
+  pairs: [
+    ["Three friends, one place, mostly building", "Studio-native with Team Create"],
+    ["Six people, four of them programmers, two places", "Partially managed Rojo"],
+    ["A studio that must review every model change in a pull request", "Fully managed Rojo"],
+    ["A solo creator who wants scripts in Git", "Script Sync"]
+  ],
+  hint: "Look at who owns the art, and how many programmers there are.",
+  explain: "Fewer than five creators on one place suits Studio-native. Several programmers or several places suit partially managed Rojo. Only a need to review every instance justifies fully managed Rojo. Script Sync is the light way to get scripts into Git."
+}} />
+
+</Step>
+
+<Step id="where-beacon-sits" title="Where Beacon Yard sits">
+
+Beacon Yard is unusual: its yard is not in the place at all.
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="-- The yard is built when the server starts." end="The anchor remains the gameplay part." />
+
+The layout is code, so a pull request can show a moved gate as a changed number. That puts the game near the Git-first end. The exception is meshes: Rojo cannot write a `MeshPart`'s mesh, so uploaded art stays outside Git and the repository holds templates that a script fills in with your ids.
+
+<Ask id="who-owns-yard" kind="mcq" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "A teammate opens Studio during Play, drags Pad3 two studs east in Workspace.Yard and saves the place. What happens at the next Play?",
+  options: [
+    "MapBuilder builds the yard again from code, so the move is gone",
+    "The new position is kept, because the place file wins",
+    "Rojo copies the move into src",
+    "Git reports a conflict in MapBuilder.luau"
+  ],
+  answer: 0,
+  why: [
+    "The runtime movement is lost and MapBuilder creates Pad3 from the original code at the next startup.",
+    "Pressing Save during Play does not make the runtime pad the source for the next build.",
+    "Rojo does not copy a runtime position change back to source.",
+    "Dragging the part does not edit MapBuilder.luau, so Git has no code conflict to report."
+  ],
+  hint: "Where does Workspace.Yard come from at m06?",
+  explain: "From m06 the yard is built by MapBuilder when the server starts, and it is not saved in the place. A hand edit disappears. To move the pad you change the code, and the diff shows the change."
+}} />
+
+</Step>
+
+<Step id="review" title="Branches, pull requests and CODEOWNERS">
+
+The Git half of the workflow is a loop. You make a branch off `main`, commit, push, and open a <Term id="pull-request" />. A teammate reads the diff, comments, and approves. Then it merges. Roblox's guide adds two habits for programmers: run the formatter and linter before you open the pull request, and never hand-edit a Rojo-managed script in Studio, because the next sync wipes it<Cite id="tw-rojo-partial" />.
+
+To make sure the right person reviews, add a <Term id="code-owners" /> file. Each line is a path pattern and the owners. GitHub asks the owners of every changed file for a review, and with branch protection set to require code owner review, the pull request cannot merge without them<Cite id="tw-codeowners" />. When several lines match, the last one wins. Try it.
+
+<Run id="owners-demo" expect={`src/server/CoinService.luau -> @gameplay
+README.md -> @docs
+src/server/NOTES.md -> @gameplay
+stylua.toml -> @leads`}>
+
+```luau
+-- A CODEOWNERS-style matcher: the last rule that matches wins.
+local rules = {
+	{ pattern = "*", owners = { "@leads" } },
+	{ pattern = "*.md", owners = { "@docs" } },
+	{ pattern = "/src/server/", owners = { "@gameplay" } },
+}
+
+local function matches(pattern: string, path: string): boolean
+	if pattern == "*" then
+		return true
+	end
+	if string.sub(pattern, 1, 2) == "*." then
+		local extension = string.sub(pattern, 2)
+		return string.sub(path, -#extension) == extension
+	end
+	local folder = string.sub(pattern, 2)
+	return string.sub(path, 1, #folder) == folder
+end
+
+local function owners(path: string): string
+	local found = {}
+	for _, rule in rules do
+		if matches(rule.pattern, path) then
+			found = rule.owners
+		end
+	end
+	return table.concat(found, " ")
+end
+
+for _, path in { "src/server/CoinService.luau", "README.md", "src/server/NOTES.md", "stylua.toml" } do
+	print(path .. " -> " .. owners(path))
+end
+```
+
+</Run>
+
+<Ask id="owners-order" kind="predict" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "You move the *.md rule to the bottom of the list, below the /src/server/ rule. Who owns Beacon Yard's src/server/NOTES.md now?",
+  code: "rules = {\n  { \"*\",           \"@leads\" },\n  { \"/src/server/\", \"@gameplay\" },\n  { \"*.md\",         \"@docs\" },\n}",
+  lang: "luau",
+  options: ["@docs", "@gameplay", "@leads", "Nobody"],
+  answer: 0,
+  why: [
+    "The *.md rule matches NOTES.md and comes last, so @docs owns the file.",
+    "The folder rule matches, but the later *.md rule wins.",
+    "The catch-all matches first and is replaced by the later matches.",
+    "The file matches multiple rules, so the last of them assigns an owner."
+  ],
+  hint: "Which matching rule is last?",
+  explain: "Both the folder rule and *.md match, and the last match wins, so the order of the file is the whole logic. Put general rules first and specific ones last."
+}} />
+
+</Step>
+
+<Step id="packages" title="Packages: art without merge fights">
+
+Art is the part Git cannot help with, so Roblox gives you <Term id="roblox-package" />s. You right-click a model in Explorer, choose **Convert to Package**, and it becomes a versioned asset. Every copy in every place carries a `PackageLink`. When someone publishes a new version, copies with `AutoUpdate` on pull it in when the place opens; the others show an update icon<Cite id="tw-packages" />.
+
+<Analogy id="package-master-drawing" stage="introduce" />
+
+Four rules from the guide keep it safe: edit packages only in one Asset place, never delete a `PackageLink`, publish a nested package before its parent, and remember that `AutoUpdate` is off by default. A copy you edit in the dev place counts as modified and stops updating.
+
+<Analogy id="package-master-drawing" stage="use" />
+
+<Ask id="package-order" kind="order" skills={["team-workflow"]} data={{
+  prompt: "Put the steps of changing an existing package in order.",
+  items: [
+    "Open the Asset place, where the original package lives",
+    "Edit the original",
+    "Right-click it and choose Publish to Package",
+    "Open the dev place; copies with AutoUpdate on update, others show an update icon",
+    "Use Get Latest Package on a copy that did not update"
+  ],
+  hint: "Original first, then publish, then the copies.",
+  explain: "The change is made once, in the Asset place, and published as a new version. Copies follow when the place opens (AutoUpdate), or when someone pulls the update by hand."
+}} />
+
+<Analogy id="package-master-drawing" stage="break" />
+
+<Ask id="modified-package-copy" kind="mcq" skills={["team-workflow"]} data={{
+  prompt: "You edit a package copy in the dev place. A teammate publishes a new package version. Will AutoUpdate replace your modified copy when the place opens?",
+  options: ["No. A locally modified copy does not update automatically.", "Yes. AutoUpdate always overwrites local edits."],
+  answer: 0,
+  why: [
+    "A copy with local changes is skipped by automatic updates to preserve those edits.",
+    "AutoUpdate applies to eligible unmodified copies, so the edited copy is protected."
+  ],
+  hint: "Is the dev copy still identical to the published package?",
+  explain: "Studio protects local modifications. Edit the source package in the Asset place when you want other copies to receive the change."
+}} />
+
+</Step>
+
+<Step id="environments" title="Environments: personal, dev, stable, production">
+
+Teams that use Git rarely let anyone edit the live game. They keep several places. Roblox's guide lists personal dev places, a shared dev place, an Assets place, a Stable snapshot for playtests, and Production, which is only ever a copy of Stable after approval<Cite id="tw-file-based" />.
+
+One detail trips teams up. The guide says to create each environment as a separate **game** under the same group, not as extra places in one game, because data stores and secrets belong to the game.
+
+<Pro>
+
+A studio names every environment the same way (`DEV - Project`, `ASSET / Project`, `STABLE / Project`) so nobody publishes to the wrong one, and checks the group is selected before pressing Publish As. The lead owns the release step. Everyone else can break Dev; only the release owner can break Production.
+
+</Pro>
+
+<Ask id="separate-games" kind="mcq" skills={["team-workflow", "datastores", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's Dev and Production are two places inside one game. A tester runs the coin-saving test in Dev. What can go wrong?",
+  options: [
+    "Both places share the game's data stores, so the test can write into live player data",
+    "Nothing; each place has its own data stores",
+    "Studio refuses to run the test",
+    "The test runs twice"
+  ],
+  answer: 0,
+  why: [
+    "Places in the same game can share the same stores, so the test can write to a live player's key.",
+    "A new place within the game does not create a separate DataStore namespace.",
+    "Studio can run the write if API access is enabled, which is where the danger comes from.",
+    "The issue is which data the test can reach, independent of the number of calls."
+  ],
+  hint: "Whose data stores are they: the place's or the game's?",
+  explain: "Data stores belong to the game, so places in one game share them. Put each environment in its own game and test data stays out of production. Beacon Yard's saves, in the BeaconYard stores, would be shared in the same way."
+}} />
+
+</Step>
+
+<Step id="try-it" title="Try the loop on your clone">
+
+You will not need a team to try the loop. Do it on your own copy of the game.
+
+<BuildAlong from="m06-drone-wrench" files={[".github/CODEOWNERS"]}>
+
+<Do expect="git status shows a clean tree, and the branch name appears in your prompt or in git branch.">
+
+In your clone, run `git switch -c docs/code-owners` to start a branch.
+
+</Do>
+
+<Do expect="The file exists. Its last line is the most specific rule, for the server folder.">
+
+Create `.github/CODEOWNERS` with three lines: a `*` rule, a `*.md` rule, then `/src/server/` with an owner of your choice.
+
+</Do>
+
+<Do expect="git log -1 prints your message and a Signed-off-by line, as Beacon Yard's contributing guide asks.">
+
+Stage the new file and commit it: run `git add .github/CODEOWNERS`, then `git commit -s -m "docs(team): add code owners"`. The `-s` adds the sign-off.
+
+</Do>
+
+<Do expect="One file changed, one insertion block, and nothing under src.">
+
+Run `git diff main --stat` to see what a reviewer would see.
+
+</Do>
+
+</BuildAlong>
+
+<Source at="m06-drone-wrench" file="game/CONTRIBUTING.md" start="## Sign-off" end="Developer Certificate of Origin" />
+
+<Ask id="sign-off-flag" kind="mcq" skills={["team-workflow", "beacon-yard", "git"]} data={{
+  prompt: "Which flag does Beacon Yard's contributing guide ask for on every commit?",
+  options: ["git commit -s", "git commit --amend", "git commit -n", "git commit --allow-empty"],
+  answer: 0,
+  why: [
+    "The -s flag adds the sign-off line required by the contribution guide.",
+    "Amend changes an existing commit and does not request a sign-off by itself.",
+    "The -n flag skips certain hooks and does not add the required line.",
+    "Allow-empty lets you commit with no changes, which is unrelated to signing off."
+  ],
+  hint: "It adds a Signed-off-by line.",
+  explain: "-s signs off the commit, certifying the Developer Certificate of Origin. It is a line in the message, not a cryptographic signature."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="team-signoff" level={1} start="m06-drone-wrench, on a new branch" criteria={[
+  "A branch named like type/short-topic",
+  "One commit with a Conventional Commits subject and a Signed-off-by line",
+  "git diff main --stat lists only the files you meant to change"
+]} hints={[
+  "git switch -c docs/team-notes makes the branch.",
+  "A Conventional Commits subject looks like docs(team): add code owners.",
+  "git log -1 shows the sign-off line."
+]}>
+
+Make one small, reviewable change on a branch and commit it the way a team would.
+
+</Challenge>
+
+<Challenge id="team-package" level={2} start="Any place in Studio, signed in" criteria={[
+  "A model converted to a package in an Asset place, with its PackageLink visible in Explorer",
+  "A second place that holds a copy with AutoUpdate turned on",
+  "After you publish a change, the copy shows the new version when the second place opens"
+]} hints={[
+  "Group the object as a Model first, even if it is one part.",
+  "Select the PackageLink and tick AutoUpdate in Properties.",
+  "Use Publish to Package on the original, then reopen the second place."
+]}>
+
+Prove that a package carries a change from the Asset place to a copy without anyone merging anything.
+
+</Challenge>
+
+<Source at="m14-ship" file="game/.github/workflows/ci.yml" start="jobs:" end="bash scripts/check-milestones.sh" />
+
+<Ask id="who-reviews" kind="mcq" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "Why do teams let CI run format, lint and type checks on a pull request before a teammate reads the diff?",
+  options: [
+    "So reviewers spend their time on design and bugs instead of pointing out spacing or typos",
+    "Because GitHub hides diffs until every job passes",
+    "So nobody has to read pull requests",
+    "Because CODEOWNERS only works when CI fails"
+  ],
+  answer: 0,
+  why: [
+    "Automating routine checks leaves reviewers more time for design and behaviour.",
+    "A failing workflow does not hide the pull request's diff.",
+    "Automated checks can catch simple issues while humans still review what the change does.",
+    "Code ownership is applied independently of whether the workflow passes."
+  ],
+  hint: "Think about what a machine catches better than a human.",
+  explain: "Machines catch formatting, lint warnings and type errors in seconds. That leaves human review for the hard questions: is this the right design, and could it break players?"
+}} />
+
+<Challenge id="team-workflow" level={3} start="m14-ship" test="team-workflow" criteria={[
+  "challenges/work/code_owners.luau returns the owners of the last rule that matches a path",
+  "A folder pattern does not match a longer folder name, and no match gives an empty list",
+  "reviewers lists each owner of a changed file once, sorted",
+  "The team-workflow challenge prints TEST PASS for all nine checks"
+]} hints={[
+  "The stock owners function stops at the first exact match. Loop over every rule and keep the last that matches.",
+  "A folder pattern such as /src/server/ must compare the path's start, including the slash.",
+  "Use a table as a set to remove duplicate owners, then table.sort the list."
+]}>
+
+Write the matcher that GitHub's review rule needs. Start from the `m14-ship` tag in the game repo, then run it with `game.ServerScriptService.RunGameTests:Invoke("team-workflow")`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="git-commit-branch" stage="retire" />
+
+With branches and pull requests keeping Beacon Yard's text code reviewable and Packages keeping binary art reusable across places, you no longer need either metaphor to reason about team workflows.
+
+<Analogy id="package-master-drawing" stage="retire" />
+
+<Recap points={[
+  "Team Create is live editing for the place: great for art and layout, with no review step. Git adds review and history for text, and cannot merge a binary place file.",
+  "Pick the lightest workflow that fits: Studio-native, partially managed Rojo, or fully managed Rojo. Beacon Yard builds its yard in code, so it sits near the Git-first end.",
+  "Review with branches, pull requests and a CODEOWNERS file where the last matching rule wins. Art travels as Packages, and each environment is its own game."
+]} analogies={["git-commit-branch", "package-master-drawing"]} review={["binary-merge", "who-owns-yard", "owners-order", "separate-games"]} next="m9-pro-workflow/toolchain" />
+
+<Narration>
+
+Two people fix the shop on the same Friday. One moves a button, the other changes a price. If both save the place, the last save wins and the other change disappears.
+
+Roblox has two answers. Team Create lets everyone edit the same place live, with a colour for each person. It is great for building and art, but there is no review step. Git adds the review. You make a branch, open a pull request, and a teammate reads the diff before it merges.
+
+Git has a limit. A place file is binary, so Git cannot merge two edits to it. That is why Beacon Yard keeps its code and project file in Git, and builds the place from them. Its yard is not even saved in the place. A script builds it every time the server starts, so a hand edit in Studio is gone at the next Play.
+
+Roblox's guide names three setups. Studio-native keeps the place as the truth and uses Script Sync for scripts. Partially managed Rojo keeps code in Git and art in the place. Fully managed Rojo puts everything in Git. Start with the simplest one that fits.
+
+For review, add a CODEOWNERS file. The last matching line wins, so put general rules first. For art, use Packages: edit once in an Asset place, publish, and the copies follow. And give each environment its own game, so tests never touch live data.
+
+</Narration>
+
+</Step>

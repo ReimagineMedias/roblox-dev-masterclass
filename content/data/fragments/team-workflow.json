@@ -1,0 +1,144 @@
+{
+  "analogies": [
+    {
+      "id": "package-master-drawing",
+      "concept": "Roblox Packages",
+      "says": "A master drawing in the Asset place that every printed copy refreshes from",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The master drawing", "real": "The original Package in the dedicated Asset place" },
+        { "analogy": "Each printed copy on the floor", "real": "A copy carrying a PackageLink in a dev or match place" },
+        { "analogy": "Issuing a new revision", "real": "Right-clicking the original and choosing Publish to Package" }
+      ],
+      "breaksWhen": "A printed copy does not stop accepting revisions when someone writes a note in its margin, but editing a Package copy inside a dev place marks it modified and stops AutoUpdate from refreshing it",
+      "trueModel": "Packages are versioned assets linked by PackageLink. AutoUpdate is off by default, and any local edit to a copy disconnects it from automatic updates until you revert or publish from the Asset place."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "code-owners",
+      "term": "CODEOWNERS",
+      "short": "A file that lists who must review changes to which paths.",
+      "thinkOfItAs": "A sign on each door saying whose signature opens it.",
+      "body": "Each line is a path pattern followed by owners. GitHub requests a review from the owners of every changed file, and with branch protection set to require code owner review the pull request cannot merge without them. When several lines match a path, the last one wins, so put general rules first.",
+      "related": [
+        "pull-request",
+        "git"
+      ],
+      "docs": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+    },
+    {
+      "id": "roblox-package",
+      "term": "Package",
+      "short": "A model saved as a versioned Roblox asset that copies in many places can follow.",
+      "thinkOfItAs": "A master drawing that every printed copy can be refreshed from.",
+      "body": "Right-click a model and choose Convert to Package. Each copy carries a PackageLink. Publishing a new version updates copies that have AutoUpdate on when the place opens, and flags the rest with an update icon. Editing a copy marks it modified and stops auto-update. Never delete a PackageLink, and publish a nested package before its parent.",
+      "related": [
+        "team-create",
+        "place"
+      ],
+      "docs": "https://create.roblox.com/docs/projects/assets/packages"
+    }
+  ],
+  "citations": [
+    {
+      "id": "tw-collaboration",
+      "title": "Collaboration",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/collaboration",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-version-history",
+      "title": "Version History",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/version-history",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-file-based",
+      "title": "Compare file-based workflows",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/file-based-workflows",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-script-sync",
+      "title": "Script Sync",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/sync",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-rojo-partial",
+      "title": "Partially managed Rojo",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/rojo/partially-managed",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-rojo-full",
+      "title": "Fully managed Rojo",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/rojo/fully-managed",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-packages",
+      "title": "Packages",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/assets/packages",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "tw-codeowners",
+      "title": "About code owners",
+      "publisher": "GitHub Docs",
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "qr-tw-last-wins",
+      "lesson": "m9-pro-workflow/team-workflow",
+      "kind": "mcq",
+      "skills": [
+        "team-workflow"
+      ],
+      "data": {
+        "prompt": "A CODEOWNERS file has a * rule, then a *.md rule, then a /src/ rule. Which rule decides the owner of src/NOTES.md?",
+        "options": [
+          "The /src/ rule, because it is the last that matches",
+          "The *.md rule, because it names the file type",
+          "The * rule, because it comes first",
+          "All three together"
+        ],
+        "answer": 0,
+        "hint": "More than one rule matches. Which one is last?",
+        "explain": "When several lines match a path, the last one wins. General rules go first and specific ones last."
+      }
+    },
+    {
+      "id": "qr-tw-binary",
+      "lesson": "m9-pro-workflow/team-workflow",
+      "kind": "mcq",
+      "skills": [
+        "team-workflow",
+        "git"
+      ],
+      "data": {
+        "prompt": "Why does Beacon Yard keep its code and project file in Git but not the built place file?",
+        "options": [
+          "The place is built from the files, and a binary place file cannot be merged",
+          "Place files are illegal to share",
+          "Git deletes files that end in x",
+          "Studio cannot open a place from Git"
+        ],
+        "answer": 0,
+        "hint": "What does Git merge: lines, or blobs?",
+        "explain": "rojo build can recreate the place from source at any time. A binary place file has no lines to merge, so two edits conflict and one must win."
+      }
+    }
+  ]
+}

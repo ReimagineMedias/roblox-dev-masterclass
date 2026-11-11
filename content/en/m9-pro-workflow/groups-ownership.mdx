@@ -1,0 +1,428 @@
+---
+title: "Groups, permissions and asset ownership"
+module: m9-pro-workflow
+order: 2
+kind: concept
+minutes: 70
+prereqs:
+  - m4-gameplay/first-publish
+  - m4-gameplay/animation
+  - m9-pro-workflow/rojo-and-git
+objectives:
+  - Give each person in a Roblox group a role with only the permissions they need, and name the permissions that need two-step verification
+  - Transfer an experience to a group and predict what stays the same, what closes and what you must do afterwards
+  - Sort Beacon Yard's assets into re-own, check and fine before a transfer, and re-own the wrench swing animation under the group
+  - Run deploys from a dedicated account with the smallest role, the way the API key docs recommend
+summary: "Move a Roblox game into a group the way studios do: roles and two-step permissions, the ownership transfer and what it closes, which assets break and how to re-own them, and a dedicated deploy account for API keys."
+milestone: m14-ship
+---
+
+<Narration>
+
+Right now, Beacon Yard belongs to you. Your account owns the experience, the wrench swing animation, the meshes and the texture maps. That is fine for one person. The day a second person joins, it becomes a problem: you cannot give them part of your account, and if you step away, the game steps away with you.
+
+Studios solve this with a Roblox group. The group owns the game and its Robux, and every member gets a role: a set of permissions such as edit, publish, manage API keys or spend group revenue. Some of those permissions are so powerful that Roblox makes you turn on two-step verification before you can hand them out.
+
+Moving a game into a group is one transfer, and it keeps the game id, the place ids and the address. But the game is not the only thing with an owner. Every asset has its own. Animations, packages and private modules owned by your account do not move with the game, and Beacon Yard's code already warns you: the wrench swing must be owned by you, or by the group that owns the experience.
+
+In this lesson you set up roles with the least access that still works, walk through the transfer, sort Beacon Yard's assets into the ones to move and the ones to check, and plan a dedicated account for deploy keys.
+
+</Narration>
+
+<Step id="whose-game" title="Whose yard is it?">
+
+Open `Ids.luau` at `m14-ship`. One comment already describes this lesson:
+
+<Source at="m14-ship" file="game/src/shared/Ids.luau" start="-- The wrench swing Animation asset" end="WRENCH_SWING_ANIMATION = 0," />
+
+Until now Beacon Yard has belonged to your account. A **group** is a Roblox account that many people belong to. It can own experiences, assets and Robux, and each member's **roles** decide what they may do. Creating one costs 100 Robux, from the account switcher in Creator Hub. Roblox will not settle arguments inside a group, so decide who owns it before there is money in it<Cite id="rbx-groups" />. When you publish an animation for a group game, the Animation Editor asks you to choose the group as its Creator<Cite id="rbx-animation-editor" />.
+
+<Analogy id="yard-lease" stage="introduce" />
+
+<Concept analogy="yard-lease">
+
+Moving a game into a group is like signing the yard's lease over to a company. The company holds the lease, staff get key cards that open only some doors, and the business no longer depends on one person.
+
+</Concept>
+
+<Ask id="why-group" kind="mcq" skills={["groups", "beacon-yard"]} data={{
+  prompt: "Ids.luau says the wrench swing animation must be owned by you, or by the group that owns the experience. Why does that comment mention a group at all?",
+  options: [
+    "Because once the game belongs to a group, the animation has to belong to that group too, not to your own account",
+    "Because only groups can upload animations",
+    "Because animations owned by a user stop working after 30 days",
+    "Because Rojo cannot sync an animation id that belongs to a user"
+  ],
+  answer: 0,
+  why: [
+    "The owner of the animation has to match the owner of the game, and after a transfer that owner is the group.",
+    "Users upload animations all the time; Beacon Yard's own swing starts on your account.",
+    "Ownership does not expire; the problem appears only when the game's owner changes.",
+    "The id is just a number in Ids.local.luau. Rojo copies it without knowing who owns the asset."
+  ],
+  hint: "Read the Animation Editor's publish step: it asks for a Creator.",
+  explain: "Roblox's Animation Editor tells you to pick the group in the Creator field if the animation will be used in a group-owned game. Beacon Yard's comment is that rule."
+}} />
+
+</Step>
+
+<Step id="roles" title="Roles are key cards">
+
+Each role holds a list of permissions. These are the ones a game team uses most, with the names Creator Hub shows<Cite id="rbx-groups" />:
+
+| Permission | What it opens |
+|---|---|
+| Playtest experiences | Play group games before they are public |
+| Edit experiences | Edit group games and assets, and use the Data Stores Manager |
+| Publish experiences | Edit, and also publish to Roblox |
+| Manage experience events | Create and edit experience events |
+| Manage monetization for experiences | Passes, developer products, subscriptions |
+| Manage API keys | Open Cloud keys that belong to the group |
+| View group revenue / Manage and spend group revenue | See the balance / also send payouts |
+
+Roles are ranked. **Manage roles** only reaches roles below your own highest role. Five permissions need two-step verification before you can grant them: **Manage roles**, **Assign or remove roles from members**, **Manage access to this group's resources**, **Manage and spend group revenue** and **Delete Data Stores for experiences**. Several game permissions can also be given per game, and an individual who is not in a role can be added to a group game only with **Play** access<Cite id="rbx-collaboration" />.
+
+<Shot id="group-roles" src="/media/groups-ownership/group-roles.webp" app="Creator Hub (illustration)" hotspots="/media/groups-ownership/group-roles.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Creator Hub Roles page listing five ranked roles from Owner to Tester, with Builder selected, Edit experiences toggled on and Publish experiences toggled off.">
+A group's Roles page: roles ranked on the left, the selected role's permissions on the right. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="two-step-perms" kind="multi" skills={["groups", "security"]} data={{
+  prompt: "Which permissions need two-step verification on before you can grant them?",
+  options: [
+    "Manage and spend group revenue",
+    "Publish experiences",
+    "Manage roles",
+    "Delete Data Stores for experiences",
+    "Manage API keys"
+  ],
+  answer: [0, 2, 3],
+  hint: "Think money, power over other members, and deleting player data.",
+  explain: "Spending revenue, managing roles and deleting whole data stores are on the list, with assigning roles and managing access to the group's resources. Publish and API keys are powerful too, which is why the next steps keep them on as few accounts as possible."
+}} />
+
+<Ask id="team-roles" kind="match" skills={["groups", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's team grows to four people. Match each one to the smallest set of permissions they need.",
+  pairs: [
+    ["A builder who works on the yard in Team Create", "Edit experiences"],
+    ["A deploy account that CI uses to publish", "Publish experiences"],
+    ["A producer who reads retention and funnels", "View analytics for experiences"],
+    ["A community lead who runs Scrap Rush", "Manage experience events"]
+  ],
+  hint: "Each person gets the one permission their job uses.",
+  explain: "Least privilege: give each role what its job needs and nothing more. If an account is stolen, the damage stops at that role."
+}} />
+
+</Step>
+
+<Step id="transfer" title="Moving Beacon Yard into the group">
+
+The transfer starts in Creator Hub, under the game's **Publish Settings > Game details > Initiate ownership transfer**. You pick a group you can publish to and type the game's name to confirm. The group side accepts it from the game page<Cite id="rbx-game-ownership-transfer" />. Before you start:
+
+- Verify your email address.
+- Upload any private ModuleScripts and InsertService assets to the group, and recreate packages that your account owns.
+
+What happens:
+
+| Topic | What the docs say |
+|---|---|
+| When the group accepts | Roblox closes every server and takes away public access. You release the game again afterwards. |
+| What stays | The game id, place ids and URL. |
+| What goes | Saved credit card information. |
+| Limits | A request expires after 7 days. A received game cannot move again for 30 days. |
+| Money | Existing private server subscriptions pay the group, without any revenue split; new ones follow the splits. |
+| Discovery | Search is unaffected if the title stays the same, but discovery can dip for up to 24 hours after the release. |
+
+Revenue now lands in the group, and recurring payouts split it among members (see <XRef to="m0-orientation/industry" />).
+
+<Diagram id="group-handover" title="Beacon Yard after the transfer" desc="Your account hands Beacon Yard to the group, and the group owns the game. Below, the wrench swing animation still points to your account, a deploy bot account belongs to the group, and a builder role edits the game." width={480} height={250} caption="The game moves to the group. The animation stays on your account until you publish it again under the group.">
+<Node id="you" x={10} y={20} w={130} h={56} side="client" label="Your account" sub="old owner" />
+<Node id="group" x={175} y={20} w={130} h={56} side="data" label="Group" sub="new owner" />
+<Node id="game" x={340} y={20} w={130} h={56} side="server" label="Beacon Yard" sub="same ids" />
+<Node id="anim" x={10} y={174} w={130} h={56} side="client" label="Swing animation" sub="still yours" />
+<Node id="bot" x={175} y={174} w={130} h={56} side="shared" label="Deploy account" sub="Deploy bot role" />
+<Node id="builder" x={340} y={174} w={130} h={56} side="shared" label="Builder" sub="Edit experiences" />
+<Edge from="you" to="group" side="data" />
+<Edge from="group" to="game" side="server" />
+<Edge from="anim" to="you" side="client" label="owner" dashed />
+<Edge from="bot" to="group" side="shared" label="member" />
+<Edge from="builder" to="game" side="shared" label="edits" />
+</Diagram>
+
+<Ask id="transfer-same" kind="multi" skills={["groups", "beacon-yard"]} data={{
+  prompt: "After Beacon Yard moves to the group, which of these are still the same?",
+  options: [
+    "Ids.PLACE_ID and Ids.YARD_PLACE_ID",
+    "The game's URL",
+    "Whether the game is public",
+    "The servers that were running before the transfer"
+  ],
+  answer: [0, 1],
+  hint: "One row of the table says what stays; another says what closes.",
+  explain: "The game and place ids and the URL stay, so Ids.local.luau keeps working. The servers close and public access is taken away until you release the game again."
+}} />
+
+</Step>
+
+<Step id="assets" title="The tools on your personal tab">
+
+<Analogy id="yard-lease" stage="use" />
+
+Every asset has its own owner, and the transfer does not change it. The asset privacy page sets the rules<Cite id="rbx-asset-privacy" />: images, decals and meshes are **Open Use** by default, so any game may use them, unless the owner turned on Asset Privacy before uploading. Restricted assets need the game to be granted permission, and a grant to a game is permanent. Uploaded audio starts private to its owner. For an animation, the Animation Editor asks you to choose the group as Creator when it is for a group game; otherwise its owner has to grant the game access. Answer the question below before you open the breakdown.
+
+<Analogy id="yard-lease" stage="break" />
+
+| Beacon Yard id | Kind | Before the move |
+|---|---|---|
+| `WRENCH_SWING_ANIMATION` | Animation | **Re-own**: publish again with the group as Creator, put the new id in `Ids.local.luau` |
+| 11 `*_MESH_ID` keys | Mesh | Fine if Open Use; **check** the game's permissions if you turned on Asset Privacy first |
+| 15 `*_MAP_ID` keys | Image | Same as the meshes |
+| `Config.SOUNDS` | Built-in `rbxasset://` files | Fine: they ship with Roblox and have no owner |
+| Product, pass and badge ids | Belong to the experience | **Check** under Monetization and Engagement after the move; the transfer page does not list them |
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="-- Built-in files that ship in Studio's content/sounds folder, so they" end="SOUNDS = {" />
+
+<Ask id="swing-unowned" kind="predict" skills={["groups", "animation", "beacon-yard"]} data={{
+  prompt: "After the move, the swing animation still belongs to your account. LoadAnimation returns a track, but the animation never loads. This is CombatClient's logic, simplified. What does it print?",
+  code: "local trackReturned = true\nlocal impactReached = false\nlocal function playSwing()\n\tif trackReturned then\n\t\treturn if impactReached then \"spark on Impact\" else \"no spark\"\n\tend\n\treturn \"spark after fallback\"\nend\nprint(playSwing())",
+  options: [
+    "no spark",
+    "spark on Impact",
+    "spark after fallback",
+    "An error, because the animation is not owned"
+  ],
+  answer: 0,
+  why: [
+    "A track exists, so the fallback timer never starts, and an animation that never loads never reaches its Impact marker.",
+    "The Impact marker is part of the animation, which never loaded.",
+    "CombatClient runs the fallback only when swingTrack returns nil, and here it returned a track.",
+    "LoadAnimation is wrapped in pcall and returned a track, so the code does not throw here."
+  ],
+  hint: "Read playSwing: when does the fallback timer run?",
+  explain: "The server still checks and applies the hit, because fireSwing sends Swing either way. Only the arm motion and the spark are missing, which is easy to miss in a quick test."
+}} />
+
+Fix the cell so each Beacon Yard asset gets the right action:
+
+<Run id="asset-actions">
+
+```luau
+local assets = {
+	{ name = "WRENCH_SWING_ANIMATION", kind = "Animation", ownedByGroup = false, openUse = false },
+	{ name = "DRONE_BODY_MESH_ID", kind = "Mesh", ownedByGroup = false, openUse = true },
+	{ name = "RUST_COLOR_MAP_ID", kind = "Image", ownedByGroup = false, openUse = false },
+	{ name = "coin sound", kind = "BuiltIn", ownedByGroup = false, openUse = false },
+}
+
+local function action(asset)
+	-- This draft says everything is fine.
+	if asset.kind == "BuiltIn" then
+		return "ok"
+	end
+	return "ok"
+end
+
+for _, asset in assets do
+	print(asset.name, action(asset))
+end
+```
+
+```luau tests
+assert(action(assets[1]) == "move", "an animation the group does not own is re-owned")
+assert(action(assets[2]) == "ok", "an Open Use mesh works in any game")
+assert(action(assets[3]) == "check", "a Restricted image needs the game's permission")
+assert(action(assets[4]) == "ok", "rbxasset files have no owner")
+assert(action({ name = "x", kind = "Animation", ownedByGroup = true, openUse = false }) == "ok", "the group already owns it")
+assert(action({ name = "Lamp", kind = "Package", ownedByGroup = false, openUse = false }) == "move", "packages owned by a user are recreated under the group")
+```
+
+</Run>
+
+</Step>
+
+<Step id="keys" title="Keys and the deploy account">
+
+Beacon Yard's deploy workflow reads one Open Cloud key from a GitHub secret:
+
+<Source at="m14-ship" file="game/.github/workflows/deploy.yml" start="# It needs three things you create once" end="# can read them, and a pull request from a fork never can." />
+
+An API key can do whatever the account that made it can do, in every game that account can reach. A transfer can change that. Moving the game to a group you own leaves your access, and your keys, as they were. Moving it to a group you do not own, or losing your role, changes what the key can do<Cite id="rbx-game-ownership-transfer" />.
+
+The API key docs recommend a **dedicated account** for automation: invite it to the group, give it a role with only the permissions its job needs, and create the key while signed in as that account. A key that is not used or updated for 60 days expires by itself, and a group key is revoked when the account that made it loses access to the group's keys<Cite id="dp-api-keys" />. You set up the deploy itself in <XRef to="m9-pro-workflow/deploy" />.
+
+<Ask id="deploy-key-owner" kind="mcq" skills={["groups", "security", "beacon-yard"]} data={{
+  prompt: "Beacon Yard now belongs to the group. Which key should go into the ROBLOX_API_KEY secret?",
+  options: [
+    "A key made by a dedicated deploy account whose only role is Deploy bot, limited to the scopes deploy.yml needs and to this game",
+    "A key from the group owner's own account, so it never loses access",
+    "A key from whoever set up CI, with every scope, so it never needs changing",
+    "No key: a group-owned game publishes from CI without one"
+  ],
+  answer: 0,
+  why: [
+    "If it leaks, the damage stops at one role and one scope, and nobody's personal games are exposed.",
+    "A leaked owner key reaches every game and permission the owner has, including their personal games.",
+    "Every scope on a personal key is the widest possible blast radius, and it breaks when that person leaves.",
+    "Every Open Cloud call needs an API key or OAuth, group game or not."
+  ],
+  hint: "What can someone do with the key if it leaks?",
+  explain: "Narrow account, narrow role, narrow scope. Store the key only in the production environment's secrets, as deploy.yml already does."
+}} />
+
+</Step>
+
+<Step id="choices" title="Who should own the game">
+
+<Alternatives items={[
+  { name: "Your own account", what: "The experience and its assets belong to you.", when: "Solo projects, learning, game jams.", tradeoffs: "Nobody else can manage money or keys; the game leaves when you do.", link: "https://create.roblox.com/docs/projects/collaboration" },
+  { name: "One group for the studio", what: "Every game sits under one group, with roles and per-game permissions.", when: "A team that ships several games with the same people.", tradeoffs: "Roles reach every game unless you use per-game permissions; one owner holds everything.", link: "https://create.roblox.com/docs/projects/groups" },
+  { name: "One group per game", what: "Each game gets its own group, owner and payouts.", when: "Games with different partners or revenue splits.", tradeoffs: "More groups to run, and assets must be shared or uploaded in each.", link: "https://create.roblox.com/docs/projects/groups" }
+]} />
+
+<Pro>
+
+Studios create the group before the first upload, so every animation, mesh and package starts life under the group and no transfer is ever needed. They keep the owner account's password and two-step recovery codes somewhere the business controls, give the deploy account the smallest role, and review the group's audit log (**Collaboration > Activity History**) after anyone leaves.
+
+</Pro>
+
+<Ask id="first-upload" kind="mcq" skills={["groups", "beacon-yard"]} data={{
+  prompt: "A new team is about to start a game like Beacon Yard. What saves them the most work later?",
+  options: [
+    "Create the group first and pick it as Creator for every upload from day one",
+    "Upload everything under the lead's account and transfer it all at launch",
+    "Make every asset Open Use so ownership never matters",
+    "Keep the game on a user account and share that account's password"
+  ],
+  answer: 0,
+  why: [
+    "Assets that start under the group never need re-owning, and the game never needs a transfer.",
+    "A launch-day transfer closes servers and leaves every user-owned animation and package to redo.",
+    "Open Use is permanent and only covers images, decals and meshes; animations and packages still need an owner.",
+    "A shared password defeats two-step verification and leaves no record of who did what."
+  ],
+  hint: "Which option avoids the transfer entirely?",
+  explain: "Ownership is cheapest to get right on the first upload."
+}} />
+
+</Step>
+
+<Step id="build" title="Build along: the handover">
+
+<BuildAlong from="m14-ship" files={["challenges/work/group_handover.luau", "challenges/groups-ownership.luau", "src/shared/Ids.luau"]}>
+
+<Do expect="Output shows 13 TEST FAIL lines out of 18 and no pass code.">
+
+On a new branch from `m14-ship` in the game repo, open `challenges/work/group_handover.luau`. Sync with Rojo, press Play, and run `game.ServerScriptService.RunGameTests:Invoke("groups-ownership", "groups-ownership")` in the command bar on the server.
+
+</Do>
+
+<Do expect="All 18 checks print TEST PASS and the Course Runner prints a pass code.">
+
+Write `action` and `plan` (the table above), `needsTwoStep`, `smallestRole` (fewest permissions, then lowest rank) and `keyStatus` (Disabled, Revoked, Expired, Auto-Expired, Active, in that order). Run the command again.
+
+</Do>
+
+<Do expect="Your Ids.local.luau lists one id to re-own, and you know whether your meshes and maps are Open Use.">
+
+Open your `src/shared/Ids.local.luau` and sort every non-zero id into re-own, check and fine, using the table. In Creator Hub, open one of your meshes and look at its **Asset Access**.
+
+</Do>
+
+<Do expect="The group has a Builder role with Edit experiences and a Deploy bot role with Publish experiences, both below your own role.">
+
+If you have a group (or create one for 100 Robux), open **Roles** and add the two roles. Skip this step if you do not want to spend Robux; the test you just passed covers the same decisions.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="groups-asset-actions" level={1} runId="asset-actions" start="m14-ship" criteria={[
+  "Built-in files and assets the group already owns return ok",
+  "Animations and packages the group does not own return move",
+  "Open Use meshes return ok, and everything else returns check, so all six assertions in asset-actions pass"
+]} hints={[
+  "Handle BuiltIn and ownedByGroup first.",
+  "Then the move kinds: Animation, Package, Module.",
+  "Only Mesh, Image and Decal can be Open Use."
+]} solution={`local assets = {
+	{ name = "WRENCH_SWING_ANIMATION", kind = "Animation", ownedByGroup = false, openUse = false },
+	{ name = "DRONE_BODY_MESH_ID", kind = "Mesh", ownedByGroup = false, openUse = true },
+	{ name = "RUST_COLOR_MAP_ID", kind = "Image", ownedByGroup = false, openUse = false },
+	{ name = "coin sound", kind = "BuiltIn", ownedByGroup = false, openUse = false },
+}
+
+local function action(asset)
+	if asset.kind == "BuiltIn" or asset.ownedByGroup then
+		return "ok"
+	end
+	if asset.kind == "Animation" or asset.kind == "Package" or asset.kind == "Module" then
+		return "move"
+	end
+	if (asset.kind == "Mesh" or asset.kind == "Image" or asset.kind == "Decal") and asset.openUse then
+		return "ok"
+	end
+	return "check"
+end
+
+for _, asset in assets do
+	print(asset.name, action(asset))
+end`}>
+
+Fix `action` in the `asset-actions` cell so each Beacon Yard asset gets the right handover action.
+
+</Challenge>
+
+<Ask id="transfer-wait" kind="number" skills={["groups"]} data={{
+  prompt: "Your group just received Beacon Yard. How many days must pass before the group can transfer it again?",
+  answer: 30,
+  tolerance: 0,
+  unit: "days",
+  hint: "A pending request expires sooner than that.",
+  explain: "30 days after receiving a game. A transfer request that nobody accepts expires after 7 days."
+}} />
+
+<Challenge id="groups-practice-transfer" level={2} start="m14-ship, a practice copy published under your account" criteria={[
+  "A practice copy of Beacon Yard is transferred to a group you own and released again",
+  "The wrench swing animation is published again with the group as Creator, and its new id is in Ids.local.luau",
+  "In Play, the swing shows the arm motion and the spark lands on the Impact frame"
+]} hints={[
+  "Use a fresh copy, not a game players use: the transfer closes its servers.",
+  "In the Animation Editor's publish dialog, choose the group in the Creator field.",
+  "Check the game's Configurations > Permissions page for any Restricted meshes or images."
+]}>
+
+Transfer a practice copy of Beacon Yard to your group and make the swing work again.
+
+</Challenge>
+
+<Challenge id="groups-ownership" level={3} start="m14-ship" test="groups-ownership" criteria={[
+  "challenges/work/group_handover.luau sorts assets into move and check, each list sorted",
+  "needsTwoStep knows the five two-step permissions, and smallestRole picks the role with the fewest permissions that has them all",
+  "keyStatus returns Disabled, Revoked, Expired, Auto-Expired or Active in that order",
+  "The groups-ownership challenge prints TEST PASS for all 18 checks"
+]} hints={[
+  "Compare owner.kind and owner.id: user 77 and group 77 are different owners.",
+  "table.find tells you whether a permission is in a list.",
+  "AUTO_EXPIRE_SECONDS is 60 days in seconds; compare now minus lastActivityAt with it."
+]}>
+
+Write the handover checklist a team runs before and after moving a game into a group. The test is on the game repo's main branch; run it with `game.ServerScriptService.RunGameTests:Invoke("groups-ownership", "groups-ownership")`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="yard-lease" stage="retire" />
+
+<Recap points={[
+  "A group owns the game, its assets and its Robux; roles are key cards, and Manage roles, assigning roles, resource access, spending revenue and deleting data stores need two-step verification.",
+  "A transfer keeps the game id, place ids and URL, closes every server and needs a new release; a received game cannot move again for 30 days.",
+  "Assets keep their own owners: re-own animations, packages and private modules under the group, check Restricted assets, and run deploys from a dedicated account with the smallest role."
+]} analogies={["yard-lease"]} review={["why-group", "two-step-perms", "transfer-same", "swing-unowned", "deploy-key-owner"]} next="m9-pro-workflow/team-workflow" />
+
+</Step>

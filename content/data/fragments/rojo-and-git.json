@@ -1,0 +1,100 @@
+{
+  "citations": [
+    { "id": "m9-rbx-rojo", "title": "Rojo", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/rojo", "accessed": "2026-11-23" },
+    { "id": "m9-rbx-file-workflows", "title": "Compare file-based workflows", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/file-based-workflows", "accessed": "2026-11-23" },
+    { "id": "m9-rbx-script-sync", "title": "Script Sync", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/sync", "accessed": "2026-11-23" },
+    { "id": "m9-rojo-docs", "title": "Rojo documentation (v7)", "publisher": "Rojo", "url": "https://rojo.space/docs/v7/", "accessed": "2026-11-23" },
+    { "id": "m9-rojo-alternatives", "title": "Rojo Alternatives", "publisher": "Rojo", "url": "https://rojo.space/docs/v7/rojo-alternatives/", "accessed": "2026-11-23" },
+    { "id": "m9-argon", "title": "Argon", "publisher": "GitHub (argon-rbx/argon)", "url": "https://github.com/argon-rbx/argon", "accessed": "2026-11-23" },
+    { "id": "m9-git-book-branching", "title": "Git: Basic Branching and Merging", "publisher": "Pro Git", "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging", "accessed": "2026-11-23" },
+    { "id": "m9-rbx-version-history", "title": "Version History", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/version-history", "accessed": "2026-11-23" }
+  ],
+  "quizReview": [
+    {
+      "id": "m9-review-ids-local",
+      "lesson": "m4-gameplay/first-publish",
+      "kind": "mcq",
+      "skills": ["publishing", "git"],
+      "data": {
+        "prompt": "Why do your own Roblox asset and product ids go into src/shared/Ids.local.luau instead of src/shared/Ids.luau?",
+        "options": [
+          "Ids.local.luau is git-ignored so account-specific ids never enter commits or pull requests",
+          "Ids.luau is read-only in Studio",
+          "Rojo ignores Ids.luau during builds",
+          "Only Ids.local.luau can store numbers"
+        ],
+        "answer": 0,
+        "hint": "Think about what check-ids.mjs guards against.",
+        "explain": "Ids.luau holds safe 0 defaults in Git, while Ids.local.luau overrides them locally without leaking private ids into version control."
+      }
+    },
+    {
+      "id": "m9-review-wally-before-build",
+      "lesson": "m0-orientation/setup-3",
+      "kind": "mcq",
+      "skills": ["setup", "rojo", "toolchain"],
+      "data": {
+        "prompt": "On a fresh clone of Beacon Yard, why does rojo build -o beacon-yard.rbxlx fail if you skip wally install?",
+        "options": [
+          "default.project.json maps the git-ignored Packages/ and ServerPackages/ folders that wally install creates",
+          "wally install downloads the rojo binary",
+          "Rojo requires a published Roblox place before building",
+          "wally install generates src/shared/Config.luau"
+        ],
+        "answer": 0,
+        "hint": "Which folders does default.project.json expect on disk that Git ignores?",
+        "explain": "Packages/ and ServerPackages/ (React-lua, ProfileStore, Jest-Lua) are not committed to Git, so wally install must create them before Rojo builds."
+      }
+    },
+    {
+      "id": "m9-review-blender-axes",
+      "lesson": "m8-art/blender-basics-1",
+      "kind": "predict",
+      "skills": ["blender", "math-3d"],
+      "data": {
+        "prompt": "Converting a Blender Z-up coordinate (x, y, z) to Roblox Y-up uses (x, z, -y). What does this print?",
+        "code": "local x, y, z = 2, 5, 3\nprint(x, z, -y)",
+        "options": ["2 3 -5", "2 5 3", "2 3 5", "-2 3 5"],
+        "answer": 0,
+        "hint": "Keep x, put z in the middle, and negate y.",
+        "explain": "The minus sign on y keeps the conversion a true 90-degree rotation instead of a mirror reflection, turning (2, 5, 3) into (2, 3, -5)."
+      }
+    },
+    {
+      "id": "m9-review-memorystore-ttl",
+      "lesson": "m6-data-multiplayer/memorystore-messaging",
+      "kind": "mcq",
+      "skills": ["memorystore", "datastores"],
+      "data": {
+        "prompt": "Why does Beacon Yard keep permanent coin balances in ProfileStore (DataStore) and the match queue in MemoryStore?",
+        "options": [
+          "MemoryStore is fast and shared across servers, but its entries expire by TTL and are never permanent storage",
+          "DataStores cannot store numbers",
+          "MemoryStore data is stored on each player's device",
+          "DataStores can only be read from the Lobby place"
+        ],
+        "answer": 0,
+        "hint": "Think of the lobby whiteboard analogy: wiped regularly.",
+        "explain": "MemoryStore is built for short-lived, high-throughput cross-server state like matchmaking queues; durable player data belongs in DataStores via ProfileStore."
+      }
+    },
+    {
+      "id": "m9-review-surface-appearance",
+      "lesson": "m8-art/textures-pbr",
+      "kind": "mcq",
+      "skills": ["pbr", "art"],
+      "data": {
+        "prompt": "How do you apply a full set of PBR texture maps (ColorMap, NormalMap, RoughnessMap, MetalnessMap) to a MeshPart in Roblox?",
+        "options": [
+          "Add a SurfaceAppearance child to the MeshPart, or assign a MaterialVariant in MaterialService",
+          "Paste four Decal instances onto each face",
+          "Set MeshPart.TextureID to a comma-separated list of four ids",
+          "Put the PNG files inside ReplicatedStorage"
+        ],
+        "answer": 0,
+        "hint": "Which Roblox instance holds ColorMap, NormalMap, RoughnessMap and MetalnessMap?",
+        "explain": "SurfaceAppearance (per MeshPart) and MaterialVariant (reusable across parts) both hold the four PBR maps."
+      }
+    }
+  ]
+}

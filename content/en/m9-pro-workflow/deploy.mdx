@@ -1,0 +1,911 @@
+---
+title: "Deploying with Open Cloud: staging and production"
+module: m9-pro-workflow
+order: 7
+kind: project
+minutes: 90
+prereqs:
+  - m9-pro-workflow/ci
+objectives:
+  - Create an API key with the narrowest scopes and keep it only in CI secrets
+  - Publish a place from CI with the Assets API and poll the operation until it says published
+  - Keep staging and production apart, and run tests in a cloud Luau execution task
+  - Roll back a bad release, and know why servers keep the old version until they restart
+summary: Ship Beacon Yard without clicking Publish. Create a least-privilege Open Cloud API key, publish a built place from CI to a staging game, run tests in a cloud Luau execution task, promote to production, and roll back.
+milestone: m06-drone-wrench
+---
+
+<Step id="friday-release" title="Five o'clock on a Friday">
+
+The shop is merged and the checks are green. How does it reach players? Many teams still open Studio, press **File, Publish**, and hope it is the right place, from the right branch, on the right machine. Nobody can tell afterwards which commit went live.
+
+Beacon Yard's CI already builds the file you would publish. The `build` job turns the repository into a place and keeps it.
+
+<Source at="m06-drone-wrench" file="game/.github/workflows/ci.yml" start="  build:" end="path: build/beacon-yard.rbxlx" />
+
+Deploying means taking that file and sending it to Roblox with a program, the same way every time. Roblox's <Term id="open-cloud" /> has an API for it, and this lesson walks the whole path: key, publish, test, promote and roll back.
+
+<Ask id="what-build-makes" kind="mcq" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "What does Beacon Yard's build job upload as an artifact?",
+  options: [
+    "beacon-yard.rbxlx, a place built from the repository by rojo build",
+    "A zip of the src folder",
+    "The API key",
+    "A screenshot of the yard"
+  ],
+  answer: 0,
+  why: [
+    "The job uploads the XML place file produced by rojo build.",
+    "The artifact is the assembled place rather than the folder of source files.",
+    "A deploy key would be an authentication input, while the artifact is the build output.",
+    "The uploaded file holds the place data, without needing to capture it as an image."
+  ],
+  hint: "Read the last lines of the job above.",
+  explain: "rojo build writes build/beacon-yard.rbxlx and the job uploads it as the beacon-yard-rbxlx artifact. That file is what a deploy job would publish."
+}} />
+
+</Step>
+
+<Step id="api-keys" title="An API key that can do one thing">
+
+An <Term id="api-key" /> is a password for a program. Treat it like one. You create it on the Creator Dashboard and choose its **Access Permissions**: one API system at a time, and for each the experience and the operations. A key acts with its owner's permissions, so the narrower you make it the less a leak can do<Cite id="dp-api-keys" />.
+
+The place publishing guide says to add the **assets** API to the key, with **Read** and **Write** on the game you publish to<Cite id="dp-publishing" />. Running tests adds `universe.place.luau-execution-session:write`<Cite id="dp-luau-exec" />. Roblox's key guide gives the habits that matter:
+
+- One key per application, and only the permissions it needs.
+- An expiry date for short jobs. A key nobody uses or edits for 60 days expires by itself.
+- An IP allowlist when you know where the program runs. Standard GitHub-hosted runners do not give you an address of your own, while larger runners can have a static one<Cite id="dp-larger-runners" />.
+- Never in source code or version control. Use a secrets store.
+
+For deeper Open Cloud automation (reading DataStores, messaging live servers and rotating keys across scripts), see <XRef to="m12-advanced/open-cloud-automation" /> in Module 12.
+
+<Ask id="key-habits" kind="multi" skills={["deploy", "security"]} data={{
+  prompt: "Which of these belong to a safe publishing key?",
+  options: [
+    "Only the assets permission, with Read and Write, on the staging game",
+    "Every permission on every experience, so it never fails",
+    "A name that says what it is for, such as PLACE_PUBLISHING_KEY",
+    "A copy pasted into the workflow file so teammates can find it",
+    "An expiry date, if the job is short-lived"
+  ],
+  answer: [0, 2, 4],
+  hint: "Which choices reduce what a leaked key could do?",
+  explain: "Least privilege, a clear name and an expiry all limit the damage of a leak. A key in a workflow file lives forever in Git history."
+}} />
+
+</Step>
+
+<Step id="secrets" title="Where the key lives, and where the ids live">
+
+In CI the key lives in the platform's secret store. On GitHub that is an Actions **secret**, which a workflow reads as `secrets.ROBLOX_API_KEY`. GitHub tries to redact a secret's value if it shows up in a log, but it says plainly that redaction is not guaranteed, because a value can be transformed or wrapped in other text first. So the rule is that no step ever prints the key, not even to debug: no `echo`, no `env` dump, no `set -x` around it<Cite id="dp-gh-secrets" />. If a key does reach a log, delete the log and make a new key. For the production job, use an **environment** with required reviewers: a person must approve before the job can run or read that environment's secrets<Cite id="dp-gh-environments" />. On a free plan, those protection rules are available for public repositories.
+
+Place and universe ids are not secrets, but Beacon Yard still keeps them out of tracked files. Its id guard fails CI on any number with nine or more digits outside the Ids files. At `m14-ship`, the deploy workflow reads your whole `Ids.local.luau` file from one environment secret, `IDS_LOCAL_LUAU`, and writes it into the checkout before it builds. That secret is the only place the workflow looks for ids. GitHub repository **variables** (`vars.SOMETHING`) also exist and suit ids that are not secret, but this workflow never reads one, so using them means editing `deploy.yml` yourself.
+
+<Source at="m06-drone-wrench" file="game/scripts/check-ids.mjs" start="// Nine or more digits" end="const LONG_NUMBER" />
+
+<Ask id="id-guard" kind="mcq" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "You paste your staging place id, a fifteen-digit number, into the deploy workflow file. What happens in CI?",
+  options: [
+    "The id guard job fails, because the number has nine or more digits and is not in an Ids file",
+    "Nothing; the guard only reads Lua files",
+    "The deploy runs twice",
+    "GitHub encrypts the number for you"
+  ],
+  answer: 0,
+  why: [
+    "The tracked workflow violates the ID guard because the pasted place ID is a long numeric literal.",
+    "The guard scans tracked workflow text as well as Luau files.",
+    "The guard fails on the pasted number before it can serve as a deployment input.",
+    "Pasting a literal into a tracked workflow does not make it a secret."
+  ],
+  hint: "The guard checks tracked files for long numbers.",
+  explain: "check-ids.mjs flags any number of nine or more digits in a tracked file outside the Ids files. Keep ids in the git-ignored Ids.local.luau, and in CI in the IDS_LOCAL_LUAU environment secret."
+}} />
+
+</Step>
+
+<Step id="two-places" title="Rehearsal and opening night">
+
+A theatre does not try a new scene in front of the audience. It runs a dress rehearsal on the same stage with the same script, and only then opens.
+
+<Analogy id="deploy-dress-rehearsal" stage="introduce" />
+
+Roblox's guide for teams recommends exactly this, with one detail: make each environment its own **game**, not an extra place in one game, because data stores and secrets belong to the game<Cite id="dp-file-based" />. So you create a staging game under your group, publish the same built place file to it first, and publish to the production game only after staging is good.
+
+<Ask id="branch-target" kind="match" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "A common rule sends refs to places. Match each Git event to where it should deploy.",
+  pairs: [
+    ["A push to main", "Staging"],
+    ["A tag such as v1.4.0, approved by the release owner", "Production"],
+    ["A pull request from a branch", "Nowhere; it only runs checks"],
+    ["A milestone tag such as m06-drone-wrench", "Nowhere; it is a teaching snapshot"]
+  ],
+  hint: "Only two kinds of ref should ever reach a live place.",
+  explain: "Main goes to staging so every merged change gets rehearsed. A release tag goes to production behind an approval. Pull requests and milestone tags never publish. The level 3 challenge encodes this rule as an exercise. It is a common team rule, not what Beacon Yard's own deploy.yml does: that file has no ref switch and publishes only from a manual run or a published release."
+}} />
+
+</Step>
+
+<Step id="http-primer" title="First: what an HTTP request and environment variable are">
+
+Open Cloud talks over **HTTP** (specifically HTTPS, the encrypted web protocol). Every call has four parts:
+
+- **Method**: what you want to do. `GET` reads data, `POST` creates something, `PATCH` updates something.
+- **URL**: which resource you are talking to, such as `https://apis.roblox.com/assets/v1/operations/<id>`.
+- **Headers**: key-value metadata sent beside the request. Open Cloud expects your API key in the `x-api-key` header.
+- **Body**: the payload you send on `POST` or `PATCH`, usually **JSON** (text with curly braces and quoted keys, like `{"published": true}`) or a multipart upload that bundles JSON plus a file.
+
+Never type your API key into a script file, and never print it. Keep it in an **environment variable** in your terminal session. First check that it is set, without showing it:
+
+<Platforms>
+
+<Platform os="windows">
+
+```powershell
+# PowerShell: set environment variables for this terminal session
+$env:ROBLOX_API_KEY = "paste-your-key-here"
+$env:PLACE_ID = "paste-your-staging-place-id-here"
+
+# Say whether the key is set, without printing it
+if ($env:ROBLOX_API_KEY) { "key is set" } else { "key is missing" }
+```
+
+</Platform>
+
+<Platform os="macos">
+
+```bash
+# macOS (zsh/bash): set environment variables for this terminal session
+export ROBLOX_API_KEY="paste-your-key-here"
+export PLACE_ID="paste-your-staging-place-id-here"
+
+# Say whether the key is set, without printing it
+[ -n "$ROBLOX_API_KEY" ] && echo "key is set" || echo "key is missing"
+```
+
+</Platform>
+
+<Platform os="linux">
+
+```bash
+# Linux (bash): set environment variables for this terminal session
+export ROBLOX_API_KEY="paste-your-key-here"
+export PLACE_ID="paste-your-staging-place-id-here"
+
+# Say whether the key is set, without printing it
+[ -n "$ROBLOX_API_KEY" ] && echo "key is set" || echo "key is missing"
+```
+
+</Platform>
+
+</Platforms>
+
+The first real call comes in the next step. A status check needs an operation id, and only a publish gives you one, so there is nothing safe to `GET` yet.
+
+Every call is answered with a status code (`200` OK, `401` Unauthorized if the key is wrong, `404` Not Found if the id does not exist) and a JSON body.
+
+<Ask id="http-parts" kind="match" skills={["deploy"]} data={{
+  prompt: "Match each piece of an Open Cloud call to its HTTP role.",
+  pairs: [
+    ["GET or PATCH", "Method"],
+    ["x-api-key", "Header"],
+    ["{\"assetType\": \"Place\", \"published\": true}", "JSON body"],
+    ["200 or 401", "Status code"]
+  ],
+  hint: "Headers carry credentials; the body carries the JSON data; the status code is the server's answer.",
+  explain: "Every Open Cloud call uses an HTTP method, URL, headers (including x-api-key) and, for writes, a JSON or multipart body, and returns a numeric status code."
+}} />
+
+</Step>
+
+<Step id="publish" title="The publish call">
+
+Publishing a place is one `PATCH` request to the Assets API. You send the place file as `fileContent` and a JSON `request` that must say `"published": true`. Without that, the upload is saved as a new version that players never see<Cite id="dp-publishing" />.
+
+You will also meet an older route in tools and samples: `POST /universes/v1/{universeId}/places/{placeId}/versions`, which takes the file as the whole body and answers at once with a version number. It is still in the API reference on 2026-11-25, but the place publishing guide now teaches the Assets API, so that is what Beacon Yard uses<Cite id="dp-publishing-v1" />.
+
+This `curl` command runs in a **Linux CI job** (bash) or on macOS/Linux. On Windows, PowerShell 5.1 aliases `curl` to `Invoke-WebRequest`, so use `Invoke-RestMethod` (PowerShell 7+) or `curl.exe` instead:
+
+<Platforms>
+
+<Platform os="linux">
+
+```bash
+# Linux CI runner (ubuntu-latest) or macOS/Linux bash
+curl --location --request PATCH "https://apis.roblox.com/assets/v1/assets/$PLACE_ID" \
+  --header "x-api-key: $ROBLOX_API_KEY" \
+  --form "request={\"assetId\": $PLACE_ID, \"assetType\": \"Place\", \"published\": true}" \
+  --form "fileContent=@build/beacon-yard.rbxlx;type=application/xml"
+```
+
+</Platform>
+
+<Platform os="windows">
+
+```powershell
+# PowerShell 7+: multipart PATCH with Invoke-RestMethod
+$form = @{
+  request     = "{`"assetId`": $env:PLACE_ID, `"assetType`": `"Place`", `"published`": true}"
+  fileContent = Get-Item "build/beacon-yard.rbxlx"
+}
+$operation = Invoke-RestMethod `
+  -Method Patch `
+  -Uri "https://apis.roblox.com/assets/v1/assets/$env:PLACE_ID" `
+  -Headers @{ "x-api-key" = $env:ROBLOX_API_KEY } `
+  -Form $form
+$operation.path   # prints operations/<id>
+```
+
+</Platform>
+
+<Platform os="macos">
+
+```bash
+# macOS (zsh/bash)
+curl --location --request PATCH "https://apis.roblox.com/assets/v1/assets/$PLACE_ID" \
+  --header "x-api-key: $ROBLOX_API_KEY" \
+  --form "request={\"assetId\": $PLACE_ID, \"assetType\": \"Place\", \"published\": true}" \
+  --form "fileContent=@build/beacon-yard.rbxlx;type=application/xml"
+```
+
+</Platform>
+
+</Platforms>
+
+The answer is not a version. Roblox processes the upload asynchronously and returns `{"path": "operations/<id>"}`. You poll `GET /assets/v1/operations/<id>` until `done` is true. Then either `response` holds the new `revisionId` and `isPublished`, or `error` explains what failed. Now you have an operation path to ask about. Here is the poll, using the path the PATCH just returned:
+
+<Platforms>
+
+<Platform os="windows">
+
+```powershell
+# $operation.path came back from the PATCH above
+Invoke-RestMethod `
+  -Method Get `
+  -Uri "https://apis.roblox.com/assets/v1/$($operation.path)" `
+  -Headers @{ "x-api-key" = $env:ROBLOX_API_KEY }
+```
+
+</Platform>
+
+<Platform os="macos">
+
+```bash
+# Paste the "path" value from the PATCH answer, for example operations/abc123
+export OPERATION_PATH="paste-the-operation-path-here"
+
+curl --header "x-api-key: $ROBLOX_API_KEY" \
+  "https://apis.roblox.com/assets/v1/$OPERATION_PATH"
+```
+
+</Platform>
+
+<Platform os="linux">
+
+```bash
+# Paste the "path" value from the PATCH answer, for example operations/abc123
+export OPERATION_PATH="paste-the-operation-path-here"
+
+curl --header "x-api-key: $ROBLOX_API_KEY" \
+  "https://apis.roblox.com/assets/v1/$OPERATION_PATH"
+```
+
+</Platform>
+
+</Platforms>
+
+Run it again until `done` is true. The PATCH really does publish, so run these two calls only against your staging place. The type is `application/xml` for a `.rbxlx` file and `application/octet-stream` for a binary `.rbxl`.
+
+<Ask id="file-type" kind="mcq" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "CI builds build/beacon-yard.rbxlx. Which content type goes with that file in the fileContent field?",
+  options: ["application/xml", "application/octet-stream", "image/png", "text/plain"],
+  answer: 0,
+  why: [
+    "The .rbxlx extension denotes the XML place format, so the MIME type is application/xml.",
+    "application/octet-stream is the type the guide pairs with a binary .rbxl file.",
+    "A place file contains world data rather than PNG pixels.",
+    "The publishing guide specifies application/xml for this XML upload."
+  ],
+  hint: "The x at the end of the extension stands for XML.",
+  explain: "The guide pairs .rbxlx with application/xml and the binary .rbxl with application/octet-stream."
+}} />
+
+<Run id="poll-operation" expect={`1: pending
+2: pending
+3: published version 42`}>
+
+```luau
+-- The place publishing API answers with an operation. You poll it until it is
+-- done. Each entry below is one poll, in order. Try isPublished = false.
+type Operation = {
+	done: boolean,
+	error: { message: string }?,
+	response: { revisionId: string, isPublished: boolean }?,
+}
+
+local polls: { Operation } = {
+	{ done = false },
+	{ done = false },
+	{ done = true, response = { revisionId = "42", isPublished = true } },
+}
+
+local function describe(op: Operation): string
+	if not op.done then
+		return "pending"
+	end
+	if op.error then
+		return "failed: " .. op.error.message
+	end
+	local response = op.response
+	if response == nil then
+		return "failed: no response"
+	end
+	if not response.isPublished then
+		return "saved as version " .. response.revisionId .. " but NOT published"
+	end
+	return "published version " .. response.revisionId
+end
+
+for attempt, op in polls do
+	print(attempt .. ": " .. describe(op))
+end
+```
+
+</Run>
+
+<Ask id="not-published" kind="predict" skills={["deploy"]} data={{
+  prompt: "You change the last poll to isPublished = false. What does the cell print on line 3?",
+  code: "{ done = true, response = { revisionId = \"42\", isPublished = false } }",
+  lang: "luau",
+  options: [
+    "3: saved as version 42 but NOT published",
+    "3: published version 42",
+    "3: pending",
+    "3: failed: no response"
+  ],
+  answer: 0,
+  why: [
+    "The response has revision 42 and isPublished is false, so line 3 reports a save without a publish.",
+    "A publish would require isPublished to be true, and the edited response makes it false.",
+    "done is true on the final poll, so the operation has stopped waiting.",
+    "The response exists and contains revision 42, so the missing-response branch does not run."
+  ],
+  hint: "Which check comes after the failure checks?",
+  explain: "The upload finished, so it is not pending or failed, but isPublished is false, so players still run the old version. A deploy job must treat that as a failure."
+}} />
+
+</Step>
+
+<Step id="limits" title="What the publish API will not update">
+
+One more detail from the guide: the place publishing API does not update `EditableImage`, `EditableMesh`, `PartOperation`, `SurfaceAppearance` or `BaseWrap` instances. If your game contains them, publish from Studio after changing them<Cite id="dp-publishing" />.
+
+Beacon Yard's yard is built by code at the start of Play, so almost nothing lives in the place file. The exceptions are art you add by hand, such as the Negate-and-Union arch from the building challenge. A union is a `PartOperation`.
+
+<Ask id="partoperation" kind="mcq" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "You add a hand-built Union arch to your place, change it, and publish only through the API from CI. What should you expect?",
+  options: [
+    "The arch change may not reach the published place, so publish that change from Studio",
+    "It publishes like any code change",
+    "The API rejects every place that contains a union",
+    "The arch turns into a plain part"
+  ],
+  answer: 0,
+  why: [
+    "The publishing API does not update PartOperation instances, so publish the edited union from Studio.",
+    "A code change can go through the API while the changed union still needs Studio publishing.",
+    "The limitation is about updating certain instance types, rather than rejecting any place that contains one.",
+    "The API limitation can leave the union unchanged without converting it to a different class."
+  ],
+  hint: "Read the limitations list above.",
+  explain: "PartOperation is on the list of instance types the API does not update. Code publishes fine from CI; art of those types goes through Studio, or lives in a package."
+}} />
+
+</Step>
+
+<Step id="cloud-tests" title="Run the tests in the cloud">
+
+Publishing to staging is only half a rehearsal. You also want to know that the build works. The **Luau execution** API creates a task that loads a place version on a Roblox server and runs the script you send. You poll the task, then read its return values and its logs<Cite id="dp-luau-exec" />.
+
+Know its limits before you rely on it. In a task, physics does not run, and the place's own server and local scripts do not start by themselves. A task can run for up to five minutes, at most ten tasks per place may be incomplete at once, and creating tasks is limited to five a minute per key owner. Each `print` is one log message. Roblox's sample repository for this flow is archived and warns that it was not battle tested<Cite id="dp-demo" />. Its README mentions a lower concurrency limit than the current reference, so trust the reference.
+
+For Beacon Yard this has a sharp consequence. The playtest suite, `RunGameTests`, needs the game's server script to be running during Play, so it cannot run inside a task. Pure tests can: functions that take values and return values, such as the challenge modules in this module.
+
+The suite's output is what a deploy job reads. Every result is one printed line that starts with a fixed word.
+
+<Source at="m06-drone-wrench" file="game/tests/init.luau" start='print("TEST PASS' end='print("TEST SKIP' />
+
+<Ask id="what-runs-in-task" kind="mcq" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "Which test can Beacon Yard run inside a Luau execution task?",
+  options: [
+    "A pure rule such as the code owner matcher, which needs only values",
+    "The full playtest suite that waits for the round to start",
+    "A test that walks a character onto Pad1",
+    "Any test, since tasks run a full Play session"
+  ],
+  answer: 0,
+  why: [
+    "The rule takes plain inputs and returns an answer, so it does not need a running playtest.",
+    "This suite depends on normal game scripts starting the round, which the task does not do.",
+    "Walking into a pad needs an active character and physics simulation.",
+    "The execution task runs the requested script, which is different from starting a full Play session."
+  ],
+  hint: "A task has no running game scripts and no physics.",
+  explain: "A task loads the place but does not start its scripts or physics. Rules that are plain functions can be required and called. Anything that depends on Play stays in Studio."
+}} />
+
+<Ask id="task-limits" kind="number" skills={["deploy"]} data={{
+  prompt: "What is the longest, in minutes, that a Luau execution task may run?",
+  answer: 5,
+  unit: "minutes",
+  hint: "The reference says tasks that run longer terminate with an error.",
+  explain: "Five minutes. A suite that needs longer must be split into several tasks, within the ten-at-once limit per place."
+}} />
+
+</Step>
+
+<Step id="job-order" title="The order of a deploy job">
+
+Put the pieces in order. Each step depends on the last one succeeding, and a version number from the publish step is what lets the test task pin the exact build you just uploaded.
+
+<Diagram id="deploy-pipeline" title="Staging-to-production Open Cloud deploy pipeline" desc="Four boxes from left to right: Rojo build creates beacon-yard.rbxlx, Open Cloud publish uploads to staging and returns a revisionId, Luau Execution runs pure tests on that revision, and approved release promotes to production with rollback ready." width={480} height={130} caption="Staging rehearses the exact .rbxlx artifact before a human approves production.">
+<Node id="bld" x={6} y={32} w={92} h={64} side="shared" label="1. Build" sub="rojo .rbxlx" />
+<Node id="stg" x={122} y={32} w={104} h={64} side="data" label="2. Staging" sub="PATCH + poll" />
+<Node id="tst" x={250} y={32} w={100} h={64} side="client" label="3. Smoke" sub="Luau Exec" />
+<Node id="prd" x={374} y={32} w={100} h={64} side="server" label="4. Prod" sub="approve / roll" />
+<Edge from="bld" to="stg" side="shared" />
+<Edge from="stg" to="tst" side="data" />
+<Edge from="tst" to="prd" side="server" />
+</Diagram>
+
+<Pro>
+
+A studio never lets one key do both jobs. The key that publishes lives only in the deploy job's environment secrets. A second, read-only key serves support tools. Production needs a person to approve, staging deploys on every merge, and the job fails loudly if the operation says `isPublished` is false. Nobody reads the green tick alone: the job prints the revision it published.
+
+</Pro>
+
+<Ask id="deploy-order" kind="order" skills={["deploy"]} data={{
+  prompt: "Put a staging deploy job in order.",
+  items: [
+    "Build the place with rojo build",
+    "Publish it to the staging place with the Assets API",
+    "Poll the operation until it is done and published, and keep the revisionId",
+    "Create a Luau execution task pinned to that revision",
+    "Poll the task and read its logs",
+    "Fail the job unless the verdict is a pass"
+  ],
+  hint: "You cannot pin a version before you know it.",
+  explain: "The revisionId from the finished operation names the version, and the task can be created for that exact version. The verdict comes last, from the task state and the logs."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Run the real m14-ship deploy against your staging place">
+
+Beacon Yard's real deploy workflow lives at `m14-ship` in `.github/workflows/deploy.yml`, and calls `scripts/publish-place.mjs` (Node.js 18+, so it runs the same way on Windows, macOS and Linux). Notice how it works:
+
+<Source at="m14-ship" file="game/.github/workflows/deploy.yml" start="on:" end="run: node scripts/publish-place.mjs" />
+
+Instead of publishing on every push to `main`, Beacon Yard's `deploy.yml` triggers only on a manual **Actions tab** run (`workflow_dispatch`) or a published **GitHub Release**, inside the `production` environment. It reads `ROBLOX_API_KEY` and `IDS_LOCAL_LUAU` from environment secrets, checks format, lint and types, builds `build/beacon-yard.rbxlx`, and runs `scripts/publish-place.mjs`.
+
+The script follows the same sequence you just ran by hand: PATCH, then poll the operation every two seconds for up to two minutes. It also enforces the rule from the cell above. A finished operation counts as a deploy only when `isPublished` is `true`. If the operation ends with an `error`, or ends saved but not published, the script prints what happened and exits with code 1, so the job turns red. The check is in the excerpt below.
+
+Because `scripts/publish-place.mjs` accepts a direct place id and a `--dry-run` flag, you can test it safely from your own machine against your own staging place right now:
+
+<Source at="m14-ship" file="game/scripts/publish-place.mjs" start="async function publish(place)" end="Players still run the old version" />
+
+<BuildAlong from="m13-art-pass" to="m14-ship" files={[".github/workflows/deploy.yml", "scripts/publish-place.mjs"]}>
+
+<Do expect="A new game named like STAGING - Beacon Yard under your account or group, with its place id visible in the Creator Dashboard address.">
+
+On the Creator Dashboard, create a private staging game and note its place id from the address of its Places page.
+
+</Do>
+
+<Do expect="The key appears once. You copy it straight into a password manager, and the key's page lists only the assets API (Read and Write) for your staging game.">
+
+Create an Open Cloud API key with **assets** (Read and Write) scoped to your staging game only.
+
+</Do>
+
+<Do expect="build/beacon-yard.rbxlx exists, and the dry run prints the PATCH URL and JSON request without sending anything.">
+
+Check out `m14-ship`, run `wally install` and `rojo build default.project.json -o build/beacon-yard.rbxlx`, then run `node scripts/publish-place.mjs 12345 build/beacon-yard.rbxlx --dry-run`. The number is only a sample: a dry run sends nothing, so any digits work.
+
+</Do>
+
+<Do expect="The script prints the PATCH call, polls the operation, and ends with published version <n> (isPublished true).">
+
+Set `ROBLOX_API_KEY` and `PLACE_ID` in your terminal as in the HTTP step, then run `node scripts/publish-place.mjs $env:PLACE_ID build/beacon-yard.rbxlx` in PowerShell, or `node scripts/publish-place.mjs "$PLACE_ID" build/beacon-yard.rbxlx` on macOS and Linux, without `--dry-run`.
+
+</Do>
+
+<Do expect="Version History in Studio or Creator Dashboard lists the new published version for your staging place.">
+
+Open your staging place in Studio (or on Creator Dashboard) and check Version History. Then wire up `.github/workflows/deploy.yml` in your fork with the `production` environment secrets `ROBLOX_API_KEY` and `IDS_LOCAL_LUAU` if you want one-click deploys from GitHub Actions.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="deploy-verify" kind="mcq" skills={["deploy", "beacon-yard"]} data={{
+  prompt: "The deploy job printed 'published' but the staging game still shows yesterday's Beacon Yard. Which check finds the cause first?",
+  options: [
+    "Whether the operation's isPublished was true and whether servers were restarted",
+    "Whether the key has an expiry date",
+    "Whether the repository is public",
+    "Whether Studio is open"
+  ],
+  answer: 0,
+  why: [
+    "The operation confirms whether the revision published, and server management shows whether older servers are still running.",
+    "The key expiry is less direct evidence than the completed operation and the running server versions.",
+    "Repository visibility does not explain which Roblox version a player has joined.",
+    "The CI publish and current server version can be checked without looking for an open Studio window."
+  ],
+  hint: "A running server keeps the version it started with.",
+  explain: "Publishing makes a new version live, but servers that are already running keep the version they started with until they empty out or are restarted. Check isPublished, then the server management page."
+}} />
+
+</Step>
+
+<Step id="smoke-test" title="A smoke test against staging">
+
+The staging place is published. Is the version players would get actually whole? A **smoke test** is a short check that the build loads and its core rules still answer correctly, run against the exact version you just published. Luau execution can run it there: the task loads that version on a Roblox server and runs your script, but the game's own scripts and physics never start<Cite id="dp-luau-exec" />.
+
+What about the Jest-Lua specs in `unit/specs`? The game's runner loads them with `debug.loadmodule`, and its own comment says to run it from the command bar in Edit mode, not in Play. Roblox does not document whether a Luau execution task allows that, so this smoke test does not depend on it. It requires two of the same pure modules the specs cover, `ReceiptRules` and `MatchRules`, from the published place and calls them directly. It prints the same `TEST PASS`, `TEST FAIL` and `TEST SUITE DONE` lines the deploy challenge reads.
+
+```luau
+-- tasks/smoke.luau: sent as the script of a Luau execution task.
+-- It runs inside the place version you just published. The game's own
+-- scripts do not start in a task, so this only loads and calls modules.
+local Server = game:GetService("ServerScriptService").Server
+
+local function check(name: string, ok: boolean)
+	print((if ok then "TEST PASS " else "TEST FAIL ") .. name)
+end
+
+local receiptOk, ReceiptRules = pcall(require, Server.ReceiptRules)
+check("receipt_rules_load", receiptOk)
+if receiptOk then
+	local data = { coins = 0, recentPurchaseIds = {} }
+	local receipt = { PurchaseId = "smoke-1", PlayerId = 1, ProductId = 1 }
+	ReceiptRules.applyReceipt(data, receipt, 50)
+	local again = ReceiptRules.applyReceipt(data, receipt, 50)
+	check("receipt_grants_once", data.coins == 50 and again == nil)
+end
+
+local matchOk, MatchRules = pcall(require, Server.MatchRules)
+check("match_rules_load", matchOk)
+if matchOk then
+	local good = MatchRules.readItem({ userId = 1, at = 0 })
+	local bad = MatchRules.readItem({ userId = "1", at = 0 })
+	check("queue_entry_checked", good ~= nil and bad == nil)
+end
+
+print("TEST SUITE DONE")
+```
+
+To create the task you need the experience's **universe id** (the number after `/experiences/` in the Creator Dashboard address) and the version number the publish script printed. Then send the script, poll the task, and read its logs:
+
+<Platforms>
+
+<Platform os="linux">
+
+```bash
+# One-time: turn the script into a JSON body
+node -e 'process.stdout.write(JSON.stringify({ script: require("fs").readFileSync("tasks/smoke.luau", "utf8") }))' > build/smoke.json
+
+TASK_PATH=$(curl --silent --request POST \
+  "https://apis.roblox.com/cloud/v2/universes/$UNIVERSE_ID/places/$PLACE_ID/versions/$VERSION/luau-execution-session-tasks" \
+  --header "x-api-key: $SMOKE_API_KEY" --header "Content-Type: application/json" \
+  --data @build/smoke.json | node -pe 'JSON.parse(require("fs").readFileSync(0)).path')
+
+until STATE=$(curl --silent "https://apis.roblox.com/cloud/v2/$TASK_PATH" --header "x-api-key: $SMOKE_API_KEY" \
+  | node -pe 'JSON.parse(require("fs").readFileSync(0)).state'); [ "$STATE" != QUEUED ] && [ "$STATE" != PROCESSING ]; do sleep 2; done
+echo "$STATE"
+curl --silent "https://apis.roblox.com/cloud/v2/$TASK_PATH/logs" --header "x-api-key: $SMOKE_API_KEY"
+```
+
+</Platform>
+
+<Platform os="windows">
+
+```powershell
+$headers = @{ "x-api-key" = $env:SMOKE_API_KEY }
+$body = @{ script = Get-Content tasks/smoke.luau -Raw } | ConvertTo-Json
+$task = Invoke-RestMethod -Method Post -Headers $headers -ContentType "application/json" -Body $body `
+  -Uri "https://apis.roblox.com/cloud/v2/universes/$env:UNIVERSE_ID/places/$env:PLACE_ID/versions/$env:VERSION/luau-execution-session-tasks"
+do {
+  Start-Sleep -Seconds 2
+  $task = Invoke-RestMethod -Headers $headers -Uri "https://apis.roblox.com/cloud/v2/$($task.path)"
+} while ($task.state -in "QUEUED", "PROCESSING")
+$task.state
+(Invoke-RestMethod -Headers $headers -Uri "https://apis.roblox.com/cloud/v2/$($task.path)/logs").luauExecutionSessionTaskLogs.messages
+```
+
+</Platform>
+
+</Platforms>
+
+<BuildAlong from="m14-ship" files={[]}>
+
+<Do expect="A second key exists, separate from the publishing key. Its page lists only the Luau execution API with Write, for your staging experience.">
+
+Create a second Open Cloud API key for the smoke test with only `universe.place.luau-execution-session:write` (the Luau execution API, Write) on your staging experience. Put it in your password manager as `SMOKE_API_KEY`.
+
+</Do>
+
+<Do expect="tasks/smoke.luau exists in your fork. It is not inside src, so Rojo does not build it into the place.">
+
+Save the script above as `tasks/smoke.luau` in your fork, and set `UNIVERSE_ID`, `PLACE_ID`, `VERSION` and `SMOKE_API_KEY` in your terminal.
+
+</Do>
+
+<Do expect="The state prints COMPLETE, and the logs hold four TEST PASS lines and TEST SUITE DONE.">
+
+Run the commands for your system against the version you published in the step above.
+
+</Do>
+
+<Do expect="The state is still COMPLETE, but the logs now say TEST FAIL receipt_grants_once. Undo the edit afterwards.">
+
+Change `data.coins == 50` to `data.coins == 100` in the script and run it again.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="smoke-complete" kind="predict" skills={["deploy", "testing", "beacon-yard"]} data={{
+  prompt: "Your edited smoke script prints TEST FAIL receipt_grants_once, then TEST SUITE DONE. What state does the task end in, and what should the deploy job do?",
+  options: [
+    "COMPLETE, and the job fails because the logs contain a TEST FAIL line",
+    "FAILED, so the job fails on the state alone",
+    "COMPLETE, so the job passes",
+    "CANCELLED, because a test failed"
+  ],
+  answer: 0,
+  why: [
+    "The script ran to its end without an error, so the task is COMPLETE; only the logs carry the failed check, so the job must read them.",
+    "A task only ends FAILED when the script errors or times out, and printing a TEST FAIL line is not an error.",
+    "COMPLETE means the script finished, not that every check passed, so passing here would ship a broken rule.",
+    "CANCELLED means someone stopped the task, and nothing in the script cancels it."
+  ],
+  hint: "Printing a line is not an error.",
+  explain: "The task state says whether the script ran; the logs say whether the checks passed. That is why the deploy challenge's verdict reads both."
+}} />
+
+<Ask id="smoke-vs-ci" kind="mcq" skills={["deploy", "testing", "beacon-yard"]} data={{
+  prompt: "CI already checked ReceiptRules before the merge. What does the smoke test against staging add?",
+  options: [
+    "It checks the exact published version: the modules are in the built place, load on a Roblox server and still give the right answers",
+    "Nothing; it repeats the CI checks",
+    "It tests the playtest suite with real players",
+    "It checks that the API key can publish"
+  ],
+  answer: 0,
+  why: [
+    "CI checks source files, while the task loads the version players would get, so a missing file or a broken build shows up here.",
+    "The checks look alike, but they run against a different thing: the uploaded place instead of the repository.",
+    "Tasks start no game scripts and no players join, so the playtest suite cannot run in one.",
+    "The smoke key cannot publish at all; it only has the Luau execution scope."
+  ],
+  hint: "What is different between the repository and the place on Roblox's servers?",
+  explain: "A smoke test is about the artefact, not the source. It is cheap and fast, which is why it runs after every staging deploy and before anyone promotes to production."
+}} />
+
+</Step>
+
+<Step id="rollback" title="Taking it back">
+
+Every deploy plan needs the way back. You have three, and none of them is a surprise. Restoring never publishes by itself<Cite id="dp-version-history" />.
+
+<Reference id="rollback-paths" title="Three ways back" api={[
+  { name: "Studio Version History", signature: "Window, Version History, Open Local Copy, then Save to Roblox As", summary: "Overwrites the place with an older version. This creates a new version and does not publish it." },
+  { name: "Creator Dashboard", signature: "Configurations, Places, Version History, Restore", summary: "Restores a chosen version. The same rule applies: a restore is not a publish." },
+  { name: "Your own pipeline", signature: "Re-run the deploy job on an older tag", summary: "The history of what went live is then a Git history. Fastest when the job is already trusted." }
+]}>
+
+Pick the one that matches how the bad version got live. If CI put it there, CI should be able to take it back.
+
+</Reference>
+
+After a restore or a deploy, running servers keep the version they started with. Roblox's update guide lets you restart outdated servers only, with an optional delay of up to an hour so players can finish a round<Cite id="dp-update-games" />. It also suggests deploying early and hiding new content behind a config, then switching the config on.
+
+<Ask id="restore-live" kind="mcq" skills={["deploy"]} data={{
+  prompt: "You restore the place to last week's version on the Dashboard. The game is public. What else must you do to replace the live version?",
+  options: [
+    "Open it in Studio, publish it, and restart servers",
+    "Nothing; a restore is live at once",
+    "Delete the game",
+    "Wait for the old version to expire"
+  ],
+  answer: 0,
+  why: [
+    "Publish the restored place from Studio and restart outdated servers so the public game uses it.",
+    "Restore creates a saved version, leaving publication as a separate action.",
+    "You can republish a saved revision without deleting the game.",
+    "Time alone cannot publish the restored place."
+  ],
+  hint: "The Version History guide says what a restore does not do.",
+  explain: "Restoring creates a new version but does not publish it. For a public place you publish it and, if the player data format changed, restart servers."
+}} />
+
+<Ask id="saved-data" kind="mcq" skills={["deploy", "beacon-yard", "datastores"]} data={{
+  prompt: "Beacon Yard v2 changes how a profile is saved, and players play on it for a day. You roll the code back. What is still different?",
+  options: [
+    "Profiles saved in the new format stay saved; the old code must still read them",
+    "Nothing; a rollback also rolls back the saved data",
+    "Every profile is deleted",
+    "Roblox migrates the data for you"
+  ],
+  answer: 0,
+  why: [
+    "Reverting the place leaves any profiles saved by the newer code in their new format.",
+    "The code version and the contents of a DataStore are changed separately.",
+    "Replacing the place version does not clear the stored profiles.",
+    "The old code must know how to read the new saves because the platform does not convert your schema for you."
+  ],
+  hint: "Where do player profiles live: in the place, or in a data store?",
+  explain: "A rollback replaces code, not data. Profiles are in a data store, so they keep whatever format the newer code wrote. That is why data changes are made backward compatible first."
+}} />
+
+</Step>
+
+<Step id="break-rehearsal" title="Where the rehearsal picture breaks">
+
+<Analogy id="deploy-dress-rehearsal" stage="use" />
+
+A theatre rehearses with the same cast and the same set. Answer before you open the breakdown.
+
+<Analogy id="deploy-dress-rehearsal" stage="break" />
+
+<Ask id="rehearsal-data" kind="mcq" skills={["deploy", "datastores"]} data={{
+  prompt: "Staging passes every test. Why can production still behave differently on opening night?",
+  options: [
+    "Production has real players and its own data store contents, so staging never saw their data or their load",
+    "Staging runs different code",
+    "Production ignores the place file",
+    "Roblox disables new code for a day"
+  ],
+  answer: 0,
+  why: [
+    "Production's existing records and real player load can trigger cases staging never saw.",
+    "The rehearsal can use the same build while still seeing different data and traffic.",
+    "Production uses its place file and still has separate stored state.",
+    "The difference comes from the audience and data, rather than waiting a day for code to take effect."
+  ],
+  hint: "Staging is a separate game with its own data stores.",
+  explain: "The place file is the same, but the audience and the saved data are not. Staging catches broken builds, not every data or load problem, which is why production deploys behind approval and with a rollback ready."
+}} />
+
+</Step>
+
+<Step id="which-deploy" title="Ways to ship">
+
+<Alternatives items={[
+  { name: "Publish from Studio", what: "File, then Publish to Roblox, by hand.", when: "Solo creators and prototypes, and for the instance types the API cannot update.", tradeoffs: "Depends on one person and one machine. Nothing records which commit went live.", link: "https://create.roblox.com/docs/production/publishing/publish-games-and-places" },
+  { name: "CI with the Open Cloud API", what: "A workflow builds the place and calls the Assets and Luau execution APIs, from curl or a Lune script.", when: "Teams with Git. What Roblox's file-based workflow guide describes for Stable and Production.", tradeoffs: "You write and maintain the job, and keys need care.", link: "https://create.roblox.com/docs/cloud/guides/usage-place-publishing" },
+  { name: "rbxcloud", what: "A community command line tool and Rust library for Open Cloud.", when: "Shell steps that call a few endpoints.", tradeoffs: "Community-run. Its repository's last push was in March 2025, so check that the endpoint you need is covered.", link: "https://github.com/Sleitnick/rbxcloud" },
+  { name: "Roblox's place-ci-cd-demo", what: "A sample workflow that lints, builds, publishes and runs tests with Luau execution.", when: "Reading it to see one way the pieces connect.", tradeoffs: "Archived, labelled not battle tested, and written for fully managed Rojo.", link: "https://github.com/Roblox/place-ci-cd-demo" },
+  { name: "Mantle", what: "Infrastructure as code for places, products and passes.", when: "You may meet it in older studios.", tradeoffs: "Its README says it is no longer maintained. Do not start with it.", link: "https://github.com/blake-mealey/mantle" }
+]} />
+
+<Ask id="studio-first" kind="mcq" skills={["deploy"]} data={{
+  prompt: "Which job is still best done by hand in Studio, even on a team that deploys from CI?",
+  options: [
+    "Publishing a change to an instance type the place publishing API does not update",
+    "Publishing every merge to staging",
+    "Running the unit tests",
+    "Checking a key's scopes"
+  ],
+  answer: 0,
+  why: [
+    "An edit to an excluded instance needs a Studio publish because the place publishing API will not update it.",
+    "A usual staging merge can be published by the deployment workflow.",
+    "A pure test can run as an execution task, so it is not the API publishing limitation here.",
+    "Scope inspection is a permissions step, independent of how unsupported instances are published."
+  ],
+  hint: "Think of the limitations list.",
+  explain: "Anything on the API's exclusion list, such as a SurfaceAppearance or a union, has to be published from Studio."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="deploy-staging-game" level={1} start="Any Roblox account, signed in to the Creator Dashboard" criteria={[
+  "A staging game and place exist, named so nobody mistakes them for production",
+  "You can read the place id from the dashboard address",
+  "No id is written into a file in your repository"
+]} hints={[
+  "Create the experience from the Creator Dashboard, then open its Places page.",
+  "The place id is the number after /places/ in the address.",
+  "Keep it in your notes or in your git-ignored Ids.local.luau, not in a tracked file."
+]}>
+
+Make the place that your deploy job will publish to.
+
+</Challenge>
+
+<Challenge id="deploy-publish-script" level={2} start="m06-drone-wrench, with Lune installed and a staging game" criteria={[
+  "tools/publish.luau reads ROBLOX_API_KEY and the place id from the environment and sends the place file to the Assets API",
+  "It polls the operation until done and exits with an error unless the place is published",
+  "It prints the revision id and never prints the key"
+]} hints={[
+  "Use net.request from @lune/net with the PATCH method and a multipart body, or call curl through @lune/process.",
+  "Poll with task.wait between requests and stop after a fixed number of tries.",
+  "Treat done with isPublished false as a failure, as the cell above does."
+]}>
+
+Write the script that the deploy job will call.
+
+</Challenge>
+
+<Ask id="why-pure-verdict" kind="mcq" skills={["deploy", "testing", "beacon-yard"]} data={{
+  prompt: "Why does the level 3 challenge check the verdict from a task's state and its logs together?",
+  options: [
+    "A task that COMPLETEs only means the script ended; a silent run would look like a pass",
+    "Logs are always larger than states",
+    "States are encrypted",
+    "Roblox sends logs first"
+  ],
+  answer: 0,
+  why: [
+    "COMPLETE only confirms the task finished, so you also need evidence that the tests actually ran and passed.",
+    "The contents of the two sources matter, even if the logs are longer.",
+    "The state reports execution status, while the logs carry the suite's verdict.",
+    "The order of responses cannot substitute for a real pass marker in the logs."
+  ],
+  hint: "What would a test that prints nothing look like to a job that checks only the state?",
+  explain: "A task that runs to the end is COMPLETE even if the tests never ran. The job needs at least one TEST PASS, no TEST FAIL, and the suite's closing line before it believes the result."
+}} />
+
+<Challenge id="deploy" level={3} start="m14-ship" test="deploy" criteria={[
+  "challenges/work/deploy_plan.luau sends main to staging, a three-number v tag to production, and every other ref nowhere",
+  "readOperation tells pending, failed, unpublished and published apart, and keeps the revision and the error message",
+  "testVerdict counts passes, fails and skips across multi-line log messages, treats silence as a fail, and reports running tasks as running",
+  "The deploy challenge prints TEST PASS for all eleven checks"
+]} hints={[
+  "The stock file mixes up the targets. Match the whole ref, not a piece of it.",
+  "Check done first, then error, then response, then isPublished.",
+  "Walk each log message line by line with string.gmatch, and look at the first characters of each line."
+]}>
+
+Write the three decisions a deploy job makes, so each can be tested without a network. Start from the `m14-ship` tag in the game repo, then run it with `game.ServerScriptService.RunGameTests:Invoke("deploy")`.
+
+The routing rule in the first criterion is a made-up workflow for this exercise, the one from the match question above. Do not use it to predict what Beacon Yard's own `deploy.yml` does. That file ignores refs: it publishes only from a manual run or a published release, inside the `production` environment.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="deploy-dress-rehearsal" stage="retire" />
+
+<Recap points={[
+  "A deploy is one repeatable program: build the place, publish it with a narrow key kept in CI secrets, poll the operation, then test in the cloud before promoting.",
+  "Staging and production are separate games with separate data. Main goes to staging, an approved release tag goes to production, and a publish only counts when isPublished is true.",
+  "Plan the way back: restore a version and publish it, or re-run an older tag. Running servers keep the old version until restarted, and a rollback never rolls back saved data."
+]} analogies={["deploy-dress-rehearsal"]} review={["what-build-makes", "id-guard", "not-published", "what-runs-in-task", "saved-data"]} next="m9-pro-workflow/ai-assisted-dev" />
+
+<Narration>
+
+It is five o'clock on a Friday. The shop is merged and the checks are green. How does it reach players?
+
+You could open Studio and press Publish. Or you could let a program do it, the same way every time. Beacon Yard's build job already makes the file: a place built from the repository. Deploying sends that file to Roblox through Open Cloud.
+
+First, the key. Give it only the permissions it needs, on one game, and keep it in your CI's secret store, never in a file. GitHub tries to hide a secret if it shows up in a log, but it does not promise to, so no step ever prints the key. Place ids stay out of files too. Beacon Yard's id guard fails the build on any long number.
+
+Think of a dress rehearsal. You publish to a staging game first, then to production after an approval. They are separate games, so their data stores are separate too.
+
+The publish request must say published is true. Roblox answers with an operation, and you poll it until it is done. If it finished but is not published, treat that as a failure. The real script does exactly that and exits with an error.
+
+Then test in the cloud. A Luau execution task can run pure tests, but not the playtest suite, because tasks do not start your game scripts. Read the logs, and never trust silence.
+
+And plan the way back. Restore a version, publish it, and restart outdated servers. A rollback changes code. It does not undo saved data.
+
+</Narration>
+
+</Step>

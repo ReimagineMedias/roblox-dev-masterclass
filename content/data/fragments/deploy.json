@@ -1,0 +1,58 @@
+{
+  "analogies": [
+    {
+      "id": "deploy-dress-rehearsal",
+      "concept": "Staging and production",
+      "says": "A dress rehearsal before opening night",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The dress rehearsal", "real": "Publishing the built place to a staging game first" },
+        { "analogy": "Same stage, same script", "real": "The same place file goes to staging and then to production" },
+        { "analogy": "The director's go-ahead", "real": "An approval on the production environment before the job runs" }
+      ],
+      "breaksWhen": "A rehearsal has the same cast and the same set, but staging is a separate game with its own data stores and no real players, so it never meets live data or live load",
+      "trueModel": "Staging and production are separate games under one group. The same place file is published to both, one after the other. Staging catches broken builds and failing tests. It cannot show how real player data or real traffic will behave, so production keeps an approval and a rollback."
+    }
+  ],
+  "citations": [
+    { "id": "dp-api-keys", "title": "Manage API keys", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/auth/api-keys", "accessed": "2026-11-23" },
+    { "id": "dp-publishing", "title": "Usage guide for place publishing", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/guides/usage-place-publishing", "accessed": "2026-11-25" },
+    { "id": "dp-luau-exec", "title": "Luau Execution (Open Cloud reference)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/reference/features/luau-execution", "accessed": "2026-11-25" },
+    { "id": "dp-publishing-v1", "title": "Place publishing API reference (universes v1)", "publisher": "Roblox/creator-docs on GitHub", "url": "https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/cloud/universes-api/v1.json", "accessed": "2026-11-25" },
+    { "id": "dp-file-based", "title": "Compare file-based workflows", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/file-based-workflows", "accessed": "2026-11-23" },
+    { "id": "dp-version-history", "title": "Version History", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/version-history", "accessed": "2026-11-23" },
+    { "id": "dp-update-games", "title": "Update games", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/update-games", "accessed": "2026-11-23" },
+    { "id": "dp-demo", "title": "Roblox/place-ci-cd-demo (archived sample)", "publisher": "GitHub", "url": "https://github.com/Roblox/place-ci-cd-demo", "accessed": "2026-11-23" },
+    { "id": "dp-gh-secrets", "title": "Using secrets in GitHub Actions", "publisher": "GitHub Docs", "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets", "accessed": "2026-11-23" },
+    { "id": "dp-gh-environments", "title": "Managing environments for deployment", "publisher": "GitHub Docs", "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments", "accessed": "2026-11-23" },
+    { "id": "dp-larger-runners", "title": "Larger runners", "publisher": "GitHub Docs", "url": "https://docs.github.com/en/actions/concepts/runners/larger-runners", "accessed": "2026-11-23" }
+  ],
+  "quizReview": [
+    {
+      "id": "qr-dp-published-flag",
+      "lesson": "m9-pro-workflow/deploy",
+      "kind": "mcq",
+      "skills": ["deploy"],
+      "data": {
+        "prompt": "A publish operation finishes with isPublished set to false. What happened?",
+        "options": ["The upload was saved as a version players do not see", "Players already run the new version", "The key expired", "Roblox rejected the place file"],
+        "answer": 0,
+        "hint": "The request has a field named published.",
+        "explain": "If the request does not say published is true, the upload is saved as a new, unpublished version. A deploy job should fail on that."
+      }
+    },
+    {
+      "id": "qr-dp-rollback-data",
+      "lesson": "m9-pro-workflow/deploy",
+      "kind": "mcq",
+      "skills": ["deploy", "datastores"],
+      "data": {
+        "prompt": "You roll the game's code back after a bad release. What does not roll back?",
+        "options": ["Data already saved in data stores", "The scripts in the place", "The place version number", "The Git history"],
+        "answer": 0,
+        "hint": "Where do player profiles live?",
+        "explain": "A rollback replaces code. Saved data stays in whatever format the newer code wrote, so data changes must be backward compatible."
+      }
+    }
+  ]
+}

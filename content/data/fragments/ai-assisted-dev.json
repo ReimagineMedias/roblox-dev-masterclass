@@ -1,0 +1,110 @@
+{
+  "analogies": [
+    {
+      "id": "ai-fast-apprentice",
+      "concept": "AI coding agents",
+      "says": "A very fast apprentice who never says I do not know",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The apprentice types the change", "real": "The agent edits scripts and files" },
+        { "analogy": "You look over their shoulder", "real": "You read the diff in Git before accepting it" },
+        { "analogy": "Show me it works", "real": "A test that failed before, and a playtest in Studio" }
+      ],
+      "breaksWhen": "A human apprentice remembers a correction tomorrow and tells you when unsure, but an agent starts each session without yesterday's instructions and sounds equally sure when it is wrong, including about links and numbers",
+      "trueModel": "An agent is a program that predicts plausible work from the text it is given. It has no memory between sessions beyond files it reads, and no sense of when it is wrong. Rules belong in a file in the repository, work belongs on a development copy, and every claim is checked against the artefact itself."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "mcp",
+      "term": "MCP (Model Context Protocol)",
+      "short": "An open standard that lets AI tools talk to other programs through a fixed set of tools.",
+      "thinkOfItAs": "A socket with a standard shape, so any agent plug can reach Studio or Blender.",
+      "body": "An MCP server exposes tools such as read a script, run code or take a screenshot. An MCP client, such as a coding agent, calls them. Roblox Studio has a built-in MCP server that works over standard input and output. Connected clients can read and change your open places, so connect only clients you trust.",
+      "related": ["luau"],
+      "docs": "https://create.roblox.com/docs/studio/mcp"
+    }
+  ],
+  "tools": [
+    {
+      "id": "studio-mcp",
+      "name": "Studio MCP server",
+      "category": "AI",
+      "what": "A server built into Roblox Studio that lets an outside coding agent read scripts, run Luau, playtest, capture the viewport and save the place.",
+      "why": "Lets an agent work across code and the running game, with permissions you set per game.",
+      "cost": "Free with Studio",
+      "licence": "Part of Roblox Studio",
+      "platforms": ["Windows", "macOS"],
+      "url": "https://create.roblox.com/docs/studio/mcp",
+      "verify": "Assistant, Manage MCP Servers shows Enable Studio as MCP server switched on, and a connected client count.",
+      "alternatives": [
+        { "name": "Assistant", "what": "Roblox's chat inside Studio.", "when": "Quick edits and explanations inside the open place.", "tradeoffs": "Changes live in the place, not in Git, until you export them.", "link": "https://create.roblox.com/docs/assistant/guide" },
+        { "name": "Agent on the repository files", "what": "An agent that edits files in Git while Rojo syncs them into Studio.", "when": "Game code kept in Git.", "tradeoffs": "It does not see the running game unless Studio MCP is also connected.", "link": "https://create.roblox.com/docs/projects/rojo" }
+      ]
+    },
+    {
+      "id": "blender-mcp",
+      "name": "MCP for Blender",
+      "category": "AI",
+      "what": "A third-party add-on and server that lets an AI agent drive an open Blender session. It was formerly called blender-mcp.",
+      "why": "Lets an agent model or adjust meshes in Blender, where Roblox art is made.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "url": "https://github.com/ahujasid/mcp-for-blender",
+      "alternatives": [
+        { "name": "Modelling by hand", "what": "Build the mesh in Blender yourself.", "when": "When you need full control or are learning.", "tradeoffs": "Slower.", "link": "https://docs.blender.org/manual/en/latest/" }
+      ]
+    },
+    {
+      "id": "comfyui",
+      "name": "ComfyUI",
+      "category": "AI",
+      "what": "A node-graph editor for running image, audio and other models on your own computer.",
+      "why": "Generate textures or voices locally with no cloud service, and keep the workflow as a saved graph.",
+      "cost": "Free; models are separate downloads",
+      "licence": "GPL-3.0",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "url": "https://github.com/Comfy-Org/ComfyUI",
+      "alternatives": [
+        { "name": "Roblox Studio Material Generator", "what": "Studio's own tool that makes a material variant from a prompt.", "when": "Textures that are meant for Roblox parts.", "tradeoffs": "Cloud service with Roblox's usage rules.", "link": "https://create.roblox.com/docs/assistant/guide" }
+      ]
+    }
+  ],
+  "citations": [
+    { "id": "ai-studio-mcp", "title": "Connect to the Roblox Studio MCP server", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/mcp", "accessed": "2026-11-23" },
+    { "id": "ai-mcp-open-cloud", "title": "Use Open Cloud with the Studio MCP server", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/mcp-open-cloud", "accessed": "2026-11-23" },
+    { "id": "ai-assistant", "title": "Assistant for Studio", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/assistant/guide", "accessed": "2026-11-25" },
+    { "id": "ai-rust-mcp", "title": "Roblox/studio-rust-mcp-server (archived)", "publisher": "GitHub", "url": "https://github.com/Roblox/studio-rust-mcp-server", "accessed": "2026-11-23" },
+    { "id": "ai-blender-mcp", "title": "ahujasid/mcp-for-blender (formerly blender-mcp)", "publisher": "GitHub", "url": "https://github.com/ahujasid/mcp-for-blender", "accessed": "2026-11-23" },
+    { "id": "ai-comfyui", "title": "Comfy-Org/ComfyUI", "publisher": "GitHub", "url": "https://github.com/Comfy-Org/ComfyUI", "accessed": "2026-11-23" }
+  ],
+  "quizReview": [
+    {
+      "id": "qr-ai-diff",
+      "lesson": "m9-pro-workflow/ai-assisted-dev",
+      "kind": "mcq",
+      "skills": ["ai-assisted-dev"],
+      "data": {
+        "prompt": "An agent says all tests passed. What is the first thing to do?",
+        "options": ["Read the test output and the diff yourself", "Merge it", "Ask the agent to say it again", "Delete the tests"],
+        "answer": 0,
+        "hint": "Look at the thing itself, not a report about it.",
+        "explain": "A summary describes what the agent believes. The output and the diff show what happened."
+      }
+    },
+    {
+      "id": "qr-ai-stock",
+      "lesson": "m9-pro-workflow/ai-assisted-dev",
+      "kind": "mcq",
+      "skills": ["ai-assisted-dev", "testing"],
+      "data": {
+        "prompt": "What should you do with a new test before trusting its pass?",
+        "options": ["Run it on the unchanged code and see it fail", "Run it only after the fix", "Mark it flaky", "Skip it in CI"],
+        "answer": 0,
+        "hint": "A check that cannot fail cannot catch anything.",
+        "explain": "A test that already passes on the unchanged code proves nothing about your change."
+      }
+    }
+  ]
+}

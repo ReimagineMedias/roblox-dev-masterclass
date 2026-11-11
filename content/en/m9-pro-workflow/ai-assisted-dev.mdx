@@ -1,0 +1,608 @@
+---
+title: "AI-assisted development: Studio MCP, Assistant, Blender MCP"
+module: m9-pro-workflow
+order: 8
+kind: tool
+minutes: 90
+prereqs:
+  - m9-pro-workflow/toolchain
+objectives:
+  - Connect a coding agent to Studio through its built-in MCP server, and name what its tools can and cannot do
+  - Say what Studio's Assistant, Blender MCP and local ComfyUI models are each good for
+  - Check an agent's work with the files, a test and Play instead of trusting its summary, including a test Assistant drafts for you
+  - Name the failures this course hit while it was built with AI agents, and the habit that caught each
+summary: Use AI agents on a Roblox project without trusting them blindly. Connect Studio's built-in MCP server, compare Assistant, Blender MCP and ComfyUI, and learn the verification habits that caught real failures while this course was built.
+milestone: m05-the-round
+---
+
+<Step id="the-period" title="One period too many">
+
+Ask an assistant to write the line Beacon Yard shows while the round is idle. It will answer in a second, with confidence, and it will probably copy the nearest sentence it can find. In the game's HUD code there are two sentences that look the same.
+
+<Source at="m06-drone-wrench" file="game/src/client/Hud.luau" start="local IDLE_OBJECTIVE" end="local IDLE_OBJECTIVE" />
+
+<Source at="m06-drone-wrench" file="game/src/client/Hud.luau" start='hold E to start the drill.",' end='hold E to start the drill.",' />
+
+The first is the Idle label. The second is a tutorial toast. One has a period. An assistant that copies the toast has changed the user interface, and nothing will warn you.
+
+<Ask id="idle-label" kind="mcq" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "Which string is the Idle HUD label in Hud.luau?",
+  options: [
+    "Go to the beacon and hold E to start the drill",
+    "Go to the beacon and hold E to start the drill.",
+    "Hold E at the beacon",
+    "Start the drill at the beacon"
+  ],
+  answer: 0,
+  why: [
+    "The Idle label is the full instruction without a final period.",
+    "The period belongs to the first-join toast, while the HUD label has no period.",
+    "That short prompt is not the string in Hud.luau.",
+    "The actual label tells the player where to go and which key to hold."
+  ],
+  hint: "Compare the two lines above, character by character.",
+  explain: "The Idle label has no period. The first-join toast, a few lines lower, adds one. A tool that fixes the punctuation of the wrong one breaks the label. This is the kind of mistake that reading the diff and running a test catch, and a summary does not."
+}} />
+
+</Step>
+
+<Step id="the-cast" title="Four tools, four jobs">
+
+AI help for Roblox comes in four forms, and they do different jobs.
+
+<Analogy id="ai-fast-apprentice" stage="introduce" />
+
+- **Assistant** is Roblox's own chat inside Studio. It can create and edit objects and scripts in the open place, insert Creator Store assets, and generate meshes and materials<Cite id="ai-assistant" />.
+- **The Studio MCP server** is a door that lets an outside coding agent do many of the same things. It is built into Studio<Cite id="ai-studio-mcp" />.
+- **Blender MCP** is a third-party plugin that lets an agent drive Blender, where the course's meshes were made.
+- **ComfyUI** runs image and audio models on your own computer. It is a graph editor for models, not an assistant.
+
+<Ask id="tool-jobs" kind="match" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "Match each job to the tool that fits it.",
+  pairs: [
+    ["Ask a chat inside Studio to add a Part and a script to the selected object", "Assistant"],
+    ["Let a terminal-based coding agent read scripts and run a playtest in your open place", "Studio MCP server"],
+    ["Have an agent model a coin in the open Blender file", "Blender MCP"],
+    ["Generate a texture or a voice on your own GPU, with no cloud service", "ComfyUI"]
+  ],
+  hint: "Ask where each tool lives: in Studio, between Studio and an agent, in Blender, or on your own machine.",
+  explain: "Assistant lives in Studio. The MCP server connects an outside agent to Studio. Blender MCP connects an agent to Blender. ComfyUI is a local model runner."
+}} />
+
+</Step>
+
+<Step id="studio-mcp" title="Turn on the Studio MCP server">
+
+<Term id="mcp" /> is an open standard that lets AI tools talk to other programs. Studio's server is built in and speaks over standard input and output, so there is nothing to download. You switch it on in **Assistant, then the three dots, then Manage MCP Servers, then Enable Studio as MCP server**<Cite id="ai-studio-mcp" />.
+
+<Shot id="studio-mcp-settings" src="/media/ai-assisted-dev/studio-mcp.webp" app="studio" hotspots="/media/ai-assisted-dev/studio-mcp.hotspots.json" alt="Studio's Assistant Settings dialog on the MCP Servers tab over the Beacon Yard viewport at sunset: Enable Studio as MCP server is switched on, the status line reads 1 client connected, Quick connect lists Antigravity, ChatGPT (codex), Claude Code CLI, Cursor and Visual Studio Code, and the MCP Permissions tab sits in the left column.">
+Assistant Settings, MCP Servers tab, with Studio's MCP server on and one client attached.
+</Shot>
+
+To talk to Studio, you also need an **MCP client** on your machine. Studio's **Quick connect** dropdown supports **Claude Desktop**, **Claude Code**, **Cursor**, **Visual Studio Code**, **Codex CLI**, **Gemini CLI** and **Antigravity**. For a concrete setup, install **Claude Desktop**, toggle it on in **Quick connect**, and restart Claude Desktop. If Quick connect does not list your client, add the `Roblox_Studio` server manually to its config file:
+
+<Platforms>
+
+<Platform os="windows">
+
+Open `%APPDATA%\Claude\claude_desktop_config.json` (or `.vscode/mcp.json` for VS Code) and add:
+
+```json
+{
+  "mcpServers": {
+    "Roblox_Studio": {
+      "command": "cmd.exe",
+      "args": ["/c", "%LOCALAPPDATA%\\Roblox\\mcp.bat"]
+    }
+  }
+}
+```
+
+Then restart Claude Desktop.
+
+</Platform>
+
+<Platform os="macos">
+
+Open `~/Library/Application Support/Claude/claude_desktop_config.json` (or `.vscode/mcp.json` for VS Code) and add:
+
+```json
+{
+  "mcpServers": {
+    "Roblox_Studio": {
+      "command": "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP"
+    }
+  }
+}
+```
+
+Then restart Claude Desktop.
+
+</Platform>
+
+</Platforms>
+
+If you come across older guides pointing to Roblox's open-source `Roblox/studio-rust-mcp-server`, skip it: that repository was archived (read-only) on 3 April 2026, and Studio's built-in server replaced it<Cite id="ai-rust-mcp" />. Every tool call carries a `studio_id`, so an agent addresses one Studio window explicitly. `list_roblox_studios` returns the ids.
+
+<Ask id="enable-path" kind="order" skills={["ai-assisted-dev"]} data={{
+  prompt: "Put the steps of connecting Claude Desktop (or another MCP client) to Studio in order.",
+  items: [
+    "Open Assistant in Studio",
+    "Open the three dots menu and choose Manage MCP Servers",
+    "Turn on Enable Studio as MCP server",
+    "Connect Claude Desktop with Quick connect or claude_desktop_config.json, then restart it",
+    "Ask the client to call list_roblox_studios and read the studio id"
+  ],
+  hint: "Switch the server on before you try to connect to it.",
+  explain: "The server must be enabled before a client can reach it, and clients need a restart to pick up the new entry. The studio id from list_roblox_studios goes on every later call."
+}} />
+
+</Step>
+
+<Step id="tools" title="What the tools can touch">
+
+The documentation lists the tools in groups. These are the ones that matter for Beacon Yard.
+
+<Reference id="studio-mcp-tools" title="Studio MCP tools, from the docs page read on 2026-11-23" api={[
+  { name: "Scripts", signature: "script_read, multi_edit, script_search, script_grep", summary: "Read a script by dot path, apply several edits (creating the script if it is missing), search by name (up to 10 results) and search text (up to 50 matches). A bug past the fiftieth hit does not appear, so search again with a tighter pattern." },
+  { name: "Run code", signature: "execute_luau", summary: "Runs Luau in Studio, in the Edit, Client or Server data model. A coin check during Play belongs in Server." },
+  { name: "Playtest", signature: "start_stop_play, get_console_output, screen_capture", summary: "Start and stop Play, read Output, capture the viewport. Screenshots are the default because they cost far less than video." },
+  { name: "Player input", signature: "character_navigation, user_keyboard_input, user_mouse_input", summary: "Pretend to be the player: walk to a position, press keys, click." },
+  { name: "Place", signature: "save_place", summary: "Saves like File, Save, with no dialog. For a place opened from Roblox that writes a new version. It never publishes." },
+  { name: "Generation", signature: "generate_mesh, generate_material, generate_animation", summary: "Text to a mesh, a material variant or an R15 animation of up to ten seconds. The page lists no generate_texture." },
+  { name: "Open Cloud", signature: "open_cloud_invoke", summary: "Calls Open Cloud with permissions you grant per game, with no API key. Described in the next step." }
+]}>
+
+Tool names and limits come from Roblox's documentation. They change, so check the page.
+
+</Reference>
+
+<Ask id="require-cache" kind="mcq" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "An agent uses execute_luau to require Beacon Yard's DataService and read a player's profile during Play. It sees an empty profile, although the player has coins. Why?",
+  options: [
+    "execute_luau has its own require cache, so it gets a second, empty copy of the module",
+    "Profiles are deleted when Play starts",
+    "The agent used the wrong studio id",
+    "DataStores are blocked in Studio"
+  ],
+  answer: 0,
+  why: [
+    "A separate require context loads another DataService table that never saw the player join.",
+    "The running server can still have the real profile while the separate module copy is empty.",
+    "The mismatch can occur in the correct Studio session if the require uses a separate cache.",
+    "DataStore access does not explain why a separate in-memory module table has no active player profile."
+  ],
+  hint: "The command bar and the running game do not share modules.",
+  explain: "The command bar has its own require cache, so requiring a service from it builds a second copy that never saw the player. Beacon Yard's guide for this is to invoke the RunGameTests bindable that the running server exposes instead."
+}} />
+
+</Step>
+
+<Step id="permissions" title="What you let it do">
+
+Studio's server can also call Open Cloud for the agent, without an API key. You choose, per game and per person, which scopes the agent may use. Each game starts at **Balanced**. **Safe** turns most things off. **Full access** includes actions that can cost Robux, affect players or publish to the live game<Cite id="ai-mcp-open-cloud" />. Permissions apply to outside agents only, not to Assistant.
+
+The docs also warn that any MCP client you connect can read and change your open places, so connect only clients you trust<Cite id="ai-studio-mcp" />.
+
+<Pro>
+
+A professional keeps the agent on a development game, at Safe or Balanced, and never hands it a personal key. Every change goes through Git, so the diff is reviewed like a teammate's. They write the agent's rules into a file in the repository, so the next session starts with them: which folders to leave alone, which commands to run, and what counts as done.
+
+</Pro>
+
+<Ask id="access-level" kind="mcq" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "You are experimenting with a new agent on your real, live copy of Beacon Yard. Which access level fits?",
+  options: [
+    "Use Safe for Open Cloud scopes, and try edits in a separate development game",
+    "Full access, so it can finish whatever it starts",
+    "Any level, since permissions only apply to Assistant",
+    "None; MCP clients cannot change a place"
+  ],
+  answer: 0,
+  why: [
+    "Safe restricts Open Cloud scopes, and testing on a separate development game keeps experiments away from players.",
+    "Full access can allow publishing and other actions that affect the live game.",
+    "The selected Open Cloud scopes apply to external MCP clients too.",
+    "MCP tools can edit a place, which is why you should isolate experimental work from the live game."
+  ],
+  hint: "Which level can publish to the live game?",
+  explain: "Full access includes high-risk scopes that can publish or spend Robux, and the permissions apply to outside MCP clients. Test new tools where the worst case is a broken copy."
+}} />
+
+</Step>
+
+<Step id="verify" title="Verify, do not believe">
+
+Agents write fluent summaries whether or not the work is right. Four habits turn a summary into evidence:
+
+1. **Read the diff.** In Git, with your own eyes. The files show what changed. The summary shows what the agent thinks changed.
+2. **Run a test that would have failed before.** A check that already passes on the old code proves nothing.
+3. **Press Play.** Studio and the tests can disagree with a green summary.
+4. **Check every link and number.** If a claim has a source, open it.
+
+Practise the second habit. This draft of the label function came from an assistant. The test is already written. Make the cell pass.
+
+<Run id="check-the-draft" exercise>
+
+```luau
+-- An assistant's draft for AiCheck.idleObjective. It copied the toast.
+local function idleObjective(): string
+	return "Go to the beacon and hold E to start the drill."
+end
+
+print(idleObjective())
+```
+
+```luau tests
+assert(idleObjective() == "Go to the beacon and hold E to start the drill", "the Idle label has no period")
+```
+
+</Run>
+
+<Ask id="test-first" kind="mcq" skills={["ai-assisted-dev"]} data={{
+  prompt: "Why is it better to write the test before you ask the assistant for the code?",
+  options: [
+    "The test says what done means, and you can see it fail first, so you know it can catch the mistake",
+    "Assistants refuse to write code without a test",
+    "Tests make code run faster",
+    "It saves typing"
+  ],
+  answer: 0,
+  why: [
+    "A test you see fail on stock tells you what working code must change and confirms the check can catch the failure.",
+    "The point of a test is to specify and verify the behaviour, regardless of whether the assistant requires one.",
+    "The test measures correctness here without promising a faster implementation.",
+    "A failing baseline gives evidence that matters more than the amount you type."
+  ],
+  hint: "What would a test written after the code have been shaped by?",
+  explain: "A test written after the code tends to copy what the code does, bugs included. A test you have already seen fail is a check that works."
+}} />
+
+</Step>
+
+<Step id="assistant-test" title="Let Assistant draft a test, then review it">
+
+Now the habit on real code. Beacon Yard's `ReceiptRules.undoReceipt` takes back a grant whose save failed. Its first line returns early when the purchase id is not in the list. The specs in `unit/specs/ReceiptRules.spec.luau` test three undo cases, but not that one.
+
+<Source at="m14-ship" file="game/src/server/ReceiptRules.luau" start="function ReceiptRules.undoReceipt" end="data.coins -= grant" />
+
+Assistant can write and edit scripts in the open place, and Roblox's own guide warns that a generated script "might not function flawlessly". **Plan** mode (`/plan`) shows its steps first and runs nothing until you click **Build**<Cite id="ai-assistant" />. Your job is the review.
+
+Here is a made-up draft of the kind assistants often write, before you try your own:
+
+```luau
+-- An illustrative draft of ReceiptRulesUndo.spec
+local ReceiptRules = require(game.ServerScriptService.Server.ReceiptRules)
+
+describe("ReceiptRules.undoReceipt", function()
+	it("does nothing for an id that was never recorded", function()
+		local data = { coins = 50, recentPurchaseIds = { "p-1" } }
+		ReceiptRules.undoReceipt(data, { PurchaseId = "p-9", PlayerId = 7, ProductId = 4242 }, 50, {})
+		expect(data.coins).toBe(0)
+		expect(#data.recentPurchaseIds).toBe(1)
+	end)
+end)
+```
+
+<Ask id="review-draft" kind="multi" skills={["ai-assisted-dev", "unit-tests", "beacon-yard"]} data={{
+  prompt: "Which problems does this draft have in Beacon Yard's test place?",
+  options: [
+    "It requires ReceiptRules from ServerScriptService, but test.project.json maps src/server into ServerStorage",
+    "describe, it and expect are used without taking them from JestGlobals, as the project's specs do",
+    "It expects 0 coins, but an undo for an id that was never recorded must leave the 50 coins alone",
+    "Passing {} as applied is wrong, because applied must always name an evicted id"
+  ],
+  answer: [0, 1, 2],
+  hint: "Compare the draft with test.project.json, ReceiptRules.spec.luau and the early return above.",
+  explain: "The test place runs no game code, so its server modules live in ServerStorage.Server and this require fails. The project's specs take describe, it and expect from JestGlobals, so here they are nil. The early return means nothing changes, so coins stay 50: the draft asserts the bug instead of the rule. An empty table is a fine applied value, because evicted is optional."
+}} />
+
+<BuildAlong from="m14-ship" files={["unit/specs/ReceiptRules.spec.luau", "src/server/ReceiptRules.luau", "test.project.json"]}>
+
+<Do expect="Studio opens beacon-yard-tests with ReplicatedStorage.UnitTests and ServerStorage.Server in the Explorer, and no yard in the Workspace.">
+
+On `m14-ship`, run `wally install` and `rojo build test.project.json -o build/beacon-yard-tests.rbxlx`, then open that file in Studio.
+
+</Do>
+
+<Do expect="Assistant shows a plan that adds a new spec ModuleScript under ReplicatedStorage.UnitTests. Nothing changes until you click Build.">
+
+Open Assistant, switch to **Plan**, and ask: "Add a Jest-Lua spec named ReceiptRulesUndo.spec in ReplicatedStorage.UnitTests that checks ReceiptRules.undoReceipt leaves coins and recentPurchaseIds unchanged for a purchase id that was never recorded. Follow ReceiptRules.spec." Read the plan, then click **Build**.
+
+</Do>
+
+<Do expect="Your notes list every line you changed and why: the require path, the JestGlobals import, the expected numbers, or nothing, with a reason.">
+
+Review the new script against the same three questions as the draft above: where does it require from, where do `describe`, `it` and `expect` come from, and does every expected number follow from the rule? Fix what is wrong by hand.
+
+</Do>
+
+<Do expect="Output ends with UNIT SUITE DONE, and the passed count is higher than before by the number of tests in your spec.">
+
+Paste the contents of `unit/run.server.luau` into the command bar in Edit mode (not Play) and press Enter.
+
+</Do>
+
+<Do expect="Output says UNIT SUITE FAILED, and the failing test is yours. After you undo the edit, the suite passes again.">
+
+Delete the early return in `ServerStorage.Server.ReceiptRules.undoReceipt` (the `if index == nil then` block), run the suite again, then press `Ctrl+Z` (macOS: `Cmd+Z`) until it is back.
+
+</Do>
+
+<Do expect="git status shows one new file, unit/specs/ReceiptRulesUndo.spec.luau, and stylua --check passes on it.">
+
+Copy the reviewed spec into `unit/specs/ReceiptRulesUndo.spec.luau` on a new branch in your fork and run `stylua --check unit`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="how-built" title="How this course was built, with its failures">
+
+This course was written with AI agents, and the honest account is more useful than a tidy one. A lead agent wrote the plan and checked the work. About ten Claude and Grok workers wrote lessons, tests and captures, each with a short list of files it owned and a check to pass. Four things went wrong, and each one is why a habit above exists.
+
+<Reference id="build-failures" title="What went wrong, and what caught it" api={[
+  { name: "Screen capture by GUI automation", signature: "27 of 45 captures failed review", summary: "Agents drove Studio and recorded footage. Three reader agents then opened every frame: 4 captures passed, 14 were partial and 27 failed. Reasons included starting in Edit mode instead of Play, a tooltip over the toolbar, the wrong window docked in front, and the author's own account name in the player list. One worker failed four Studio capture passes in a row, and that task moved to a different agent. Habit: look at the artefact, not the log." },
+  { name: "Links that led somewhere else", signature: "218 URLs checked, 6 DevForum cites flagged", summary: "A script requested every cited URL: 204 answered 200 and 14 redirected. A second check followed DevForum redirects and compared the final address with the topic meant. It flagged six citations. Five of them used two numeric topic ids that led to unrelated threads, such as a 2015 'what are you working on' thread. The sixth was only a renamed address for the right topic. Habit: open the final URL and read the title." },
+  { name: "Tests that passed on the stock game", signature: "40 of 40 checked challenges fail before the fix", summary: "Five Level 3 tests passed on the unchanged game when they were first written. The studio tour check, for example, created its own marker part inside the test, so it passed without any change to the game. They were redesigned to read something only the learner's change can create. Habit: run every test on the unchanged code first." },
+  { name: "Tools that did not do what the docs implied", signature: "several, logged one by one", summary: "A texture slash command named on one page was not in the MCP tool table. A file-import call timed out while a dialog waited for a click. A local web call from Studio was blocked by an allowlist. Installing the Blender add-on took three failed PowerShell quoting attempts, and a Blender window that was already open never loaded it. Habit: trust the tool list you were given, then check the instance." }
+]}>
+
+The work also hit usage limits on the AI plans. The fix was to cut every job into pieces small enough to restart and to keep the plan, the evidence and the notes in files, not in a chat.
+
+</Reference>
+
+<Ask id="stock-pass" kind="mcq" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "An early draft of the studio-tour check created a part called TourMarker inside the test and then looked for it. What was wrong with it?",
+  options: [
+    "It passed on the unchanged game, so it could not tell a finished task from an unfinished one",
+    "It was too slow",
+    "TourMarker is a reserved name",
+    "It used a RemoteEvent"
+  ],
+  answer: 0,
+  why: [
+    "The check created the thing it was supposed to look for, so stock passed without the lesson change.",
+    "The defect is that the test accepted the wrong state, even if it ran quickly.",
+    "The name is usable, but the test should find a marker created by the lesson code.",
+    "The false pass comes from creating the fixture inside the test, independently of remotes."
+  ],
+  hint: "What did the check need the learner to change?",
+  explain: "A test that makes its own evidence passes before anyone does the work. The redesigned test looks for Workspace.Yard.TourMarker, which only MapBuilder can create, so it fails on stock and passes after the change."
+}} />
+
+<Ask id="captures-failed" kind="number" skills={["ai-assisted-dev"]} data={{
+  prompt: "Three reader agents reviewed 45 captures. 4 passed and 14 were partial. How many failed?",
+  answer: 27,
+  unit: "captures",
+  hint: "45 minus 4 minus 14.",
+  explain: "27 failed. They were recaptured or removed, and the new rule was that a capture is not done until someone has looked at the frames."
+}} />
+
+</Step>
+
+<Step id="habit-match" title="Match the failure to the habit">
+
+<Deeper title="The claims files">
+
+The first version of this course kept six claims files, named A to F. Each is a table with the chapter, one factual sentence, where that sentence came from, and a verdict. A sentence with no source in the game's code, logs or documentation could not get an ok. The lead agent audited those tables, not the workers who wrote the sentences.
+
+</Deeper>
+
+<Ask id="failure-habits" kind="match" skills={["ai-assisted-dev"]} data={{
+  prompt: "Match each failure from the build to the habit that catches it.",
+  pairs: [
+    ["A cited DevForum link opens an unrelated thread", "Open the final URL and read its title"],
+    ["A capture looks fine in the log but shows the wrong window", "Open the frames themselves"],
+    ["A challenge test passes before anyone does the task", "Run it on the unchanged code first"],
+    ["A summary says the tests passed", "Read the output and the diff yourself"]
+  ],
+  hint: "Each habit looks at the thing itself instead of a description of it.",
+  explain: "The pattern is the same four times: do not trust a report about the artefact. Look at the artefact."
+}} />
+
+</Step>
+
+<Step id="blender-comfy" title="Blender MCP and local models">
+
+<Clip src="/media/ai-assisted-dev/blender-mcp.mp4" poster="/media/ai-assisted-dev/blender-mcp-poster.jpg" transcript="/media/ai-assisted-dev/blender-mcp.vtt" title="Blender MCP changes the coin" beats={[
+  { t: 2, do: "Pause on the MCP tab in Blender's side panel and find the Connected indicator." },
+  { t: 13, do: "Pause on the capability checkboxes and say which are ticked." }
+]}>
+An agent changes the coin's colour in an open Blender window through the MCP add-on. The file is not saved.
+</Clip>
+
+Blender MCP's own README says it is a third-party integration, not made by Blender. It was renamed `mcp-for-blender`, and its installer is a command that pipes a downloaded script into your shell<Cite id="ai-blender-mcp" />. Read a script like that before you run it, as you would any program from a stranger. The add-on can also run Python inside your open Blender, so save your work first.
+
+ComfyUI is the other kind of tool: a graph editor for models that run on your own machine<Cite id="ai-comfyui" />. An earlier version of this course used it to generate a steel-plate texture and to make narration audio. The textures that ship in the game from the art milestone are CC0 sets instead, and no ComfyUI texture is used there.
+
+<Ask id="blender-save" kind="mcq" skills={["ai-assisted-dev"]} data={{
+  prompt: "Before you let an agent drive your open Blender file through MCP, what is the sensible first step?",
+  options: [
+    "Save the file, because the add-on can run Python that changes or breaks the scene",
+    "Disable the add-on after every command",
+    "Nothing; Blender MCP is made by the Blender Foundation",
+    "Install it on your main account only"
+  ],
+  answer: 0,
+  why: [
+    "Saving first gives you a copy to reopen if the add-on changes the scene unexpectedly.",
+    "Disabling the add-on later cannot roll back a change already made to the open file.",
+    "This is a third-party add-on that can modify the current scene, so save before using it.",
+    "The file needs a recovery copy whichever account or profile runs the add-on."
+  ],
+  hint: "Think about what arbitrary Python can do to an open file.",
+  explain: "The add-on executes code in the live Blender session. A saved file is your way back. It is also a third-party tool, so its README is the authority, not Blender's site."
+}} />
+
+</Step>
+
+<Step id="apprentice-breaks" title="Where the apprentice picture breaks">
+
+<Analogy id="ai-fast-apprentice" stage="use" />
+
+A human apprentice learns from a correction and remembers it tomorrow. Answer before you open the breakdown.
+
+<Analogy id="ai-fast-apprentice" stage="break" />
+
+<Ask id="session-memory" kind="mcq" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "Yesterday you told an agent never to edit Config.luau. Today, in a new session, it edits Config.luau. What is the most useful fix?",
+  options: [
+    "Write the rule in the repository's instructions file, which the agent reads at the start of every session",
+    "Tell it more angrily",
+    "Switch off the diff review",
+    "Assume it will remember next time"
+  ],
+  answer: 0,
+  why: [
+    "A repository instruction file gives future sessions the rule alongside the code it protects.",
+    "A stronger tone in one chat does not make the rule available to the next session.",
+    "Reviewing the diff is still useful, and the rule belongs where future sessions can read it.",
+    "Recording the rule in the repository makes it available even when a session lacks prior context."
+  ],
+  hint: "Where can a rule live that a new session will see?",
+  explain: "A new session does not remember. Beacon Yard keeps its rules in a CLAUDE.md file at the top of the repository for that reason. Rules in a file are read every time, and they are reviewed in Git like code."
+}} />
+
+</Step>
+
+<Step id="try-it" title="Connect an agent to your Studio">
+
+<Alternatives items={[
+  { name: "Assistant in Studio", what: "Roblox's built-in chat, with a screen capture helper and your own model keys as an option.", when: "Quick edits to the open place, explanations of selected code, and generating meshes and materials.", tradeoffs: "It works inside the place, so its changes are not in Git until you export them. Procedural model generation has a daily cap.", link: "https://create.roblox.com/docs/assistant/guide" },
+  { name: "Outside agent plus Studio MCP", what: "A coding agent in your terminal or editor that talks to Studio through the built-in server.", when: "Work that crosses code and the running game: read a script, change it, press Play, read Output.", tradeoffs: "You must watch the permissions and keep the connection to trusted clients.", link: "https://create.roblox.com/docs/studio/mcp" },
+  { name: "Outside agent on the files", what: "An agent that edits the repository, with Rojo syncing the result into Studio.", when: "Game code that lives in Git, as in Beacon Yard. Review is a normal pull request.", tradeoffs: "It cannot see the running game unless you also connect Studio MCP.", link: "https://create.roblox.com/docs/projects/rojo" },
+  { name: "Chat and paste", what: "Copy code to a chat window and back by hand.", when: "One-off questions.", tradeoffs: "No context, no tests, easy to paste the wrong version.", }
+]} />
+
+<BuildAlong from="m05-the-round" files={["src/shared/AiCheck.luau"]}>
+
+<Do expect="The switch is on and the panel says how many clients are connected.">
+
+In Studio, open Assistant, the three dots, Manage MCP Servers, and turn on Enable Studio as MCP server.
+
+</Do>
+
+<Do expect="Claude Desktop (or your chosen client) shows a Roblox_Studio server in its tool list after a restart, and Studio shows a green connected indicator.">
+
+Use Quick connect to switch on Claude Desktop (or add the `Roblox_Studio` JSON block to `claude_desktop_config.json`), then restart the client.
+
+</Do>
+
+<Do expect="The reply names your place and gives a studio id.">
+
+Ask the agent to call list_roblox_studios.
+
+</Do>
+
+<Do expect="The agent prints the Config script, and it matches src/shared/Config.luau in your repository line for line.">
+
+Ask the agent to read game.ReplicatedStorage.Shared.Config with script_read.
+
+</Do>
+
+<Do expect="git status shows one new file, src/shared/AiCheck.luau, and nothing else changed.">
+
+Ask the agent to create src/shared/AiCheck.luau on disk, not inside Studio, with an idleObjective function that returns the Idle label. Then check git status.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ai-connect" level={1} start="m05-the-round, Studio open" criteria={[
+  "Studio's MCP panel shows at least one connected client",
+  "The agent lists your studio and reads one script with script_read",
+  "You can say which data model, Edit, Client or Server, you would use for a coin check"
+]} hints={[
+  "Quick connect only lists clients that are installed. Install the client, then restart Studio.",
+  "script_read takes a dot path such as game.ReplicatedStorage.Shared.Config.",
+  "The coin grant happens on the server during Play."
+]}>
+
+Connect a coding agent and prove it can see your place.
+
+</Challenge>
+
+<Challenge id="ai-rules" level={2} start="m05-the-round, with an agent connected to your files" criteria={[
+  "A rules file at the top of your repository names three files the agent must not edit",
+  "It tells the agent how to check its work: the commands to run and the output that counts as done",
+  "A deliberately bad prompt, such as 'make coins easier', ends with the agent declining or asking first"
+]} hints={[
+  "Name files that hold rules: Config.luau, CoinService.luau and DataService.luau are good candidates.",
+  "List stylua, selene and the id guard from the CI lesson.",
+  "If it edits a forbidden file, the rule is too vague. Rewrite it in one sentence."
+]}>
+
+Write the instructions that the next session will read first, and test them on a prompt that should be refused.
+
+</Challenge>
+
+<Ask id="l3-why" kind="mcq" skills={["ai-assisted-dev", "beacon-yard"]} data={{
+  prompt: "The level 3 check wants a module that returns the Idle label. Why does it fail on the stock game?",
+  options: [
+    "Shared.AiCheck does not exist until you create it, so nothing passes without your change",
+    "The test is always red",
+    "The Idle label does not exist",
+    "Rojo blocks the file"
+  ],
+  answer: 0,
+  why: [
+    "The stock tree lacks Shared.AiCheck, which is the new module the test expects.",
+    "Creating the expected module and returning the correct string can make the test pass.",
+    "The HUD already has the label, but the challenge module that returns it does not exist yet.",
+    "Rojo can sync the new file once you create it under the mapped Shared folder."
+  ],
+  hint: "Look at the first check it makes.",
+  explain: "The first check is that ReplicatedStorage.Shared.AiCheck exists as a ModuleScript. The stock game has none, so both checks fail until the change is made, as the habit from this lesson requires."
+}} />
+
+<Challenge id="ai-assisted-dev" level={3} start="m14-ship" test="ai-assisted-dev" criteria={[
+  "src/shared/AiCheck.luau exists on disk and syncs to ReplicatedStorage.Shared.AiCheck",
+  "AiCheck.idleObjective() returns the Idle HUD label exactly, with no period",
+  "The diff is only that file, and no script writes Coins.Value",
+  "The ai-assisted-dev challenge prints TEST PASS for both checks"
+]} hints={[
+  "Write your own prompt first, then read the diff before you accept it.",
+  "Compare with the Idle line in Hud.luau, not with the toast.",
+  "A script made only inside Studio disappears at the next Rojo sync. Create the file in src/shared."
+]}>
+
+Get an assistant to write the module, then check it the way this lesson taught. Check out `m14-ship` for this challenge: the earlier `m05-the-round` tag has no course runner, so the command below only works from `m14-ship` on. The HUD excerpts above come from earlier tags and are reference only. Run it with `game.ServerScriptService.RunGameTests:Invoke("ai-assisted-dev")`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="ai-fast-apprentice" stage="retire" />
+
+<Recap points={[
+  "Assistant works inside Studio. The built-in Studio MCP server lets an outside agent read scripts, run Luau, press Play and save, and you decide how much it may do. Blender MCP and ComfyUI are separate tools for art.",
+  "Trust the artefact, not the summary: read the diff, run a test that failed before, press Play, and open every link. This course's own failures were wrong captures, wrong links, tests that passed on stock and tools that behaved differently from the docs.",
+  "An agent forgets between sessions. Put its rules in a file in the repository, keep it on a development game, and review its work like a teammate's."
+]} analogies={["ai-fast-apprentice"]} review={["idle-label", "require-cache", "review-draft", "stock-pass", "failure-habits", "session-memory"]} next="m10-testing-performance/debugging" />
+
+<Narration>
+
+Ask an assistant to write Beacon Yard's idle line. It answers in a second, and it copies the nearest sentence it can find. In the game there are two sentences that look the same. One is the label. One is a toast, with a period on the end. If the assistant copies the toast, it has changed your interface, and nothing warns you.
+
+That is the whole lesson. AI agents are fast and fluent, and they are right less often than they sound.
+
+Studio's built-in MCP server lets an outside agent read your scripts, run Luau, press Play and read the output. Assistant does similar work inside Studio. Blender MCP is a third-party plugin, and it can run Python in your open file, so save first. ComfyUI runs models on your own machine.
+
+This course was built with about ten Claude and Grok workers. It went wrong in useful ways. Twenty-seven of forty-five captures failed review. Some forum links led to unrelated threads. Some challenge tests passed on the unchanged game, so they were redesigned until every one failed first.
+
+Each failure has the same cure: look at the thing itself. Read the diff. Run a test that failed before. Press Play. Open the link.
+
+Last, an agent forgets between sessions. Write its rules in a file in the repository, work on a development game, and review its changes like a teammate's.
+
+</Narration>
+
+</Step>

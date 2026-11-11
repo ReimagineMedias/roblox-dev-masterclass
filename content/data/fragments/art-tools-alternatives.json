@@ -1,0 +1,36 @@
+{
+  "glossary": [
+    {
+      "id": "uv-map",
+      "term": "UV map",
+      "short": "A flat layout of a 3D model's surface, so a 2D image can be painted onto it.",
+      "thinkOfItAs": "A gift-wrap pattern: the model's skin cut open and laid flat.",
+      "body": "Every point of a mesh gets a 2D coordinate, called U and V, that says which pixel of the texture covers it. Roblox allows one UV set per mesh, with all coordinates inside the 0 to 1 square. A SurfaceAppearance uses the UV map to place its maps on the mesh.",
+      "related": ["mesh", "surface-appearance"],
+      "docs": "https://create.roblox.com/docs/art/modeling/texture-specifications"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "tools-relay",
+      "concept": "An art pipeline",
+      "says": "A relay race: programs are the runners and files are the baton",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Each runner", "real": "A program: Blender, a painter, Studio's Importer" },
+        { "analogy": "The baton", "real": "A file: .blend, .fbx, .png" },
+        { "analogy": "A hand-off", "real": "Export from one tool and import into the next" }
+      ],
+      "breaksWhen": "A baton is the same object at both ends of a hand-off, but a file is not the whole work: unapplied modifiers, paint layers and tool settings stay in the sending program's own project file, so the receiving tool never sees them",
+      "trueModel": "Interchange formats such as FBX and glTF carry geometry, UVs, materials, rigs and animation. Everything else lives in each tool's native project files, which you must keep and back up yourself."
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-assign-textures", "title": "Blender and Maya texture settings", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/assign-textures", "accessed": "2026-11-23" },
+    { "id": "art-maxon-zbrush", "title": "ZBrush", "publisher": "Maxon", "url": "https://www.maxon.net/en/zbrush", "accessed": "2026-11-23" },
+    { "id": "art-marmoset", "title": "Marmoset Toolbag", "publisher": "Marmoset", "url": "https://marmoset.co/", "accessed": "2026-11-23" },
+    { "id": "art-blockbench", "title": "Blockbench", "publisher": "Blockbench", "url": "https://www.blockbench.net/", "accessed": "2026-11-23" },
+    { "id": "art-blender-sculpting", "title": "Sculpting", "publisher": "Blender Manual", "url": "https://docs.blender.org/manual/en/latest/sculpt_paint/sculpting/index.html", "accessed": "2026-11-23" },
+    { "id": "art-devforum-substance-painter", "title": "Substance Painter - Overview, Setup, and General PBR Creation", "publisher": "Roblox Staff, DevForum", "url": "https://devforum.roblox.com/t/substance-painter-overview-setup-and-general-pbr-creation/2884177", "accessed": "2026-11-23" }
+  ]
+}

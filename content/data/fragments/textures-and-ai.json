@@ -1,0 +1,52 @@
+{
+  "glossary": [
+    {
+      "id": "checkpoint",
+      "term": "Checkpoint",
+      "short": "The file of trained weights that an image model runs from.",
+      "thinkOfItAs": "The recipe book an image program cooks from.",
+      "body": "A checkpoint such as sd_xl_turbo_1.0_fp16.safetensors is the model itself. A program like ComfyUI loads it, but the program and the checkpoint have separate licences. Read the card of the exact checkpoint you download.",
+      "related": ["seamless-tile"],
+      "docs": "https://huggingface.co/stabilityai/sdxl-turbo"
+    },
+    {
+      "id": "seamless-tile",
+      "term": "Seamless tile",
+      "short": "An image whose left edge continues its right edge and whose top continues its bottom, so it repeats without visible lines.",
+      "thinkOfItAs": "Wallpaper that lines up wherever you hang the next strip.",
+      "body": "A MaterialVariant repeats its maps every StudsPerTile studs, so each map must tile. Check by pasting four copies in a two-by-two square, and look at the joins.",
+      "related": ["material-variant", "texel-density"],
+      "docs": "https://create.roblox.com/docs/parts/materials"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "licence-rented-oven",
+      "concept": "Licences on AI-generated images",
+      "says": "Renting an oven: the rental terms are separate from the cake you bake",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The oven's rental agreement", "real": "The model licence on the checkpoint's card" },
+        { "analogy": "The oven itself", "real": "The program that runs it, such as ComfyUI, with its own licence" },
+        { "analogy": "The cake", "real": "The generated image and the output terms around it" }
+      ],
+      "breaksWhen": "Saying the cake is yours does not settle whether you can sell it: the law on owning AI output differs from place to place, the rental terms can still limit commercial use, and the output may not be unique",
+      "trueModel": "Three layers apply: the model licence, the tool licence and the output terms, plus local law. A licence that says you own the outputs only to the extent permitted by law is not a promise that anyone can own them."
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-material-generator", "title": "Material Generator", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/material-generator", "accessed": "2026-11-23" },
+    { "id": "art-rbx-texture-generator", "title": "Texture Generator", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/texture-generator", "accessed": "2026-11-23" },
+    { "id": "art-rbx-assistant", "title": "Assistant for Studio", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/assistant/guide", "accessed": "2026-11-25" },
+    { "id": "art-rbx-generation-service", "title": "GenerationService", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/GenerationService", "accessed": "2026-11-25" },
+    { "id": "art-rbx-generative-ai", "title": "Games with Generative AI", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/generative-AI", "accessed": "2026-11-23" },
+    { "id": "art-rbx-ai-data-sharing", "title": "AI data sharing", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/ai-data-sharing", "accessed": "2026-11-23" },
+    { "id": "art-rbx-terms", "title": "Roblox Terms of Use", "publisher": "Roblox Support", "url": "https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use", "accessed": "2026-11-23" },
+    { "id": "art-rbx-community-standards", "title": "Roblox Community Standards", "publisher": "Roblox", "url": "https://about.roblox.com/community-standards", "accessed": "2026-11-23" },
+    { "id": "art-comfyui", "title": "ComfyUI", "publisher": "GitHub (Comfy-Org/ComfyUI)", "url": "https://github.com/Comfy-Org/ComfyUI", "accessed": "2026-11-23" },
+    { "id": "art-sdxl-turbo-licence", "title": "SDXL-Turbo: Stability AI Community Licence", "publisher": "Hugging Face", "url": "https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md", "accessed": "2026-11-23" },
+    { "id": "art-flux-schnell", "title": "FLUX.1 [schnell] model card", "publisher": "Hugging Face", "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell", "accessed": "2026-11-23" },
+    { "id": "art-usco-ai", "title": "Copyright and Artificial Intelligence", "publisher": "U.S. Copyright Office", "url": "https://www.copyright.gov/ai/", "accessed": "2026-11-23" },
+    { "id": "art-steam-ai-disclosure", "title": "AI Content on Steam", "publisher": "Valve (Steamworks)", "url": "https://store.steampowered.com/news/group/4145017/view/3862463747997849618", "accessed": "2026-11-23" }
+  ]
+}

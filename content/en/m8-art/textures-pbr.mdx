@@ -1,0 +1,369 @@
+---
+title: "PBR textures: maps, Material Maker, Substance and CC0 libraries"
+module: m8-art
+order: 6
+kind: tool
+minutes: 75
+prereqs:
+  - m8-art/blender-to-roblox
+objectives:
+  - Name the five PBR maps Roblox supports and what each one tells the light
+  - Choose between a SurfaceAppearance and a MaterialVariant, and size textures by texel density
+  - Find CC0 textures, check their licence, and pick a texturing tool for the job
+summary: Texture Roblox meshes and parts with PBR maps. Learn colour, normal, roughness, metalness and emissive maps, SurfaceAppearance versus MaterialVariant, texel density, CC0 libraries and the tools studios use.
+milestone: m13-art-pass
+---
+
+<Step id="four-pictures" title="One drone body, four pictures">
+
+Open Beacon Yard's drone template at `m13-art-pass` in a text editor. The body mesh carries a `SurfaceAppearance` with four slots, each waiting for an uploaded image:
+
+<Source at="m13-art-pass" file="game/assets/templates/Drone.rbxmx" start='<Item class="SurfaceAppearance" referent="BODYS">' end='<Content name="MetalnessMap">' />
+
+One picture would only give the body a colour. Four pictures tell the light four different things about the surface, which is why painted metal can shine on a clean panel and look dull where paint has worn off.
+
+<Shot id="drone-surface-appearance" src="/media/textures-pbr/drone-surface-appearance.webp" app="studio" hotspots="/media/textures-pbr/drone-surface-appearance.hotspots.json" alt="Studio with the drone's SurfaceAppearance selected: the Explorer lists Drone, AssetWeld, SurfaceAppearance, Eye and the rotors, and the Properties panel shows ColorMapContent, MetalnessMapContent, NormalMapContent and RoughnessMapContent, each holding a texture id, over Beacon Yard at sunset.">
+The drone body's SurfaceAppearance in Studio: four map slots in Properties, one per picture.
+</Shot>
+
+<Ask id="coin-map-count" kind="number" skills={["textures", "beacon-yard"]} data={{
+  prompt: "How many image maps does the drone body's SurfaceAppearance template ask for?",
+  answer: 4,
+  unit: "maps",
+  hint: "Count the Content lines in the excerpt.",
+  explain: "Colour, normal, roughness and metalness. Roblox supports a fifth, the emissive mask, which the drone does not use."
+}} />
+
+</Step>
+
+<Step id="the-maps" title="What each map tells the light">
+
+<Term id="pbr" /> stands for physically based rendering: several maps on one surface, so it looks right under any light. Roblox supports five<Cite id="art-rbx-pbr" />:
+
+- **Colour (albedo)**: the surface colour with no lighting baked in. A shadow painted into the colour map looks wrong when the light moves.
+- **Normal**: fake bumps. Each pixel stores a direction; flat is `[127, 127, 255]`. Roblox reads only **OpenGL tangent-space** normal maps.
+- **Roughness**: 0 is a sharp mirror-like highlight, 1 is matte.
+- **Metalness**: almost always 0 (not metal) or 1 (metal).
+- **Emissive mask**: where the surface glows, for finer control than the Neon material.
+
+The texture specifications ask for colour and normal as 24-bit RGB and the other three as 8-bit greyscale<Cite id="art-rbx-texture-specs" />.
+
+<Diagram id="pbr-map-stack" title="How four PBR maps combine on one surface" desc="Four texture map boxes on the left (Colour RGB, Normal OpenGL RGB, Roughness 8-bit, Metalness 8-bit) feed into one SurfaceAppearance or MaterialVariant box on the right that renders the lit surface." width={480} height={240} caption="Only the colour map is a picture; normal, roughness and metalness are data maps telling the renderer how light reacts.">
+<Node id="col" x={10} y={8} w={176} h={46} side="data" label="Colour (albedo)" sub="24-bit RGB, unlit" />
+<Node id="nrm" x={10} y={66} w={176} h={46} side="client" label="Normal" sub="24-bit OpenGL RGB" />
+<Node id="rgh" x={10} y={124} w={176} h={46} side="shared" label="Roughness" sub="8-bit grey (0 shiny)" />
+<Node id="met" x={10} y={182} w={176} h={46} side="server" label="Metalness" sub="8-bit grey (0 or 1)" />
+<Node id="out" x={290} y={84} w={180} h={72} side="server" label="Lit PBR surface" sub="SurfaceAppearance / Variant" />
+<Edge from="col" to="out" side="data" />
+<Edge from="nrm" to="out" side="client" />
+<Edge from="rgh" to="out" side="shared" />
+<Edge from="met" to="out" side="server" />
+</Diagram>
+
+<Analogy id="pbr-overlays" stage="introduce" />
+
+<Concept analogy="pbr-overlays">
+
+Think of a stack of transparent sheets on an overhead projector, each printed with one instruction for the light: this colour, these bumps, this shine, this much metal.
+
+</Concept>
+
+<Ask id="map-match" kind="match" skills={["textures"]} data={{
+  prompt: "Match each map to what it changes.",
+  pairs: [
+    ["Colour", "The base colour, with no lighting in it"],
+    ["Normal", "Small bumps and dents, faked with per-pixel directions"],
+    ["Roughness", "How sharp or spread the highlight is"],
+    ["Metalness", "Whether the surface reflects like a metal"],
+    ["Emissive mask", "Which areas glow"]
+  ],
+  hint: "Only one of them is a colour picture.",
+  explain: "Colour is the only map you see as a picture. The rest are data: directions, and greyscale amounts of roughness, metalness and glow."
+}} />
+
+</Step>
+
+<Step id="two-homes" title="Two homes for maps: SurfaceAppearance and MaterialVariant">
+
+Roblox has two objects that hold PBR maps. A **SurfaceAppearance** belongs to one MeshPart and follows that mesh's flat 2D texture layout, called a <Term id="uv-map">UV map</Term>, so the picture can know where the rim is. A **MaterialVariant** lives in MaterialService and is a **tileable** material for parts and terrain: it repeats every **StudsPerTile** studs and keeps its base material's physical properties<Cite id="art-rbx-materials" />.
+
+Beacon Yard uses both. The drone's meshes carry SurfaceAppearances in their template, and the walkway, floor, shop and walls use variants. Each variant is a small template that `gen-assets.mjs` fills with your texture ids and writes into MaterialService. This is the walkway's:
+
+<Source at="m13-art-pass" file="game/assets/templates/materials/beacon_yard_plate.rbxmx" start='<token name="BaseMaterial">' end='<float name="StudsPerTile">' />
+
+In Studio the same variant shows up in the Material Manager (Window, 3D, Material), where you can read these keys without opening the file:
+
+<Shot id="material-manager-variant" src="/media/textures-pbr/material-manager-variant.webp" app="studio" hotspots="/media/textures-pbr/material-manager-variant.hotspots.json" alt="The Roblox Studio Material Manager with the Metal category open and the beacon_yard_plate variant selected. The inspector lists Base Material Metal, then the Texture Maps for Color, Metalness, Normal and Roughness, each with a small preview and a texture id, an empty Emissive slot, and Tiling with Studs Per Tile 8 and Pattern Regular.">
+The variant in the Material Manager. The Overrides, Terrain Details and Physics sections are collapsed.
+</Shot>
+
+<Ask id="which-home" kind="mcq" skills={["textures", "beacon-yard"]} data={{
+  prompt: "You want rust on all of the yard's walls, repeating every 8 studs. Which object holds the maps?",
+  options: [
+    "A MaterialVariant with a metal base material and StudsPerTile 8",
+    "A SurfaceAppearance on each wall part",
+    "A Decal on each face",
+    "A TextureID on the Workspace"
+  ],
+  answer: 0,
+  why: [
+    "A MaterialVariant can repeat its map set on the wall material at eight-stud intervals.",
+    "SurfaceAppearance follows a MeshPart's UVs, while this rust needs to repeat across wall parts.",
+    "A Decal provides an image on a face without the shared set of PBR material maps.",
+    "Workspace does not hold a TextureID that tiles a shared material across all the walls."
+  ],
+  hint: "Walls are plain parts, and the picture must repeat.",
+  explain: "Variants are for repeating materials on parts and terrain. SurfaceAppearance needs a MeshPart and its UVs, and is for one-off surfaces like the coin."
+}} />
+
+</Step>
+
+<Step id="texel-density" title="How big should the image be?">
+
+**Texel density** is how many texture pixels cover one stud. Keep it similar across the scene, or a sharp crate sits next to a blurry wall. Roblox's own numbers make a good target: built-in part materials show 1024 by 1024 pixels on an 8-stud face, which is 128 pixels per stud, and terrain shows 512 across 8 studs, 64 per stud<Cite id="art-rbx-texture-specs" />.
+
+For SurfaceAppearances the same page gives a budget: about 256 by 256 for every 2 by 2 by 2 stud space, with 1024 by 1024 as the top of the PBR budget table. Roblox may also downsample textures when many are on screen. Beacon Yard's walkway variant, `beacon_yard_plate`, tiles every 8 studs, so a 1024-pixel map there matches the built-in materials.
+
+<Concept title="Density, not size">
+
+A 2048-pixel map is not "better" than a 512-pixel one. It is only right if the surface it covers is four times as wide. Pick the pixels per stud first, then work out the image size.
+
+</Concept>
+
+<Ask id="density-number" kind="number" skills={["textures", "beacon-yard"]} data={{
+  prompt: "beacon_yard_plate repeats every 8 studs (StudsPerTile 8). Its colour map is the 1K download, 1024 pixels wide. How many pixels cover one stud?",
+  answer: 128,
+  unit: "px per stud",
+  hint: "Divide the pixels by the studs one tile covers.",
+  explain: "1024 / 8 = 128 pixels per stud, the same density as Roblox's built-in part materials."
+}} />
+
+</Step>
+
+<Step id="cc0-libraries" title="Free textures you may actually ship">
+
+You do not have to paint every surface. Two large libraries publish PBR texture sets under **CC0**, which means you may use them for anything, commercial included, with no credit required. Poly Haven says all of its assets are CC0<Cite id="art-polyhaven-license" />. ambientCG says the same for its downloadable files and preview renders<Cite id="art-ambientcg-license" />.
+
+Beacon Yard uses ambientCG. From `m13-art-pass` its four texture sets, metal plate, concrete, painted metal and rust, are committed in the repo as 1K downloads, with a credits file that records each source:
+
+<Source at="m13-art-pass" file="game/assets/textures/CREDITS.md" start="| Folder | ambientCG asset" end="| `rust/`" />
+
+Two things to copy. The file names end in `NormalGL`: Roblox reads only **OpenGL** normal maps, and the `NormalDX` file in the same download has a flipped green channel. And the credits file exists even though CC0 asks for nothing, so a reviewer can check the licence later.
+
+<Ask id="cc0-means" kind="multi" skills={["textures", "licensing"]} data={{
+  prompt: "Which of these does CC0 let you do with an ambientCG texture?",
+  options: [
+    "Use it in a game you sell",
+    "Ship it without crediting anyone",
+    "Keep it inside Beacon Yard, whose art is otherwise CC BY 4.0",
+    "Claim you painted it"
+  ],
+  answer: [0, 1, 2],
+  hint: "CC0 waives the creator's rights; it does not make false claims honest.",
+  explain: "CC0 allows any use without credit, so it can sit inside a CC BY project (the repo's credits file notes that these files stay CC0). Claiming authorship is still dishonest."
+}} />
+
+</Step>
+
+<Step id="the-tools" title="The tools that make maps">
+
+When a library does not have it, you author it. These are the tools you will meet:
+
+<Alternatives items={[
+  { name: "Adobe Substance 3D Painter", what: "Paint PBR maps straight onto a mesh with layers, masks and smart materials.", when: "The industry standard for hero props and characters in game studios.", tradeoffs: "Paid: Steam lists it from 24.99 US dollars a month, or 199.99 US dollars once. Proprietary project files.", link: "https://store.steampowered.com/app/4329260/" },
+  { name: "Material Maker", what: "Free, open-source node-graph tool for procedural tileable materials, with an experimental painter.", when: "Tileable materials for MaterialVariants on a zero budget.", tradeoffs: "Smaller community; painting is less mature than Substance.", link: "https://www.materialmaker.org" },
+  { name: "Blender Texture Paint and bakes", what: "Paint on the mesh and bake normal maps from a detailed model, inside Blender.", when: "You already model in Blender and need simple painted or baked maps.", tradeoffs: "Layers and masks are basic compared with dedicated painters.", link: "https://docs.blender.org/manual/en/latest/sculpt_paint/texture_paint/index.html" },
+  { name: "ArmorPaint", what: "Stand-alone PBR texture painter with node materials and GPU baking.", when: "A Substance-like painter without a subscription.", tradeoffs: "Ready-made builds cost 19 US dollars; the source is zlib-licensed if you build it yourself.", link: "https://armorpaint.org" },
+  { name: "CC0 libraries", what: "Poly Haven and ambientCG texture sets.", when: "Floors, walls, metals and other common surfaces.", tradeoffs: "Everyone else can use the same textures; realistic photo scans may not match a stylised game." }
+]} />
+
+<Pro>
+
+Studios pick one texel density for the project, write it down, and check new art against it. They keep source files (Substance projects, Material Maker graphs) next to the exported maps, so a texture can be changed later instead of repainted.
+
+</Pro>
+
+<Ask id="tool-pick" kind="mcq" skills={["textures"]} data={{
+  prompt: "Beacon Yard needs a tileable rusted-steel material for the walkway, and the course has no budget. Which tool fits best?",
+  options: ["Material Maker", "Substance 3D Painter", "Photoshop", "A hand-painted Decal on every face"],
+  answer: 0,
+  why: [
+    "Material Maker generates repeatable PBR map sets at no cost.",
+    "Substance Painter can make PBR textures, but it adds a paid tool when a free material generator fits.",
+    "An image editor can draw a map, while the need here is a free generator for a coordinated PBR set.",
+    "One hand-painted Decal per face does not provide a repeatable PBR material."
+  ],
+  hint: "Tileable, procedural and free.",
+  explain: "Material Maker builds tileable PBR sets from nodes and costs nothing. Substance Painter paints on one mesh and is paid; Photoshop is paid and 2D only; a Decal pastes one flat image per face with no normal, roughness or metalness maps."
+}} />
+
+</Step>
+
+<Step id="overlays-break" title="Where the overlay picture breaks">
+
+<Analogy id="pbr-overlays" stage="use" />
+
+Stacked sheets change what you see. Decide what they can never change before you open the breakdown.
+
+<Analogy id="pbr-overlays" stage="break" />
+
+<Ask id="normal-silhouette" kind="mcq" skills={["textures", "meshes"]} data={{
+  prompt: "You put a strong bumpy normal map on the coin. Look at the coin's outline against the sky. What do you see?",
+  options: [
+    "A perfectly smooth outline: normal maps change shading, not geometry",
+    "A bumpy outline matching the map",
+    "A thicker coin",
+    "A coin with more triangles"
+  ],
+  answer: 0,
+  why: [
+    "A normal map alters shading while the coin's geometry keeps its original outline.",
+    "The map shows bumps through lighting without moving the edge of the coin.",
+    "Texture shading can suggest depth but leaves the physical thickness unchanged.",
+    "Adding a map does not add any vertices or triangles to the mesh."
+  ],
+  hint: "Roblox's PBR page says maps only change visual appearance.",
+  explain: "Maps change how light shades the surface. The silhouette, triangle count, collision and mass stay exactly as the mesh and part define them."
+}} />
+
+</Step>
+
+<Step id="cc0-corrugated" title="Build it: a fifth variant from a CC0 set">
+
+<Analogy id="pbr-overlays" stage="retire" />
+
+<BuildAlong from="m13-art-pass" files={["assets/textures/corrugated/", "assets/textures/CREDITS.md", "assets/templates/materials/beacon_yard_corrugated.rbxmx", "src/shared/Ids.luau", "src/server/WorldLook.luau", "src/server/MapBuilder.luau"]}>
+
+<Do expect="Four image files, Color, NormalGL, Roughness and Metalness, sit in assets/textures/corrugated/ and no NormalDX file does.">
+
+Download `CorrugatedSteel005` from ambientCG as the 1K JPG zip. Keep only the maps Roblox reads.
+
+</Do>
+
+<Do expect="CREDITS.md has a new row with the folder, the asset name, its ambientCG link, what it is used for and the maps you kept.">
+
+Add the row to `assets/textures/CREDITS.md`.
+
+</Do>
+
+<Do expect="Ids.luau and Ids.local.example.luau list CORRUGATED_COLOR_MAP_ID, _NORMAL_, _ROUGHNESS_ and _METALNESS_, all 0.">
+
+Add the four keys to both Ids files at 0, and run `node scripts/check-ids.mjs`: it still passes.
+
+</Do>
+
+<Do expect="beacon_yard_corrugated.rbxmx holds your four keys, BaseMaterial 1040 (CorrodedMetal) and a StudsPerTile you chose.">
+
+Copy `assets/templates/materials/beacon_yard_plate.rbxmx` to `beacon_yard_corrugated.rbxmx` and change the name, keys and base material (`Enum.Material.CorrodedMetal` is token `1040`).
+
+</Do>
+
+<Do expect="gen-assets prints: material beacon_yard_corrugated -> assets/materials/beacon_yard_corrugated.rbxmx.">
+
+Import the four images with Studio's Asset Manager, put their ids in your git-ignored `Ids.local.luau`, and run `node scripts/gen-assets.mjs`.
+
+</Do>
+
+<Do expect="WorldLook.luau has a corrugated slot (CorrodedMetal and beacon_yard_corrugated), and MapBuilder applies the corrugated slot to ScrapStack2.">
+
+Wire the variant into the yard by code. In `src/server/WorldLook.luau`, add `"corrugated"` to the `Slot` type and a `corrugated` entry to `SLOTS`: `material = Enum.Material.CorrodedMetal` and `variant = "beacon_yard_corrugated"`. Then in `src/server/MapBuilder.luau`, call `WorldLook.apply(scrapStack, "corrugated")` for a scrap stack such as `ScrapStack2`. `apply` sets the part's material to the slot's base material, so pick a part that is already CorrodedMetal. MapBuilder rebuilds `Workspace.Yard` every time Play starts, so a part you place by hand is deleted and never counts. Only code in the build does.
+
+</Do>
+
+<Do expect="After a rebuild and Play, MaterialService lists the variant, and ScrapStack2 under Workspace.Yard has MaterialVariant beacon_yard_corrugated.">
+
+Run `rojo build -o beacon-yard.rbxlx`, reopen the built place and press Play. A running script cannot set a variant's base material, so the variant has to be in the place file.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="textures-pbr-maps" level={1} start="m13-art-pass" criteria={[
+  "You named the texture set that paints the drone body and the set that paints its rotors",
+  "You can say which ambientCG page each one came from"
+]} hints={[
+  "Search assets/templates/Drone.rbxmx for the _MAP_ID keys.",
+  "assets/textures/CREDITS.md maps each key prefix to an ambientCG asset."
+]}>
+
+Read `assets/templates/Drone.rbxmx` and `assets/textures/CREDITS.md`, and say which set paints which part.
+
+</Challenge>
+
+<Ask id="normal-format" kind="mcq" skills={["textures"]} data={{
+  prompt: "A texture pack ships a DirectX normal map only. What do you do before using it in Roblox?",
+  options: [
+    "Invert its green channel to make it OpenGL",
+    "Nothing; Roblox reads both",
+    "Convert it to greyscale",
+    "Use it as the roughness map"
+  ],
+  answer: 0,
+  why: [
+    "Flipping the green channel changes the normal map from the DirectX convention to the OpenGL convention Roblox expects.",
+    "Using the DirectX map unchanged reverses one direction of its shading.",
+    "A greyscale conversion would discard the channel directions encoded in the normal map.",
+    "Roughness is a different map, and the normal map needs its green direction corrected."
+  ],
+  hint: "Roblox supports only one normal map convention.",
+  explain: "OpenGL and DirectX normal maps differ in the green channel's direction. Flipping it converts one to the other."
+}} />
+
+<Challenge id="textures-pbr-density" level={2} start="m13-art-pass" criteria={[
+  "You chose a map size for a new 4 by 4 by 4 stud crate using Roblox's PBR budget",
+  "You can say its texel density in pixels per stud"
+]} hints={[
+  "256 pixels per 2 by 2 by 2 studs is the guideline.",
+  "A 4-stud crate is twice that size on each side."
+]}>
+
+Pick the texture size for a crate the yard might get, and justify it with numbers.
+
+</Challenge>
+
+<Challenge id="textures-pbr-variant" level={3} start="m14-ship" test="textures-pbr" criteria={[
+  "MaterialService contains a MaterialVariant named beacon_yard_corrugated",
+  "Its BaseMaterial is CorrodedMetal and its StudsPerTile is greater than 0",
+  "At least one part in Workspace.Yard uses it as its MaterialVariant, set by code (WorldLook slot and MapBuilder), not placed by hand",
+  "The test prints TEST PASS for variant_present, variant_base and variant_applied"
+]} hints={[
+  "Follow the build-along through the WorldLook slot and the MapBuilder call. MapBuilder rebuilds Workspace.Yard at Play, so a hand-placed part is gone before the test runs.",
+  "The test reads names and properties only. It cannot read the map ids, which need plugin security.",
+  "Run it from the server command bar during Play, as challenges/README.md shows."
+]}>
+
+Ship the fifth variant and use it on the yard. The check (`challenges/textures-pbr.luau`) lives in the game repo at `m14-ship`, which includes the `m13-art-pass` art pipeline, and the steps are in `challenges/solutions/textures-pbr.md`. The game's own written steps for the same job are `challenges/solutions/pbr-textures.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Roblox's PBR maps are colour, normal (OpenGL), roughness, metalness and an emissive mask; they change shading only.",
+  "SurfaceAppearance paints one MeshPart through its UVs; MaterialVariant is a tileable material for parts and terrain, sized by StudsPerTile.",
+  "Aim for a steady texel density (built-in parts are 128 px per stud), and use CC0 libraries or Material Maker before paying for Substance."
+]} analogies={["pbr-overlays"]} review={["map-match", "which-home", "density-number"]} next="m8-art/art-tools-alternatives" />
+
+<Narration>
+
+Look inside Beacon Yard's drone template and you find four empty picture slots on the body: colour, normal, roughness and metalness. Together they are a PBR texture, short for physically based rendering.
+
+Think of transparent sheets stacked on a projector, each telling the light one thing. The colour map is the paint, with no shadows baked in. The normal map fakes little bumps. Roughness says how sharp the shine is. Metalness says whether it is metal. Roblox also takes a fifth, an emissive mask, for parts that glow.
+
+Those maps live in one of two places. A SurfaceAppearance belongs to one mesh, like the drone. A MaterialVariant is a repeating material for parts and terrain, like the yard's walkway, and you set how many studs each tile covers.
+
+How big should the image be? Roblox's own materials put a thousand and twenty four pixels on eight studs. That is a hundred and twenty eight pixels per stud. Match that, and new art sits comfortably beside the built-in materials.
+
+You do not have to paint everything. Poly Haven and ambientCG publish textures under CC0, so you can ship them anywhere. Beacon Yard's four sets come from ambientCG, with a credits file beside them. When you do paint, Material Maker is free and great for tiles, and Substance 3D Painter is what most studios use for hero props.
+
+One warning. The sheets change shading only. A bumpy normal map never makes a bumpy outline.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,75 @@
+{
+  "glossary": [
+    {
+      "id": "pbr",
+      "term": "PBR (physically based rendering)",
+      "short": "Shading a surface from several maps (colour, normal, roughness, metalness, emissive) so it looks right in any light.",
+      "thinkOfItAs": "A stack of transparent sheets, each telling the light one thing about the surface.",
+      "body": "Roblox reads PBR maps from a SurfaceAppearance on a MeshPart or from a MaterialVariant. Maps change shading only: geometry, collision and mass stay as the part defines them. Roblox uses the metalness workflow and OpenGL tangent-space normal maps.",
+      "related": ["surface-appearance", "material-variant", "texel-density"],
+      "analogy": "pbr-overlays",
+      "docs": "https://create.roblox.com/docs/art/modeling/surface-appearance"
+    },
+    {
+      "id": "surface-appearance",
+      "term": "SurfaceAppearance",
+      "short": "An object under a MeshPart that holds its PBR maps, mapped through the mesh's UVs.",
+      "thinkOfItAs": "A custom-printed skin made for one model.",
+      "body": "SurfaceAppearance has ColorMap, NormalMap, RoughnessMap, MetalnessMap and an emissive mask. Scripts cannot change most of it during a game. Beacon Yard's mesh templates each carry one, filled with your texture ids by gen-assets.",
+      "related": ["pbr", "material-variant"],
+      "docs": "https://create.roblox.com/docs/art/modeling/surface-appearance"
+    },
+    {
+      "id": "material-variant",
+      "term": "MaterialVariant",
+      "short": "A custom, tileable material in MaterialService, built on a base material's physics.",
+      "thinkOfItAs": "A new pattern of floor tile that still behaves like concrete underfoot.",
+      "body": "A variant holds PBR maps that repeat every StudsPerTile studs on parts and terrain, and keeps its base material's density and friction unless you override them. A running server script cannot set its BaseMaterial, so Beacon Yard writes variants into the place file with gen-assets.",
+      "related": ["pbr", "surface-appearance", "texel-density"],
+      "docs": "https://create.roblox.com/docs/parts/materials"
+    },
+    {
+      "id": "texel-density",
+      "term": "Texel density",
+      "short": "How many texture pixels cover one stud of surface.",
+      "thinkOfItAs": "The print resolution of a poster, measured per stud of wall.",
+      "body": "Matching texel density keeps neighbouring surfaces equally sharp. Roblox's built-in part materials show 1024 pixels across 8 studs (128 per stud); terrain shows 64 per stud. For a MaterialVariant, density is the map's width divided by StudsPerTile.",
+      "related": ["pbr", "material-variant"],
+      "docs": "https://create.roblox.com/docs/art/modeling/texture-specifications"
+    },
+    {
+      "id": "cc0",
+      "term": "CC0",
+      "short": "A Creative Commons dedication that waives copyright: use the work for anything, with no credit required.",
+      "thinkOfItAs": "A sign on a box of parts that says take them, they are yours.",
+      "body": "Poly Haven and ambientCG publish their textures as CC0, so they can go into commercial games and into Beacon Yard's CC BY content. Keep a note of each source anyway, so the licence can be checked later.",
+      "related": ["pbr"],
+      "docs": "https://polyhaven.com/license"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "pbr-overlays",
+      "concept": "PBR texture maps",
+      "says": "Transparent sheets stacked on an overhead projector, each with one instruction for the light",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The colour sheet", "real": "The ColorMap (albedo), with no lighting baked in" },
+        { "analogy": "The bumps sheet", "real": "The NormalMap" },
+        { "analogy": "The shine and metal sheets", "real": "RoughnessMap and MetalnessMap, greyscale amounts" }
+      ],
+      "breaksWhen": "Sheets on a projector can make a flat wall look carved, and so can a normal map, but nothing changes the object's outline, collision or mass: look at the silhouette against the sky and it is smooth",
+      "trueModel": "PBR maps feed the lighting calculation per pixel. Geometry, triangle count, physics shape and mass come only from the mesh and the part."
+    }
+  ],
+  "citations": [
+    { "id": "art-rbx-pbr", "title": "PBR textures", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/surface-appearance", "accessed": "2026-11-13" },
+    { "id": "art-rbx-texture-specs", "title": "Texture specifications", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/modeling/texture-specifications", "accessed": "2026-11-13" },
+    { "id": "art-rbx-materials", "title": "Materials", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/parts/materials", "accessed": "2026-11-13" },
+    { "id": "art-polyhaven-license", "title": "License", "publisher": "Poly Haven", "url": "https://polyhaven.com/license", "accessed": "2026-11-13" },
+    { "id": "art-ambientcg-license", "title": "License", "publisher": "ambientCG Docs", "url": "https://docs.ambientcg.com/license/", "accessed": "2026-11-13" },
+    { "id": "art-material-maker", "title": "Material Maker", "publisher": "Material Maker", "url": "https://www.materialmaker.org/", "accessed": "2026-11-13" },
+    { "id": "art-armorpaint", "title": "ArmorPaint download", "publisher": "ArmorPaint", "url": "https://armorpaint.org/download", "accessed": "2026-11-13" },
+    { "id": "art-substance-steam", "title": "Substance 3D Painter 2026 on Steam", "publisher": "Valve (Steam store)", "url": "https://store.steampowered.com/app/4329260/", "accessed": "2026-11-13" }
+  ]
+}

@@ -1,0 +1,388 @@
+---
+title: "Other tools studios use: Maya, ZBrush, Blockbench, Substance, Marmoset"
+module: m8-art
+order: 7
+kind: concept
+minutes: 70
+prereqs:
+  - m8-art/textures-pbr
+objectives:
+  - Place Blender, Maya, 3ds Max, ZBrush, Blockbench, Substance, Marmoset, Krita and Photoshop on the path from idea to imported mesh
+  - Say what each tool costs and what it is for, using sources you can check, and say what no source can tell you
+  - Plan a pipeline for a new Beacon Yard asset and name the file format that carries it between tools
+summary: A map of the art tools around Roblox. Learn what Maya, 3ds Max, ZBrush, Blockbench, Substance, Marmoset, Krita and Photoshop do, what they cost, what Roblox's own docs support, and what nobody can honestly tell you about hiring.
+milestone: m13-art-pass
+---
+
+<Step id="relay" title="One drone, passed from tool to tool">
+
+The drone in Beacon Yard went through Blender, an ambientCG download and a text editor on its way to the yard. A bigger studio's drone would pass through more programs, each one good at a single job, with a file handed from one to the next.
+
+<Shot src="/media/blender-basics/drone.png" app="blender" hotspots="/media/blender-basics/drone.hotspots.json" alt="The Beacon Yard drone, a red box body with four arms, skids and flat rotor discs, selected in Blender.">
+The drone as a Blender mesh. Everything after this picture is a hand-off.
+</Shot>
+
+<Analogy id="tools-relay" stage="introduce" />
+
+<Concept analogy="tools-relay">
+
+An art pipeline is a relay race. Each runner is a program, the baton is a file, and the race is lost at the hand-offs, not on the straights.
+
+</Concept>
+
+<Ask id="stage-order" kind="order" skills={["art-pipeline"]} data={{
+  prompt: "Put these stages of a typical asset in order. Rigging is left out on purpose: it can come before or after texturing.",
+  items: [
+    "Model the shape",
+    "Unwrap it into a UV map",
+    "Paint or bake the texture maps",
+    "Export a file",
+    "Import it in Studio"
+  ],
+  hint: "Paint needs a UV map to paint onto, and the hand-off comes last.",
+  explain: "Shape first, then the flat map the textures live on, then the textures, then the hand-off into Studio. A skeleton, if the asset must move, goes in after the shape is final and before export. Roblox rigs before export, and this course teaches rigging before texturing, so either order works. Small studios do several stages in one program; big ones split them across specialists."
+}} />
+
+</Step>
+
+<Step id="modelling" title="Modelling: five ways to make the shape">
+
+Blender, Maya and 3ds Max are general 3D packages that do modelling, <Term id="uv-map">UV maps</Term>, rigging and animation. Blockbench is a small, focused low-poly editor. ZBrush is a sculpting program. Roblox itself does not make any of these choices for you: its importer reads FBX, glTF and OBJ files, so any tool that exports one of them works<Cite id="art-rbx-importer" />.
+
+<Shot id="blockbench-web" src="/media/art-tools-alternatives/blockbench-web.webp" app="browser" hotspots="/media/art-tools-alternatives/blockbench-web.hotspots.json" alt="Blockbench running in a browser with a pink cube in the viewport and the File menu open on Export, listing glTF, OBJ, FBX, STL and Collada exports.">
+Blockbench exports glTF, OBJ and FBX, which Studio can import.
+</Shot>
+
+What the Roblox docs do write out step by step is Blender and Maya: the export settings page has a section for each, and the texture settings page covers both<Cite id="art-rbx-export-settings" /><Cite id="art-rbx-assign-textures" />. A search of the docs finds no 3ds Max steps. That does not mean 3ds Max fails, only that you export FBX and apply the same ideas without Roblox's screenshots to follow.
+
+<Alternatives title="Tools for making the shape" items={[
+  { name: "Blender", what: "Free, open-source package: modelling, sculpting, UVs, rigging, animation.", when: "This course, indie teams, and most Roblox tutorials. Roblox's art docs give Blender steps first.", tradeoffs: "A large interface; Z-up axes and metre defaults need setting up for Roblox.", link: "https://docs.blender.org/manual/en/latest/" },
+  { name: "Autodesk Maya", what: "Paid industry package for modelling, rigging and animation.", when: "Studios with film or console pipelines and animators trained on it. Roblox documents Maya export, textures and avatar animation.", tradeoffs: "A paid subscription; check Autodesk's site for current pricing." },
+  { name: "Autodesk 3ds Max", what: "A paid Autodesk modelling and animation package.", when: "Artists whose studio already standardised on it.", tradeoffs: "Paid (check Autodesk's site for current pricing), and Roblox's docs have no 3ds Max steps, so you export FBX by hand and check scale and axes yourself." },
+  { name: "Blockbench", what: "Free, open-source (GPL-3.0) low-poly model editor with painting and animation built in; it also runs in a browser.", when: "Blocky or low-poly props, quick prototypes, and artists coming from voxel-style games.", tradeoffs: "Not made for organic shapes or complex rigs, and it has no Roblox-specific export: you use its glTF, OBJ or FBX output.", link: "https://www.blockbench.net" },
+  { name: "Parts and Solid Modeling in Studio", what: "Building from Parts inside Studio.", when: "Greyboxing a level before art exists.", tradeoffs: "No UVs or proper bevels; hard to reuse outside Roblox." }
+]} />
+
+<Ask id="blockbench-fit" kind="mcq" skills={["art-pipeline", "beacon-yard"]} data={{
+  prompt: "Beacon Yard needs a quick blocky crate prop and the team has no 3D experience. Which tool is the lightest fit?",
+  options: [
+    "Blockbench, for a cuboid-first model, exported as glTF, OBJ or FBX",
+    "ZBrush, sculpting it from a sphere",
+    "Maya, building it with a paid licence",
+    "Material Maker, a node-based texture tool"
+  ],
+  answer: 0,
+  why: [
+    "Blockbench lets a beginner build a crate from cuboids and export a format Studio accepts.",
+    "A sculpting workflow is more work than a prop built from simple blocks needs.",
+    "Maya can build the crate, but a cuboid editor is a lighter fit for this team.",
+    "Material Maker can texture a crate, while Blockbench makes its geometry."
+  ],
+  hint: "Which tool is built for low-poly, cuboid work and costs nothing?",
+  explain: "Blockbench is a free low-poly editor, and the Importer reads the formats it exports. ZBrush and Maya are overkill for a crate, and Material Maker builds tileable textures rather than 3D models."
+}} />
+
+</Step>
+
+<Step id="sculpting" title="Sculpting and baking">
+
+Some shapes are easier to push like clay than to build from boxes. **ZBrush** is Maxon's sculpting program, available on desktop and as an iPad app<Cite id="art-maxon-zbrush" />. Blender has a Sculpt Mode of its own<Cite id="art-blender-sculpting" />. A sculpt can hold millions of triangles, far past what a Roblox mesh may use (the cap is 20,000 triangles<Cite id="art-rbx-specifications" />), so the usual path has three steps: sculpt the detailed model, build a light model over it (**retopology**), and **bake** the detail into a normal map that fakes the bumps on the light one<Cite id="art-rbx-pbr" />.
+
+**Marmoset Toolbag** is where many artists do that bake and then render a presentation picture; its site describes it as software to bake, texture and render<Cite id="art-marmoset" />. Blender can bake too.
+
+<Concept title="A budget is a number you can read">
+
+Blender's statistics overlay counts triangles for you. Check it before you export, not after the Importer complains.
+
+</Concept>
+
+Beacon Yard does none of this, on purpose: its props are a few hundred triangles of simple shapes. The statistics overlay in the drone picture at the top of this lesson reads 304 triangles for the whole drone.
+
+<Ask id="drone-budget" kind="number" skills={["art-pipeline", "beacon-yard", "meshes"]} data={{
+  prompt: "The drone is 304 triangles, and Roblox caps one mesh at 20,000. How many whole drones' worth of triangles fit under one mesh's cap?",
+  answer: 65,
+  unit: "drones",
+  hint: "Divide 20,000 by 304, and round down.",
+  explain: "20,000 / 304 is about 65.8, so 65 drones. A sculpt of millions of triangles is far over the cap, which is why it must be rebuilt as a light mesh."
+}} />
+
+<Ask id="sculpt-match" kind="match" skills={["art-pipeline"]} data={{
+  prompt: "Match each step to the job it does.",
+  pairs: [
+    ["Sculpt", "Push a very dense model into shape like clay"],
+    ["Retopology", "Build a light, clean mesh over the sculpt"],
+    ["Bake", "Copy the sculpt's detail into a normal map"],
+    ["Render", "Make a presentation picture, not a game asset"]
+  ],
+  hint: "Roblox cannot use the dense model, so something has to shrink it.",
+  explain: "The sculpt is for detail, the retopology mesh is what ships, and the baked normal map carries the detail across. A render is only a picture."
+}} />
+
+</Step>
+
+<Step id="painting" title="Painting textures">
+
+The previous lesson showed the maps. These are the programs that make them:
+
+<Alternatives title="Tools for texture maps and paint" items={[
+  { name: "Adobe Substance 3D Painter", what: "Paints PBR maps onto a mesh in layers, with masks and smart materials.", when: "Adobe's Steam page calls it the reference texturing app, and Roblox's PBR page names it as an example of a texture-making program.", tradeoffs: "Paid: Steam lists it at 24.99 US dollars a month, or 199.99 US dollars as a one-time licence.", link: "https://store.steampowered.com/app/4329260/" },
+  { name: "Material Maker", what: "Free, open-source node-graph tool for tileable procedural materials.", when: "MaterialVariants on a zero budget.", tradeoffs: "A smaller community and a less mature painter. The Steam build costs 14.99 US dollars, the itch.io download is name-your-own-price.", link: "https://www.materialmaker.org" },
+  { name: "ArmorPaint", what: "Stand-alone PBR painter with node materials and GPU baking.", when: "A Substance-like painter without a subscription.", tradeoffs: "Ready-made builds cost 19 US dollars; the source is under the zlib licence.", link: "https://armorpaint.org" },
+  { name: "Blender Texture Paint", what: "Paint on the mesh and bake maps inside Blender.", when: "You already model in Blender and need simple painted maps.", tradeoffs: "Fewer layer and mask tools than a dedicated painter.", link: "https://docs.blender.org/manual/en/latest/sculpt_paint/texture_paint/index.html" },
+  { name: "Krita or Photoshop", what: "2D painting programs. Krita is free and GPL-3.0; Photoshop is Adobe's paid editor.", when: "Hand-painting a colour map, cleaning a scanned texture, making icons and thumbnails.", tradeoffs: "They paint flat images; they do not paint across a 3D mesh's seams.", link: "https://krita.org/en/" },
+  { name: "CC0 libraries", what: "ambientCG and Poly Haven texture sets.", when: "Common surfaces. This is what Beacon Yard's m13-art-pass uses.", tradeoffs: "Everyone can use the same textures.", link: "https://docs.ambientcg.com/license/" }
+]} />
+
+<Ask id="substance-year" kind="number" skills={["art-pipeline", "costs"]} data={{
+  prompt: "Steam sells Substance 3D Painter as a subscription at 24.99 US dollars a month, or as a one-time licence at 199.99 US dollars. What does a full year of the subscription cost, in dollars?",
+  answer: 299.88,
+  tolerance: 0.01,
+  unit: "dollars",
+  hint: "Twelve months of the monthly price. Then compare it with the one-time licence.",
+  explain: "12 times 24.99 is 299.88 dollars. The one-time licence is 199.99, so it is cheaper once you would subscribe for longer than eight months. A solo creator on a budget can reasonably start with Material Maker or ambientCG and add Substance when the work pays for it."
+}} />
+
+</Step>
+
+<Step id="hiring" title="What studios hire for: what we can and cannot say">
+
+It is tempting to end this lesson with a ranked list of the tools Roblox studios want. Nobody can honestly give you one from public sources. No studio publishes a tool census, and Roblox publishes none either.
+
+What you can check yourself:
+
+- Roblox's docs give export steps for Blender and Maya, which tells you what Roblox itself documents, not what studios hire.
+- Roblox's staff wrote a DevForum series on PBR in Substance Painter and Substance Designer<Cite id="art-devforum-substance-painter" />.
+- Blockbench's own site lists studios that use it, such as Mojang Studios and Hytale<Cite id="art-blockbench" />. That is the vendor's claim, and it names game studios, not Roblox ones.
+- Job listings. Read ten real ones and count the tools they name. That is evidence about today, from the people paying.
+
+<Concept title="Skills beat logos">
+
+Every tool here makes a shape, a UV map, texture maps or a rig, and hands over a file in a format the next tool reads. A modeller who knows why scale must be applied, why origins matter and what a normal map is can learn the next package in weeks. Learn the ideas first.
+
+</Concept>
+
+<Pro>
+
+Professionals ask what the pipeline needs, not what the tool is called. They put the file format, scale, axis and naming rules in a short document, so a new artist or a new program fits the same hand-offs.
+
+</Pro>
+
+<Ask id="hiring-claim" kind="mcq" skills={["art-pipeline", "research"]} data={{
+  prompt: "A blog post says \"Roblox studios only use Maya.\" What is the best way to treat the claim?",
+  options: [
+    "As unverified until it shows its data; check current job listings and what the docs support",
+    "As true, because Roblox's docs include Maya steps",
+    "As false, because Blender is free",
+    "As true if the post has many likes"
+  ],
+  answer: 0,
+  why: [
+    "Use support docs for compatibility and actual hiring evidence to check what studios use.",
+    "A Maya tutorial in the docs shows support and says nothing about exclusivity in hiring.",
+    "Blender being free does not establish which tools studios use.",
+    "A popular post can still make a claim without evidence."
+  ],
+  hint: "Does Roblox's documentation tell you what studios hire?",
+  explain: "Docs show what Roblox supports. Hiring is a separate fact, and only listings and the people who write them can answer it."
+}} />
+
+
+
+</Step>
+
+<Step id="our-choices" title="What Beacon Yard chose, and what it cost">
+
+The game's art choices are visible in the repo. Models are made in Blender, and the repo keeps no `.blend` files: only id-free templates for the uploaded models. Textures are four CC0 sets from ambientCG, which cost nothing, with a credits file that records each source:
+
+<Source at="m13-art-pass" file="game/assets/textures/CREDITS.md" start="Every texture in this folder comes from" end="These files are an exception to" />
+
+So the whole art pipeline here is free: Blender, ambientCG, Studio, and a text editor.
+
+<Ask id="credits-body" kind="mcq" skills={["art-pipeline", "beacon-yard", "licensing"]} data={{
+  prompt: "Read the credits table in the repo. Which ambientCG asset paints the drone body?",
+  options: ["Painted Metal 016", "Metal Plates 014", "Concrete 030", "Metal 041 B"],
+  answer: 0,
+  why: [
+    "The asset credits identify Painted Metal 016 as the drone body's finish.",
+    "Metal Plates 014 is listed for parts such as the rotors and walkway, while the body uses Painted Metal 016.",
+    "The concrete set is distinct from the painted metal credited for the body.",
+    "The drone body entry names Painted Metal 016 rather than Metal 041 B."
+  ],
+  hint: "The Drone template's body uses the PAINTED_METAL keys.",
+  explain: "Painted Metal 016 is listed in credits for the drone body. Metal Plates 014 covers the walkway, the rotors, the wrench and the beacon."
+}} />
+
+<Ask id="our-cost" kind="mcq" skills={["art-pipeline", "beacon-yard"]} data={{
+  prompt: "Which of these is part of Beacon Yard's m13-art-pass art pipeline, according to the repo?",
+  options: [
+    "Blender for meshes and ambientCG CC0 downloads for textures",
+    "Substance 3D Painter for every texture",
+    "ZBrush sculpts baked to normal maps",
+    "Marmoset Toolbag renders for in-game icons"
+  ],
+  answer: 0,
+  why: [
+    "The repository's pipeline uses Blender geometry and credits ambientCG CC0 texture sets.",
+    "The credited textures come from ambientCG, so the pipeline does not require every texture to be painted in Substance.",
+    "The repo describes a mesh and texture workflow using Blender and downloaded PBR sets.",
+    "The evidence in the repository concerns the Blender meshes and ambientCG textures."
+  ],
+  hint: "Read the first sentence of the credits file.",
+  explain: "The credits file names ambientCG as the source of every texture, and the meshes come from Blender. The paid and sculpting tools in the other options are not in the repo."
+}} />
+
+</Step>
+
+<Step id="relay-breaks" title="Where the relay picture breaks">
+
+<Analogy id="tools-relay" stage="use" />
+
+A relay baton is the same object at both ends of the hand-off. Think about what a file is before you open the breakdown.
+
+<Analogy id="tools-relay" stage="break" />
+
+<Ask id="what-survives" kind="multi" skills={["art-pipeline", "beacon-yard"]} data={{
+  prompt: "Which of these does the Beacon Yard repo actually keep?",
+  options: [
+    "Id-free model templates, assets/templates/*.rbxmx",
+    "The four CC0 texture sets as 1K JPG files, with a credits file",
+    "The artists' .blend source files",
+    "Your uploaded mesh and texture ids"
+  ],
+  answer: [0, 1],
+  hint: "Ids belong to an account, and working files stay with the artist.",
+  explain: "The repo keeps templates and CC0 images. The .blend files are the sending tool's own project files, and ids live only in your git-ignored Ids.local.luau. Whoever owns the source files must back them up, because the hand-off files alone cannot rebuild them."
+}} />
+
+</Step>
+
+<Step id="plan-a-pipeline" title="Build it: a pipeline sheet for a new prop">
+
+<Analogy id="tools-relay" stage="retire" />
+
+<BuildAlong from="m13-art-pass" files={[]}>
+
+<Do expect="You have one sentence naming the prop, its size in studs, and what it does in the yard.">
+
+Pick the next asset the yard could use, for example a crate or a lamp post, and write what it is and how big it is in studs.
+
+</Do>
+
+<Do expect="Each stage has a tool next to it, and every tool is free or has a stated price.">
+
+List the stages from the first step of this lesson, and choose a tool for each from the tables. Prefer the free ones, and write down the price of any paid one.
+
+</Do>
+
+<Do expect="Between each pair of stages you named a file format: .blend, .fbx, .png, or a project file.">
+
+Write the file that carries the work from each stage to the next, and say which of those files you would keep in Git.
+
+</Do>
+
+<Do expect="The sheet names where any texture comes from and its licence.">
+
+Add a line for each texture: where it came from, and its licence. CC0 needs no credit, and the repo's credits file records it anyway.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="art-tools-match" level={1} start="This lesson" criteria={[
+  "You matched each of Blender, Maya, Blockbench, ZBrush, Substance and Marmoset to the stage it is best at"
+]} hints={[
+  "Some tools do several stages; name the one each is best known for.",
+  "The tables above give one line for each."
+]}>
+
+Without looking back, write one line for each tool saying what it is for.
+
+</Challenge>
+
+<Challenge id="art-tools-listings" level={2} start="A job board you choose" criteria={[
+  "You read ten real 3D artist listings that mention Roblox or game engines",
+  "You tallied the tools named, and wrote the count beside each",
+  "You recorded the listing dates, so the evidence can be dated"
+]} hints={[
+  "Search for 3D artist, technical artist and environment artist.",
+  "Count a tool once per listing, however many times it appears."
+]}>
+
+Collect your own evidence about what studios ask for. Do not rely on anyone's ranking, including this lesson's.
+
+</Challenge>
+
+<Ask id="paid-or-free" kind="mcq" skills={["art-pipeline", "costs"]} data={{
+  prompt: "A solo creator has no budget and wants PBR textures for a yard of metal and concrete. What is the sensible first move?",
+  options: [
+    "Start from CC0 sets and Material Maker, and add a paid painter only when a texture needs one",
+    "Buy a Substance subscription before making anything",
+    "Skip textures, because Roblox needs none",
+    "Generate textures with any model and ship them"
+  ],
+  answer: 0,
+  why: [
+    "Free CC0 sets and Material Maker give the yard tileable surfaces within the budget.",
+    "Buying a painter first spends money before you know whether the free sets cover the project.",
+    "Textures are optional in Roblox, but the goal here is to make PBR metal and concrete surfaces.",
+    "Check that generated output can be shipped before relying on a model for the final set."
+  ],
+  hint: "Beacon Yard's m13-art-pass pipeline cost nothing.",
+  explain: "Free CC0 sets and free tools cover tileable surfaces. A paid painter earns its price on hero props that need hand-painted detail. Generated textures also need a licence you can read, which is the next lesson."
+}} />
+
+<Challenge id="art-tools-pipeline" level={3} start="m13-art-pass" criteria={[
+  "A one-page pipeline sheet for the crawler enemy added in m08-crawler",
+  "Each stage names a tool, its price and the file it hands on",
+  "The sheet states the model's scale, origin and naming rules from the earlier lessons",
+  "Every texture has a source and a licence"
+]} hints={[
+  "The crawler walks, so it needs a rig. Decide between Motor6D joints and bones, and say why.",
+  "Use the pipeline from the build-along as a template."
+]}>
+
+Plan the art for the ground enemy that Beacon Yard added in `m08-crawler`. There is no Luau test for a plan: the checklist in `challenges/solutions/art-tools-alternatives.md` in the game repo is the acceptance.
+
+</Challenge>
+
+<Ask id="plan-first" kind="order" skills={["art-pipeline"]} data={{
+  prompt: "Put these in order when you plan a new asset.",
+  items: [
+    "Write the size in studs and what the asset does",
+    "Choose a tool for each stage",
+    "Name the file handed on at each stage",
+    "Record every texture's source and licence"
+  ],
+  hint: "You cannot choose a tool before you know the job.",
+  explain: "The job and its size come first, then the tools, then the files between them, and the licence record last so nothing ships unlabelled."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "An art pipeline is a relay of tools and files: model, UV unwrap, paint or bake, export, import, with a rig added before export when the asset must move. Roblox reads FBX, glTF and OBJ, so any tool that exports one fits.",
+  "Blender is free and fully documented by Roblox; Maya is documented and paid; ZBrush sculpts; Blockbench makes low-poly props for free; Substance paints for a monthly price or a one-time licence; Material Maker and ambientCG cost nothing.",
+  "No public source ranks what studios hire for. Read listings yourself, and learn the ideas that every tool shares."
+]} analogies={["tools-relay"]} review={["stage-order", "substance-year", "what-survives"]} next="m8-art/textures-and-ai" />
+
+<Narration>
+
+The drone in Beacon Yard was made in Blender, textured with free downloads from ambientCG, and checked in a text editor. A bigger studio would use more programs. Each one does a single job, and a file is handed from one to the next. Think of it as a relay race. The programs are the runners, the files are the baton, and the race is won or lost at the hand-offs.
+
+For the shape, Blender is free and the one Roblox documents first. Maya is paid, and Roblox documents it too. Blockbench is a free low-poly editor, handy for blocky props. ZBrush is for sculpting dense models like clay. Then you rebuild a light model over it, and bake the detail into a normal map.
+
+For paint, Substance Painter is the app many studios treat as the standard, from twenty-four ninety-nine a month, or about two hundred dollars once. Material Maker and ArmorPaint are cheaper, and ambientCG is free.
+
+Now the honest part. Nobody publishes a list of what Roblox studios hire for, so we will not pretend there is one. Read ten job listings, and count.
+
+And one warning about the baton. A file is not the work. Modifiers you did not apply, and paint layers, stay in your own project files. Keep those safe next to what you export.
+
+</Narration>
+
+</Step>

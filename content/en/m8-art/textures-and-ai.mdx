@@ -1,0 +1,486 @@
+---
+title: "AI for art: local models, Studio generation, licensing and ethics"
+module: m8-art
+order: 8
+kind: concept
+minutes: 85
+prereqs:
+  - m8-art/textures-pbr
+objectives:
+  - Tell Studio's Material Generator, Texture Generator and mesh generation apart, say what a local ComfyUI model adds, and where GenerationService fits
+  - Read a model's licence card, and say why Beacon Yard's course content cannot include SDXL-Turbo outputs while a permissively licensed model could
+  - Apply consent, style-mimicry and disclosure rules, review a generated texture for seams and moderation risk, and keep a record of where it came from
+summary: Use AI texture tools without breaking a licence or crossing ethical lines. Compare Studio's Material and Texture Generators with local models in ComfyUI, read the SDXL-Turbo and FLUX.1-schnell licences, follow Roblox's terms and disclosure rules, and review every image before it ships.
+milestone: m13-art-pass
+---
+
+<Step id="the-dropped-texture" title="The texture the course did not ship">
+
+Beacon Yard once planned a texture for its walkway that came from an AI image model. It never shipped. Here is what the repo says about it:
+
+<Source at="m13-art-pass" file="game/assets/textures/CREDITS.md" start="Up to `m12`, the walkway slot" end="every image has a licence you can read." />
+
+The reason is one sentence long: a model's licence decides whether you may ship what it generates. This lesson is about reading that licence before you press Generate.
+
+<Ask id="why-dropped" kind="mcq" skills={["ai-art", "licensing", "beacon-yard"]} data={{
+  prompt: "According to the repo's credits file, why do the m13-art-pass textures come from four CC0 sets instead of generated images?",
+  options: [
+    "A model's licence decides whether you may ship its output, and that is hard to check; a CC0 set has a licence you can read",
+    "Generated textures are always lower resolution",
+    "Roblox forbids AI textures",
+    "CC0 sets are faster to import"
+  ],
+  answer: 0,
+  why: [
+    "Using credited CC0 assets gives the course clear reuse terms without relying on a generator's separate conditions.",
+    "Resolution was not the reason in the credits, which focus on whether the images can be shipped.",
+    "The credits explain the project's licence choice rather than claiming a platform-wide ban.",
+    "Import time is separate from the need to know what the licence lets you distribute."
+  ],
+  hint: "Read the last two sentences of the excerpt.",
+  explain: "The credits file says the licence of the model decides whether generated output may ship, and that this is hard to check. CC0 sets avoid the question."
+}} />
+
+</Step>
+
+<Step id="studio-generators" title="Studio's two generators">
+
+Studio has two built-in tools, and they are made for different jobs. The **Material Generator** turns a phrase into a tileable material variant: you type words such as "stained glass", pick a result, set **Studs Per Tile**, choose a base material that supplies the physical properties, and save<Cite id="art-rbx-material-generator" />. The **Texture Generator** paints a mesh you select. Its **Fast** mode makes a 1K diffuse texture in under 30 seconds and applies it as a texture id on the MeshPart; its **Quality** mode makes a 4K PBR texture, takes a couple of minutes, and applies it as a SurfaceAppearance. Roblox says it is best for assets where the texture depends on the object, and that the Material Generator suits repeating surfaces such as a wood floor<Cite id="art-rbx-texture-generator" />.
+
+Both tools write what they make into your place and your inventory, which brings a licence question of its own, covered in a few steps.
+
+<Ask id="generator-pick" kind="match" skills={["ai-art", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard surface to the Studio generator that fits it.",
+  pairs: [
+    ["The walkway, which repeats every 8 studs", "Material Generator"],
+    ["The drone's body mesh, painted once", "Texture Generator"],
+    ["A quick 1K draft for the beacon", "Texture Generator, Fast mode"],
+    ["A 4K PBR set on the drone, parented as a SurfaceAppearance", "Texture Generator, Quality mode"]
+  ],
+  hint: "Which tool paints a selected mesh, and which makes a tile?",
+  explain: "The Material Generator makes tileable variants such as the walkway's. The Texture Generator paints a selected mesh such as the drone, with Fast giving a 1K diffuse texture and Quality a 4K PBR set."
+}} />
+
+</Step>
+
+<Step id="local-models" title="A model on your own computer">
+
+**ComfyUI** is a program that runs image models on your own machine. You wire a model, a prompt and a save step into a graph and run it<Cite id="art-comfyui" />. The model weights come in a file called a <Term id="checkpoint" />. ComfyUI is licensed under GPL-3.0, but that is the licence of the program. It says nothing about the checkpoint you load into it, which has its own card and its own terms.
+
+A texture for a repeating surface must be a <Term id="seamless-tile" />: the left edge must continue the right edge, and the top the bottom. You can check this by pasting four copies in a two-by-two square and looking for lines. You can also measure it. This cell measures how far the opposite edges of a tiny four-by-four "image" differ:
+
+<Run id="seam-check" expect="2.375">
+
+```luau
+local tile = {
+	{ 1, 4, 7, 2 },
+	{ 2, 5, 8, 3 },
+	{ 3, 6, 9, 4 },
+	{ 4, 7, 1, 5 },
+}
+
+local function seamError(t: { { number } }): number
+	local n = #t
+	local sum = 0
+	for i = 1, n do
+		sum += math.abs(t[i][n] - t[i][1]) -- right edge to left edge
+		sum += math.abs(t[n][i] - t[1][i]) -- bottom edge to top edge
+	end
+	return sum / (2 * n)
+end
+
+print(seamError(tile))
+```
+
+</Run>
+
+<Ask id="seam-zero" kind="mcq" skills={["ai-art", "textures"]} data={{
+  prompt: "What does seamError return for a perfectly seamless tile?",
+  options: ["0", "1", "The tile's average brightness", "The number of rows"],
+  answer: 0,
+  why: [
+    "Matching edges give a difference of zero at each comparison, so their average is zero.",
+    "A value of one would mean differences at the edges, while this tile has none.",
+    "The calculation averages the differences across the seam, rather than pixel brightness across the image.",
+    "Rows provide comparison samples, while the returned quantity is their average error."
+  ],
+  hint: "A seamless tile's right edge equals its left edge, and its bottom equals its top.",
+  explain: "Every difference is zero, so the average is zero. Real images are never exactly zero, so you pick a threshold and look at the tile as well."
+}} />
+
+</Step>
+
+<Step id="licences" title="Three licences, not one">
+
+Every generated picture sits under three separate sets of terms, and mixing them up is the usual mistake.
+
+<Analogy id="licence-rented-oven" stage="introduce" />
+
+<Concept analogy="licence-rented-oven">
+
+Think of renting an oven. The oven's rental terms say who may bake with it and whether you may sell what you bake. The cake belongs to you, but the rental terms can still limit what you do with it.
+
+</Concept>
+
+The **model licence** is the rental agreement for the weights. The **tool licence** covers the program that runs them, and the **output terms** say what you may do with the picture. Here is what the sources say today.
+
+<Alternatives title="Where a texture can come from, and its terms" items={[
+  { name: "SDXL-Turbo (Stability AI)", what: "A fast image model. Its card lists the licence as sai-nc-community, which is the Stability AI Community Licence.", when: "Personal and research use, and limited commercial use for organisations under 1 million US dollars of yearly revenue that register with Stability AI.", tradeoffs: "Beacon Yard's content is CC BY 4.0, which lets every reader use it commercially, so this course does not ship SDXL-Turbo output. The licence text says you own the output, but sets commercial conditions on the model; we did not want to rely on a reading of that. This is not legal advice.", link: "https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md" },
+  { name: "FLUX.1 [schnell] (Black Forest Labs)", what: "A fast image model. Its card lists the licence as Apache-2.0.", when: "A permissive licence suits a CC BY project, so this is the model the course would choose for generated art. Downloading the weights from Hugging Face needs a free login.", tradeoffs: "The course has not generated or shipped anything with it, so nothing in the repo depends on it. A sibling model, FLUX.1 [dev], carries a non-commercial licence, so always read the card of the exact checkpoint you download.", link: "https://huggingface.co/black-forest-labs/FLUX.1-schnell" },
+  { name: "Studio Material and Texture Generators", what: "Roblox's own tools, run on Roblox's servers.", when: "Quick materials and mesh textures inside Studio, under Roblox's Terms of Use for AI features.", tradeoffs: "Roblox says it does not claim ownership of new IP in your outputs, that outputs may not be unique, and that you are responsible for how you use them.", link: "https://create.roblox.com/docs/studio/texture-generator" },
+  { name: "CC0 libraries (ambientCG, Poly Haven)", what: "Photographed or procedurally made texture sets, dedicated to the public domain.", when: "Any project, including this one. It is what Beacon Yard's m13-art-pass uses.", tradeoffs: "Not unique, and not always your style.", link: "https://docs.ambientcg.com/license/" },
+  { name: "Painting it yourself", what: "Material Maker, Substance, Krita or Blender.", when: "Hero assets and anything that must match a style.", tradeoffs: "Slower; paid tools cost money.", link: "https://www.materialmaker.org" }
+]} />
+
+<Ask id="three-licences" kind="match" skills={["ai-art", "licensing"]} data={{
+  prompt: "Match each item to the kind of terms that governs it.",
+  pairs: [
+    ["The sd_xl_turbo checkpoint file", "The model licence on its Hugging Face card"],
+    ["The ComfyUI program", "The tool licence: GPL-3.0"],
+    ["The PNG a model produced for you", "The output terms, plus any limits in the model licence"],
+    ["A texture from ambientCG", "CC0 1.0, a public-domain dedication"]
+  ],
+  hint: "The program, the weights and the picture are three different things.",
+  explain: "A GPL program can load weights under any licence, and an image's rights can depend on both the model's terms and the law where you live."
+}} />
+
+</Step>
+
+<Step id="read-the-card" title="Read the card before you download">
+
+A licence is not a label to skim. The full SDXL-Turbo licence text<Cite id="art-sdxl-turbo-licence" /> is short enough to read in one sitting, and the FLUX.1 [schnell] card<Cite id="art-flux-schnell" /> names its licence in its metadata. The one habit that prevents trouble is reading the card of the exact checkpoint, on the day you use it. Hugging Face shows the licence in the model's metadata, and you can read it as data. Today these two cards read:
+
+<Evidence file="content/evidence/m8-art/model-licences.log" start="# Model licences" end="FLUX.1-dev" />
+
+<Ask id="which-ship" kind="mcq" skills={["ai-art", "licensing", "beacon-yard"]} data={{
+  prompt: "You want to add a generated texture to this CC BY 4.0 course repo. Using only the cards above, which model is the better candidate?",
+  options: [
+    "FLUX.1 [schnell], whose card lists Apache-2.0",
+    "SDXL-Turbo, whose card lists sai-nc-community",
+    "FLUX.1 [dev], whose card lists a non-commercial licence",
+    "Any of them, because ComfyUI is GPL-3.0"
+  ],
+  answer: 0,
+  why: [
+    "Of these cards, the Apache-licensed option is the better starting point for a permissively licensed course.",
+    "The noncommercial terms make this a weaker fit for a course that permits reuse under CC BY.",
+    "The listed noncommercial conditions make the model a weaker starting point for this use.",
+    "ComfyUI's program licence does not set the terms for every model loaded into it."
+  ],
+  hint: "CC BY lets every reader use the content commercially.",
+  explain: "A permissive licence is compatible with CC BY content. The non-commercial and community licences add conditions, and ComfyUI's GPL-3.0 covers the program, not the weights."
+}} />
+
+</Step>
+
+<Step id="roblox-terms" title="What Roblox says about its own AI tools">
+
+For Studio's generators, the terms are Roblox's. Its Terms of Use say that Roblox does not assert ownership of new intellectual property in your outputs, that outputs may not be unique, and that you are responsible for them and for what you prompt<Cite id="art-rbx-terms" />. A separate page covers training data: when you publish a game, you can choose whether Roblox may use it to improve its AI models. The setting is on by default for games published on or after 10 July 2024, and you can change it at any time<Cite id="art-rbx-ai-data-sharing" />.
+
+If your game itself talks to players through AI, the Creator Terms add duties: say that it is AI, and say that its output is artificial and may be wrong<Cite id="art-rbx-terms" />. Beacon Yard has no such feature.
+
+<Ask id="roblox-output" kind="multi" skills={["ai-art", "licensing"]} data={{
+  prompt: "Which statements match Roblox's Terms of Use for AI features?",
+  options: [
+    "Roblox does not claim ownership of new IP in your outputs",
+    "Another user may receive a similar output",
+    "You are responsible for how you use an output",
+    "Roblox guarantees every output is free of third-party rights"
+  ],
+  answer: [0, 1, 2],
+  hint: "Roblox disclaims more than it promises.",
+  explain: "The terms say Roblox does not assert ownership, that outputs may not be unique, and that you are responsible. They offer no guarantee about third-party rights."
+}} />
+
+</Step>
+
+<Step id="generate-a-mesh" title="A generated mesh: keep it or rebuild it?">
+
+Studio's Assistant can also make a textured 3D mesh. Type `/generate_mesh` and a prompt, or give it a reference image instead (one or the other, not both). If you select a Part first, the mesh is made to fit inside that Part's box, and you can ask for a maximum triangle count, which defaults to 10,000<Cite id="art-rbx-assistant" />. The same Roblox terms apply as for the texture tools.
+
+Games can generate at runtime too. `GenerationService` uses Roblox's Cube 3D model: a server script calls `GenerateModelAsync` with a prompt and a schema, such as the predefined `Car5`, and gets back a model made of several MeshParts. It throws when a prompt is rejected or generation times out, so wrap it in `pcall`. Its older `GenerateMeshAsync` is scheduled for deprecation<Cite id="art-rbx-generation-service" />. Everything these APIs take in and give back goes through Roblox's moderation<Cite id="art-rbx-generative-ai" />.
+
+<BuildAlong from="m14-ship" files={["assets/textures/CREDITS.md"]}>
+
+<Do expect="A plain Part about 4 by 3 by 4 studs sits by the shop, selected.">
+
+In a **copy** of your place, add a Part where a scrap crate could sit and select it.
+
+</Do>
+
+<Do expect="Assistant adds a mesh that fits inside the selected Part's box. Delete the Part afterwards.">
+
+Open Assistant and enter `/generate_mesh a rusty scrap crate, low poly, flat colours`, asking for at most 2,000 triangles.
+
+</Do>
+
+<Do expect="Your notes say keep or rebuild, with reasons: triangle count, silhouette, how its texture sits next to the CC0 metal, and any text, logo or odd detail.">
+
+Look at the crate from the player's height next to the yard's metal surfaces. Decide whether to keep it or rebuild it in Blender from the course's art lessons.
+
+</Do>
+
+<Do expect="A row in your log names the tool, the prompt, the date, Roblox's terms as the licence, any moderation message you saw, and your decision.">
+
+Add the crate to your asset log in the same shape as the texture rows.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="runtime-generation" kind="mcq" skills={["ai-art", "beacon-yard"]} data={{
+  prompt: "You want players to generate their own scrap crate during a round. Which plan matches the docs?",
+  options: [
+    "A server script calls GenerationService:GenerateModelAsync inside pcall, and treats a rejected prompt or a timeout as a normal outcome",
+    "A LocalScript runs /generate_mesh, because Assistant commands work in live games",
+    "The server calls GenerateModelAsync without pcall, because Roblox's own model never fails",
+    "Skip moderation for player prompts, because the output comes from Roblox"
+  ],
+  answer: 0,
+  why: [
+    "GenerateModelAsync runs from server code and throws for rejected prompts, timeouts and service errors, so pcall and a fallback are part of the design.",
+    "/generate_mesh is a Studio Assistant command for building, not something a running game can call.",
+    "The reference lists prompt rejection, timeouts and backend errors, and recommends pcall.",
+    "Inputs and outputs of these APIs go through Roblox's moderation, and a game still needs to handle what moderation rejects."
+  ],
+  hint: "What does the reference say the method does when something goes wrong?",
+  explain: "Runtime generation is a server call that can fail for reasons outside your code. Plan the fallback (a stock crate) before you plan the prompt."
+}} />
+
+</Step>
+
+<Step id="ethics" title="Ethics: consent, style mimicry and disclosure">
+
+A licence tells you what is permitted on paper. Ethics asks how the asset was made and what you owe the artists and players around your game. Three questions come up on every real team:
+
+- **Consent and training data.** Image models learn from large sets of existing art, often scraped without the original artists' consent. On Roblox itself, **AI data sharing** lets you opt out of Roblox using your published experience for training<Cite id="art-rbx-ai-data-sharing" />. When consent matters to your team or audience, CC0 libraries and hand-painted textures avoid the question entirely.
+- **Style mimicry and authorship.** Do not prompt for a living artist's name or copy a recognisable studio or franchise style: it undermines the artist's livelihood and can violate Roblox's Community Standards on intellectual property<Cite id="art-rbx-community-standards" />. The U.S. Copyright Office also states that purely prompt-generated material lacks human authorship and cannot be registered for copyright in the United States<Cite id="art-usco-ai" />.
+- **Disclosure.** Players and platforms increasingly expect honesty about where AI was used. Roblox requires disclosing interactive AI features in the Content Ratings Questionnaire and to players during sessions<Cite id="art-rbx-generative-ai" />, and outside Roblox, stores such as Steam require developers to disclose pre-generated and live-generated AI content on their store page<Cite id="art-steam-ai-disclosure" />. Keeping a clean record of every generated asset lets you answer truthfully anywhere you ship.
+
+<Concept title="Legal is a floor, not a ceiling">
+
+A permissive licence lets you ship an image, but it does not settle consent, style mimicry or what you owe players. Teams that want a clear conscience keep a paper trail and disclose honestly, or reach for CC0 sets and original art instead.
+
+</Concept>
+
+<Ask id="ethics-check" kind="multi" skills={["ai-art", "licensing"]} data={{
+  prompt: "Which of these are responsible practices when working with AI-generated game art?",
+  options: [
+    "Avoiding prompts that imitate a named living artist's style",
+    "Recording the tool, prompt and licence so you can disclose AI use accurately",
+    "Checking opt-out settings like Roblox's AI data sharing for your own published work",
+    "Claiming a prompt-generated texture as hand-painted original art"
+  ],
+  answer: [0, 1, 2],
+  hint: "Think about consent, style mimicry and honest disclosure.",
+  explain: "Avoid mimicking living artists, keep an honest paper trail for platform and player disclosures, and know your consent controls. Never misrepresent AI output as hand-painted work."
+}} />
+
+</Step>
+
+<Step id="review-and-moderation" title="Review every image before it becomes an asset">
+
+A generated texture is a draft. Look at it on the real surface before you upload it. Reject it for visible seams, repeating blobs, text or logos, a recognisable copyrighted style, or anything a person could find offensive. Roblox's rules point the same way. Its guidance for generative AI says content you ship must follow the Community Standards, and that if you use a third-party model you are responsible for what it delivers, even when AI made it<Cite id="art-rbx-generative-ai" /><Cite id="art-rbx-community-standards" />. Roblox's Avatar Setup docs warn that a newly imported model goes into a moderation queue, can be rejected, and can be appealed<Cite id="art-rbx-avatar-setup" />. Plan for the same care with any asset you upload.
+
+Before you upload any image, enable **Asset Privacy** in **Creator Dashboard, Settings, Advanced** (**Opt-in to restrict assets on creation**). Without that toggle on, newly uploaded Images default irreversibly to **Open Use**; once Asset Privacy is enabled, new Images arrive **Restricted** so you can grant only your own experience and keep a misjudged asset from loading anywhere else<Cite id="art-rbx-privacy" />.
+
+Beacon Yard's code is built for rejecting a picture. If a texture id is 0, or the variant is missing, nothing breaks:
+
+<Source at="m13-art-pass" file="game/src/server/WorldLook.luau" start="function WorldLook.apply(part: BasePart, slot: Slot)" end="part.MaterialVariant = style.variant" />
+
+<Ask id="reject-safe" kind="predict" skills={["ai-art", "beacon-yard", "luau-basics"]} data={{
+  prompt: "You reject a generated texture, so its id stays 0 and the variant is never created. What does WorldLook.apply do for a part in that slot?",
+  code: "local variant = MaterialService:FindFirstChild(style.variant)\nif variant ~= nil and variant:IsA(\"MaterialVariant\") then\n\tpart.MaterialVariant = style.variant\nend",
+  options: [
+    "Sets the base material and leaves the variant unset, so the part keeps its plain material",
+    "Throws an error and stops the server",
+    "Sets the variant to an empty string and shows a missing-texture checker",
+    "Deletes the part"
+  ],
+  answer: 0,
+  why: [
+    "The base material is already set, and a missing variant skips the assignment inside the guard.",
+    "The nil check short-circuits before IsA, so the missing variant does not cause an error.",
+    "The branch leaves MaterialVariant alone when the variant is missing.",
+    "The code keeps the part and only changes its variant if there is a matching MaterialVariant."
+  ],
+  hint: "The assignment is inside the if.",
+  explain: "The material is set from the slot, and the variant only when it exists. A rejected picture therefore costs you a plain Concrete or Metal surface, not a broken one."
+}} />
+
+<Pro>
+
+Studios treat AI output like a stock asset from an unknown vendor: they check the licence, keep the source and the prompt, review it by eye, and have a person sign it off. Anything that cannot be traced does not ship.
+
+</Pro>
+
+</Step>
+
+<Step id="oven-breaks" title="Where the rented oven breaks">
+
+<Analogy id="licence-rented-oven" stage="use" />
+
+The picture says the cake is yours and the oven's terms are separate. Think about whether the cake is always safely yours before you open the breakdown.
+
+<Analogy id="licence-rented-oven" stage="break" />
+
+<Ask id="owns-it" kind="mcq" skills={["ai-art", "licensing"]} data={{
+  prompt: "The SDXL-Turbo licence text says you own the outputs \"to the extent permitted by applicable law\". Why does that not settle whether the course can ship them?",
+  options: [
+    "The law on owning AI output differs by place, and the model's commercial conditions still apply to how it is used",
+    "Because Hugging Face forbids downloads",
+    "Because outputs are always public domain",
+    "Because ownership only matters for meshes"
+  ],
+  answer: 0,
+  why: [
+    "The ownership clause depends on applicable law, and the model's conditions still need to be checked.",
+    "Being able to download the weights does not settle the legal status of the resulting image.",
+    "The clause leaves ownership to applicable law, so it does not make every output public domain.",
+    "The course needs permission to distribute textures as well as meshes."
+  ],
+  hint: "Read the phrase in quotes slowly.",
+  explain: "Owning something \"to the extent permitted by law\" is not a promise that the law lets anyone own it. The model's commercial conditions also remain. A CC BY course cannot lean on a grey area."
+}} />
+
+</Step>
+
+<Step id="generate-and-log" title="Build it: one reviewed texture, with its paper trail">
+
+This is what `gen-assets.mjs` prints on a fresh clone, where every image id is 0:
+
+<Evidence file="content/evidence/m8-art/gen-assets-m10.log" start="# Run 1" end="exit 0" />
+
+<Analogy id="licence-rented-oven" stage="retire" />
+
+<BuildAlong from="m13-art-pass" files={["assets/textures/CREDITS.md"]}>
+
+<Do expect="Before generating, you have written the licence name and card URL of the tool or model you will use.">
+
+Pick your route: Studio's Material Generator (no model to download), or a local model you have read the card of. Write down the licence and the page you read it on.
+
+</Do>
+
+<Do expect="A preview tile shows on the selected wall part, and Studs Per Tile reads the repeat you chose.">
+
+In a **copy** of your place, select a wall part, open **Window, 3D, Material Generator**, type a phrase about a surface you could photograph straight on, such as "worn grey concrete, top down, simple", pick a base material, and preview.
+
+</Do>
+
+<Do expect="You can say, with a reason, whether you reject or accept it: seams, repeating blobs, text or logos.">
+
+Look at the tile on the real wall from walking height. Reject it or accept it out loud.
+
+</Do>
+
+<Do expect="Opening the file shows a new row naming the asset, where it came from, the licence and the date.">
+
+If you accept it, add a row for it to your own credits notes, next to the CC0 rows: the tool, the prompt, the licence and the date.
+
+</Do>
+
+<Do expect="gen-assets lists the image-based CC0 variants as skipped while their ids are 0, and the server prints one [Ids] warning that names them.">
+
+Studio's Material Generator saves its variant straight into Material Manager rather than through `Ids.luau`. For uploaded image sets (Beacon Yard's CC0 textures or a PNG exported from a local model), leave the texture ids at 0 and run `node scripts/gen-assets.mjs` to see how the yard safely skips unconfigured variants and keeps its plain materials.
+
+</Do>
+
+</BuildAlong>
+
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="textures-and-ai-cards" level={1} start="This lesson" criteria={[
+  "You wrote down the licence names of SDXL-Turbo, FLUX.1 [schnell] and FLUX.1 [dev] as their cards list them",
+  "You said which of the three this CC BY course could use, and why"
+]} hints={[
+  "Hugging Face shows the licence in the model card's metadata.",
+  "CC BY 4.0 allows commercial use by every reader."
+]}>
+
+Read the three cards yourself, today, and note any difference from this lesson. Licences change.
+
+</Challenge>
+
+<Ask id="seam-threshold" kind="number" skills={["ai-art", "textures", "beacon-yard"]} data={{
+  prompt: "A generated tile with one bad edge is set to StudsPerTile 8, like beacon_yard_plate. How many studs apart would the seam line repeat across the walkway?",
+  answer: 8,
+  unit: "studs",
+  hint: "The tile repeats once per StudsPerTile.",
+  explain: "A tile repeats every 8 studs, so a bad edge shows as a line every 8 studs. A low seamError does not catch blobs, text or a copied style either, so you still have to look."
+}} />
+
+<Challenge id="textures-and-ai-seam" level={2} start="Any tileable PNG you have the right to use" criteria={[
+  "You pasted four copies of the tile in a two-by-two square and looked at the joins",
+  "You said whether the seams show, and which edge is at fault if they do"
+]} hints={[
+  "Any image editor can tile; so can Studio on a wall part with Studs Per Tile set small.",
+  "A CC0 tile from the earlier lesson should pass."
+]}>
+
+Test one tile for seams the way an artist does, by eye.
+
+</Challenge>
+
+<Challenge id="textures-and-ai-log" level={3} start="m13-art-pass" criteria={[
+  "A texture log for one generated or downloaded texture: tool, prompt or page, licence and its card URL, date",
+  "You looked at the texture on a real part before uploading and wrote down your decision",
+  "Asset Privacy is enabled (Creator Dashboard, Settings, Advanced) before upload so the asset is Restricted and granted to your own experience",
+  "The id is only in your git-ignored Ids.local.luau, and node scripts/check-ids.mjs still passes",
+  "With the id at 0 the yard keeps its plain material and the server prints one [Ids] warning"
+]} hints={[
+  "Use the build-along's log row as a template.",
+  "Enable Asset Privacy before uploading Images, because Open Use cannot be reversed.",
+  "WorldLook.apply sets the variant only when it exists. The written checklist is challenges/solutions/textures-and-ai.md in the game repo."
+]}>
+
+Ship one reviewed texture with a complete paper trail. A licence decision is not something a Luau test can grade, so the checklist in `challenges/solutions/textures-and-ai.md` is the acceptance.
+
+</Challenge>
+
+<Ask id="log-needed" kind="mcq" skills={["ai-art", "licensing", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's credits file lists CC0 textures, which need no credit. Why keep the file?",
+  options: [
+    "So anyone can check each texture's source and licence later",
+    "Because CC0 requires a credit line",
+    "Because Roblox rejects uncredited textures",
+    "It has no purpose"
+  ],
+  answer: 0,
+  why: [
+    "The log gives future maintainers a source and licence they can verify for each map.",
+    "CC0 can be used without a credit line, while recording the source is still useful.",
+    "The file helps the maintainers track provenance independently of the upload process.",
+    "A future maintainer can use the file to identify or replace an individual texture."
+  ],
+  hint: "Re-read the first paragraph of the credits file.",
+  explain: "The credits file says it credits ambientCG anyway, because it tells you where the maps came from. A traceable record is the point."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Studio's Material Generator makes tileable variants and the Texture Generator paints a selected mesh; ComfyUI runs a model on your own computer.",
+  "Check three sets of terms: the model's licence card, the tool's licence, and the output terms. SDXL-Turbo lists sai-nc-community, so this CC BY course does not ship its output; FLUX.1 [schnell] lists Apache-2.0.",
+  "Look at every image on the real surface, keep it Restricted, record its source, and build code that survives a rejected texture."
+]} analogies={["licence-rented-oven"]} review={["why-dropped", "which-ship", "reject-safe"]} next="m9-pro-workflow/rojo-and-git" />
+
+<Narration>
+
+Beacon Yard once planned to put an AI-made texture on its walkway. It never shipped. The repo's credits file explains why in a single sentence: a model's licence decides whether you may ship what it generates.
+
+Studio has two generators. The Material Generator turns a phrase into a repeating material. The Texture Generator paints a mesh you select, in a quick one-K draft mode or a slower four-K PBR mode. ComfyUI is another route: it runs an image model on your own computer.
+
+Here is the part people miss. Three sets of terms apply. The model has a licence. The program has a licence. And the picture it makes has its own terms. Think of renting an oven. The rental agreement is the model licence. The cake is yours, but the agreement can still limit what you do with it.
+
+SDXL-Turbo's card lists a community licence called S-A-I N-C community. This course is CC BY, which lets every reader use it commercially, so it does not ship that model's output. FLUX one schnell lists Apache two, which fits. But read the card for the exact checkpoint, today.
+
+Whatever you generate, look at it on the real wall. Reject seams, logos and anything offensive. Keep it Restricted. Write down where it came from. And remember that Beacon Yard's code survives a rejected texture: with the id at zero, the surface simply stays plain.
+
+</Narration>
+
+</Step>

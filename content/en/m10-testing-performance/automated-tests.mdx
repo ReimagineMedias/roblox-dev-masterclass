@@ -1,0 +1,415 @@
+---
+title: "Integration playtests"
+module: m10-testing-performance
+order: 3
+kind: project
+minutes: 70
+prereqs:
+  - m10-testing-performance/unit-tests
+  - m10-testing-performance/debugging
+objectives:
+  - Run Beacon Yard's server and client playtest suites and read every TEST line
+  - Explain why the suite runs through the RunGameTests bindable and asserts server values, not the HUD
+  - Shorten a round with test-only attributes without changing the contract numbers in Config
+  - Replace a flaky equality with the rule you actually mean
+summary: Run integration playtests inside a real Roblox Play session. Read Beacon Yard's tests/ harness, invoke RunGameTests, use test-only attributes, keep Output clean, and fix a flaky health check.
+milestone: m06-drone-wrench
+---
+
+<Step id="the-suite" title="Twenty checks in one Play">
+
+Press Play, wait for the yard, and run one line from the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke()
+```
+
+Output fills with lines like `TEST PASS coin_pickup` and `TEST PASS wrench_kill`, then `TEST SUITE DONE`. In about a minute the suite moved your character onto a pad, started a round, stood you next to the drone, swung the wrench three times and bought both shop items. Nothing was mocked.
+
+<Shot src="/media/automated-tests/test-output.png" app="studio" hotspots={[
+  { x: 0.0, y: 0.78, w: 0.99, h: 0.13, label: "TEST lines", body: "One line per check. The server lines end with TEST SUITE DONE; the client lines that follow end with TEST CLIENT DONE." },
+  { x: 0.01, y: 0.24, w: 0.21, h: 0.13, label: "HUD", body: "The HUD the client suite reads (such as hud_objective in Output below). The server suite never reads it." },
+  { x: 0.0, y: 0.135, w: 0.05, h: 0.025, label: "Client view", body: "The blue border and the Client tab: the client half runs in the client command bar." }
+]} alt="Roblox Studio during Play: Output lists TEST PASS lines ending with TEST SUITE DONE and TEST CLIENT DONE, with the HUD at the top left of the viewport.">
+The end of a suite run: the last server checks, `TEST SUITE DONE`, then the client checks.
+</Shot>
+
+This is an **integration test**: it checks that the pieces work together in the real engine. The unit tests of the last lesson check one rule at a time; this suite checks the wiring.
+
+<Ask id="integration-what" kind="mcq" skills={["automated-tests"]} data={{
+  prompt: "What does coin_pickup check that a unit test of the payout rule cannot?",
+  options: [
+    "That a real Touched event on Pad1, through CoinService and DataService, raises leaderstats.Coins by 5",
+    "That 5 plus 0 equals 5",
+    "That Config.COIN_VALUE is a number",
+    "That the HUD font is readable"
+  ],
+  answer: 0,
+  why: [
+    "The integration test checks the whole path from engine contact to the server's updated Coins value.",
+    "A unit test can check that arithmetic, while the playtest checks whether the engine actually triggers it.",
+    "The config type can be checked directly without touching a pad in Play.",
+    "The test reads the stat updated by the server, rather than judging the HUD's appearance."
+  ],
+  hint: "Which parts of the game have to be running for the check to pass?",
+  explain: "coin_pickup moves the character, lets the engine fire Touched, and reads the IntValue the server wrote. It fails if any link in that chain breaks."
+}} />
+
+</Step>
+
+<Step id="where-it-lives" title="Where the suite lives">
+
+Rojo maps the `tests/` folder to `ReplicatedStorage.GameTests`. `tests/init.luau` returns a function and does nothing until you call it; `tests/client.luau` is the client half.
+
+<Source at="m06-drone-wrench" file="game/tests/init.luau" start="local function pass(name: string)" end="local function waitFor" />
+
+Every check goes through `expect(name, ok, reason)`. A pass prints the name; a failure prints the name and a reason with the real numbers, such as `coins 0 -> 3, wanted +5`. A good failure message is half the debugging done.
+
+<Ask id="good-reason" kind="mcq" skills={["automated-tests"]} data={{
+  prompt: "Which failure reason helps most when coin_pickup fails?",
+  options: [
+    "coins 120 -> 120, wanted +5",
+    "coin_pickup failed",
+    "false",
+    "assertion failed!"
+  ],
+  answer: 0,
+  why: [
+    "The message gives you the starting balance, the actual result and how much it should have increased.",
+    "The test's name tells you where to look, but the two balances tell you what failed.",
+    "false reports failure without showing what the test measured.",
+    "A useful assertion gives the expected increase and the observed balance."
+  ],
+  hint: "Which one tells you what actually happened?",
+  explain: "The first says the balance did not move at all, which points at the touch or the distance check, not at the amount. The others only say that something broke."
+}} />
+
+</Step>
+
+<Step id="the-bindable" title="Why a bindable, not require">
+
+The previous lessons met the command bar trap: it has its own `require` cache, so a test required from it would get a second, empty `DataService`. The server script avoids this by requiring the suite itself and exposing a `BindableFunction`<Cite id="rbx-bindable" />.
+
+<Source at="m06-drone-wrench" file="game/src/server/init.server.luau" start='local testModule = ReplicatedStorage:FindFirstChild("GameTests")' end='return "ran"' />
+
+Invoking the bindable runs the suite inside the live server's cache, with the real profiles. The client half has no such problem, because it only reads the HUD and input bindings, so you run it with a plain `require` in the client command bar.
+
+<Clip src="/media/automated-tests/test-run.mp4" poster="/media/automated-tests/test-run-poster.jpg" transcript="/media/automated-tests/test-run.vtt" title="One suite run" beats={[
+  { t: 3, do: "Say which command bar, server or client, the bindable is invoked from." },
+  { t: 9, do: "Count the client checks after TEST SUITE DONE." }
+]}>
+A full run: Play, the bindable, the server lines, then the client module.
+</Clip>
+
+<BuildAlong from="m06-drone-wrench" files={["tests/init.luau", "tests/client.luau", "src/server/init.server.luau"]}>
+
+<Do expect="Workspace.Yard exists in Explorer and your character stands in the yard.">
+
+Check out `m06-drone-wrench`, run `rojo serve`, connect Studio and press Play.
+
+</Do>
+
+<Do expect="TEST PASS lines arrive over about a minute and end with TEST SUITE DONE. DataStore checks print TEST SKIP in an unpublished place.">
+
+Switch the command bar to the server and run `game.ServerScriptService.RunGameTests:Invoke()`.
+
+</Do>
+
+<Do expect="TEST PASS ui_scale, hud_coins, hud_objective and swing_action, then TEST CLIENT DONE.">
+
+Switch the command bar to the client and run `require(game.ReplicatedStorage.GameTests.client)()`.
+
+</Do>
+
+<Do expect="Studio returns to edit mode. Workspace.Yard is gone, because MapBuilder builds it only in Play.">
+
+Press Stop before the next run, so coins and the phase start fresh.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="assert-the-server" title="Assert the scoreboard, not the broadcast">
+
+The server suite never looks at the HUD. It reads the `leaderstats.Coins` IntValue the server wrote, the `RoundPhase` attribute the server set, and the drone's health on the server.
+
+<Concept analogy="replication-broadcast">
+
+What the client shows is the broadcast. A test that reads the HUD is checking the TV picture. A test that reads the server's IntValue is checking the scoreboard the broadcast was made from.
+
+</Concept>
+
+<Analogy id="replication-broadcast" stage="use" />
+
+The client suite does read the HUD, on purpose: it checks that the broadcast was drawn correctly. Two suites, two sides, two questions.
+
+<Ask id="which-suite" kind="match" skills={["automated-tests", "client-server"]} data={{
+  prompt: "Match each check to the suite and side that should own it.",
+  pairs: [
+    ["Buying Speed spends 25 coins", "Server suite, reading the profile and leaderstats"],
+    ["The coins label shows the right number", "Client suite, reading the HUD"],
+    ["The wrench is bound to F and ButtonR2", "Client suite, reading ContextActionService"],
+    ["Three swings take the drone from 100 to 0", "Server suite, reading the drone's health"]
+  ],
+  hint: "Who owns the value being checked?",
+  explain: "Coins, purchases and damage are server facts. Labels and input bindings exist only on the client, so the client suite checks them."
+}} />
+
+</Step>
+
+<Step id="attributes" title="Shorter rounds without lying in Config">
+
+A real round lasts 40 seconds and the cooldown 8. The suite cannot wait that long for every run, but it must not change `Config.luau` either, because `config_numbers` checks those numbers as a contract.
+
+So the game reads three workspace attributes that only the suite sets: `TestRoundSeconds`, `TestCooldownSeconds` and `TestCoinRespawnSeconds`. The suite sets them, waits, and clears them. The game never sets them.
+
+<Source at="m06-drone-wrench" file="game/src/server/RoundService.luau" start="-- Tests shorten the phases with workspace attributes." end="local function publish" />
+
+<Ask id="attribute-round" kind="number" skills={["automated-tests", "round-loop"]} data={{
+  prompt: "The suite sets TestRoundSeconds to 14. How many seconds does Config.ROUND_SECONDS still say?",
+  answer: 40,
+  unit: "seconds",
+  hint: "The attribute overrides one session; it does not edit the module.",
+  explain: "Config stays at 40. positiveOverride returns 14 only while the attribute is set, and config_numbers keeps checking 40."
+}} />
+
+</Step>
+
+<Step id="clean-output" title="Output must stay clean">
+
+`no_output_errors` watches Output from the start of the test round until the phase is Idle again. Any error fails it. A warning fails it too, unless its text contains one of five needles, and every needle has a row in `tests/README.md` explaining why.
+
+<Source at="m06-drone-wrench" file="game/tests/init.luau" start="local function warningAllowed" end="return false" />
+
+This is why the debugging lesson said to delete trace prints and keep `warn` for real failures. A new `warn("picked up a coin")` would fail the suite.
+
+<Ask id="new-warning" kind="mcq" skills={["automated-tests", "debugging"]} data={{
+  prompt: "During the server suite, your new ShopService debug line emits warn(\"Shop opened\"). What happens?",
+  options: [
+    "no_output_errors fails, because the text matches none of the allowed needles",
+    "Nothing; warnings are ignored",
+    "Only the client suite fails",
+    "The warning is allowed because it is not red"
+  ],
+  answer: 0,
+  why: [
+    "The recorded warning fails the check because its text matches none of the allowed messages.",
+    "The suite tolerates only warnings matching its allowlist during the run.",
+    "The warning comes from ShopService on the server, where the server suite can see it.",
+    "The check evaluates warning text as well as errors, so the colour in Output does not exempt it."
+  ],
+  hint: "Read warningAllowed above.",
+  explain: "Only warnings containing [Ids], DataStore unavailable, DataStore load failed, DataStore session or Asset type does not match pass. Anything else is a failure, by design."
+}} />
+
+</Step>
+
+<Step id="flaky" title="A flaky check, and the rule you meant">
+
+`shield_absorb` buys a shield, stands you next to the drone and checks that the hit was absorbed. The first version compared health with `==`. It passed at full health and failed at random below it.
+
+The reason: the default character Health script heals about 1 point a second while you are under 100. During the wait, 85 can become 86. Equality fails; nothing is wrong with the shield. A test that passes or fails on the same code is called <Term id="flaky-test" />.
+
+<Source at="m06-drone-wrench" file="game/tests/init.luau" start="-- The default character Health script heals about 1 per second" end="local held =" />
+
+The fix is to write the rule you mean: "health did not drop by a drone strike". A strike is 15, so anything above `before - 5` holds.
+
+<Run id="shield-rule" expect={`85 -> 85: equal true, yard true
+85 -> 86: equal false, yard true
+85 -> 70: equal false, yard false
+100 -> 100: equal true, yard true`}>
+
+```luau
+local function equalRule(before, after)
+	return after == before
+end
+
+local function yardRule(before, after)
+	return after> before - 5
+end
+
+for _, case in { {85, 85}, {85, 86}, {85, 70}, {100, 100} } do
+	local before, after = case[1], case[2]
+	print(before .. " -> " .. after .. ": equal " .. tostring(equalRule(before, after)) .. ", yard " .. tostring(yardRule(before, after)))
+end
+```
+
+</Run>
+
+<Ask id="flaky-why" kind="predict" skills={["automated-tests"]} data={{
+  prompt: "Health is 90 before the shield check and 85 after. What does the suite's rule (after > before - 5) return?",
+  code: "local before, after = 90, 85\nprint(after > before - 5)",
+  options: ["false", "true", "nil", "An error"],
+  answer: 0,
+  why: [
+    "before minus 5 is 85, and the strict comparison makes 85 > 85 false.",
+    "A drop of exactly 5 would pass an inclusive comparison, but > excludes equality.",
+    "The comparison yields a boolean and returns false on this boundary.",
+    "Subtracting 5 and comparing the two numbers are valid, so the result is false."
+  ],
+  hint: "90 - 5 is 85. Is 85 greater than 85?",
+  explain: "85 is not greater than 85, so a drop of exactly 5 fails. The boundary is strict on purpose: a real strike is 15."
+}} />
+
+</Step>
+
+<Step id="course-runner" title="From the suite to the Course Runner">
+
+Challenges in this course are graded the same way: a learner file you edit, and a test module that prints `TEST PASS` lines.
+
+`game.ServerScriptService.RunGameTests:Invoke()` runs the full server suite. To grade just this challenge, use `m14-ship`, press Play and run `game.ServerScriptService.RunGameTests:Invoke("automated-tests")` in the server command bar. The first argument is the test module name. If the challenge ID differs from that name, give the ID as the second argument. When all checks pass, copy the `BY-` code from the `PASS CODE:` line in Output. Calling a challenge module directly bypasses the runner and does not print that code.
+
+<Alternatives items={[
+  { name: "Playtest harness in Studio", what: "A suite that runs inside Play and prints TEST lines, like tests/.", when: "Integration checks of real gameplay: touches, rounds, purchases.", tradeoffs: "Slow, needs Studio, and timing can make it flaky." },
+  { name: "StudioTestService", what: "Studio-only service to start a server with up to 8 simulated clients from a plugin or pipeline.", when: "Multiplayer and join-leave tests driven by tooling.", tradeoffs: "Studio only; does nothing in a published game.", link: "https://create.roblox.com/docs/reference/engine/classes/StudioTestService" },
+  { name: "Open Cloud Luau Execution", what: "Runs a script headlessly on a Roblox server against a published place version.", when: "CI: every pull request, no Studio on the runner.", tradeoffs: "No real player character, 5-minute task limit, needs an API key and a test place.", link: "https://create.roblox.com/docs/cloud/reference/features/luau-execution" },
+  { name: "Studio MCP", what: "An MCP server that lets an assistant start Play, run Luau and read Output.", when: "Driving the playtest suite from a script or an AI agent on your machine.", tradeoffs: "Still runs your local Studio, so it is not a CI runner.", link: "https://create.roblox.com/docs/studio/mcp" }
+]} />
+
+<Pro>
+
+Professionals keep the playtest suite small and meaningful, assert server state, give every failure a reason with numbers, and treat a flaky test as a bug to fix that day, not a retry button. Contract numbers live in one module, test overrides live outside it, and every allowed warning is written down with its reason. In Module 13, <XRef to="m13-engineering-at-scale/testing-at-scale" /> scales these checks into headless multi-client load tests and soak runs.
+
+</Pro>
+
+<Ask id="course-runner-today" kind="mcq" skills={["automated-tests"]} data={{
+  prompt: "On a checkout with the Course Runner, what is the difference between RunGameTests:Invoke() and RunGameTests:Invoke(\"automated-tests\")?",
+  options: [
+    "No argument runs the full server playtest suite; passing \"automated-tests\" runs the seven challenge checks and prints a BY- pass code when all pass",
+    "No argument runs every challenge in challenges/",
+    "Passing a name runs the client suite",
+    "Passing a name runs the Jest-Lua specs"
+  ],
+  answer: 0,
+  why: [
+    "Calling without a name runs the server suite, while the named challenge runs its own checks and can print its pass code.",
+    "The default invocation is the integration suite, which is separate from the individual challenges.",
+    "The name selects a server-side challenge rather than the client suite.",
+    "Jest-Lua is a separate unit test runner and is not selected by the challenge argument."
+  ],
+  hint: "Check what happens with no argument versus passing a test name.",
+  explain: "RunGameTests:Invoke() runs the full server suite. Passing a test name runs that challenge and prints a PASS CODE: BY-... line when every check passes."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the broadcast picture breaks">
+
+<Analogy id="replication-broadcast" stage="break" />
+
+The broadcast picture says the client only receives. That is mostly true for game state, and it is why the server suite cannot see the HUD. But the client also produces things the server never sees: its own GUI, its input bindings, its camera. A suite that runs only on the server has a blind spot exactly there, which is why `tests/client.luau` exists.
+
+<Ask id="blind-spot" kind="mcq" skills={["automated-tests", "client-server"]} data={{
+  prompt: "Which of these can only be checked from the client?",
+  options: [
+    "That WrenchSwing is bound to F, ButtonR2 and a touch button",
+    "That the drone deals 15 damage",
+    "That the round goes Active, Cooldown, Idle",
+    "That buying Shield sets ShieldCharges to 1"
+  ],
+  answer: 0,
+  why: [
+    "The input binding is created by the player's client and needs to be inspected there.",
+    "Drone damage is applied and observable on the server.",
+    "RoundService changes the phase on the server, so the integration suite can check it there.",
+    "The server applies the shield charge, so it can verify the resulting attribute."
+  ],
+  hint: "Where does ContextActionService bind the action?",
+  explain: "Input bindings are made by the client's CombatClient and exist only there. The other three are server facts the server suite reads."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="tests-run" level={1} start="m06-drone-wrench" criteria={[
+  "You run the server and client suites in one Play session",
+  "You list which checks printed TEST SKIP and why"
+]} hints={[
+  "Use the BuildAlong above.",
+  "In an unpublished place, GetDataStore throws, so the store checks skip."
+]}>
+
+Run both suites and account for every line that is not a pass.
+
+</Challenge>
+
+<Ask id="skip-reason" kind="mcq" skills={["automated-tests"]} data={{
+  prompt: "Why does datastore_roundtrip print TEST SKIP in a fresh, unpublished place?",
+  options: [
+    "GetDataStore throws there, so the check has nothing real to test",
+    "The test is broken",
+    "DataStores are only available on the client",
+    "Skips mean the test passed"
+  ],
+  answer: 0,
+  why: [
+    "The unpublished place cannot access the real store, so the test has no live write and read to verify.",
+    "A deliberate skip reports an unavailable dependency without claiming that the test failed.",
+    "Data store access is server-side, and this server needs a published place and Studio API access.",
+    "A skip means the test could not verify the round trip."
+  ],
+  hint: "Read the tests/README section on checks that can skip.",
+  explain: "DataStores need a published place with Studio API access. A skip says the check could not run here; it is neither a pass nor a fail."
+}} />
+
+<Challenge id="tests-new-check" level={2} start="m06-drone-wrench" criteria={[
+  "A new check, gate_open, asserts the left gate moves away from its closed position during Active",
+  "It reads the server's part position, not a client view",
+  "The suite still ends with TEST SUITE DONE and every old check passes"
+]} hints={[
+  "RoundService tweens the gates 9 studs on X when the drill starts.",
+  "Workspace.Yard holds the gates; read the CFrame before requestStart and after round_active.",
+  "Allow for the 1 second tween before you compare."
+]}>
+
+Add one integration check to `tests/init.luau` for the gates.
+
+</Challenge>
+
+<Challenge id="automated-tests" level={3} start="m06-drone-wrench" test="automated-tests" criteria={[
+  "challenges/automated_tests_work.luau implements health > before - 5",
+  "A heal of 1 or 2 holds, a drop of 15 fails, a drop of exactly 5 fails",
+  "challenges/automated-tests.luau prints TEST PASS for all seven cases"
+]} hints={[
+  "The comment above the shield check in tests/init.luau says why equality flakes.",
+  "Write the rule you mean: no drone strike."
+]} solution={`function Work.shieldHeld(beforeHealth: number, afterHealth: number): boolean
+\treturn afterHealth > beforeHealth - 5
+end`}>
+
+Replace the flaky equality in the learner file with the suite's rule. To grade the change, use `m14-ship`, press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("automated-tests")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Playtests run the real game: invoke RunGameTests on the server, then require the client half on the client.",
+  "Assert server values for server facts, keep contract numbers in Config, and shorten sessions with test-only attributes.",
+  "Fix flaky checks by writing the rule you mean, and keep Output clean so warnings stay meaningful."
+]} analogies={["replication-broadcast"]} review={["integration-what", "which-suite", "new-warning", "flaky-why", "blind-spot"]} next="m10-testing-performance/performance" />
+
+<Narration>
+
+Press Play, wait for the yard, and invoke one bindable from the server command bar. For about a minute, the game tests itself. It walks your character onto a coin pad. It starts a round. It stands you next to the drone and swings the wrench three times. Every check prints TEST PASS or TEST FAIL, with the real numbers when it fails.
+
+This is an integration test. Unit tests check one rule. This suite checks that the rules are wired together in the real engine.
+
+Notice three habits. First, the suite runs through RunGameTests, a bindable the server script made, so it uses the live services and not a second, empty copy. Second, the server suite reads the scoreboard: the IntValue the server wrote, never the label on your screen. The client half checks the labels and the input bindings, because only the client has them. Third, it never edits Config to go faster. It sets test-only attributes, like a fourteen-second round, and clears them afterwards.
+
+Output must stay clean. Any error fails the run, and any warning that is not on a written allow list fails it too.
+
+And when a check flakes, find the rule you really meant. The shield check used to compare health with equals. But your character heals while it waits. The rule you mean is: no drone strike. Health above the old value minus five.
+
+</Narration>
+
+</Step>

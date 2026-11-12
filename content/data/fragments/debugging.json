@@ -1,0 +1,127 @@
+{
+  "glossary": [
+    {
+      "id": "breakpoint",
+      "term": "Breakpoint",
+      "short": "A mark on a line of code that pauses the script when that line is about to run.",
+      "thinkOfItAs": "A pause button glued to one line.",
+      "body": "In Studio you click the gutter next to a line to add one. When the line is reached during a playtest, the side that runs it (server or client) pauses, and the Watch and Call Stack windows show the values and the chain of calls at that moment. Conditional breakpoints pause only when an expression is true.",
+      "related": ["logpoint", "server", "client"],
+      "docs": "https://create.roblox.com/docs/studio/debugging"
+    },
+    {
+      "id": "logpoint",
+      "term": "Logpoint",
+      "short": "A breakpoint that writes a message to Output instead of pausing.",
+      "thinkOfItAs": "A print you add from the gutter, without editing the script.",
+      "body": "Logpoints are useful on code that runs many times, such as a Touched handler, where pausing every time would hide the case you care about. They live in Studio, not in the script file, so they never ship by accident.",
+      "related": ["breakpoint"],
+      "docs": "https://create.roblox.com/docs/studio/debugging"
+    },
+    {
+      "id": "bindable-function",
+      "term": "BindableFunction",
+      "short": "An object that lets scripts on the same side call each other and get a result back.",
+      "thinkOfItAs": "An intercom between two rooms in the same building.",
+      "body": "Unlike a RemoteFunction, a BindableFunction never crosses between server and client. Beacon Yard's server script creates ServerScriptService.RunGameTests, a BindableFunction, so the command bar can run the test suite inside the live server's require cache.",
+      "related": ["modulescript", "server"],
+      "docs": "https://create.roblox.com/docs/scripting/events/bindable"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-debugging", "title": "Debugging", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/debugging", "accessed": "2026-11-13" },
+    { "id": "rbx-testing-modes", "title": "Studio testing modes", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/testing-modes", "accessed": "2026-11-13" },
+    { "id": "rbx-output", "title": "Output", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/output", "accessed": "2026-11-13" },
+    { "id": "rbx-developer-console", "title": "Developer Console", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/developer-console", "accessed": "2026-11-13" },
+    { "id": "rbx-error-report", "title": "Error Report", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/analytics/error-report", "accessed": "2026-11-13" },
+    { "id": "rbx-debug-library", "title": "debug library", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/libraries/debug", "accessed": "2026-11-13" }
+  ],
+  "quizReview": [
+    {
+      "id": "m10-review-error-level",
+      "lesson": "m2-luau/debugging-basics",
+      "kind": "mcq",
+      "skills": ["debugging"],
+      "data": {
+        "prompt": "DataService.get calls error(\"No profile for \" .. player.Name, 2). What does the second argument, 2, do?",
+        "options": [
+          "Points the error's file and line at the caller of DataService.get instead of inside DataService.get",
+          "Prints the message twice in Output",
+          "Turns the error into a yellow warning",
+          "Retries the call two times before stopping"
+        ],
+        "answer": 0,
+        "hint": "Level 1 blames the current function; level 2 moves one frame up the stack.",
+        "explain": "Passing level 2 blames the call site that passed a missing player, sending you straight to the caller that broke the contract."
+      }
+    },
+    {
+      "id": "m10-review-ci-checks",
+      "lesson": "m9-pro-workflow/ci",
+      "kind": "mcq",
+      "skills": ["ci", "toolchain"],
+      "data": {
+        "prompt": "Which checks can Beacon Yard's GitHub Actions CI run automatically on every push without opening Roblox Studio?",
+        "options": [
+          "StyLua formatting, Selene lint, luau-lsp type checking, check-ids.mjs and Rojo builds",
+          "Only StyLua formatting",
+          "Live 8-player Studio Team Tests",
+          "Visual inspection of screenshots"
+        ],
+        "answer": 0,
+        "hint": "Recall which tools run from the command line on Linux runners.",
+        "explain": "CI runs the pinned CLI tools (StyLua, Selene, luau-lsp, Rojo) and check-ids.mjs on every push, while Studio playtests and Jest-Lua runs happen in Studio."
+      }
+    },
+    {
+      "id": "m10-review-predict-raycast",
+      "lesson": "m4-gameplay/wrench",
+      "kind": "predict",
+      "skills": ["wrench", "beacon-yard"],
+      "data": {
+        "prompt": "Using Beacon Yard's Config.luau values, what does this print after two wrench hits on a full-health drone?",
+        "code": "local DRONE_MAX_HEALTH = 100\nlocal WRENCH_DAMAGE = 34\nlocal hp = DRONE_MAX_HEALTH - WRENCH_DAMAGE * 2\nprint(hp, hp <= 0)",
+        "options": ["32 false", "66 false", "0 true", "-2 true"],
+        "answer": 0,
+        "hint": "Multiply 34 by 2 and subtract from 100.",
+        "explain": "Two hits deal 68 damage, leaving 32 health (hp <= 0 is false). A third hit brings the drone down."
+      }
+    },
+    {
+      "id": "m10-review-coin-guard",
+      "lesson": "m4-gameplay/coins",
+      "kind": "mcq",
+      "skills": ["coins", "security"],
+      "data": {
+        "prompt": "CoinService ignores a touch when (rootPart.Position - coin.Position).Magnitude > 12. What exploit does that check stop?",
+        "options": [
+          "A client forging touch events from across the yard to collect coins it is nowhere near",
+          "Two players spawning on the same pad",
+          "Coins respawning too slowly",
+          "DataService failing to save on leave"
+        ],
+        "answer": 0,
+        "hint": "Why is Touched treated as only a hint on the server?",
+        "explain": "Because a player owns their character's physics, touch events can be triggered remotely; checking distance on the server rejects pickups beyond 12 studs."
+      }
+    },
+    {
+      "id": "m10-review-rokit-pins",
+      "lesson": "m9-pro-workflow/toolchain",
+      "kind": "mcq",
+      "skills": ["toolchain"],
+      "data": {
+        "prompt": "Why does Beacon Yard commit rokit.toml with exact version pins for Rojo, StyLua, Selene, Wally and luau-lsp?",
+        "options": [
+          "So every contributor and CI run uses the exact same tool versions and gets the same lint and build results",
+          "Because Roblox Studio cannot open places built without rokit.toml",
+          "To upload the tool binaries into ReplicatedStorage",
+          "To prevent Git from creating branches"
+        ],
+        "answer": 0,
+        "hint": "Think about what happens when one teammate runs a newer StyLua or Selene than CI.",
+        "explain": "Pinned versions eliminate version drift between developer machines and CI, preventing surprise formatting or lint failures."
+      }
+    }
+  ]
+}

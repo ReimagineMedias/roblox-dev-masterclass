@@ -1,0 +1,15 @@
+{
+  "glossary": [
+    {
+      "id": "flaky-test",
+      "term": "Flaky test",
+      "short": "A test that passes or fails on the same code, depending on timing or chance.",
+      "thinkOfItAs": "A smoke alarm that sometimes goes off when you make toast.",
+      "body": "Flaky tests teach a team to ignore red results. The usual cause is a check stricter than the rule you mean, such as comparing health with equality while the character heals. Fix it by asserting the real rule, not by retrying.",
+      "related": ["unit-test"]
+    }
+  ],
+  "citations": [
+    { "id": "rbx-bindable", "title": "Bindable events and callbacks", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/events/bindable", "accessed": "2026-11-13" }
+  ]
+}

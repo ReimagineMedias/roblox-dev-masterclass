@@ -1,0 +1,482 @@
+---
+title: "Debugging: breakpoints, the console, a method"
+module: m10-testing-performance
+order: 1
+kind: tool
+minutes: 75
+prereqs:
+  - m3-client-server/client-server
+  - m1-studio/playtesting
+objectives:
+  - Pause CombatService.trySwing on a server breakpoint and read Watch and the Call Stack
+  - Choose between a breakpoint, a conditional breakpoint and a logpoint for a noisy event such as Touched
+  - Read Output and the Developer Console and tell a Luau error from an engine content warning
+  - Follow a five-step method from symptom to a fix that a test keeps fixed
+summary: Debug a Roblox game like a pro. Pause Beacon Yard's server code on a breakpoint, read Watch and the Call Stack, use logpoints and the F9 Developer Console, and follow a repeatable method.
+milestone: m06-drone-wrench
+---
+
+<Step id="wrong-number" title="A swing that does nothing">
+
+You swing the wrench at the drone. The animation plays, the sound plays, and the drone's health bar does not move. Nothing is red in Output. Somewhere between your click and the drone, a rule said no.
+
+In Beacon Yard that rule lives in `CombatService.trySwing`, on the server. It returns one of three words: `rejected`, `miss` or `hit`. Your job is to find out which one it returned, and why.
+
+<Source at="m06-drone-wrench" file="game/src/server/CombatService.luau" start="function CombatService.trySwing" end="local result = workspace:Raycast" />
+
+The first line of the function checks the types of what the client sent. Seven more checks follow before the ray is cast. Any of them can end the swing quietly.
+
+<Ask id="three-words" kind="mcq" skills={["debugging", "client-server"]} data={{
+  prompt: "trySwing returns a string. Which value means a server check refused the swing before any ray was cast?",
+  options: ["rejected", "miss", "hit", "nil"],
+  answer: 0,
+  why: [
+    "rejected means the request failed a server check before the raycast.",
+    "miss means the server cast the ray but did not hit a valid drone target.",
+    "hit means a validated swing reached its target and applied damage.",
+    "The early exit returns the explicit rejected string."
+  ],
+  hint: "Count the return statements before the raycast in the source above.",
+  explain: "Every early exit returns \"rejected\". miss means the ray hit nothing tagged Drone, and hit means damage was applied."
+}} />
+
+</Step>
+
+<Step id="which-side" title="Which side is paused?">
+
+Studio runs two simulations when you press Play: a server and a client<Cite id="rbx-testing-modes" />. A <Term id="breakpoint" /> pauses only the side that runs that line. `trySwing` is server code, so a breakpoint on it stops the server while your character, camera and HUD keep going on the client.
+
+The viewport border tells you which view you are looking at: green for the server, blue for the client. Output labels each line the same way.
+
+<Concept analogy="server-referee">
+
+The server is the referee with the only real scoreboard. When you pause the referee, the players can still run around their screens. Nothing they do counts until the referee resumes.
+
+</Concept>
+
+<Analogy id="server-referee" stage="use" />
+
+<Ask id="which-side-pauses" kind="mcq" skills={["debugging"]} data={{
+  prompt: "You set a breakpoint on the first line of CombatService.trySwing and swing. What happens?",
+  options: [
+    "The server pauses; your client keeps rendering, but nothing the server owns changes",
+    "The whole Studio window freezes, client included",
+    "Nothing, because breakpoints only work in LocalScripts",
+    "The client pauses and the server keeps running"
+  ],
+  answer: 0,
+  why: [
+    "The server reaches the breakpoint, while the client can continue rendering on its own side.",
+    "A server breakpoint pauses the server's execution and does not itself stop client rendering.",
+    "Studio can pause a Script on the server as well as a LocalScript.",
+    "The line lives in server code, so the client is not the side that hits the breakpoint."
+  ],
+  hint: "Which side runs src/server code?",
+  explain: "A breakpoint pauses the side that executes the line. trySwing runs on the server, so the server pauses and the client keeps drawing frames."
+}} />
+
+</Step>
+
+<Step id="breakpoint-hit" title="Pause on the line">
+
+You already met gutter breakpoints, Watch, Call Stack and the `F10` / `F11` / `Shift+F11` stepping keys in <XRef to="m2-luau/debugging-basics" />. Here they pause a live server remote handler in `trySwing`.
+
+<Shot src="/media/debugging/breakpoint-hit.png" app="studio" hotspots="/media/debugging/breakpoint-hit.hotspots.json" tour alt="Roblox Studio paused on the first check of CombatService.trySwing, with the Call Stack panel at the bottom left and the Watch panel at the bottom right.">
+A server breakpoint in `trySwing`. Watch has four expressions; two of them read Value not found.
+</Shot>
+
+In **Watch**<Cite id="rbx-debugging" />, `origin` already holds the Vector3 the client sent, while `head` is assigned further down the function and reads `Value not found` until you step past it. In **Call Stack**, `trySwing` sits above the `Swing` remote handler (a real player click) rather than `tests/init.luau` (a direct test call).
+
+<Ask id="value-not-found" kind="predict" skills={["debugging"]} data={{
+  prompt: "Paused on the first line of trySwing, you add (origin - head.Position).Magnitude to Watch. What does it show?",
+  code: "function CombatService.trySwing(player, origin, direction)\n\t-- paused here\n\t...\n\tlocal head = character:FindFirstChild(\"Head\")",
+  options: [
+    "Value not found, because head is not assigned yet",
+    "The distance from the head to the origin",
+    "0",
+    "An error that stops the playtest"
+  ],
+  answer: 0,
+  why: [
+    "The debugger cannot resolve head before the line that assigns it has run.",
+    "The distance becomes available after head has a value, which is later in the function.",
+    "Watch cannot calculate a magnitude from a missing head reference.",
+    "A failed Watch evaluation displays a missing value while the playtest stays paused."
+  ],
+  hint: "Watch can only read names that exist in the paused frame.",
+  explain: "head is assigned later in the function. Step with F10 until that line has run, then the expression resolves."
+}} />
+
+</Step>
+
+<Step id="step-through" title="Step, then continue">
+
+Using the stepping keys from <XRef to="m2-luau/debugging-basics" /> (`F10` over, `F11` into, `Shift+F11` out, plus Resume)<Cite id="rbx-debugging" />, walk through a real wrench swing on the server:
+
+<Clip src="/media/debugging/breakpoint-step.mp4" poster="/media/debugging/breakpoint-step-poster.jpg" transcript="/media/debugging/breakpoint-step.vtt" title="Stepping through trySwing" beats={[
+  { t: 6, do: "Before the narration says it, name the expression in Watch that has a value." },
+  { t: 14, do: "Read the Call Stack and say which handler called trySwing." }
+]}>
+A server breakpoint hit by a real wrench swing, then Watch, the Call Stack and Resume.
+</Clip>
+
+<BuildAlong from="m06-drone-wrench" files={["src/server/CombatService.luau"]}>
+
+<Do expect="A red circle appears in the gutter next to the first line of trySwing.">
+
+Open `CombatService` in Studio (synced from `src/server/CombatService.luau`) and click in the gutter next to the first line inside `trySwing`.
+
+</Do>
+
+<Do expect="Play pauses on that line with a yellow arrow. The Call Stack lists trySwing above the Swing handler.">
+
+Press Play, equip the wrench, and swing once.
+
+</Do>
+
+<Do expect="origin shows a Vector3. head reads Value not found until you step past the line that assigns it.">
+
+In Watch, add `origin`, `origin.Magnitude` and `head`. Press F10 a few times and watch `head` change.
+
+</Do>
+
+<Do expect="The swing finishes and Play continues. Stop resets the place, but the breakpoint stays in the gutter.">
+
+Press Resume, then Stop.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="noisy-events" title="Touched fires a lot: use a logpoint">
+
+Some code runs dozens of times a second. `CoinService`'s `Touched` handler fires for every body part that bumps the coin. A plain breakpoint there freezes the server on every foot, including all the touches that are fine.
+
+Studio has three other gutter marks for this<Cite id="rbx-debugging" />:
+
+- A **conditional breakpoint** pauses only when an expression is true, such as `(rootPart.Position - coin.Position).Magnitude > 12`, the reject path.
+- A <Term id="logpoint" /> prints a message to Output and does not pause.
+- A **temporary breakpoint** removes itself after one playtest.
+
+<Shot id="logpoint-output" src="/media/debugging/logpoint-output.webp" hotspots="/media/debugging/logpoint-output.hotspots.json" app="studio" alt="Studio's script editor on CoinService line 126 with a red logpoint diamond in the gutter, and the Output pane below it, filtered to distance, listing one 'distance:' line for each touch with the value in studs.">
+A logpoint on line 126 writes each distance to Output and the game keeps running.
+</Shot>
+
+<Shot id="conditional-breakpoint" src="/media/debugging/conditional-breakpoint.webp" app="studio" hotspots="/media/debugging/conditional-breakpoint.hotspots.json" alt="Studio's Edit Breakpoint dialog for CoinService line 126, with Enabled ticked and the condition (rootPart.Position - coin.Position).Magnitude > 12 typed into the Condition field.">
+Right-click a breakpoint and choose Edit Breakpoint to give it a condition.
+</Shot>
+
+<Source at="m06-drone-wrench" file="game/src/server/CoinService.luau" start="-- A touch is only a hint." end="seen[player] = true" />
+
+<Ask id="pick-the-mark" kind="match" skills={["debugging"]} data={{
+  prompt: "Match each debugging goal to the gutter mark that fits it.",
+  pairs: [
+    ["See every coin distance while you keep walking", "Logpoint"],
+    ["Stop only when a coin touch is refused for distance", "Conditional breakpoint"],
+    ["Check one value once today and forget about it", "Temporary breakpoint"],
+    ["Stop the first time a swing reaches trySwing", "Standard breakpoint"]
+  ],
+  hint: "Which one never pauses the game?",
+  explain: "A logpoint logs and keeps going. A condition limits the pause to the case you care about. A temporary breakpoint deletes itself after the playtest. A standard one always pauses."
+}} />
+
+</Step>
+
+<Step id="output-and-console" title="Output, F9 and what a line is telling you">
+
+You already used Studio's **Output** window (`print`, `warn` and red errors) in <XRef to="m2-luau/debugging-basics" /><Cite id="rbx-output" />. The **Developer Console** opens with F9 or `/console` in any running session, including a published game, and adds Memory, Network and Script views<Cite id="rbx-developer-console" />. In a live server only the owner and editors can read the server log.
+
+<Shot src="/media/debugging/dev-console.webp" app="studio" hotspots="/media/debugging/dev-console.hotspots.json" alt="The Developer Console open during Play on a published place, showing the server log tab with a content warning and an analytics line.">
+F9 during Play. The lines in view name an asset and a service, not a script in `src/`.
+</Shot>
+
+Learn to read the shape of a line before its words:
+
+- A **Luau error** names a script and a line: `ServerScriptService.Server.CombatService:162`. That is your code.
+- An **engine content warning** names an asset id and no script. Often it is not your request at all; in Beacon Yard one comes from the default avatar.
+- A **game warning** is text the game chose to write. `DataService` warns once when the store is unavailable, then carries on.
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="local function warnOnce" end="warn(message)" />
+
+<Ask id="read-the-line" kind="match" skills={["debugging"]} data={{
+  prompt: "Match each Output line to what it most likely is.",
+  pairs: [
+    ["ServerScriptService.Server.CoinService:126: attempt to index nil with 'Position'", "A Luau error in your server code"],
+    ["Failed to load sound rbxassetid://... (no script named)", "An engine content warning"],
+    ["DataStore unavailable (...). Profiles stay in server memory for this session.", "A warning the game wrote on purpose"],
+    ["TEST PASS coin_pickup", "A print from the test suite"]
+  ],
+  hint: "Look for a script path with a line number.",
+  explain: "Only a line with a script path and a number points into your code. The DataStore line is DataService.warnOnce, and TEST PASS lines are printed by tests/init.luau."
+}} />
+
+</Step>
+
+<Step id="two-caches" title="The command bar trap">
+
+The command bar runs Luau you type, on the server or the client. It also has its own `require` cache. If you `require` `DataService` from it, you do not get the running service; you get a second, fresh copy with no profiles. The HUD shows 85 coins and your command-bar copy says the player has no profile at all. You can see it yourself in a solo Play session. In the server command bar, `game.Players:GetPlayers()[1]` is the player Studio spawned, so this line asks the fresh copy about that player:
+
+```luau
+require(game.ServerScriptService.Server.DataService).get(game.Players:GetPlayers()[1])
+```
+
+It errors with `No profile for` and the player's name, even though the running game has a profile for them.
+
+Beacon Yard avoids this by letting the server script require the test suite and expose a <Term id="bindable-function" /> called `RunGameTests`. Invoking it runs code inside the live server's cache.
+
+<Source at="m06-drone-wrench" file="game/src/server/init.server.luau" start="-- The Studio command bar has its own require cache" end="runner.Parent = ServerScriptService" />
+
+<Ask id="command-bar-copy" kind="mcq" skills={["debugging", "luau-modules"]} data={{
+  prompt: "During Play you run require(game.ServerScriptService.Server.DataService).get(game.Players:GetPlayers()[1]) from the server command bar. It errors with No profile. Why?",
+  options: [
+    "The command bar has its own require cache, so it built a second DataService with no profiles",
+    "DataService only works on the client",
+    "The player has not touched a coin yet",
+    "The DataStore is unavailable in Studio"
+  ],
+  answer: 0,
+  why: [
+    "The command bar's require gives it a separate service table without the running server's profile.",
+    "This is a server module, and the issue is which server execution context loaded it.",
+    "A profile is created on join rather than waiting for a coin pickup.",
+    "A fresh module table lacks the active profile independently of live DataStore access."
+  ],
+  hint: "How many copies of a ModuleScript can exist at once?",
+  explain: "One per require cache. The running server has one copy; the command bar made another. Invoke a bindable the server script created to reach the live copy."
+}} />
+
+</Step>
+
+<Step id="live-monitoring" title="Monitoring errors on live servers">
+
+Once players join a published experience, you cannot set a breakpoint on their server. Instead, open **Creator Dashboard > Creations**, pick your experience, and under **Monitoring** select **Error Report**<Cite id="rbx-error-report" />.
+
+Error Report aggregates up-to-the-minute Luau errors and warnings from both servers and clients. Key tools on the page:
+
+- **Filters**: narrow by **Date range** (1 hour to 30 days), **Place**, **Severity**, **Platform**, **OS**, **Show version** (marks each place publish on the chart) and **New errors since** (isolates regressions introduced in a specific version).
+- **Errors and warnings table**: shows `Count`, `Severity`, `Type` (server or client), `Message`, `First seen at` and `First seen version`. Expand any row with a dropdown to inspect its **stack trace**.
+- **Custom rules**: on the **Rules** tab, click **Create Rule** to match exact text or a regex and either **Ignore** unavoidable noise or **Group** related messages under one label.
+
+To make live logs searchable and easy to group, write **structured warnings** with a fixed tag prefix and `key=value` fields instead of free-form sentences:
+
+<Run id="structured-log" expect={`[CombatService] event=swing_rejected reason=too_far dist=14.2
+[DataService] event=save_retry attempt=2 status=throttled`}>
+
+```luau
+-- Consistent key=value formatting makes Error Report search and Group rules easy.
+local function formatLog(tag: string, event: string, fields: { { string } }): string
+	local parts = { "[" .. tag .. "]", "event=" .. event }
+	for _, pair in fields do
+		table.insert(parts, pair[1] .. "=" .. pair[2])
+	end
+	return table.concat(parts, " ")
+end
+
+print(formatLog("CombatService", "swing_rejected", { { "reason", "too_far" }, { "dist", "14.2" } }))
+print(formatLog("DataService", "save_retry", { { "attempt", "2" }, { "status", "throttled" } }))
+```
+
+</Run>
+
+<Ask id="error-report-filter" kind="mcq" skills={["debugging"]} data={{
+  prompt: "You just published version 48 of Beacon Yard. Which Error Report options help you spot errors that started only in version 48?",
+  options: [
+    "Turn on Show version and filter with New errors since",
+    "Set a server breakpoint in Studio",
+    "Filter by OS only",
+    "Ignore every warning on the Rules tab"
+  ],
+  answer: 0,
+  why: [
+    "Show version marks platform releases and New errors since narrows the list to errors first seen after the selected version.",
+    "A local breakpoint looks at a running test without filtering historical production reports.",
+    "An OS filter groups by device platform, while the question asks when errors first appeared.",
+    "Suppressing warnings does not identify when error messages first appeared."
+  ],
+  hint: "Look for the two version-aware controls in the Error Report list above.",
+  explain: "Show version marks publishes on the error chart, and New errors since filters the table down to messages first seen after a chosen version."
+}} />
+
+</Step>
+
+<Step id="a-method" title="A method you can repeat">
+
+Tools help only inside a method. Professionals use something close to this:
+
+1. **Reproduce.** Find the smallest steps that make the bug happen every time.
+2. **Locate the side.** Server or client? The colour of the Output line and the folder of the script tell you.
+3. **Form one guess.** "The origin is more than 8 studs from the head."
+4. **Test the guess** with one breakpoint, logpoint or print. Read the value; do not assume it.
+5. **Fix and lock it in** with a test that fails without your fix.
+
+Step 5 is what separates debugging from guessing. The next two lessons show the tests that lock fixes in.
+
+<Alternatives items={[
+  { name: "Studio debugger", what: "Breakpoints, Watch, Call Stack and stepping inside Studio.", when: "Most server and client bugs you can reproduce in a playtest.", tradeoffs: "Pausing changes timing, so races can hide while paused." },
+  { name: "print and warn", what: "Text in Output, also visible in F9 on a live server.", when: "Quick traces and anything you cannot pause, such as a live server.", tradeoffs: "Easy to forget in the code. Warnings can fail the playtest suite." },
+  { name: "Error Report in the Creator Hub", what: "Errors aggregated from live servers and clients.", when: "Bugs players hit that you never reproduced.", tradeoffs: "Arrives after the fact and only shows the error, not the values.", link: "https://create.roblox.com/docs/production/analytics/error-report" },
+  { name: "Studio MCP and an AI assistant", what: "Tools that start Play, run Luau and read Output for you.", when: "Repeating the same reproduce-and-read loop many times.", tradeoffs: "It still needs your method; it will happily read the wrong log.", link: "https://create.roblox.com/docs/studio/mcp" }
+]} />
+
+<Pro>
+
+A professional sets the breakpoint's side before judging a pause, puts logpoints on noisy events, quotes the exact Output line in the bug report, and never closes a bug without a test. When the bug only happens live, they read the Creator Hub Error Report first<Cite id="rbx-error-report" />, then reproduce it in Studio.
+
+</Pro>
+
+<Ask id="method-order" kind="order" skills={["debugging"]} data={{
+  prompt: "Put the debugging method in order.",
+  items: [
+    "Reproduce the bug with the smallest steps",
+    "Decide whether it happens on the server or the client",
+    "Form one guess about the cause",
+    "Test the guess with a breakpoint, logpoint or print",
+    "Fix it and add a test that fails without the fix"
+  ],
+  hint: "You cannot test a guess about a bug you cannot make happen.",
+  explain: "Reproduce, locate the side, guess, test the guess, then fix and lock the fix in with a test."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the referee picture breaks">
+
+<Analogy id="server-referee" stage="break" />
+
+The referee picture says the server sees everything that counts. That is true for coins and damage. It is false for the HUD: the label that says `Coins  85` exists only on your client, so a server breakpoint can never show it, and a server log never mentions it.
+
+<Ask id="referee-blind" kind="mcq" skills={["debugging", "client-server"]} data={{
+  prompt: "The HUD shows the wrong objective text during Cooldown. Where should the breakpoint go?",
+  options: [
+    "In src/client/Hud.luau, with the client view active, because the label only exists on the client",
+    "In RoundService on the server, because the server owns the round",
+    "In the command bar",
+    "Anywhere; breakpoints pause both sides"
+  ],
+  answer: 0,
+  why: [
+    "Pause Hud.luau on the client so you can inspect the branch that writes the objective label.",
+    "RoundService can show the phase, but the observed text is chosen and written in the client HUD.",
+    "The command bar is not where this label update runs, so break in the HUD handler.",
+    "A breakpoint belongs on the side running the code you want to inspect."
+  ],
+  hint: "Which side creates and writes the label?",
+  explain: "The server publishes the phase, but Hud.luau on the client writes the text. A server breakpoint cannot see a client-only label."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="debug-f9" level={1} start="m06-drone-wrench" criteria={[
+  "During Play you open the Developer Console with F9",
+  "You switch between the client and server logs",
+  "You name one line that is an engine warning, not a Luau error"
+]} hints={[
+  "F9 opens the console inside the running session. The Output panel is a different window.",
+  "A Luau error names a script path and a line number. Look for a line without one."
+]}>
+
+Find the server log in the Developer Console and classify one line.
+
+</Challenge>
+
+<Ask id="logpoint-why" kind="mcq" skills={["debugging"]} data={{
+  prompt: "Why is a logpoint better than a standard breakpoint on CoinService's Touched handler?",
+  options: [
+    "Touched fires many times per step, and a logpoint records each one without pausing the server",
+    "Logpoints run on the client",
+    "Breakpoints do not work inside event handlers",
+    "A logpoint fixes the bug automatically"
+  ],
+  answer: 0,
+  why: [
+    "A logpoint records repeated Touched callbacks while leaving the playtest running.",
+    "A logpoint can report from the server handler where the event is processed.",
+    "A breakpoint can stop in the handler, but repeatedly pausing would interrupt the interaction being observed.",
+    "Recording a trace helps explain the bug without changing the handler's behaviour."
+  ],
+  hint: "Count how many touches one step makes.",
+  explain: "Every body part that bumps the coin fires Touched. A logpoint writes each event to Output and keeps the game running."
+}} />
+
+
+<Challenge id="debug-logpoint" level={2} start="m06-drone-wrench" criteria={[
+  "A logpoint in CoinService prints the distance on every touch",
+  "A conditional breakpoint pauses only when the distance is over 12",
+  "Both are removed or disabled afterwards"
+]} hints={[
+  "Right-click the gutter for Insert Logpoint and Insert Conditional Breakpoint.",
+  "The distance expression is (rootPart.Position - coin.Position).Magnitude.",
+  "Stand next to a pad, not on it, to trigger the reject path."
+]}>
+
+Watch the coin distance check without freezing the game, then catch only the refused touches.
+
+</Challenge>
+
+<Challenge id="debugging" level={3} start="m04-two-sides" test="debugging" criteria={[
+  "challenges/debugging_branch.luau pays the coin value at 12 studs or closer",
+  "It pays 0 past 12 studs and never doubles",
+  "challenges/debugging.luau prints TEST PASS for all five cases"
+]} hints={[
+  "Set a server breakpoint on the comparison in debugging_branch.luau and watch distance for 1 and for 20.",
+  "The real rule in CoinService returns before paying when the magnitude is greater than 12.",
+  "The close path pays coinValue once."
+]} solution={`function Branch.payout(distance: number, coinValue: number): number
+\tif distance > 12 then
+\t\treturn 0
+\tend
+\treturn coinValue
+end`}>
+
+The learner file pays 0 up close and 10 far away. Use a breakpoint to see which branch runs, then fix it. Run it from the server during Play:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("debugging")
+```
+
+</Challenge>
+
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Reference id="debug-keys" title="Debugger keys and windows" api={[
+  { name: "Step Over", signature: "F10", summary: "Run the current line without entering functions." },
+  { name: "Step Into", signature: "F11", summary: "Enter the function on the current line." },
+  { name: "Step Out", signature: "Shift+F11", summary: "Finish the current function and pause in its caller." },
+  { name: "Developer Console", signature: "F9 or /console", summary: "Logs, memory and network in a running session, including live servers." },
+  { name: "debug.traceback", signature: "debug.traceback(message?)", summary: "The call stack as a string, for when you cannot pause." }
+]}>
+
+Breakpoints, Watch and Call Stack are in the Script tab and under Window, Debug<Cite id="rbx-debugging" />. `debug.traceback` is in the debug library<Cite id="rbx-debug-library" />.
+
+</Reference>
+
+<Recap points={[
+  "A breakpoint pauses only the side that runs the line; server code means the green server view.",
+  "Use logpoints and conditions on noisy events like Touched; read Watch and the Call Stack when paused.",
+  "Debug with a method: reproduce, locate the side, guess, test the guess, then lock the fix in with a test."
+]} analogies={["server-referee"]} review={["which-side-pauses", "value-not-found", "command-bar-copy", "referee-blind"]} next="m10-testing-performance/unit-tests" />
+
+<Narration>
+
+You swing the wrench. The drone's health bar does not move. Nothing is red in Output. This is the moment debugging starts.
+
+First, find the side. The swing is checked on the server, in a function called trySwing. So that is where the breakpoint goes. Click in the gutter next to its first line, press Play, and swing. The server stops on that line. Your screen keeps running, because a breakpoint only pauses the side that runs the code.
+
+Now read. Watch shows the origin your client sent. It cannot show the head yet, because that local is assigned a few lines later. The call stack shows that the Swing remote called trySwing, so this is a real click, not a test.
+
+Some events are too noisy to pause on. Touched fires for every foot and every leg. Put a logpoint there instead. It prints the distance and lets you keep walking. If you only care about refused touches, use a conditional breakpoint.
+
+Then learn to read Output by its shape. A Luau error names a script and a line. An engine warning names an asset and no script. A game warning is text the game chose to write.
+
+Finally, keep a method. Reproduce the bug. Find the side. Make one guess. Test that guess with one breakpoint or one print. Then fix it, and write a test that fails without your fix. That last step is what the next lesson is about.
+
+</Narration>
+
+</Step>

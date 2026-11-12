@@ -1,0 +1,415 @@
+---
+title: "Unit tests with Jest-Lua"
+module: m10-testing-performance
+order: 2
+kind: tool
+minutes: 70
+prereqs:
+  - m10-testing-performance/debugging
+  - m9-pro-workflow/toolchain
+  - m2-luau/luau-modules
+objectives:
+  - Pull a game rule such as trySpend out of a service into a pure function a test can call
+  - Write describe, it and expect specs for Jest-Lua, including a mock in place of a slow dependency
+  - Explain how Beacon Yard runs Jest-Lua in Edit mode from test.project.json and where Jest-Lua can and cannot run
+  - Choose between unit tests and the playtest suite for a given bug
+summary: Write unit tests for a Roblox game with Jest-Lua. Test Beacon Yard's pure rules in unit/specs/*.spec.luau, mock slow dependencies, run the test place from Studio's command bar in Edit mode, and understand what CI checks.
+milestone: m14-ship
+---
+
+<Step id="forty-seconds" title="Forty seconds to test one rule">
+
+Beacon Yard's playtest suite proves the shop works by doing what a player does: it gives your character 80 coins, buys Speed, and checks that 55 are left and `WalkSpeed` is 24. It is real, and it is slow. Every run waits for Play to start, for the yard to be built and for a whole round to pass.
+
+Now look at the rule it is really checking:
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="function DataService.trySpend" end="return true" />
+
+Five lines. The decision (`amount <= 0 or profile.coins < amount`) needs no player, no character and no Play session. If you could call it with two numbers, you could check twenty cases in a millisecond.
+
+<Ask id="what-needs-play" kind="multi" skills={["unit-tests"]} data={{
+  prompt: "Which of these checks need a running Play session (rather than only numbers)?",
+  options: [
+    "Spending 40 coins from a balance of 40 leaves 0",
+    "Three wrench hits of 34 take 100 health to 0 or below",
+    "Walking onto Pad1 raises leaderstats.Coins by 5",
+    "Cooldown followed by time-up gives Idle",
+    "The HUD shows Idle after the round"
+  ],
+  answer: [2, 4],
+  hint: "Select the items that depend on a character, a world part, or a HUD label.",
+  explain: "Walking onto a pad and reading the HUD need the real game in Play. The spend, the damage and the phase order are arithmetic and can be unit tested."
+}} />
+
+</Step>
+
+<Step id="unit-vs-playtest" title="Two kinds of test">
+
+A <Term id="unit-test" /> calls one small piece of code with chosen inputs and checks the output. It runs in milliseconds, has no network and no randomness, and fails with a message that points at one function.
+
+An **integration test** (Beacon Yard calls them playtests) runs the real game and checks that the pieces work together. It catches wiring bugs a unit test never sees: a remote with the wrong name, a service started in the wrong order.
+
+Professional teams keep both: many fast unit tests at the bottom, fewer slow playtests on top. The next lesson is the playtest suite. This one is the fast layer.
+
+<Ask id="which-test" kind="match" skills={["unit-tests"]} data={{
+  prompt: "Match each bug to the test most likely to catch it first.",
+  pairs: [
+    ["trySpend accepts a negative amount and adds coins", "A unit test of trySpend"],
+    ["ShopService listens to a remote called ShopBuys, but the client fires ShopBuy", "A playtest that clicks Buy"],
+    ["Cooldown goes back to Active instead of Idle", "A unit test of the phase rule"],
+    ["MapBuilder runs after CombatService, so the wrench is missing on first spawn", "A playtest that checks the wrench exists"]
+  ],
+  hint: "Is the bug inside one function, or between two parts of the game?",
+  explain: "Logic inside one function is a unit-test bug. Names, order and wiring between services only show up when the whole game runs."
+}} />
+
+</Step>
+
+<Step id="extract" title="Make the rule pure">
+
+`DataService.trySpend` mixes the rule with the profile table and the leaderboard push. To unit test the rule, pull it out into a <Term id="pure-function" />: same inputs, same output, no side effects.
+
+```luau
+-- A pure-function module shape (like MatchRules or DataMigration in m14-ship)
+local Rules = {}
+
+function Rules.trySpend(balance: number, amount: number): (boolean, number)
+	if amount <= 0 or balance < amount then
+		return false, balance
+	end
+	return true, balance - amount
+end
+
+return Rules
+```
+
+`DataService.trySpend` then becomes a thin wrapper: read `profile.coins`, call `Rules.trySpend`, write the result back, push leaderstats. The service keeps the side effects; the rule becomes testable. Predict all four outputs (including exact balance 40/40 and negative spend -10) before pressing Run.
+
+<Run id="pure-spend" expect={`true 55
+true 0
+false 24
+false 50`}>
+
+```luau
+local function trySpend(balance, amount)
+	if amount <= 0 or balance < amount then
+		return false, balance
+	end
+	return true, balance - amount
+end
+
+local function show(balance, amount)
+	local ok, after = trySpend(balance, amount)
+	print(tostring(ok) .. " " .. after)
+end
+
+show(80, 25)
+show(40, 40)
+show(24, 25)
+show(50, -10)
+```
+
+</Run>
+
+<Ask id="pure-or-not" kind="mcq" skills={["unit-tests", "luau-basics"]} data={{
+  prompt: "Which version of a damage rule is pure?",
+  options: [
+    "function hpAfter(max, dmg, hits) return math.max(0, max - dmg * hits) end",
+    "function hpAfter(drone) drone.Health -= 34 end",
+    "function hpAfter() return workspace.Drone.Health end",
+    "function hpAfter(max) task.wait(1) return max - 34 end"
+  ],
+  answer: 0,
+  why: [
+    "The first rule computes a value solely from its inputs and changes nothing outside the call.",
+    "Writing drone.Health changes an object passed in by the caller.",
+    "Reading Workspace makes the answer depend on external game state.",
+    "The wait suspends execution rather than just computing a result from the argument."
+  ],
+  hint: "A pure function only reads its arguments and only returns.",
+  explain: "The first takes numbers and returns a number. The others change an object, read the world or wait, so a test would need the game running."
+}} />
+
+</Step>
+
+<Step id="jest" title="Jest-Lua: describe, it, expect">
+
+<Term id="jest-roblox">Jest-Lua</Term> is the Luau port of Jest, the JavaScript test framework. Beacon Yard installs the community Wally packages `jsdotlua/jest@3.10.0` and `jsdotlua/jest-globals@3.10.0` from `jsdotlua/jest-lua`<Cite id="gh-jest-lua" /> (Roblox also maintains its own official upstream fork at `Roblox/jest-roblox`, used for its app, core scripts and Studio plugins<Cite id="gh-jest-roblox" />). Both share the same `describe`, `it`, `expect` and `jest.fn()` API<Cite id="jest-roblox-docs" />.
+
+A spec file names what it tests with `describe`, each case with `it`, and each check with `expect`. Here is a real spec from Beacon Yard's `m14-ship` milestone (`unit/specs/MatchRules.spec.luau`):
+
+<Source at="m14-ship" file="game/unit/specs/MatchRules.spec.luau" start="local JestGlobals = require" end="expect(MatchRules.plan({}, 100, 2, 20)).toBeNil()" />
+
+Note the Luau twist: matchers are called with a dot, `expect(x).toBe(1)`, not a colon<Cite id="jest-roblox-docs" />.
+
+<Ask id="find-the-matcher-bug" kind="fix" skills={["unit-tests"]} data={{
+  prompt: "This spec errors before it can pass or fail. Which line is wrong?",
+  lines: [
+    "describe(\"healthAfterHits\", function()",
+    "\tit(\"leaves 32 after two hits\", function()",
+    "\t\texpect(Rules.healthAfterHits(100, 34, 2)):toBe(32)",
+    "\tend)",
+    "end)"
+  ],
+  answer: 2,
+  fixed: "expect(Rules.healthAfterHits(100, 34, 2)).toBe(32)",
+  hint: "Compare it with the spec above, character by character.",
+  explain: "Jest-Lua matchers are called with a dot. With a colon, the matcher receives the expectation object as an extra first argument and errors."
+}} />
+
+</Step>
+
+<Step id="install" title="Install it with Wally and run in Edit mode">
+
+Jest-Lua is a development dependency: tests need it, players never do. At `m14-ship`, Beacon Yard pins `jsdotlua/jest@3.10.0` and `jsdotlua/jest-globals@3.10.0` under `[dev-dependencies]` in `wally.toml`:
+
+<Source at="m14-ship" file="game/wally.toml" start="[dev-dependencies]" end="JestGlobals = " />
+
+`wally install` puts them in `DevPackages/`, and `test.project.json` (not `default.project.json`) maps `DevPackages/` and `unit/specs/` into a lightweight test place, while putting `src/server/` into `ServerStorage` so no game scripts boot:
+
+<Source at="m14-ship" file="game/test.project.json" start='"UnitTests": {' end='"RunUnitTests": {' />
+
+One crucial Studio rule: run `unit/run.server.luau` from Studio's **command bar in Edit mode, NOT during Play**. Jest-Lua relies on `debug.loadmodule` or `ModuleScript.Source` to load spec files, which a running Play session does not permit.
+
+<Shot id="jest-output" src="/media/unit-tests/jest-output.webp" app="studio" hotspots="/media/unit-tests/jest-output.hotspots.json" alt="Roblox Studio Output window after running Jest-Lua from the command bar in Edit mode, showing unit/specs results and UNIT SUITE DONE.">
+Running Beacon Yard's `unit/specs/*.spec.luau` suite in Edit mode prints the Jest-Lua summary and `UNIT SUITE DONE`.
+</Shot>
+
+<BuildAlong from="m13-art-pass" to="m14-ship" files={["wally.toml", "test.project.json", "unit/run.server.luau", "unit/specs/MatchRules.spec.luau"]}>
+
+<Do expect="wally install downloads DevPackages/Jest and DevPackages/JestGlobals at version 3.10.0.">
+
+Check out `m14-ship`, inspect `[dev-dependencies]` in `wally.toml`, and run `wally install`.
+
+</Do>
+
+<Do expect="beacon-yard-tests.rbxlx is created without errors.">
+
+Build the dedicated test place: `rojo build test.project.json -o beacon-yard-tests.rbxlx`.
+
+</Do>
+
+<Do expect="Output lists the unit/specs/*.spec.luau suites (MatchRules, CrawlerBrain, ShopLabels, PlaceRole, DataMigration, FlagService, ReceiptRules) and ends with UNIT SUITE DONE.">
+
+Open `beacon-yard-tests.rbxlx` in Studio. Stay in **Edit mode** (do NOT press Play), paste the contents of `unit/run.server.luau` into the Command Bar, and press Enter.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="mocks" title="Mock the slow thing">
+
+Some rules depend on something slow or unreliable. Saving a profile calls `UpdateAsync` on a DataStore, which can take a second, can throw, and in an unpublished place throws every time. A unit test should not wait on that.
+
+<Concept analogy="datastore-vault">
+
+The DataStore is a bank vault in another city. A unit test does not drive to the city. It builds a cardboard vault on the desk, a <Term id="test-mock" />, that answers instantly and writes down every request it gets.
+
+</Concept>
+
+<Analogy id="datastore-vault" stage="use" />
+
+Jest-Lua makes mock functions with `jest.fn()`. It returns two values: the mock object, which records calls, and a plain forwarding function for code that insists on a real function<Cite id="jest-roblox-docs" />.
+
+```luau
+local jest = JestGlobals.jest
+
+it("saves once with UpdateAsync", function()
+	local updateMock, updateFn = jest.fn()
+	local fakeStore = { UpdateAsync = updateFn }
+
+	saveProfile(fakeStore, 123, { coins = 55, speedOwned = true })
+
+	expect(updateMock).toHaveBeenCalledTimes(1)
+end)
+```
+
+For this to work, `saveProfile` must take the store as an argument instead of calling `DataStoreService` itself. That is the real lesson of mocking: code that receives its dependencies is code you can test.
+
+<Ask id="mock-why" kind="mcq" skills={["unit-tests", "datastores"]} data={{
+  prompt: "Why pass the store into saveProfile instead of calling DataStoreService:GetDataStore inside it?",
+  options: [
+    "A test can pass a fake store that answers instantly and records the calls",
+    "GetDataStore is not allowed in server scripts",
+    "It makes the save faster for players",
+    "Mocks only work with global functions"
+  ],
+  answer: 0,
+  why: [
+    "Injecting the store lets a test substitute a fast fake and inspect how the function calls it.",
+    "Server scripts can access DataStores, but passing a store separates that access from the save logic.",
+    "The main benefit is control in tests, while the live store still does the real write.",
+    "A fake can be a table passed to the function, with no global function required."
+  ],
+  hint: "Who chooses which store is used?",
+  explain: "When the caller supplies the store, the game passes the real one and the test passes a mock. Nothing else in the function has to change."
+}} />
+
+</Step>
+
+<Step id="where-mock-breaks" title="Where the cardboard vault breaks">
+
+<Analogy id="datastore-vault" stage="break" />
+
+The real vault keeps only the last write, can be slow, can throw, and can be written by another server at the same moment. Your cardboard vault does none of that unless you make it. A test suite that only mocks success can pass while the game loses coins in production.
+
+<Ask id="mock-gap" kind="mcq" skills={["unit-tests", "datastores"]} data={{
+  prompt: "All your mocked save tests pass. Which bug can they still miss?",
+  options: [
+    "UpdateAsync throws in production and the save code never retries",
+    "trySpend refuses a negative amount",
+    "The phase rule sends Cooldown to Idle",
+    "healthAfterHits returns 32 after two hits"
+  ],
+  answer: 0,
+  why: [
+    "An always-successful fake never sends execution down the production error and retry path.",
+    "Negative amounts belong to a separate spending rule that a test can exercise directly.",
+    "The phase rule has plain inputs and can be checked without relying on save success.",
+    "Known hit inputs can verify the health calculation directly, but they say nothing about storage retries."
+  ],
+  hint: "What does your mock do that the real vault does not?",
+  explain: "A mock that always succeeds never exercises the failure path. Make a second mock that throws (mockImplementation with error) and test that the code retries, as DataService.saveUser does four times."
+}} />
+
+</Step>
+
+<Step id="where-it-runs" title="Where Jest-Lua can run">
+
+Jest-Lua runs inside a Roblox engine, because it uses Roblox APIs<Cite id="jest-roblox-docs" />. That rules some places in and some out.
+
+<Alternatives items={[
+  { name: "Jest-Lua", what: "The Luau port of Jest (jsdotlua/jest-lua on Wally; Roblox/jest-roblox upstream): describe, it, expect, mocks, snapshots, fake timers.", when: "New projects and studios. It is what Beacon Yard uses at m14-ship and what Roblox uses internally.", tradeoffs: "Needs a Roblox engine to run: Studio (command bar in Edit mode) or Open Cloud Luau Execution.", link: "https://github.com/jsdotlua/jest-lua" },
+  { name: "TestEZ", what: "Roblox's older BDD test library.", when: "Only in legacy codebases that already use it.", tradeoffs: "Archived and read-only on GitHub since 2024. Migrate to Jest-Lua.", link: "https://github.com/Roblox/testez" },
+  { name: "A hand-rolled harness", what: "A module that calls functions and prints TEST PASS or TEST FAIL, as Beacon Yard's challenges do.", when: "Small projects and learning, or when you cannot add packages.", tradeoffs: "No mocks, no reports, no watch mode. You maintain it.", },
+  { name: "Lune scripts", what: "A standalone Luau runtime outside Roblox.", when: "Tests for pure Luau tools and build scripts that never touch the engine.", tradeoffs: "Has no game engine, so Jest-Lua does not run on it. The jest-lua README still lists Lune support as help wanted.", link: "https://github.com/lune-org/lune" }
+]} />
+
+What about CI? At `m14-ship`, Beacon Yard's `.github/workflows/ci.yml` lints and type-checks `unit/` and builds `build/beacon-yard-tests.rbxlx` from `test.project.json`, while `.github/workflows/deploy.yml` uses `scripts/publish-place.mjs` to publish places. **Beacon Yard's CI does not run cloud tests.** Running Jest-Lua automatically on every pull request requires either **run-in-roblox** (which opens Studio on a Windows or macOS runner, last updated in 2024<Cite id="gh-run-in-roblox" />) or **Open Cloud Luau Execution** (which runs a script headlessly on a Roblox server against a published place version, up to 5 minutes per task and 10 incomplete tasks per place<Cite id="rbx-luau-execution" />). Roblox published a sample pipeline for that flow (`place-ci-cd-demo`), now archived and labelled a sample<Cite id="gh-place-ci-cd" />. Module 13's <XRef to="m13-engineering-at-scale/testing-at-scale" /> expands this into contract tests, soak harnesses and headless load benchmarks.
+
+<Ask id="where-jest-runs" kind="multi" skills={["unit-tests", "ci"]} data={{
+  prompt: "Where can a Jest-Lua suite run?",
+  options: [
+    "In Studio, from the command bar in Edit mode on the built test place",
+    "On a Roblox server through Open Cloud Luau Execution",
+    "In Lune on a plain Linux CI runner",
+    "In Node.js, because it is a port of Jest"
+  ],
+  answer: [0, 1],
+  hint: "It needs the Roblox engine.",
+  explain: "Jest-Lua runs where the engine runs: Studio (in Edit mode, not Play, because it needs ModuleScript.Source / debug.loadmodule), or a headless server started by Luau Execution. Lune and Node have no Roblox engine."
+}} />
+
+</Step>
+
+<Step id="pro-habits" title="What a professional tests">
+
+<Pro>
+
+Professionals unit test rules, not wiring: prices, damage, cooldowns, state machines, data migrations, anything with arithmetic or branches. They keep rules in pure modules, pass dependencies in, mock only at the edges (DataStores, HTTP, time), and run the suite on every pull request. A failing test blocks the merge. They also write the test first for a bug report, watch it fail, then fix the code.
+
+</Pro>
+
+The Beacon Yard challenge files are already shaped like unit tests: plain functions in a learner file, and a test module that calls them with numbers. The functions do not need a player. You still press Play to start the server's Course Runner and get a pass code.
+
+<Source at="m06-drone-wrench" file="game/challenges/automated-tests.luau" start="run = function(ctx: ChallengeCtx?)" end="shield_heal_2" />
+
+<Ask id="test-first" kind="order" skills={["unit-tests", "debugging"]} data={{
+  prompt: "A player reports that 0-coin purchases succeed. Put the professional's steps in order.",
+  items: [
+    "Write a test that calls trySpend with an amount of 0 and expects false",
+    "Run it and watch it fail",
+    "Change trySpend so the test passes",
+    "Run the whole suite to check nothing else broke",
+    "Merge with the test in place"
+  ],
+  hint: "The test comes before the fix.",
+  explain: "A test that failed first proves it can catch the bug. Keeping it in the suite stops the bug from coming back."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="unit-first-spec" level={1} start="m06-drone-wrench" criteria={[
+  "You list five trySpend cases with their expected results, including 0 and a negative amount",
+  "Each case names the exact numbers, not just 'works'"
+]} hints={[
+  "Use the shop prices: Speed is 25 and Shield is 40.",
+  "Edge cases sit at the boundary: exactly enough, one short, zero."
+]}>
+
+Write, on paper or in a comment, the `it` names and `expect` lines for a `trySpend` suite.
+
+</Challenge>
+
+<Ask id="boundary-case" kind="number" skills={["unit-tests"]} data={{
+  prompt: "A player has 40 coins and buys the Shield for 40. How many coins should trySpend leave?",
+  answer: 0,
+  unit: "coins",
+  hint: "The check refuses only when coins are fewer than the amount.",
+  explain: "40 is not fewer than 40, so the spend succeeds and leaves 0. Exact balances are the classic off-by-one."
+}} />
+
+<Challenge id="unit-mock" level={2} start="m06-drone-wrench" criteria={[
+  "A saveProfile function takes the store as an argument",
+  "One test passes a mock that succeeds and checks it was called once",
+  "One test passes a mock that throws and checks the function returns false after retrying"
+]} hints={[
+  "jest.fn(function() error(\"throttled\") end) makes a mock that throws.",
+  "Count calls with toHaveBeenCalledTimes.",
+  "DataService.saveUser tries four times. Your function can take the number of attempts as an argument so the test does not wait."
+]}>
+
+Write a save function and two mocked tests for it, one for success and one for failure.
+
+</Challenge>
+
+<Challenge id="unit-tests" level={3} start="m14-ship" test="unit-tests" criteria={[
+  "trySpend buys with an exact balance and refuses zero and negative amounts",
+  "healthAfterHits uses the hit count and never goes below 0",
+  "nextPhase sends Cooldown to Idle and ignores events that do not apply",
+  "challenges/unit-tests.luau prints TEST PASS for all thirteen cases"
+]} hints={[
+  "Compare trySpend with DataService.trySpend line by line.",
+  "Two hits of 34 on 100 leave 32. Three leave 0, not -2.",
+  "The round order is Idle, Active, Cooldown, Idle."
+]}>
+
+Fix the three rules in `challenges/unit_tests_work.luau` on `m14-ship`. Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("unit-tests")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Pull rules out of services into pure functions; unit test those in unit/specs/*.spec.luau, and keep playtests for wiring.",
+  "Jest-Lua (jsdotlua/jest@3.10.0 in Beacon Yard's m14-ship) gives describe, it, expect with a dot, and jest.fn() mocks. TestEZ is archived.",
+  "Run Jest-Lua in Studio from the command bar in Edit mode (not Play) on test.project.json, or via Open Cloud Luau Execution. Beacon Yard's CI builds and type-checks the test place without running cloud tests."
+]} analogies={["datastore-vault"]} review={["which-test", "pure-or-not", "find-the-matcher-bug", "mock-gap", "where-jest-runs"]} next="m10-testing-performance/automated-tests" />
+
+<Narration>
+
+Beacon Yard's test suite proves the shop works by playing the game. It gives your character coins, buys a speed upgrade, and checks the balance. That is a good test. It also takes most of a minute.
+
+Look at the rule it checks. Refuse the spend if the amount is zero or less, or if the player has fewer coins than the price. That rule needs no player and no Play session. Give it two numbers and it gives you an answer.
+
+So pull it out. Put the rule in a small module of pure functions. Same inputs, same output, nothing else touched. The service keeps the saving and the leaderboard. The rule becomes something you can test in a millisecond.
+
+Jest-Lua is how professionals do that. You describe the thing under test, write one it block per case, and expect a value with a dot, not a colon. Edge cases matter most: exactly enough coins, one short, zero, negative.
+
+Some code talks to slow things, like the DataStore. Do not drive to the bank in another city. Pass the store in as an argument, and in the test pass a mock that answers instantly and records its calls. Then remember the mock only fails if you tell it to. Write a second mock that throws.
+
+Finally, know how Beacon Yard runs it at m14-ship. Build test dot project dot json, open it in Studio, and run unit run server from the command bar in Edit mode, not Play. Beacon Yard's CI type-checks and builds the test place without running cloud tests. TestEZ is archived. Your next lesson is the other layer: the playtests that check the wiring.
+
+</Narration>
+
+</Step>

@@ -1,0 +1,68 @@
+{
+  "glossary": [
+    {
+      "id": "unit-test",
+      "term": "Unit test",
+      "short": "A test that calls one small piece of code with chosen inputs and checks the output.",
+      "thinkOfItAs": "Testing one gear on the bench instead of driving the whole car.",
+      "body": "Unit tests run in milliseconds, need no Play session and fail with a message that points at one function. They cover rules such as prices, damage and state transitions. Integration tests (playtests) cover how the pieces are wired together.",
+      "related": ["pure-function", "test-mock", "jest-roblox"],
+      "docs": "https://roblox.github.io/jest-roblox/"
+    },
+    {
+      "id": "pure-function",
+      "term": "Pure function",
+      "short": "A function whose output depends only on its arguments and that changes nothing outside itself.",
+      "thinkOfItAs": "A calculator key: the same buttons always give the same answer.",
+      "body": "Pure functions read no globals, touch no instances, never wait and never save. That makes them trivial to unit test. Game services keep the side effects and call pure rules for the decisions.",
+      "related": ["unit-test"]
+    },
+    {
+      "id": "jest-roblox",
+      "term": "Jest-Lua",
+      "short": "The Luau port of the Jest test framework for Roblox.",
+      "thinkOfItAs": "Jest, the JavaScript test runner, rebuilt for Luau and the Roblox engine.",
+      "body": "Tests use describe, it and expect (matchers are called with a dot), jest.fn() mocks, snapshots and fake timers. Beacon Yard installs jsdotlua/jest@3.10.0 and jsdotlua/jest-globals@3.10.0 under [dev-dependencies] in wally.toml (Roblox also maintains an official upstream fork at Roblox/jest-roblox). It runs inside a Roblox engine: Studio (from the command bar in Edit mode) or Open Cloud Luau Execution.",
+      "related": ["unit-test", "test-mock"],
+      "docs": "https://roblox.github.io/jest-roblox/"
+    },
+    {
+      "id": "test-mock",
+      "term": "Mock",
+      "short": "A stand-in for a real dependency that a test controls and inspects.",
+      "thinkOfItAs": "A cardboard bank vault on your desk that answers instantly and writes down every request.",
+      "body": "Mocks replace slow or unreliable things such as DataStores, HTTP calls and time. They only fail when the test tells them to, so good suites include mocks that throw. Code can only be mocked if it receives its dependencies instead of fetching them itself.",
+      "analogy": "datastore-vault",
+      "related": ["unit-test", "jest-roblox"],
+      "docs": "https://roblox.github.io/jest-roblox/mock-functions"
+    }
+  ],
+  "tools": [
+    {
+      "id": "jest-roblox",
+      "name": "Jest-Lua",
+      "category": "Testing",
+      "what": "The Luau port of Jest (jsdotlua/jest-lua on Wally; Roblox/jest-roblox upstream): describe, it, expect, mocks, snapshots and fake timers.",
+      "why": "Unit tests for game rules that run in Studio (Edit mode) or headlessly through Open Cloud Luau Execution.",
+      "cost": "Free",
+      "licence": "MIT",
+      "platforms": ["Roblox Studio", "Open Cloud Luau Execution"],
+      "url": "https://github.com/jsdotlua/jest-lua",
+      "verify": "wally.toml lists jsdotlua/jest and jsdotlua/jest-globals under [dev-dependencies], and running unit/run.server.luau from the Studio command bar in Edit mode prints UNIT SUITE DONE.",
+      "alternatives": [
+        { "name": "TestEZ", "what": "Roblox's older BDD test library.", "when": "Legacy codebases only.", "tradeoffs": "Archived on GitHub; no further development.", "link": "https://github.com/Roblox/testez" },
+        { "name": "Hand-rolled harness", "what": "A module that prints TEST PASS or TEST FAIL, like Beacon Yard's challenges.", "when": "Small projects and learning.", "tradeoffs": "No mocks, reports or tooling." },
+        { "name": "Lune", "what": "A standalone Luau runtime.", "when": "Pure Luau tools and scripts outside the engine.", "tradeoffs": "No Roblox engine, so Jest-Lua does not run on it.", "link": "https://github.com/lune-org/lune" }
+      ]
+    }
+  ],
+  "citations": [
+    { "id": "gh-jest-roblox", "title": "Roblox/jest-roblox", "publisher": "Roblox on GitHub", "url": "https://github.com/Roblox/jest-roblox", "accessed": "2026-11-13" },
+    { "id": "jest-roblox-docs", "title": "Jest Roblox documentation", "publisher": "Roblox", "url": "https://roblox.github.io/jest-roblox/", "accessed": "2026-11-13" },
+    { "id": "gh-jest-lua", "title": "jsdotlua/jest-lua", "publisher": "jsdotlua on GitHub", "url": "https://github.com/jsdotlua/jest-lua", "accessed": "2026-11-13" },
+    { "id": "gh-testez", "title": "Roblox/testez (archived)", "publisher": "Roblox on GitHub", "url": "https://github.com/Roblox/testez", "accessed": "2026-11-13" },
+    { "id": "gh-run-in-roblox", "title": "rojo-rbx/run-in-roblox", "publisher": "Rojo on GitHub", "url": "https://github.com/rojo-rbx/run-in-roblox", "accessed": "2026-11-13" },
+    { "id": "rbx-luau-execution", "title": "Luau Execution (Open Cloud)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/reference/features/luau-execution", "accessed": "2026-11-13" },
+    { "id": "gh-place-ci-cd", "title": "Roblox/place-ci-cd-demo (archived sample)", "publisher": "Roblox on GitHub", "url": "https://github.com/Roblox/place-ci-cd-demo", "accessed": "2026-11-13" }
+  ]
+}

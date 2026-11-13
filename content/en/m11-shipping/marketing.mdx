@@ -1,0 +1,548 @@
+---
+title: "Marketing: thumbnails, ads, community"
+module: m11-shipping
+order: 8
+kind: concept
+minutes: 80
+prereqs:
+  - m11-shipping/publishing
+  - m7-money-analytics/analytics
+objectives:
+  - Prepare the icon, thumbnails and first sentence that a player sees before joining, and test thumbnails with Roblox's own tool
+  - Choose between a sponsored game ad, a search ad and a share link, and read an Ads Manager campaign before spending
+  - Use the DevForum, social links and your own community channels within Roblox's rules
+  - Map Beacon Yard's numbers to the signals Roblox's recommendations use, and set honest expectations about what marketing can and cannot do
+summary: "How a Roblox game gets found: the icon, thumbnails and description, thumbnail testing, Ads Manager sponsored and search ads, share links, the DevForum and social links, community moderation and honest expectations."
+milestone: m06-drone-wrench
+---
+
+<Narration>
+
+Open the Roblox home page and look at a game tile. You see an icon, a name, a thumbnail and a player count. That is the whole sales pitch, and you have about a second.
+
+This lesson is about that second. The publishing lesson already covered the exact pixel sizes and upload quotas for your icon and thumbnails. Here we focus on what makes a stranger click, and how Roblox tests thumbnails for you: switch on two to five thumbnails and its thumbnail personalization shows each to different players and counts who actually plays.
+
+If you want to pay for traffic, Ads Manager is the tool. A sponsored game ad puts your thumbnail on the home page. A search ad matches up to ten keywords. You choose a goal, an audience, a budget and up to ten thumbnails, and moderation reviews it first. Converting Robux into ad credit cannot be undone.
+
+Outside Roblox, use share links, one per channel, so you can see which one works. The DevForum has rules against advertising, but its Bulletin Board shares updates. Social links need an age check at sixteen, and you may not paste them inside the game.
+
+Be honest with yourself. Marketing brings people to the door. It does not make them stay. Fix the first minute of play before you pay anybody to see it.
+
+</Narration>
+
+<Step id="front-gate" title="One second at the gate">
+
+Scroll the Roblox home page and every game is the same few things: an icon, a name, a thumbnail and a player count. A player decides from those before they read a word of your description. The publishing lesson (<XRef to="m11-shipping/publishing#store-page" />) already lists the exact dimensions and upload quotas for icons and thumbnails<Cite id="rbx-icons" /><Cite id="rbx-thumbnails" />; here we focus on what earns the click.
+
+<Analogy id="experience-campus" stage="use" />
+
+Think of the experience page as the campus gate. The sign is what people see from the road. If the sign does not say which building is worth visiting, nobody walks in. This lesson is about that sign, and about who you tell about the campus.
+
+<Ask id="gate-roles" kind="match" skills={["marketing"]} data={{
+  prompt: "Match each part of a home-page game tile to what it communicates in the first second.",
+  pairs: [
+    ["Icon", "Recognisable mark that must stay readable even when shrunk small"],
+    ["Thumbnail", "Wide gameplay frame showing what the player will actually do"],
+    ["First sentence of description", "Plain-word summary of the genre and loop in about 160 characters"],
+    ["Player count", "Live social proof of whether servers are active right now"]
+  ],
+  hint: "Think about what a stranger sees on the tile before opening the full page.",
+  explain: "Each element has a distinct job: the icon identifies the game at small sizes, the thumbnail shows real play, the first line explains the loop, and the player count signals activity."
+}} />
+
+</Step>
+
+<Step id="store-page" title="The experience page for Beacon Yard">
+
+The Publish dialog from the publishing lesson is where the name and description begin. Everything else on the page grows from these two fields, so write them for a stranger.
+
+<Shot id="basic-info" src="/media/marketing/01-basic-info.png" app="studio" hotspots="/media/marketing/01-basic-info.hotspots.json" tour alt="Studio's Publish Experience dialog on the Basic Info page, showing the Name field, the Description field, the Devices row and the Next button.">
+The first page of the Publish dialog. Select a pin to read what each field does for a player.
+</Shot>
+
+Roblox shows the first 160 or so characters of a description on search results and in the mobile app until the player expands it. Roblox's own guide for descriptions says to put the title, the genre and the most unusual feature in that first sentence<Cite id="rbx-descriptions" />. That page is labelled experimental and meant for select creators, so treat it as a good habit, not a ranking rule. The publishing lesson already warns against renaming often and stuffing keywords<Cite id="rbx-publish-games" />; <XRef to="m11-shipping/publishing#store-page" /> has the icon and thumbnail steps in full.
+
+Beacon Yard is a small game with a clear loop: collect coins from pads, defend the beacon from a drone, and spend coins in the shop. Say that.
+
+<Ask id="hook-line" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Which first sentence for Beacon Yard's description does the most work?",
+  options: [
+    "Beacon Yard is a fun action game to play with friends!",
+    "Beacon Yard is a round-based coin collector: grab coins from pads, hit the drone with your wrench and spend them before the next drill.",
+    "Welcome! Please like, favourite and follow for updates.",
+    "The best game on Roblox, now with a drone."
+  ],
+  answer: 1,
+  why: [
+    "This line is generic and could describe any game, so it tells a browsing player very little.",
+    "It names the genre and what the player does with pads, the drone, the wrench and the shop.",
+    "This line asks for something before giving anything, so it wastes the first sentence.",
+    "A boast with no detail says nothing about what the game is or what a player does."
+  ],
+  hint: "Which sentence names the genre and something a player does?",
+  explain: "The second line names the loop in plain words: pads, drone, wrench and shop. The others could describe any game, or ask for something before giving anything."
+}} />
+
+<Ask id="beacon-thumb" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Which thumbnail follows Roblox's rules for Beacon Yard?",
+  options: [
+    "A 16:9 capture of the yard at dusk with the beacon lit and the drone in frame, and nothing important along the bottom edge",
+    "A render of a stadium and a racing car, because racing games are popular",
+    "A capture with the words FREE ROBUX across it",
+    "A square image of the drone, stretched to fit"
+  ],
+  answer: 0,
+  why: [
+    "It is 16:9, shows what players really see and keeps key items away from the bottom edge.",
+    "A thumbnail must show the actual game, and a racing image would mislead players.",
+    "A free item claim is not allowed, because thumbnails must be accurate.",
+    "A stretched image breaks the 16:9 rule and looks distorted."
+  ],
+  hint: "A thumbnail should show what a player will really see, in the right shape.",
+  explain: "Thumbnails must be relevant and accurate, 16:9, and keep key elements away from the bottom, where the player count can cover them. Claims such as free items are not allowed."
+}} />
+
+</Step>
+
+<Step id="thumbnail-tests" title="Let players vote with their thumbs">
+
+Roblox calls its thumbnail test **thumbnail personalization**. You switch on 2 to 5 thumbnails. Roblox shows each to a random set of players, counts the **qualified play through rate** (qualified plays divided by impressions), and then shows the winner of each group more often, while still giving the others a little traffic<Cite id="rbx-thumbnails" />. It is not a classic A/B test with a fixed end. Roblox says to keep several thumbnails active, because a thumbnail you removed early might have become the second best.
+
+<Alternatives items={[
+  { name: "Thumbnail personalization", what: "Roblox's built-in test for the 2 to 5 active home page thumbnails.", when: "Always, for the home page tile. It costs nothing.", tradeoffs: "It decides for you and has no fixed end. Read the table, do not wait for a verdict.", link: "https://create.roblox.com/docs/production/publishing/thumbnails" },
+  { name: "Experiments", what: "Roblox's A/B tests inside the experience: up to two variants and a control, over 14 to 60 days.", when: "Onboarding, prices and other in-game changes that you can put behind a config value.", tradeoffs: "Needs enough players to see a small difference. It cannot test the icon or the store page.", link: "https://create.roblox.com/docs/production/experiments" },
+  { name: "Ad creatives in a campaign", what: "Up to 10 thumbnails in one Ads Manager campaign, shown evenly across players.", when: "When you are paying for traffic anyway and want to compare images fast.", tradeoffs: "You pay for the learning, and it measures ad clicks, not the organic home page.", link: "https://create.roblox.com/docs/production/promotion/ads-manager" },
+  { name: "Asking people", what: "Show two images to ten friends or a Discord server and ask which they would click.", when: "Before you have traffic at all.", tradeoffs: "Small, friendly and biased. Good for catching mistakes, not for picking a winner." }
+]} />
+
+Read the table the way it is meant to be read. The numbers below are made up, but the habit is real: a high rate on very few impressions proves little.
+
+<Run id="thumb-rates" expect={`dusk yard: 4.0% (enough)
+drone close-up: 5.0% (enough)
+text banner: 6.8% (too few impressions)`}>
+
+```luau
+-- Made-up numbers for three Beacon Yard thumbnails.
+local thumbs = {
+	{ name = "dusk yard", impressions = 2400, plays = 96 },
+	{ name = "drone close-up", impressions = 2300, plays = 115 },
+	{ name = "text banner", impressions = 310, plays = 21 },
+}
+local MIN_IMPRESSIONS = 1000
+
+for _, t in thumbs do
+	local rate = t.plays / t.impressions
+	local verdict = if t.impressions < MIN_IMPRESSIONS then "too few impressions" else "enough"
+	print(string.format("%s: %.1f%% (%s)", t.name, rate * 100, verdict))
+end
+```
+
+</Run>
+
+<Ask id="thumb-verdict" kind="mcq" skills={["marketing"]} data={{
+  prompt: "In that table, which statement is safe?",
+  options: [
+    "The text banner is the best thumbnail, because 6.8% is the highest rate",
+    "The drone close-up leads the two thumbnails that have enough impressions, and the text banner needs more traffic",
+    "The dusk yard should be removed now, because it is not first",
+    "Nothing can be said until all three have exactly the same impressions"
+  ],
+  answer: 1,
+  why: [
+    "The 6.8% rests on only 310 impressions, below the floor, so it cannot be called the best yet.",
+    "The close-up leads the two thumbnails that pass the impression floor, and the banner needs more traffic.",
+    "Being second is not a reason to cut the dusk yard, because it is still being compared fairly.",
+    "Equal counts are not needed, as long as each thumbnail passes the impression floor."
+  ],
+  hint: "Which rows pass the 1000 impression floor?",
+  explain: "Two thumbnails have enough impressions, and the close-up leads them at 5.0% against 4.0%. The banner's 6.8% rests on 310 impressions, so keep it active and wait."
+}} />
+
+</Step>
+
+<Step id="recommendations" title="How Home decides who sees you">
+
+Most players find games on Home, in the **Recommended for You** sort. Roblox's Discovery guide says it works in two stages: it picks a set of games a player might enjoy from signals like engagement, retention and monetization, then ranks them for that player<Cite id="rbx-discovery" />. The signals, in the guide's order:
+
+- **Most important:** play through rate (how many who see you in the sort play), first play bounce rate (leaving after a short first session, a negative signal), play days per user, and playtime per user (counted up to 60 minutes a day).
+- **Important:** intentional co-play days (coming back to play with friends), qualified play sessions, spend days and Robux spent per user.
+
+Two rules change how you read them. Every signal is measured only on players who arrived **organically from Recommended for You**. Players from ads, search, friends or social links can get you considered sooner, but their behaviour is not counted in the ranking. And genre is not a ranking factor. Accurate genre tags still matter, because a player who expected something else bounces<Cite id="rbx-discovery-faq" />.
+
+Home has other doors too: Continue Playing, Friends, Sponsored and curated sorts such as Standout Games, plus search and the Discover page's top charts and trending sorts<Cite id="rbx-discovery" />.
+
+<Ask id="signal-match" kind="match" skills={["marketing", "analytics", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard number to the recommendation signal it feeds.",
+  pairs: [
+    ["New players who leave before the FirstCoin funnel step", "First play bounce rate"],
+    ["Rounds played per visit, at 48 seconds a round", "Playtime per user"],
+    ["Players who come back on day 2, 3 and 7", "Play days per user"],
+    ["Friends who come back to play in the same server", "Intentional co-play days per user"],
+    ["Days on which a player buys a Coin Pack", "Spend days per user"]
+  ],
+  hint: "Read each signal's name literally.",
+  explain: "The onboarding funnel shows bounce, round count shows playtime, returning days show play days, playing with friends shows co-play, and Coin Pack purchases show spend days. Roblox computes the signals itself; Beacon Yard's funnel and economy events tell you why one of them moved."
+}} />
+
+<BuildAlong from="m14-ship" files={["src/server/Analytics.luau"]}>
+
+<Do expect="The Home Recommendations tab opens. On a private test copy it is probably empty, because nobody arrives from Recommended for You.">
+
+On the Creator Hub, open your Beacon Yard copy's **Analytics**, then **Acquisition**, and select the **Home Recommendations** tab.
+
+</Do>
+
+<Do expect="A short note maps each most-important signal to a Beacon Yard number you can watch today, such as the FirstCoin step for bounce.">
+
+Write down which of Beacon Yard's own numbers you will watch for each of the four most important signals.
+
+</Do>
+
+<Do expect="A genre and subgenre that a player reading only the tag would expect correctly, plus two surfaces to aim for first, with a reason for each.">
+
+Pick the genre you would tag Beacon Yard with, and the two discovery surfaces you would aim for first (for example search terms, Standout Games or Recommended for You).
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="genre-and-bounce" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Roblox's Discovery FAQ says genre is not a ranking factor. Why does tagging Beacon Yard with an inaccurate genre still hurt its Home performance?",
+  options: [
+    "Players expecting a different kind of game leave within the first minute, raising first play bounce rate",
+    "Roblox immediately suspends any game whose genre changes",
+    "Search ignores titles when a genre is set",
+    "Thumbnails stop personalizing when a genre is wrong"
+  ],
+  answer: 0,
+  why: [
+    "Misled players bounce quickly on first play, and first play bounce rate is one of the most important negative ranking signals.",
+    "Inaccurate genre tags hurt through player behaviour rather than an automatic suspension.",
+    "Search still matches titles and descriptions regardless of genre.",
+    "Thumbnail personalization still runs, though click-through and playtime suffer when expectations clash."
+  ],
+  hint: "What happens when a player clicks expecting a racing game and lands in a beacon defence yard?",
+  explain: "Even though genre itself is not a direct ranking factor, wrong expectations drive up first play bounce rate, which directly hurts Recommended for You ranking. Module 15's Launch and the first 30 days tests Retrieval vs Ranking with real launch-week ad cohorts."
+}} />
+
+</Step>
+
+<Step id="ads-manager" title="Paying for traffic: Ads Manager">
+
+**Ads Manager** is Roblox's self-service advertising tool, at create.roblox.com/advertise<Cite id="rbx-ads-manager" />. For full launch-week budget math (cost per play vs value per play, Retrieval vs Ranking cohorts, and when to pause spend), continue with <XRef to="m15-running-a-hit/launch-and-first-30-days" /> in Module 15. To use it you must be 13 or older with a verified email address. A card needs an account holder of 18 or more. Anyone 13 or older can instead convert Robux into **ad credit**, and that conversion is permanent: the credit can only be spent on ads.
+
+The products that advertise a game, as Roblox names them today<Cite id="rbx-advertise" />:
+
+- **Sponsored games:** your thumbnail in the Sponsored category on the Home page.
+- **Search ads:** your game at the top of search results when a player searches an exact keyword match. You pick up to 10 keywords for each ad set.
+- **Immersive portal ads:** a door inside other creators' games that teleports players into yours.
+- **Sponsored items** are for avatar items, not games.
+
+A campaign has one **goal** (Plays, Earnings, which Roblox marks as limited, or Qualify for Kids and Select), an **audience**, a **budget** (daily or lifetime), a **schedule** and up to 10 **creatives**, which are your thumbnails. Goal, audience and budget type are fixed once it is published.
+
+<Pro>
+
+Studios start with a small daily budget, one goal and several thumbnails, then pause the weak thumbnails and keep the strong ones. They give each campaign a LaunchData tag, so the game can tell ad players from organic players, and they judge it against retention, not just plays.
+
+</Pro>
+
+<Ask id="credit-permanent" kind="mcq" skills={["marketing"]} data={{
+  prompt: "You are 15 and want to run a campaign. How can you pay, and what is the catch?",
+  options: [
+    "Convert Robux to ad credit, which cannot be turned back into Robux",
+    "Add a debit card, which any account can do",
+    "Ask Roblox to bill you later",
+    "You cannot, because Ads Manager is for 18 and over"
+  ],
+  answer: 0,
+  why: [
+    "Anyone 13 or older can convert Robux to ad credit, and the conversion cannot be reversed.",
+    "A card needs an account holder of 18 or more, so a 15 year old cannot add one.",
+    "The two ways to pay are ad credit and a card, and neither one is billed later.",
+    "Ads Manager opens to ages 13 and up through ad credit, so the age limit is not 18 for everything."
+  ],
+  hint: "Cards are for adults. What is the other payment tab?",
+  explain: "Anyone 13 or older can buy ad credit with Robux, and the conversion is permanent. Adding a card needs an account holder of 18 or more."
+}} />
+
+</Step>
+
+<Step id="read-a-campaign" title="Reading a campaign before you spend">
+
+Most of the choices are about who sees the ad. **All Players** reaches anyone. **New Players** reaches people who never played or have not in 180 days. **Recent Players** (played in the last 30 days) is only open to games with at least 10,000 recent players, and **Lapsed Players** (30 to 180 days ago) needs at least 20,000. A game below both counts has two audiences available.
+
+Moderation reviews every ad, and moderation is typically completed within 48 hours. You can cancel up to 6 hours before the start. Impressions and clicks are live, but plays and earnings are attributed for up to 30 days and can take 48 hours to appear, so judge a campaign after the numbers have settled<Cite id="rbx-ads-manager" />.
+
+Roblox also warns that campaigns for games that are not unique can get no spend and no conversions. Beacon Yard is a course project built to be copied, so it is exactly the kind of game that warning describes. Practise on a test experience, do not run ads for the course build, and never advertise a game you do not own the rights to.
+
+<Ask id="audience-small" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Beacon Yard had 600 players in the last 30 days and 400 players who played 30 to 180 days ago and have not returned. Which audiences can you choose for a campaign?",
+  options: [
+    "All Players or New Players",
+    "Recent Players, because 600 is a lot",
+    "Lapsed Players, because it is the cheapest",
+    "None of them, because audiences need a verified game"
+  ],
+  answer: 0,
+  why: [
+    "600 recent players and 400 lapsed players are both below the thresholds, which leaves All Players and New Players.",
+    "Recent Players needs 10,000 recent players, and 600 is far below that.",
+    "Lapsed Players needs 20,000 lapsed players, and 400 is far below that, whatever it costs.",
+    "Audiences depend on player counts, so no verification step blocks you from these two."
+  ],
+  hint: "Recent Players needs 10,000 recent players, and Lapsed needs 20,000 lapsed players.",
+  explain: "Recent Players needs 10,000 recent players and Lapsed Players needs 20,000 lapsed players. Each count is checked on its own, so a low recent count alone would not rule out Lapsed Players. Here both counts are below their thresholds, so All Players and New Players are the two audiences left."
+}} />
+
+<Alternatives title="Which paid product for a game" items={[
+  { name: "Sponsored game ad", what: "Your thumbnail in the Sponsored category on the Home page.", when: "To introduce the game to browsing players, with a goal of Plays.", tradeoffs: "Players are not looking for you, so the thumbnail does all the work.", link: "https://create.roblox.com/docs/production/promotion/ads-manager" },
+  { name: "Search ad", what: "Your game at the top of results for up to 10 exact keywords.", when: "When players already search for what you make, such as a genre or a name.", tradeoffs: "Exact keyword matches only, and you cannot narrow the audience.", link: "https://create.roblox.com/docs/production/promotion/ads-manager" },
+  { name: "Immersive portal ad", what: "A door inside other creators' games that teleports players to yours.", when: "When your game suits the crowd of the games that carry the ads.", tradeoffs: "It is a different product with its own campaign setup and audience.", link: "https://create.roblox.com/docs/production/monetization/immersive-ads" }
+]} />
+
+<Ask id="goal-match" kind="match" skills={["marketing"]} data={{
+  prompt: "Match each Ads Manager campaign goal or ad product to what it is for.",
+  pairs: [
+    ["Plays", "Reach players likely to start a session"],
+    ["Earnings (limited)", "Reach players likely to spend Robux in your game"],
+    ["Qualify for Kids and Select", "Add Highly Engaged Players toward the threshold, then stop"],
+    ["Search ads", "Match up to 10 exact keywords in game search"]
+  ],
+  hint: "Three of these are campaign goals; Search ads is the keyword ad product.",
+  explain: "Plays is broad traffic, Earnings aims at spenders, and Qualify for Kids and Select stops itself at the threshold. Search ads are the keyword product."
+}} />
+
+</Step>
+
+<Step id="share-links" title="Telling people outside Roblox">
+
+Not every player comes from the Home page. A **share link** is a trackable link to your game. You can make as many as you like for a game you own, one for each place you post it, and each reports how many new players it brought and which channel brought the most engaged ones<Cite id="rbx-share-links" />. You can also attach **LaunchData** to a link or an ad, a short piece of text the server reads when the player joins with `player:GetJoinData().LaunchData`.
+
+LaunchData appears in the join URL. Anyone can copy it and share it, so it is a label, not a password.
+
+<Ask id="launch-data-perk" kind="mcq" skills={["marketing", "security"]} data={{
+  prompt: "A campaign's LaunchData is spring. You decide to grant 50 free coins (the size of Config.COIN_PACK_COINS) to anyone who joins with it. What is the problem?",
+  options: [
+    "Anyone who copies the join URL gets the coins, so the server must grant it once per saved profile",
+    "LaunchData cannot be read on the server",
+    "Coins can only come from CoinService",
+    "There is no problem, because Roblox checks the link"
+  ],
+  answer: 0,
+  why: [
+    "LaunchData is public, so anyone with the URL gets the coins unless the server grants it once per profile.",
+    "The server can read LaunchData, and the real trouble is that anyone can send it.",
+    "Which service holds the coin code is not the problem, since the real risk is anyone claiming the perk repeatedly.",
+    "Roblox does not check what a link grants, and the URL can be copied by anyone."
+  ],
+  hint: "Think about the Coin Pack receipt: what stops the same purchase from paying twice?",
+  explain: "LaunchData is public. Treat the perk like a receipt: write a flag into the saved profile when it is granted, so the same player cannot claim it twice, and keep the amount small."
+}} />
+
+<BuildAlong from="m06-drone-wrench" files={[]}>
+
+<Do expect="A new link appears in the Experience Links list with the campaign name you typed.">
+
+In Creator Hub, open **Creations**, then **Share Links**, then **Experience Links**, and choose **Create link**. Pick your test experience, name the campaign discord-test, and generate the link.
+
+</Do>
+
+<Do expect="The link reports LaunchData discord-test, and a second link made the same way for another channel has a different name.">
+
+Turn on **Use custom LaunchData** and enter a short label. Make a second link named reddit-test with its own label, so you could tell the two channels apart.
+
+</Do>
+
+<Do expect="The Thumbnails page shows your active thumbnails and a banner for thumbnail personalization.">
+
+Open your experience's start place, choose **Thumbnails**, and on the **Home Page** tab choose **Edit active thumbnails**. Activate two thumbnails, save, and start personalization.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="community" title="The DevForum, socials and your own corner">
+
+The **DevForum** is where Roblox developers talk to each other and to Roblox staff, and it has rules about promotion: no asking for or offering investment, and no soliciting developers or staff to advertise things<Cite id="df-rules" />. Use it for what it is for. **Creations Feedback** asks for feedback on a project, and the **Bulletin Board** is where you share updates with your own communities, such as patch notes. In the Bulletin Board, only links to a short list of sites (YouTube, Discord, X, Twitch, GitHub and a few others) are allowed.
+
+**Social links** connect your game page to Discord, YouTube or other outside communities, following the age-verification and placement rules covered in <XRef to="m11-shipping/safety-compliance#social-links" /><Cite id="rbx-social-links" />. Keep the actual links on the game page and only point to them from inside the game.
+
+<Alternatives items={[
+  { name: "Roblox's own channels", what: "Experience events, notifications, share links, a Roblox community (group) and its wall.", when: "Always. They reach players where they already are, with no extra account.", tradeoffs: "You can only talk to people who already found the game.", link: "https://create.roblox.com/docs/production/promotion/advertise" },
+  { name: "Discord and YouTube", what: "Your own server or channel linked from the game page.", when: "Once you have players who want updates, bug reports and a place to talk.", tradeoffs: "You moderate it yourself, and Roblox's rules do not cover what happens there." },
+  { name: "Paid creators and influencers", what: "Pay a content creator to show your game.", when: "A funded launch with a budget to match.", tradeoffs: "It is advertising, so you must follow Roblox's Advertising Standards and disclose it in a way players understand.", link: "https://create.roblox.com/docs/production/promotion/advertise" }
+]} />
+
+<Ask id="social-text" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Beacon Yard's HUD wants to point players to your Discord. Which text is allowed in the game?",
+  options: [
+    "Join our Community Server. Links on our game's page",
+    "Join us at discord.gg and the invite code",
+    "Follow for merch on a social site's address",
+    "Send bug reports to a personal email address"
+  ],
+  answer: 0,
+  why: [
+    "A pointer to the game page is allowed, because the verified social links live there.",
+    "A typed address or invite code inside the game is not allowed.",
+    "Promoting merch with a typed social address inside the game breaks the same rule.",
+    "An email address inside the game shares personal contact details, which is not allowed."
+  ],
+  hint: "The rule is about where the link lives, not about Discord.",
+  explain: "Roblox allows a pointer to the game page, where the verified social links live. A typed address or email inside the game is not allowed."
+}} />
+
+</Step>
+
+<Step id="moderation" title="Looking after the people who arrive">
+
+A community is also work. The Community Standards apply to every experience, and **Bans** in Creator Hub is your tool: open the experience, choose **Bans** under Moderation, add a numeric user ID, give a public and a private reason, and decide whether to include alt accounts<Cite id="rbx-bans" />. The public reason is what the player sees when they try to join. Roblox has also announced **Ban Lists** to let you moderate players across several games at once; check Creator Hub Moderation for current availability<Cite id="df-recap-nov-13" />.
+
+Player-written text, like a "name your yard" field, is filtered on the server before others see it. That rule is in <XRef to="m4-gameplay/players-teams-chat" />, and the age and policy rules that sit above it are in <XRef to="m11-shipping/safety-compliance" />. When your game has a version to ship, <XRef to="m11-shipping/live-ops" /> covers how to tell players what changed.
+
+<Ask id="ban-needs" kind="mcq" skills={["marketing"]} data={{
+  prompt: "You want to ban a player from your experience in Creator Hub. What do you need to enter?",
+  options: [
+    "Their numeric user ID, and a public and a private reason",
+    "Only their display name",
+    "Their email address",
+    "Nothing, because bans are automatic"
+  ],
+  answer: 0,
+  why: [
+    "The dashboard asks for numeric user IDs and a public and a private reason.",
+    "Display names can change, so the dashboard needs the numeric ID instead.",
+    "An email address is not how Roblox identifies a player, and the form does not ask for it.",
+    "Bans are decided by you in the dashboard, and they are not automatic."
+  ],
+  hint: "Display names can change. What does not?",
+  explain: "The dashboard asks for numeric user IDs and a public and private reason. You can also choose to apply the ban to known alt accounts."
+}} />
+
+</Step>
+
+<Step id="honest" title="Honest expectations">
+
+Marketing brings people to the door. It does not make them stay. Roblox's own advertising page says games that run ads saw 150% more impressions, 24% more plays and 16% more playtime, and describes one top-100 game where sponsored ads bring up to 10% of plays<Cite id="rbx-advertise" />. Those are Roblox's numbers for games that already worked. They do not say what a new game with 600 players should expect, and Roblox publishes no average.
+
+So the order matters. A game that loses most new players in the first minute wastes every ad. Beacon Yard's onboarding funnel (Joined, FirstCoin, StartedDrill, SurvivedDrill, FirstPurchase) shows where players stop, and you read it before you pay for traffic.
+
+And remember that even when an ad fills the campus gate, Roblox does not funnel every visitor into one building:
+
+<Analogy id="experience-campus" stage="break" />
+
+<Ask id="campus-break" kind="mcq" skills={["marketing"]} data={{
+  prompt: "An ad sends a hundred players to Beacon Yard in an hour. Where do they all end up?",
+  options: [
+    "Spread across servers, each a separate copy that knows nothing about the others",
+    "In one shared server, because they came from the same ad",
+    "In the lobby, always",
+    "Wherever the ad's LaunchData says"
+  ],
+  answer: 0,
+  why: [
+    "Roblox runs many copies of the place, so players spread across servers that do not know about each other.",
+    "Players from one ad do not share a server, because each lands wherever there is room.",
+    "The lobby is a separate place and players are not sent there by default.",
+    "LaunchData carries information to the server and does not choose which copy a player joins."
+  ],
+  hint: "Roblox runs many copies of one place.",
+  explain: "A campus has one of each building, but Roblox runs many copies of the same place. Players from one ad land on whichever server has room, so a crowd does not mean a full server."
+}} />
+
+<Ask id="order-first" kind="order" skills={["marketing", "analytics"]} data={{
+  prompt: "Put these in the order a careful team does them.",
+  items: [
+    "Read the onboarding funnel and fix the step where most players stop",
+    "Write a first sentence and make an accurate icon and thumbnails",
+    "Turn on 2 to 5 thumbnails and read the table once there are impressions",
+    "Run a small, capped campaign with a LaunchData tag and compare it to organic players"
+  ],
+  hint: "Free and reversible first. Paid last.",
+  explain: "Fix the first minute, make an honest store page, test the thumbnails for free, then pay a small amount and compare the paid players against organic ones."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="store-copy" level={1} start="m06-drone-wrench" criteria={[
+  "A first sentence of 160 characters or fewer that names the genre and one thing a player does",
+  "An icon at 512 by 512 that you checked at 150 by 150",
+  "Two 16:9 thumbnail images of real Beacon Yard gameplay, with nothing important along the bottom edge"
+]} hints={[
+  "Use Studio's free camera, Left Shift and P in a solo test, to frame a capture.",
+  "Shrink the icon on screen to 150 pixels and check that the beacon is still readable."
+]}>
+
+Prepare the store page assets for your own test experience. Do not make claims the game cannot keep.
+
+</Challenge>
+
+<Ask id="practice-check" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Your two share links each bring 40 new players in a week. What can you say?",
+  options: [
+    "Both channels brought the same number of new players; compare how long those players stayed before choosing one",
+    "Both channels are equally good",
+    "The first channel is better, because it was made first",
+    "Nothing, because share links cannot be compared"
+  ],
+  answer: 0,
+  why: [
+    "Equal arrivals say nothing about quality, so compare how long each channel's players stayed.",
+    "Equal arrivals are only the first number, since the channels could still differ in engagement.",
+    "Being made first has no bearing on how many players stay.",
+    "The Acquisition view does compare channels, so the data can be compared."
+  ],
+  hint: "Arrivals are only the first number. What does the Acquisition view also show?",
+  explain: "Equal arrivals say nothing about quality. The Acquisition data also separates how engaged each channel's players were, so compare that before you spend more effort on one."
+}} />
+
+<Challenge id="channel-links" level={2} start="m06-drone-wrench" criteria={[
+  "Two share links with different campaign names and different LaunchData",
+  "A server-side handler that reads player:GetJoinData().LaunchData and only records a count, with no coin grant",
+  "A short note on which of the two channels you expect to bring more engaged players, and why"
+]} hints={[
+  "Read the launch data on the server when the player joins, never trust a client to report it.",
+  "Record the count as an attribute or an analytics event, then look at the Acquisition tab."
+]}>
+
+Set up two channels you could really use and make the game able to tell them apart.
+
+</Challenge>
+
+<Challenge id="marketing" level={3} start="m14-ship" test="marketing" criteria={[
+  "playThroughRate divides qualified plays by impressions and returns 0 when nobody has seen the thumbnail",
+  "leader waits for enough impressions on both thumbnails and keeps testing on a tie",
+  "personalizationReady is true only for 2 to 5 active thumbnails",
+  "joinedFromCampaign is true only when the LaunchData matches exactly",
+  "challenges/marketing.luau prints TEST PASS for all fifteen cases"
+]} hints={[
+  "A thumbnail with no impressions has no rate yet. Return 0 before you divide.",
+  "Check the impression floor before you compare rates.",
+  "LaunchData may be missing, and so may the whole join table."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then fix the four rules in `challenges/marketing_work.luau`. They are the arithmetic behind the Run above.
+
+Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("marketing")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "A player sees an icon, a name, a thumbnail and a player count first; make them accurate and the right size.",
+  "Thumbnail personalization tests 2 to 5 thumbnails for free. Ads Manager buys traffic with a goal, an audience, a budget and up to 10 creatives, and Robux converted to ad credit cannot come back.",
+  "Share links and LaunchData tell you where players came from, but LaunchData is public. Marketing brings people to the door; retention is what keeps them."
+]} analogies={["experience-campus"]} review={["hook-line", "thumb-verdict", "launch-data-perk", "campus-break"]} next="m11-shipping/career" />
+
+</Step>

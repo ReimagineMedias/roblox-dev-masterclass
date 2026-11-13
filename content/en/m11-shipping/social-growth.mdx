@@ -1,0 +1,494 @@
+---
+title: "Social growth: invites, referrals, notifications and events"
+module: m11-shipping
+order: 7
+kind: concept
+minutes: 75
+prereqs:
+  - m11-shipping/live-ops
+  - m6-data-multiplayer/profilestore
+  - m3-client-server/security
+objectives:
+  - Offer an invite prompt at the right moment with SocialService and ExperienceInviteOptions, and read LaunchData on the server
+  - Pay a friend referral once, after real play, without trusting ReferredByPlayerId
+  - Send a personal experience notification through Open Cloud, and say who can receive it and how often
+  - Publish Scrap Rush as an experience event and let players RSVP from inside the game
+summary: "Grow a Roblox game through its players: a Call your crew invite prompt with LaunchData, a referral reward that pays once, opt-in experience notifications through Open Cloud, and Scrap Rush as an experience event with in-game RSVP."
+milestone: m14-ship
+---
+
+<Narration>
+
+You lose a drill in Beacon Yard. The drone caught you at second thirty-eight, the survival bonus went to someone else, and you are standing at the gate with nothing to show for it. That moment is the best time in the whole game to ask: want to call your crew?
+
+Most players find a Roblox game because a friend is already in it. Roblox gives you four tools for that. An invite prompt lets a player send friends a notification that drops them straight into the game, with a short note called launch data attached. The friend referral system tells your server who invited whom, so you can reward both players. Experience notifications let you ping a player who opted in, at most once a day, with something personal they can act on. And experience events put Scrap Rush on the game page with a Notify Me button.
+
+Each tool has a trap. Join data arrives with the joining player, so a reward paid on join alone gets farmed with spare accounts. A notification that reads like an advert gets dismissed, and Roblox delivers fewer of them. An RSVP prompt fails once the event has started.
+
+In this lesson you place each tool in Beacon Yard, write the rules that keep them honest, and test those rules without publishing anything.
+
+</Narration>
+
+<Step id="lost-drill" title="A lost drill is an invitation">
+
+At `m14-ship`, the end of a drill pays only the players who are still standing:
+
+<Source at="m14-ship" file="game/src/server/RoundService.luau" start="local function awardSurvival()" end='BadgeAwards.award(player, "FIRST_DRILL")' />
+
+Everyone whose `Humanoid.Health` is 0 gets nothing. That player is now the person most likely to want help, and the least likely to want a pop-up in the middle of a fight. Roblox gives you four ways to turn players into new players, and each one fits a different moment:
+
+<Diagram id="social-loop" title="Beacon Yard's social loop" desc="Six boxes in a loop. A lost drill on the server leads to a Call your crew button on the client, then a friend joins, finishes a first drill on the server, the referral pays both players in saved data, and an opt-in notification brings the inviter back." width={480} height={250} caption="One loop, four Roblox features: an invite prompt, a referral, a notification and, around it all, the Scrap Rush event.">
+<Node id="lost" x={10} y={20} w={130} h={56} side="server" label="Lost drill" sub="no bonus" />
+<Node id="call" x={175} y={20} w={130} h={56} side="client" label="Call your crew" sub="invite prompt" />
+<Node id="join" x={340} y={20} w={130} h={56} side="client" label="Friend joins" sub="join data" />
+<Node id="drill" x={340} y={174} w={130} h={56} side="server" label="First drill" sub="proof of play" />
+<Node id="pay" x={175} y={174} w={130} h={56} side="data" label="Referral pays" sub="once, saved" />
+<Node id="ping" x={10} y={174} w={130} h={56} side="shared" label="Notification" sub="opt-in, 1 a day" />
+<Edge from="lost" to="call" side="client" />
+<Edge from="call" to="join" side="client" />
+<Edge from="join" to="drill" side="server" label="plays" />
+<Edge from="drill" to="pay" side="data" />
+<Edge from="pay" to="ping" side="shared" />
+<Edge from="ping" to="lost" side="shared" label="returns" />
+</Diagram>
+
+<Ask id="four-channels" kind="match" skills={["social-growth"]} data={{
+  prompt: "Match each Roblox feature to what it does for Beacon Yard.",
+  pairs: [
+    ["Invite prompt", "Lets a player who just lost a drill send friends a join notification"],
+    ["Friend referral", "Tells the server who invited the new player, so both can be rewarded"],
+    ["Experience notification", "Pings one opted-in player about something personal, at most once a day"],
+    ["Experience event", "Puts Scrap Rush on the game page with a Notify Me button"]
+  ],
+  hint: "Two of them happen inside the game, two reach players who are away.",
+  explain: "Invites and referrals work while friends are together in the game. Notifications and events reach players who are not playing right now."
+}} />
+
+</Step>
+
+<Step id="invite" title="The Call your crew button">
+
+An invite prompt is a Roblox window, shown to one player, that lists their friends with **Invite** buttons. Invited friends get a notification that joins them straight into the game<Cite id="rbx-invite-prompts" />. It takes two calls on the client:
+
+1. `SocialService:CanSendGameInviteAsync(player)` says whether this player may invite on this platform. It is a network call, so wrap it in `pcall`.
+2. `SocialService:PromptGameInvite(player, options)` opens the prompt. `options` is an `ExperienceInviteOptions` object<Cite id="rbx-socialservice" />.
+
+```luau
+local SocialService = game:GetService("SocialService")
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+
+local options = Instance.new("ExperienceInviteOptions")
+options.PromptMessage = "Call your crew for the next drill"
+options.LaunchData = "crew"
+
+local function callCrew()
+	local ok, canSend = pcall(function()
+		return SocialService:CanSendGameInviteAsync(player)
+	end)
+	if ok and canSend then
+		SocialService:PromptGameInvite(player, options)
+	end
+end
+```
+
+`ExperienceInviteOptions` has four properties. `PromptMessage` is the text the sender sees (Roblox hides it if it overflows the window). `InviteUser` targets one friend by user id. `InviteMessageId` points at a notification string you write in Creator Hub, which must contain `{experienceName}`. `LaunchData` is a note of up to 200 characters that the friend's join carries into the game.
+
+<Ask id="invite-when" kind="mcq" skills={["social-growth", "beacon-yard"]} data={{
+  prompt: "Where should Beacon Yard show the Call your crew button?",
+  options: [
+    "On the end-of-drill screen of a player who did not survive, at most a few times per session",
+    "As soon as a player spawns, before they touch a coin pad",
+    "Every time the drone hits a player, so they can get help right away",
+    "Automatically, by calling PromptGameInvite on every client from the server each round"
+  ],
+  answer: 0,
+  why: [
+    "The drill is over, the player has a reason to want help, and the button waits for them to choose it.",
+    "A new player has no reason to invite anyone yet; the first minute belongs to the game.",
+    "A window in the middle of a chase gets the player caught again and gets closed without reading.",
+    "PromptGameInvite shows a prompt to the local player. A prompt nobody asked for every round teaches players to close it."
+  ],
+  hint: "Think about what the player feels at that moment, and who clicked.",
+  explain: "Ask at a natural pause, when the request makes sense, and let the player press the button. The prompt itself opens only when they do."
+}} />
+
+</Step>
+
+<Step id="join-data" title="Reading the pass at the gate">
+
+<Analogy id="invite-guest-pass" stage="introduce" />
+
+<Concept analogy="invite-guest-pass">
+
+An invite works like a guest pass a player writes out for a friend. The pass names who invited you, and it can carry a short note: meet me at the beacon. When the friend arrives, the gate reads the pass.
+
+</Concept>
+
+On the server, the gate is `Player:GetJoinData()`. It returns a table, and three fields matter here<Cite id="rbx-player-getjoindata" />:
+
+- `ReferredByPlayerId`: the user id of the player who invited this one. Roblox fills it for every kind of invite<Cite id="rbx-referral-system" />.
+- `LaunchData`: the string from `ExperienceInviteOptions.LaunchData` or a share link.
+- `GameJoinContext`: how the player joined. A join from an event page or event notification carries `EventId`<Cite id="rbx-promo-events" />.
+
+Roblox's docs warn that launch data can take a few seconds to appear after the friend joins, and their example re-reads `GetJoinData` once a second for up to 10 tries<Cite id="rbx-invite-prompts" />.
+
+<Ask id="launch-limit" kind="number" skills={["social-growth"]} data={{
+  prompt: "How many characters can ExperienceInviteOptions.LaunchData hold?",
+  answer: 200,
+  tolerance: 0,
+  unit: "characters",
+  hint: "The same limit applies to launch data in an Open Cloud notification, counted in bytes.",
+  explain: "200 characters. Keep it to a short tag such as crew or a small JSON object, and look up anything bigger on the server."
+}} />
+
+<Analogy id="invite-guest-pass" stage="use" />
+
+Beacon Yard wants to pay 25 coins to the new player and 25 to the friend who invited them. The first draft pays in `PlayerAdded` whenever `ReferredByPlayerId` is not 0. Answer the question below before you open the breakdown.
+
+<Analogy id="invite-guest-pass" stage="break" />
+
+<Ask id="pay-on-join" kind="mcq" skills={["social-growth", "security", "beacon-yard"]} data={{
+  prompt: "What goes wrong if Beacon Yard pays the referral reward in PlayerAdded as soon as ReferredByPlayerId is not 0?",
+  options: [
+    "One player can make spare accounts, invite each one, and collect a reward per account without anyone playing a drill",
+    "Nothing, because Roblox only fills ReferredByPlayerId for real friends who later play",
+    "The reward is lost, because ProfileStore cannot save during PlayerAdded",
+    "The invited friend is paid, but the inviter never can be, because they are on another server"
+  ],
+  answer: 0,
+  why: [
+    "Join data comes in with the client and an account costs nothing. Paying on join pays for accounts, not for players.",
+    "The docs say players can invite people who are not yet their friends, and they warn that join data can be abused.",
+    "The profile can save once it has loaded; the problem is what the reward pays for, not when it saves.",
+    "The inviter can be paid later through their own saved data; that is a design task, not the flaw here."
+  ],
+  hint: "What does it cost to create one more Roblox account?",
+  explain: "Pay only after proof of play (the friend's first survived drill), once per new player, recorded in the same profile save as the coins, and cap what one inviter earns in a day."
+}} />
+
+</Step>
+
+<Step id="referral" title="A referral that pays once">
+
+Roblox's referral page suggests three safeguards: one-time rewards, a cooldown before an inviter can earn again, and watching for unusual activity<Cite id="rbx-referral-system" />. Beacon Yard turns them into one small rule. It returns `"none"`, `"wait"` or `"grant"`:
+
+- no referrer, a referrer of `0`, or the player's own id: `"none"`;
+- already settled in the profile: `"none"`;
+- a real referral before the friend has survived a drill: `"wait"`;
+- otherwise `"grant"`, and the save that adds the coins also sets `referralSettled`.
+
+The `"wait"` case runs again from `awardSurvival`, next to `Analytics.onboarding(player, "SurvivedDrill")`. Fix the cell so every test passes.
+
+<Run id="referral-rule">
+
+```luau
+local function referralOutcome(inviteeId, referredBy, settled, firstDrillDone)
+	-- This draft pays on join, pays self-referrals and pays twice.
+	if referredBy ~= nil then
+		return "grant"
+	end
+	return "none"
+end
+
+print(referralOutcome(200, 100, false, true))
+print(referralOutcome(200, 200, false, true))
+print(referralOutcome(200, 100, false, false))
+print(referralOutcome(200, 100, true, true))
+```
+
+```luau tests
+assert(referralOutcome(200, nil, false, true) == "none", "no referrer")
+assert(referralOutcome(200, 0, false, true) == "none", "0 means no referrer")
+assert(referralOutcome(200, 200, false, true) == "none", "no self-referral")
+assert(referralOutcome(200, 100, false, false) == "wait", "wait for the first drill")
+assert(referralOutcome(200, 100, false, true) == "grant", "a real referral pays")
+assert(referralOutcome(200, 100, true, true) == "none", "a settled referral never pays again")
+```
+
+</Run>
+
+The inviter may be offline or in another server, so their reward waits under their id in a small data store and is counted when their profile next loads, at most three a day. In Creator Hub, **Engagement > Referral Rewards** adds a banner to the top of the invite window that describes the reward. Only one banner can be published at a time, and the feature needs a game that has been live for at least a day.
+
+<Ask id="daily-cap" kind="predict" skills={["social-growth", "beacon-yard"]} data={{
+  prompt: "Beacon Yard caps referral rewards at 3 per inviter per day. This inviter already has 2 today (day 20000). What does this print?",
+  code: "local CAP = 3\nlocal state = { day = 20000, count = 2 }\nlocal function credit(today)\n\tif state.day ~= today then\n\t\tstate = { day = today, count = 0 }\n\tend\n\tif state.count >= CAP then\n\t\treturn false\n\tend\n\tstate.count += 1\n\treturn true\nend\nprint(credit(20000), credit(20000), credit(20001))",
+  options: [
+    "true false true",
+    "true true true",
+    "false false true",
+    "true false false"
+  ],
+  answer: 0,
+  why: [
+    "The third reward of the day fits under the cap, the fourth does not, and day 20001 starts again from 0.",
+    "After the first call the count is 3, so the second call hits the cap.",
+    "The count starts at 2, which is under the cap of 3, so the first call is allowed.",
+    "A new day replaces the state with a count of 0, so the third call is allowed."
+  ],
+  hint: "Track state.count after each call, and watch what a new day does.",
+  explain: "2 becomes 3 (allowed), 3 hits the cap (refused), then a new day resets the count to 0 and allows one more."
+}} />
+
+</Step>
+
+<Step id="notifications" title="Notifications a player asked for">
+
+An **experience notification** lands in a player's Roblox notification stream with a **Join** button<Cite id="rbx-experience-notifications" />. The rules decide what you build:
+
+| Rule | Value |
+|---|---|
+| Who can receive one | Opted-in players aged 13 and over |
+| How often | One per player per day from one experience; delivery is not guaranteed |
+| Your game must have | At least 100 visits, no moderation, and you must be able to manage it |
+| The text | A notification string written in Creator Hub (**Engagement > Notifications**), up to 99 characters, with parameters such as `{userId-friend}` |
+| Sending | From a server script with Roblox's Open Cloud package, or from anywhere with an API key |
+
+To ask a player to opt in, the client calls `ExperienceNotificationService:CanPromptOptInAsync()` and then `PromptOptIn()`. The prompt text is the same in every game, and Roblox skips it for players under 13, players already opted in, and anyone who saw it for your game in the last 30 days. You may not lock gameplay behind opting in.
+
+From outside the game, a Lune script or CI job posts to `https://apis.roblox.com/cloud/v2/users/{userId}/notifications` with an `x-api-key` header<Cite id="rbx-cloud-user-notifications" />:
+
+```json
+{
+  "source": { "universe": "universes/<universe id>" },
+  "payload": {
+    "message_id": "<notification string id>",
+    "type": "MOMENT",
+    "parameters": { "userId-friend": { "int64_value": 0 } },
+    "join_experience": { "launch_data": "crew" },
+    "analytics_data": { "category": "referral" }
+  }
+}
+```
+
+<Ask id="which-string" kind="mcq" skills={["social-growth", "beacon-yard"]} data={{
+  prompt: "Which notification string fits Roblox's guidelines for Beacon Yard?",
+  options: [
+    "{userId-friend} survived their first drill. Your crew reward is waiting.",
+    "Scrap Rush starts in an hour! Join now for double coins!",
+    "Important information about your Beacon Yard account. Tap to read.",
+    "Turn on notifications to unlock the Shield."
+  ],
+  answer: 0,
+  why: [
+    "It is about this player, it names a friend they invited, and there is a real reward to collect right now.",
+    "A message sent to everyone about an event is generic. Scrap Rush reaches players through its event and Notify Me instead.",
+    "Disguising a message as account news is one of the deceptive patterns the guidelines forbid.",
+    "Games may not require notifications to play or to progress."
+  ],
+  hint: "The guidelines ask for personal, actionable and honest.",
+  explain: "Notifications should be personal and something the player can act on now. Roblox's spam system gives wider reach to notifications that players engage with, so a generic advert also hurts your future reach."
+}} />
+
+</Step>
+
+<Step id="events" title="Scrap Rush on the game page">
+
+At `m14-ship`, a GitHub Actions workflow switches Scrap Rush on by publishing two Experience Config values:
+
+<Source at="m14-ship" file="game/.github/workflows/event.yml" start="workflow_dispatch:" end="default: Scrap Rush" />
+
+Players cannot see a config flag. An **experience event** is what they see. In Creator Hub, **Engagement > Events & Updates > Create Event or Update** takes a thumbnail, a category, a title, a start and end time, the place to join, and public or private. A game can have at most 10 ongoing or upcoming events. Players click **Notify Me** and get a notification when the event starts. A public event that started in the last 7 days and has at least 1,000 RSVPs can appear in the **Trending Events in Experiences** sort<Cite id="rbx-promo-events" />.
+
+Inside the game, the lobby can ask for the RSVP directly. Both calls run on the client, and RSVP only works before the event starts<Cite id="rbx-socialservice" />:
+
+```luau
+local SocialService = game:GetService("SocialService")
+
+local ok, events = pcall(function()
+	return SocialService:GetUpcomingExperienceEventsAsync()
+end)
+if ok then
+	for _, event in events do
+		if not event.HasStarted and not event.HasEnded then
+			SocialService:PromptRsvpToEventAsync(event.Id)
+			break
+		end
+	end
+end
+```
+
+<Shot id="scrap-rush-event-form" src="/media/social-growth/scrap-rush-event-form.webp" app="browser" hotspots="/media/social-growth/scrap-rush-event-form.hotspots.json" alt="Creator Hub's Create Event form for a test experience, filled in for Scrap Rush: the title, the start and end time, the event place and the privacy set to private.">
+The Scrap Rush event form in Creator Hub, saved as private until the event is ready to promote.
+</Shot>
+
+<Ask id="event-order" kind="order" skills={["social-growth", "live-ops", "beacon-yard"]} data={{
+  prompt: "Put the steps of a Scrap Rush weekend in order.",
+  items: [
+    "Create the Scrap Rush event in Creator Hub as private, with the same start and end times as the plan",
+    "Switch the event to public so it shows on the game page with Notify Me",
+    "Show the in-game RSVP prompt in the lobby before the start time",
+    "At the start time, run the event workflow so scrap_rush turns on in every server",
+    "Count joins whose GameJoinContext has the event's EventId"
+  ],
+  hint: "RSVPs need an event that has not started; the flag is the start.",
+  explain: "Promote first, collect RSVPs before the start, flip the flag at the start (Roblox notifies everyone who clicked Notify Me), then measure who came from the event."
+}} />
+
+</Step>
+
+<Step id="choices" title="How studios pick their channels">
+
+<Alternatives items={[
+  { name: "Invite prompt", what: "SocialService:PromptGameInvite with ExperienceInviteOptions and LaunchData.", when: "Inside the game, at a natural pause, to bring friends into the same session.", tradeoffs: "Only as good as its timing; a prompt nobody asked for gets closed.", link: "https://create.roblox.com/docs/production/promotion/invite-prompts" },
+  { name: "Referral reward", what: "ReferredByPlayerId in GetJoinData plus a reward banner in Creator Hub.", when: "When the game has a reward worth inviting for and the save to pay it once.", tradeoffs: "Pays for accounts unless it waits for real play and caps each inviter.", link: "https://create.roblox.com/docs/production/promotion/referral-system" },
+  { name: "Share link", what: "A Creator Hub link with LaunchData, posted anywhere.", when: "Off-platform posts, creators and campaigns you want to count.", tradeoffs: "Anyone can copy it, so it counts sources and proves nothing.", link: "https://create.roblox.com/docs/production/promotion/share-links" },
+  { name: "Experience notification", what: "One personal message per player per day, through Open Cloud.", when: "Something happened that this player can act on now.", tradeoffs: "Opt-in, 13 and over, not guaranteed, and reach shrinks if players dismiss it.", link: "https://create.roblox.com/docs/production/promotion/experience-notifications" },
+  { name: "Experience event", what: "A scheduled event on the game page with Notify Me and in-game RSVP.", when: "Timed content such as Scrap Rush, updates and anniversaries.", tradeoffs: "At most 10 ongoing or upcoming; it needs content worth the reminder.", link: "https://create.roblox.com/docs/production/promotion/experience-events" }
+]} />
+
+<Pro>
+
+Treat every social feature as a funnel and measure each step: button shown, prompt opened (`GameInvitePromptClosed` gives the recipient ids), friend joined with `LaunchData` `crew`, friend survived a drill, referral paid. Log them as custom analytics events from the server, the way `Analytics.luau` already logs the onboarding funnel. Teams change the prompt text and the moment it appears, and keep the change that brings more friends who stay, not more prompts opened.
+
+</Pro>
+
+<Ask id="crew-funnel" kind="mcq" skills={["social-growth", "analytics", "beacon-yard"]} data={{
+  prompt: "Last week 400 players saw Call your crew, 120 sent an invite, 60 friends joined with LaunchData crew, and 12 of them survived a drill. Which change should the team test first?",
+  options: [
+    "Help invited friends through their first drill, for example by spawning them next to the inviter",
+    "Show the button to every player every round to raise the 400",
+    "Pay the referral on join, so 60 rewards go out instead of 12",
+    "Remove the button, because 12 out of 400 is too low to matter"
+  ],
+  answer: 0,
+  why: [
+    "The biggest drop is from 60 joins to 12 survivors. LaunchData exists for exactly this kind of help.",
+    "More prompts raise the top of the funnel and teach players to close them; the leak is further down.",
+    "Paying on join pays for accounts. It hides the problem and invites abuse.",
+    "12 friends who played is real growth, and the funnel shows where to improve it."
+  ],
+  hint: "Find the step with the worst conversion.",
+  explain: "Fix the leakiest step. 30% of shown players invite and half of invites join, but only one in five friends survives a drill."
+}} />
+
+</Step>
+
+<Step id="build" title="Build along: the social rules">
+
+<BuildAlong from="m14-ship" files={["challenges/work/social_rules.luau", "challenges/social-growth.luau"]}>
+
+<Do expect="Output shows 15 TEST FAIL lines out of 17 and no pass code.">
+
+On a new branch from `m14-ship` in the game repo, open `challenges/work/social_rules.luau` and read its five stubs. Sync with Rojo, press Play, and run `game.ServerScriptService.RunGameTests:Invoke("social-growth", "social-growth")` in the command bar on the server.
+
+</Do>
+
+<Do expect="The four offer_ checks and the five referral_ checks print TEST PASS.">
+
+Write `shouldOfferInvite` (lost drill, fewer than 2 offers this session, 300 seconds since the last) and `referralOutcome` (the rule from the Run cell above). Run the command again.
+
+</Do>
+
+<Do expect="All 17 checks print TEST PASS and the Course Runner prints a pass code.">
+
+Write `creditReferrer` (3 per day), `notificationBody` (the JSON above, `nil` for bad input or launch data over 200 bytes) and `eventToPrompt` (the first event that has neither started nor ended). Run the command again.
+
+</Do>
+
+<Do expect="The string appears in the Notifications table, and Copy Asset ID gives you its id.">
+
+On your published test experience in Creator Hub, open **Engagement > Notifications** and create a notification string such as `{userId-friend} survived their first drill. Your crew reward is waiting.`
+
+</Do>
+
+<Do expect="Scrap Rush appears under the Scheduled tab of Events and Updates and does not show on the public game page.">
+
+Open **Engagement > Events & Updates**, create a Scrap Rush event for tomorrow, choose the start place, and set it to **private**.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="social-referral-rule" level={1} runId="referral-rule" start="m14-ship" criteria={[
+  "No referrer, a referrer of 0 and a self-referral return none",
+  "A real referral returns wait until the friend's first drill, then grant",
+  "A settled referral returns none, and all six assertions in referral-rule pass"
+]} hints={[
+  "Check the three none cases first, then settled, then firstDrillDone.",
+  "referredBy == nil or referredBy == 0 or referredBy == inviteeId covers the first three."
+]} solution={`local function referralOutcome(inviteeId, referredBy, settled, firstDrillDone)
+	if referredBy == nil or referredBy == 0 or referredBy == inviteeId or settled then
+		return "none"
+	end
+	if not firstDrillDone then
+		return "wait"
+	end
+	return "grant"
+end
+
+print(referralOutcome(200, 100, false, true))
+print(referralOutcome(200, 200, false, true))
+print(referralOutcome(200, 100, false, false))
+print(referralOutcome(200, 100, true, true))`}>
+
+Fix `referralOutcome` in the `referral-rule` cell so a referral pays once, after real play.
+
+</Challenge>
+
+<Ask id="rsvp-started" kind="mcq" skills={["social-growth", "beacon-yard"]} data={{
+  prompt: "Scrap Rush started ten minutes ago. The lobby calls PromptRsvpToEventAsync with its id. What happens?",
+  options: [
+    "The call errors, because RSVP only works for events that have not started",
+    "The player is added to the RSVP list and notified at the next start",
+    "The player is teleported into the event place",
+    "Nothing, but the RSVP counts toward the 1,000 needed for Trending Events"
+  ],
+  answer: 0,
+  why: [
+    "The reference says the event must not have started; after the start the method returns an error.",
+    "RSVP is for an event that has not started; a running event has nothing left to remind about.",
+    "PromptRsvpToEventAsync only changes an RSVP status; it never moves the player.",
+    "A call that errors records nothing, so it cannot count toward Trending Events."
+  ],
+  hint: "Read the HasStarted check in the lobby code again.",
+  explain: "Check HasStarted first. During the event, a Join Event button or a toast in the game makes more sense than an RSVP."
+}} />
+
+<Challenge id="social-crew-button" level={2} start="m14-ship, on your published test experience" criteria={[
+  "A server module fires a CrewCall remote to players who did not survive the drill",
+  "The client shows a Call your crew button, and only its click calls CanSendGameInviteAsync and PromptGameInvite with LaunchData crew",
+  "A second account invited from the prompt joins, and the server prints its ReferredByPlayerId and LaunchData"
+]} hints={[
+  "awardSurvival already loops over players and checks Humanoid.Health; the players it skips are the ones to ask.",
+  "Read GetJoinData a few times, a second apart: launch data can arrive late.",
+  "Test the invite in the published game with two real accounts, not in Studio Play."
+]}>
+
+Wire the Call your crew button into your own copy of Beacon Yard and prove a real invite carries its join data.
+
+</Challenge>
+
+<Challenge id="social-growth" level={3} start="m14-ship" test="social-growth" criteria={[
+  "challenges/work/social_rules.luau offers the invite only after a lost drill, twice a session, 300 seconds apart",
+  "A referral pays once, after the friend's first drill, never for a self-referral, and an inviter earns at most 3 rewards a day",
+  "notificationBody builds the Open Cloud body and rejects bad input; eventToPrompt skips running events",
+  "The social-growth challenge prints TEST PASS for all 17 checks"
+]} hints={[
+  "Return early for each refusal in shouldOfferInvite: survived, the session cap, then the cooldown.",
+  "creditReferrer starts a new record when the stored day is not today.",
+  "#launchData counts bytes, which is what the 200-byte limit means."
+]}>
+
+Write the rules that keep Beacon Yard's invites, referrals, notifications and RSVP prompts honest. The test is on the game repo's main branch; run it with `game.ServerScriptService.RunGameTests:Invoke("social-growth", "social-growth")`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="invite-guest-pass" stage="retire" />
+
+<Recap points={[
+  "Ask at a natural pause: Beacon Yard offers Call your crew after a lost drill, and the prompt opens only when the player presses the button.",
+  "ReferredByPlayerId and LaunchData arrive with the joining client, so pay a referral once, after a survived drill, saved with the coins, and cap each inviter.",
+  "Notifications are opt-in, 13 and over, one a day, and must be personal and actionable; timed content like Scrap Rush goes out as an experience event with Notify Me and in-game RSVP."
+]} analogies={["invite-guest-pass"]} review={["invite-when", "pay-on-join", "daily-cap", "which-string", "event-order"]} next="m11-shipping/marketing" />
+
+</Step>

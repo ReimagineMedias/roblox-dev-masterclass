@@ -1,0 +1,82 @@
+{
+  "glossary": [
+    {
+      "id": "friend-referral",
+      "term": "Friend referral",
+      "short": "A join that Roblox links to the player who invited the new player, through ReferredByPlayerId in GetJoinData.",
+      "thinkOfItAs": "The name written on a guest pass: who brought this friend in.",
+      "body": "Roblox fills ReferredByPlayerId for every kind of invite. Your server reads it in PlayerAdded and decides whether to reward the inviter and the new player. The value arrives with the joining client, so treat it as a hint: reward once per new player, after real play, and cap what one inviter can earn.",
+      "related": ["launch-data", "experience-event"],
+      "docs": "https://create.roblox.com/docs/production/promotion/referral-system"
+    },
+    {
+      "id": "experience-event",
+      "term": "Experience event",
+      "short": "A scheduled, time-limited happening you create in Creator Hub, shown on the game page with a Notify Me button.",
+      "thinkOfItAs": "A fixture on the yard's notice board, with a sign-up sheet for a reminder.",
+      "body": "Events have a title, thumbnail, start and end time and a place. Players who click Notify Me get a notification when the event starts. A game can RSVP players in game with SocialService:PromptRsvpToEventAsync before the event starts, and players who join from an event surface carry its id in GetJoinData().GameJoinContext.EventId.",
+      "related": ["friend-referral", "launch-data"],
+      "docs": "https://create.roblox.com/docs/production/promotion/experience-events"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "invite-guest-pass",
+      "concept": "An invite with LaunchData",
+      "says": "A guest pass a player writes out for a friend",
+      "side": "client",
+      "maps": [
+        { "analogy": "Writing the pass", "real": "SocialService:PromptGameInvite with an ExperienceInviteOptions object" },
+        { "analogy": "The name of the friend who invited you", "real": "ReferredByPlayerId in Player:GetJoinData()" },
+        { "analogy": "A note on the pass: meet me at the beacon", "real": "LaunchData, a string of up to 200 characters" },
+        { "analogy": "The gate reading the pass", "real": "The server calling GetJoinData in Players.PlayerAdded" }
+      ],
+      "breaksWhen": "The pass travels in the guest's pocket. Join data comes in with the client, so a pass can be faked, copied or shown again on a second account, and a real gate would keep the stub",
+      "trueModel": "Roblox fills ReferredByPlayerId and LaunchData from the invite, and the server reads them with GetJoinData. Treat both as hints: pay a referral once per new player and only after real play, save that it was paid in the same profile write as the coins, and cap what one inviter can earn in a day."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-invite-prompts",
+      "title": "Player invite prompts",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/invite-prompts",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-referral-system",
+      "title": "Friend referral system",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/referral-system",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-experience-notifications",
+      "title": "Experience notifications",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/experience-notifications",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-cloud-user-notifications",
+      "title": "User notifications (Open Cloud)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud/guides/experience-notifications",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-socialservice",
+      "title": "SocialService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/SocialService",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-player-getjoindata",
+      "title": "Player:GetJoinData",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Player#GetJoinData",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "glossary": [
+    {
+      "id": "earned-robux",
+      "term": "Earned Robux",
+      "short": "Robux you receive for creating value on the platform, which is the only kind DevEx can turn into money.",
+      "thinkOfItAs": "Wages in a vault in another city, as opposed to pocket money you bought yourself.",
+      "body": "Sales of developer products, passes, subscriptions, private servers and Creator Store items, Creator Rewards and some other sources count. Robux you bought, gift card Robux, subscription grants and Robux received by transfer do not.",
+      "analogy": "devex-escrow",
+      "related": [
+        "devex"
+      ],
+      "docs": "https://create.roblox.com/docs/production/monetization/developer-exchange"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "devex-escrow",
+      "concept": "Developer Exchange (DevEx)",
+      "says": "An invoice clearing house that only pays out earned wages",
+      "side": "data",
+      "maps": [
+        { "analogy": "Wages on the ledger", "real": "Earned Robux from sales, subscriptions and Creator Rewards" },
+        { "analogy": "Filing an invoice", "real": "Submitting one DevEx request per calendar month (30,000 minimum)" },
+        { "analogy": "Clearing review", "real": "Roblox's 5 to 10 business day eligibility and compliance check" }
+      ],
+      "breaksWhen": "Not all Robux in your balance count as wages, a request cannot be cancelled once sent, and eligible verified US 18+ purchases pay a higher rate than the standard one",
+      "trueModel": "DevEx converts only Earned Robux (never purchased, gift card or transferred Robux) once per calendar month at the standard 0.0038 rate or the 0.0054 rate for eligible verified US 18+ purchases."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-creator-programs", "title": "Creator programs", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/creator-programs", "accessed": "2026-11-25" },
+    { "id": "rbx-standout-games", "title": "Standout Games", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/creator-programs/standout-games", "accessed": "2026-11-25" },
+    { "id": "rbx-jumpstart", "title": "Roblox Jumpstart", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/creator-programs/jumpstart", "accessed": "2026-11-25" },
+    { "id": "rbx-incubator", "title": "Roblox Incubator", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/creator-programs/incubator", "accessed": "2026-11-25" },
+    {
+      "id": "rbx-devex-18plus",
+      "title": "U.S. 18+ exchange rate",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/18-plus-devex-rate",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-collab-about",
+      "title": "About the Collaboration category",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/about-the-collaboration-category/153746",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-find-talent",
+      "title": "About the Find and Hire Talent category",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/about-the-find-and-hire-talent-category/153748",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-portfolios",
+      "title": "About the Showcase Your Portfolio category",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/about-the-showcase-your-portfolio-category/153751",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

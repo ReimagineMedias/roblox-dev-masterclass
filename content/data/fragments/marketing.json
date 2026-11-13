@@ -1,0 +1,119 @@
+{
+  "glossary": [
+    {
+      "id": "thumbnail-personalization",
+      "term": "Thumbnail personalization",
+      "short": "Roblox's built-in test that shows 2 to 5 of your thumbnails to different players and favours the one that earns the most plays.",
+      "thinkOfItAs": "A sign painter who tries several signs on different streets and keeps hanging the one people walk in under.",
+      "body": "You activate 2 to 5 home page thumbnails. Roblox shows each to a random set of players, measures the qualified play through rate for each group, then gives the best one more impressions while the others keep a little traffic. Roblox advises keeping several active instead of choosing one winner.",
+      "related": ["qualified-play-through-rate"],
+      "docs": "https://create.roblox.com/docs/production/publishing/thumbnails"
+    },
+    {
+      "id": "qualified-play-through-rate",
+      "term": "Qualified play through rate",
+      "short": "Qualified plays divided by impressions: how many of the players who saw a thumbnail actually played.",
+      "thinkOfItAs": "Of everyone who walked past the gate sign, how many came in and stayed.",
+      "body": "A qualified play is a session where the player engages for a meaningful time. The rate is only as trustworthy as the number of impressions behind it, so a high rate on a few hundred impressions is a hint, not a result.",
+      "related": ["thumbnail-personalization"],
+      "docs": "https://create.roblox.com/docs/production/publishing/thumbnails"
+    },
+    {
+      "id": "launch-data",
+      "term": "LaunchData",
+      "short": "A short piece of text that a share link or an ad adds to the join, which the server can read with GetJoinData.",
+      "thinkOfItAs": "A coloured wristband handed out at one entrance, so the staff can see which entrance you used.",
+      "body": "LaunchData appears in the join URL and is not hidden, so anyone can copy it. Use it to count where players came from or to tailor an onboarding message. Do not use it as proof of anything, and cap any perk once per saved profile.",
+      "related": [],
+      "docs": "https://create.roblox.com/docs/production/promotion/share-links"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-discovery",
+      "title": "Discovery",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/discovery",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-discovery-faq",
+      "title": "Discovery FAQ",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/discovery-faq",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-ads-manager",
+      "title": "Ads Manager",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/ads-manager",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-advertise",
+      "title": "Advertising for creators",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/advertise",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-descriptions",
+      "title": "Game descriptions (experimental guidelines)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/descriptions",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-share-links",
+      "title": "Share links",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/share-links",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-bans",
+      "title": "Bans",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/bans",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-rules",
+      "title": "Roblox Developer Forum Rules & International Communities",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/roblox-developer-forum-rules-international-communities/3170997",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-recap-nov-13",
+      "title": "Weekly Recap: November 9 to 13, 2026",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/weekly-recap-november-9-%E2%80%93-13-2026/4989855",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "tools": [
+    {
+      "id": "ads-manager",
+      "name": "Ads Manager",
+      "category": "Marketing",
+      "what": "Roblox's self-service tool for sponsored game ads, search ads and immersive portal ad campaigns, with budgets, audiences, creatives and reporting.",
+      "why": "It is the official way to buy traffic on Roblox, with moderation and attribution built in. Studios use it for launches and for steady, capped campaigns.",
+      "cost": "Pay per campaign with a card (18 and over) or ad credit bought with Robux (13 and over; permanent)",
+      "licence": "Proprietary (Roblox Corporation)",
+      "platforms": ["Web (Creator Hub)"],
+      "url": "https://create.roblox.com/advertise",
+      "verify": "Sign in at create.roblox.com/advertise and open Manage Ads",
+      "alternatives": [
+        {
+          "name": "Share links",
+          "what": "Free, trackable links to your game for each outside channel.",
+          "when": "When you already have an audience outside Roblox.",
+          "tradeoffs": "It only reaches people you already reach.",
+          "link": "https://create.roblox.com/docs/production/promotion/share-links"
+        }
+      ]
+    }
+  ]
+}

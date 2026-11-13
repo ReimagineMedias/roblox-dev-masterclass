@@ -1,0 +1,491 @@
+---
+title: A career in Roblox development
+module: m11-shipping
+order: 9
+kind: concept
+minutes: 70
+prereqs:
+  - m0-orientation/industry
+  - m11-shipping/publishing
+objectives:
+  - Build a portfolio from Beacon Yard that a hiring scripter, builder or producer can read and run
+  - Find work where Roblox developers actually post it today, and follow the DevForum's hiring and portfolio rules
+  - Work out what Developer Exchange pays, who qualifies, and how long it takes
+  - Choose between freelance, a part-time team and a studio, match your stage to Roblox's creator programmes, and pick what to learn next
+summary: "How to turn Beacon Yard into a Roblox portfolio, where studios and clients post work, how the DevForum's hiring rules work, what Developer Exchange pays and requires, and where to go after this course."
+milestone: m06-drone-wrench
+---
+
+<Narration>
+
+Imagine a studio lead with twenty portfolios open and ten minutes. What do they click? A link they can play, a repository they can read, and a short clip that shows the thing working. That is the whole portfolio.
+
+Beacon Yard gives you all three. The repository has server checks, tests and a pipeline. The clip shows the loop. Write one honest paragraph about what you built and what the course gave you, and keep the claims small enough that your code backs them up.
+
+Then find the work. Roblox set Talent Hub's closure for December seven, twenty twenty-six, and directed creators to the DevForum's Collaboration category. You must be eighteen and age-verified to post there, and anyone can read it. A good post says what the job is, the exact payment and the method, and offers a contract.
+
+Getting paid is a separate skill. Developer Exchange turns Earned Robux into money. The standard rate is thirty-eight ten-thousandths of a dollar per Robux, so thirty thousand Robux, the minimum, is one hundred fourteen dollars. A higher rate applies to some purchases by verified adults in the United States.
+
+Freelance, a small team and a studio each trade pay against risk. Pick one, write it down, and keep learning in public.
+
+</Narration>
+
+<Step id="reviewer-view" title="What a reviewer actually opens">
+
+A studio lead with a stack of portfolios and ten minutes does not read essays. They want something to play, something to read and something that shows it working. Here is forty seconds of Beacon Yard that does the third.
+
+<Clip src="/media/career/yard-loop.mp4" poster="/media/career/yard-loop-poster.jpg" transcript="/media/career/yard-loop.vtt" title="Forty seconds of the loop" beats={[
+  { t: 3, do: "Say which side of the game pays the coin: the client that saw the touch, or the server." },
+  { t: 9, do: "Name what moves the drone, and on which side." }
+]}>
+A pad pays, the beacon starts the drill, the drone chases and the wrench swings. The transcript lists every moment.
+</Clip>
+
+A good clip names what is on screen and stays short. A good portfolio has three parts: a **playable link** (a published place that anyone with access can join), **readable code** (a repository with a README and tests) and **a short clip** of the thing working. A studio hiring a scripter will open the repository first.
+
+<Ask id="clip-server" kind="multi" skills={["career", "client-server"]} data={{
+  prompt: "Which things in that clip are decided by the server in Beacon Yard?",
+  options: [
+    "The coin grant of 5 from a pad (Config.COIN_VALUE)",
+    "The drone's position each frame, moved with PivotTo",
+    "The sound the HUD plays when the coin arrives",
+    "Whether a wrench swing counts as a hit"
+  ],
+  answer: [0, 1, 3],
+  hint: "Sound and screen effects run on the client that was told about the event.",
+  explain: "The server grants coins, moves the drone and decides whether a swing hits. The sound is a client cue that the server asks for with Feedback."
+}} />
+
+<Ask id="ui-file" kind="mcq" skills={["career"]} data={{
+  prompt: "A studio is hiring a UI scripter. Which Beacon Yard file would you point them at first?",
+  options: [
+    "src/client/ShopGui.luau, because it builds the shop from server answers and handles pending states",
+    "src/shared/Config.luau, because it holds the prices",
+    "src/server/WorldLook.luau, because it sets the lighting",
+    "default.project.json, because it maps folders"
+  ],
+  answer: 0,
+  why: [
+    "ShopGui is the player-facing interface code, so it shows UI skill directly.",
+    "Config holds prices, which matter, but a table of numbers shows no interface skill.",
+    "WorldLook sets the lighting, which is art direction rather than UI scripting.",
+    "default.project.json maps folders, which is project setup and not interface work."
+  ],
+  hint: "Which file is the user interface?",
+  explain: "ShopGui is the player-facing UI code. The other files matter, but they do not show interface skill."
+}} />
+
+</Step>
+
+<Step id="code-proof" title="Code that proves one skill">
+
+Reviewers do not trust adjectives. They trust a short piece of code that makes a decision for a reason. This is one from Beacon Yard's CoinService:
+
+<Source file="game/src/server/CoinService.luau" at="m06-drone-wrench" start="A touch is only a hint" end="seen[player] = true" />
+
+A touch event is a hint from the engine. The server then measures the distance between the player's root part and the coin, and refuses anything beyond 12 studs. That one `if` is **server-side validation**, a skill most job posts for a scripter ask for by name. Point to it in your README with a sentence: where it is, what it protects and which test covers it.
+
+<Ask id="what-it-proves" kind="mcq" skills={["career", "security"]} data={{
+  prompt: "What does that snippet show a hiring scripter?",
+  options: [
+    "You check what the engine reports before you pay out, and you decide on the server",
+    "You can write long comments",
+    "You know how to animate a coin",
+    "You use client-side checks for speed"
+  ],
+  answer: 0,
+  why: [
+    "The snippet checks a measured distance on the server before paying, which is validation.",
+    "Comments appear in the snippet, but the thing a reviewer looks for is the server decision.",
+    "No animation appears in it, since the snippet is about deciding whether a touch counts.",
+    "A client-side check is fast but can be faked, which is why the decision lives on the server."
+  ],
+  hint: "Touched fires when two parts overlap. Who decides whether it counts?",
+  explain: "The snippet turns a touch into a decision on the server using a measured distance. That is validation, the point reviewers look for in a Roblox scripter."
+}} />
+
+<Ask id="ci-jobs" kind="number" skills={["career", "ci"]} data={{
+  prompt: "At m14-ship, Beacon Yard's .github/workflows/ci.yml defines jobs for commits, format, lint, types, ids, challenges, build, milestones and actions-pinned. How many automated jobs does the workflow run?",
+  answer: 9,
+  hint: "Count the job names, not the commands inside each job.",
+  explain: "Nine jobs: commit subjects (on pull requests), formatting, linting, type checking, the ID guard, the challenge index, the Rojo builds, the milestone build check and pinned-action verification."
+}} />
+
+
+</Step>
+
+<Step id="where-work" title="Where the work is posted">
+
+Roblox opened the **Talent Hub** in 2021 as an official place for jobs and portfolios<Cite id="devforum-talent-hub-intro" />. In a November 2026 email shared on the DevForum, Roblox set Talent Hub's closure for 7 December 2026<Cite id="devforum-talent-hub-sunset" />. The email said new listings were already disabled and directed creators to the DevForum's **Collaboration** category. Plan your job search around that category and your own portfolio.
+
+The **Collaboration** category of the DevForum has two parts<Cite id="df-collab-about" />:
+
+- **Find and Hire Talent** is for job offers, short or long<Cite id="df-find-talent" />.
+- **Showcase Your Portfolio** is for your own work<Cite id="df-portfolios" />.
+
+Everyone can read both. To create a topic in either, you must be age-verified as 18 or older, and replying to portfolios needs the same. Anyone under 18 can read but not post.
+
+<Alternatives items={[
+  { name: "DevForum Collaboration", what: "Roblox's own forum category for hiring posts and portfolios.", when: "Public, searchable, tied to a DevForum profile.", tradeoffs: "Posting needs age verification as 18 or older, and the quality of posts and offers varies widely.", link: "https://devforum.roblox.com/t/about-the-collaboration-category/153746" },
+  { name: "Talent Hub", what: "Roblox's legacy jobs and portfolio site, on create.roblox.com/talent.", when: "Check the page if you need to look up an existing listing.", tradeoffs: "Roblox disabled new listings ahead of the scheduled closure.", link: "https://create.roblox.com/talent" },
+  { name: "Discord and community servers", what: "Development servers with job and commission channels.", when: "To meet a team, ask for feedback and hear about work before it is posted.", tradeoffs: "No platform checks. Rules, safety and payment are your job." },
+  { name: "Your own portfolio and GitHub", what: "A page or repository you control, with the clip, the code and a contact.", when: "Always. It is what every other route links to.", tradeoffs: "Nobody finds it unless you send them there." }
+]} />
+
+<Ask id="who-can-post" kind="mcq" skills={["career"]} data={{
+  prompt: "You are 16 and want to post your portfolio in the DevForum's Showcase Your Portfolio category. What happens?",
+  options: [
+    "You can read it, but you cannot create a topic, because posting needs age verification as 18 or older",
+    "You can post once you have 10 likes",
+    "You can post if a parent replies",
+    "You can post, but only on weekends"
+  ],
+  answer: 0,
+  why: [
+    "Anyone can read the category, but creating a topic needs an age check showing 18 or older.",
+    "Likes do not unlock posting, because the requirement is the age check.",
+    "A parent's reply cannot unlock posting, since the check is on your own verified age.",
+    "The category has no weekend rule, and the age check applies every day."
+  ],
+  hint: "Read the About topic's last section.",
+  explain: "Anyone can read the category. Creating topics, and replying to portfolios, needs an age check showing 18 or older."
+}} />
+
+</Step>
+
+<Step id="reading-offers" title="Reading an offer before you reply">
+
+Roblox's own guide for hiring posts is a good checklist of what a fair offer states<Cite id="df-find-talent" />. It asks for a clear title with the type of work and the payment, images or video of the project, the exact payment and method of payment, a contract, a point of contact and an FAQ. It also asks the poster to edit the title to say whether the position is open or closed. Disputes belong in private messages or a proper legal setting, not in the thread.
+
+Contracts, commissions and revenue share were covered in <XRef to="m0-orientation/industry#deals" /> and group payouts in <XRef to="m0-orientation/industry#payouts" />. Two points from Roblox's group docs help here. The Payouts page can send one-time payouts or set recurring percentage splits, but some groups, such as new ones, may not have it unlocked yet, and payouts cannot be shared for games that charge paid access in local currency<Cite id="rbx-groups" />.
+
+<Ask id="red-flags" kind="multi" skills={["career"]} data={{
+  prompt: "This made-up post says: Scripter wanted for a huge game. Payment: percentage after launch. DM me. Which are red flags?",
+  options: [
+    "No exact payment or method of payment",
+    "No project shown and no point of contact except a direct message",
+    "No contract offered",
+    "The poster is hiring a scripter"
+  ],
+  answer: [0, 1, 2],
+  hint: "Compare it to the guide's list of what a post should state.",
+  explain: "The guide asks for exact pay and method, proof of the project, a contract and a contact. Wanting a scripter is the point of the post."
+}} />
+
+</Step>
+
+<Step id="devex" title="Getting paid: Developer Exchange">
+
+Roblox's **Developer Exchange (DevEx)** turns **Earned Robux** into local currency. Earned Robux are the ones you make from creating value: developer product and pass sales, subscriptions, private servers, Creator Store sales and some other sources. Robux you bought, gift cards, and Robux received by transfer do not count<Cite id="rbx-devex" />.
+
+<Analogy id="devex-escrow" stage="introduce" />
+
+<Concept analogy="devex-escrow">
+
+Think of DevEx as an invoice clearing house that only pays out earned wages. You file one invoice a month once your earned ledger hits the minimum, and the clearing house checks eligibility before sending local currency.
+
+</Concept>
+
+<Analogy id="devex-escrow" stage="use" />
+
+Roblox publishes the DevEx rates and requirements<Cite id="rbx-devex" />.
+
+- The standard rate is 0.0038 US dollars per Earned Robux, so 30,000 is 114 dollars. Balances earned before 5 September 2025 cash out first at the old 0.0035.
+- You must be 13 or older, have 30,000 Earned Robux, a verified email, a DevEx portal account and a W-9 or W-8 tax form on file.
+- You can complete one request per calendar month. Roblox estimates 10 business days for a first request and 5 after that.
+- A request cannot be cancelled. The Robux leave your account while Roblox reviews it and come back if it is rejected.
+
+Before pressing Run, predict the three outputs: 30,000 Earned Robux at 0.0038, at the pre-September 2025 rate of 0.0035, and 29,999 Earned Robux.
+
+<Run id="devex-math" expect={`30000 Earned Robux = $114.00
+At the pre-September 2025 rate: $105.00
+29999 Earned Robux: nil`}>
+
+```luau
+-- Dollars for a DevEx request. rate is dollars per Earned Robux.
+local function devex(request, rate)
+	local minimum = 30000
+	if request < minimum then
+		return nil
+	end
+	return request * rate
+end
+
+local standard = devex(30000, 0.0038)
+print(string.format("30000 Earned Robux = $%.2f", standard))
+
+local old = devex(30000, 0.0035)
+print(string.format("At the pre-September 2025 rate: $%.2f", old))
+print("29999 Earned Robux:", devex(29999, 0.0038))
+```
+
+</Run>
+
+<Ask id="devex-number" kind="number" skills={["career", "monetization"]} data={{
+  prompt: "You have 75,000 Earned Robux at the standard rate of 0.0038. How many US dollars is a request for all of it?",
+  answer: 285,
+  unit: "US dollars",
+  hint: "Multiply 75,000 by 0.0038.",
+  explain: "75,000 times 0.0038 is 285 dollars. A request of 29,999 would not have been accepted at all."
+}} />
+
+</Step>
+
+<Step id="devex-rates" title="The higher rate, and where the clearing-house picture breaks">
+
+A second rate, 0.0054, applies from 8 June 2026 to some Earned Robux: developer products, passes, subscriptions and private servers bought by US players who have verified they are 18 or older, in games whose player characters meet Roblox's rules for R15 or custom human or non-human characters<Cite id="rbx-devex-18plus" />. At 0.0054, 30,000 Robux is 162 dollars. Only the eligible part gets it, and Roblox runs compliance checks on the game. A game where a player can spawn as R6 is not eligible.
+
+Unlike a plain bank balance where every dollar looks the same, Robux in your account do not all qualify for DevEx, and you cannot cancel a request once submitted.
+
+<Analogy id="devex-escrow" stage="break" />
+
+<Ask id="devex-earned" kind="mcq" skills={["career", "monetization"]} data={{
+  prompt: "Your account holds 35,000 Robux: 22,000 from Beacon Yard pass and Coin Pack sales, 8,000 from gift cards, and 5,000 sent by a friend via a group transfer. Can you submit a DevEx request today?",
+  options: [
+    "No: only the 22,000 from sales are Earned Robux, which is below the 30,000 minimum",
+    "Yes: any balance over 30,000 Robux qualifies for DevEx",
+    "Yes, for 27,000 Robux, because transfers count as Earned Robux",
+    "Yes, as long as you cash out at the 0.0035 rate"
+  ],
+  answer: 0,
+  why: [
+    "Only Robux earned from creating value count as Earned Robux, so 22,000 is short of the 30,000 minimum.",
+    "Gift cards and transferred Robux do not count toward Earned Robux even though they sit in your balance.",
+    "Robux received by transfer are excluded from Earned Robux, leaving only 22,000 eligible.",
+    "The older 0.0035 rate still requires at least 30,000 Earned Robux and applies only to pre-September 2025 earnings."
+  ],
+  hint: "Separate Earned Robux from gift cards and transfers before checking the 30,000 minimum.",
+  explain: "DevEx counts only Earned Robux (here 22,000 from sales). Gift cards and transfers do not qualify, so the account is 8,000 Earned Robux short of the 30,000 minimum."
+}} />
+
+<Ask id="rate-which" kind="mcq" skills={["career", "monetization"]} data={{
+  prompt: "Beacon Yard sells a Coin Pack developer product and a Speed Pass. A 25-year-old US player who has verified their age buys the pass. Which rate can apply to those Robux?",
+  options: [
+    "0.0054, if the game also meets the character rules for the US 18+ rate",
+    "0.0054 always, because the buyer is an adult",
+    "0.0035, because the pass is a gamepass",
+    "No rate, because passes are not Earned Robux"
+  ],
+  answer: 0,
+  why: [
+    "The 18+ rate needs a verified adult US buyer, an eligible purchase and a game that meets the character rules.",
+    "The buyer being an adult is only one condition, and the game must also meet the character rules.",
+    "A pass qualifies for the 18+ rate, so the lower 0.0035 rate is not the only possibility.",
+    "A pass is an eligible purchase type, so a rate can apply to it when the other conditions are met."
+  ],
+  hint: "Both the buyer and the game have conditions.",
+  explain: "The 18+ rate needs a verified adult US buyer, an eligible purchase type (a pass qualifies) and a game that meets the character rules. Buyer alone is not enough."
+}} />
+
+</Step>
+
+<Step id="choose-path" title="Freelance, team or studio">
+
+Most people start by doing a bit of everything. Each route trades pay for risk and control, as the industry lesson sets out for deals<XRef to="m0-orientation/industry#deals" />. Roblox publishes no average income for developers, so do not plan around a number you cannot source. Plan around the work you can show.
+
+<Alternatives title="Ways to work" items={[
+  { name: "Freelance commissions", what: "Fixed-price work for clients: a mesh, a system, a UI.", when: "Bounded tasks that you can scope and deliver alone. The fastest way to build a record.", tradeoffs: "Income is uneven, you find your own work, and scope creep is yours to manage." },
+  { name: "Part-time or revenue-share team", what: "A small team that builds a game together, often paid by group payouts.", when: "You want a long project and a shared credit, and the team has shown you a plan.", tradeoffs: "Most games earn little. A percentage of nothing is nothing." },
+  { name: "Studio job", what: "Employment at a funded studio, paid in local currency.", when: "You want a salary and a roadmap, and a portfolio that matches what they ship.", tradeoffs: "Fewer openings and more competition. The studio owns the work." },
+  { name: "Your own game", what: "A game you publish and run under your own group.", when: "You want the upside and can keep shipping for months.", tradeoffs: "You carry every cost, and discovery is hard, as the marketing lesson says." }
+]} />
+
+<Pro>
+
+Professionals keep one repository that shows their best system, one clip and one short write-up per piece of work, and a rate card for commissions. They send written scope and milestones before any work starts, and they keep their own copy of anything they are allowed to show. In Module 15, <XRef to="m15-running-a-hit/portfolio-and-hiring" /> walks through rate-card math, evaluating studio offers, take-home interviews and contract red flags.
+
+</Pro>
+
+<Ask id="path-choice" kind="mcq" skills={["career"]} data={{
+  prompt: "You want your first paid job and have one finished project, Beacon Yard. Which first step best matches the evidence you hold?",
+  options: [
+    "Offer a small fixed-price commission, such as a shop UI or a data fix, and show Beacon Yard's code as proof",
+    "Join an unfunded team for a share of revenue and no written terms",
+    "Apply to ten studios with only the course certificate",
+    "Wait until you have a hundred thousand visits"
+  ],
+  answer: 0,
+  why: [
+    "A small scoped commission gives you a delivered job, paid reference and code you can show.",
+    "Unwritten revenue-share terms give you no pay guarantee and little proof you can show.",
+    "A course certificate alone shows little, and ten applications with no work to point at rarely land a job.",
+    "Waiting for a hundred thousand visits delays work you can already start with a finished project."
+  ],
+  hint: "Which option gives you a delivered job, payment you can count on and proof of skill?",
+  explain: "A small, scoped commission gives you a delivered result and a paid reference. Revenue share without terms and certificate-only applications carry risk with little proof."
+}} />
+
+</Step>
+
+<Step id="programmes" title="Programmes, funding and publishers">
+
+Roblox runs creator programmes, and each fits a different stage of a team. Programme criteria and intake windows change from cohort to cohort, so check the Creator Hub and DevForum programme pages for current open dates before planning around one<Cite id="rbx-creator-programs" />. Standout Games wants novel games and calls copies or reskins of popular games a hard sell<Cite id="rbx-standout-games" />. Jumpstart's own page says its support is mostly in kind and not a salary or a traditional publishing deal<Cite id="rbx-jumpstart" />. Incubator runs on periodic cohort deadlines<Cite id="rbx-incubator" />.
+
+<Alternatives title="Roblox creator programmes" items={[
+  { name: "Today's Picks and Standout Games", what: "Editorial sorts on Home. You nominate a game through a survey and the curation team picks.", when: "A finished game with good thumbnails and a trailer. Standout Games looks for novel games.", tradeoffs: "Exposure only, no money, and you hear back only if you are picked for Today's Picks.", link: "https://create.roblox.com/docs/creator-programs/standout-games" },
+  { name: "Jumpstart", what: "Investment in new games for players 18 and older: guidance, Robux-based operational support and visibility.", when: "Off-platform studios, new Roblox creators and small teams with at least one member who is 18 or older. Apply any time.", tradeoffs: "Mostly in kind, not a salary or a publishing deal.", link: "https://create.roblox.com/docs/creator-programs/jumpstart" },
+  { name: "Incubator", what: "A six-month, milestone-driven programme from prototype to launch, for games aimed at players 18 and older.", when: "Experienced teams of about two to five who have shipped a game before and can work full-time for at least three months.", tradeoffs: "Selective, with a yearly cohort deadline; check the Incubator page for the current intake window.", link: "https://create.roblox.com/docs/creator-programs/incubator" },
+  { name: "Developer Awards", what: "Crowns, swag and trophies when a game passes milestones such as 100, 1,000 and 10,000 monthly active users.", when: "Automatically, once your game reaches a milestone.", tradeoffs: "Recognition, not funding.", link: "https://create.roblox.com/docs/creator-programs/developer-awards" }
+]} />
+
+<Ask id="programme-fit" kind="match" skills={["career"]} data={{
+  prompt: "Match each team to the programme that fits it first.",
+  pairs: [
+    ["You, one person, with Beacon Yard published and a trailer", "Today's Picks nomination"],
+    ["Three adults who shipped a mobile game and have a prototype for older players", "Incubator"],
+    ["A small new team with one adult and an idea for an 18+ game", "Jumpstart"],
+    ["A game that just passed 1,000 monthly active users", "Developer Awards"]
+  ],
+  hint: "Which ones need you to apply, and which need a shipped game or an adult on the team?",
+  explain: "Editorial sorts take a nomination for a finished game. Incubator wants experienced teams who have shipped. Jumpstart takes small and new teams with at least one adult. Developer Awards arrive on their own at user milestones."
+}} />
+
+Outside Roblox, publishers and investors fund games too. Roblox documents no terms for them.
+
+<Pro>
+
+Read a publishing or investment offer like the contracts in <XRef to="m0-orientation/industry#deals" />. Settle who owns the game, the group and the IP; what share they take and for how long; which milestones release money; what access to analytics and the group they get; and what happens if either side walks away. Have someone qualified read it before you sign.
+
+</Pro>
+
+<Ask id="deal-question" kind="mcq" skills={["career"]} data={{
+  prompt: "A publisher offers to fund Beacon Yard's next update in exchange for 50% of revenue. What do you settle first?",
+  options: [
+    "Who owns the game, the group and the IP, and how long the 50% lasts",
+    "The colour of the publisher's logo on the loading screen",
+    "Whether the publisher has played Beacon Yard",
+    "Nothing; 50% of something is better than nothing"
+  ],
+  answer: 0,
+  why: [
+    "Ownership and the length of the share decide what you still control after the money is spent.",
+    "Branding is a detail you can negotiate once ownership and money are clear.",
+    "Their interest matters, but it does not protect you if the terms take the game.",
+    "A share without an end date or with transferred ownership can cost far more than the funding brings."
+  ],
+  hint: "What can you not get back later?",
+  explain: "Ownership and duration are the terms you cannot undo. Get them in writing before any money moves."
+}} />
+
+</Step>
+
+<Step id="next" title="What to learn next">
+
+By the end of Module 11 you can build and ship a complete small game. From here, Module 12 adds advanced platform integrations, and the three pro modules (Modules 13 to 15) take Beacon Yard to studio scale across every role:
+
+- **Scripter and gameplay engineer:** Module 12's <XRef to="m12-advanced/open-cloud-automation" />, then Module 13's <XRef to="m13-engineering-at-scale/architecture-at-scale" />, <XRef to="m13-engineering-at-scale/server-at-scale" /> and <XRef to="m13-engineering-at-scale/security-at-scale" />.
+- **Game and economy designer:** Module 14's <XRef to="m14-design-craft/pillars-and-loops" />, <XRef to="m14-design-craft/game-feel" /> and <XRef to="m14-design-craft/economy-design" />.
+- **Producer, live-ops and analyst:** Module 15's <XRef to="m15-running-a-hit/picking-an-idea" />, <XRef to="m15-running-a-hit/liveops-calendar" /> and <XRef to="m15-running-a-hit/portfolio-and-hiring" />.
+- **Builder, artist and UGC creator:** Module 8's <XRef to="m8-art/blender-to-roblox" /> and <XRef to="m8-art/textures-pbr" />, plus Module 12's <XRef to="m12-advanced/ugc-avatars" />.
+- **UI engineer:** Module 5's <XRef to="m5-ui-audio/ui-react-1" /> and Module 14's <XRef to="m14-design-craft/ftue" />.
+
+Outside this course, read the official docs on Creator Hub, write in public on the DevForum's Community Tutorials, and contribute small fixes to open-source tools the community already uses, such as Rojo or Jest Roblox<Cite id="gh-jest-roblox" />.
+
+<Ask id="path-match" kind="match" skills={["career"]} data={{
+  prompt: "Match each studio goal to the module track in this course that builds it.",
+  pairs: [
+    ["Scale Beacon Yard to 50 players, strict server authority and cross-server security", "Module 13: Engineering at scale"],
+    ["Model a 30-day economy, tighten combat feel and design a five-minute FTUE", "Module 14: Game design craft"],
+    ["Validate ideas, run a 12-week live-ops season and evaluate studio offers", "Module 15: Running a hit"],
+    ["Write an external tool that reads profiles and automates deploys", "Module 12: Open Cloud automation"]
+  ],
+  hint: "For each goal, pick the track that covers its main challenge. Start with the goal you're most confident about.",
+  explain: "After shipping the core game, Module 12 adds advanced platform APIs, Module 13 scales the engineering, Module 14 deepens design craft, and Module 15 covers studio operations and hiring."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="portfolio-page" level={1} start="m06-drone-wrench" criteria={[
+  "A README or page with a playable link, the repository link and a 40 second clip",
+  "One paragraph naming the system you are proudest of, where it is in the code and which test covers it",
+  "No account ids, personal paths or credentials anywhere in the page or the repository"
+]} hints={[
+  "Keep claims small enough that the code backs each one.",
+  "Search your repository for nine-digit numbers before you share it."
+]}>
+
+Write your portfolio entry for Beacon Yard and ask someone who does not code to say what the game is after reading only the first screen.
+
+</Challenge>
+
+<Ask id="portfolio-check" kind="mcq" skills={["career"]} data={{
+  prompt: "Your portfolio page says you built a networking system. A reviewer opens the repository. What makes the claim believable?",
+  options: [
+    "A link to the file and a test that fails if the rule is removed",
+    "A longer description of your effort",
+    "A screenshot of the Studio window",
+    "A count of the lines you wrote"
+  ],
+  answer: 0,
+  why: [
+    "A link to the file plus a test that fails when the rule is removed lets the reviewer verify the claim.",
+    "A longer description is still only a claim, and the reviewer cannot check it.",
+    "A screenshot of Studio shows a window open and says nothing about how the system works.",
+    "A line count measures typing, and long code can still be wrong or unused."
+  ],
+  hint: "What can a reviewer check in a minute?",
+  explain: "A pointer to the code and a test that fails when the rule is gone lets the reviewer verify the claim themselves."
+}} />
+
+<Challenge id="hire-post" level={2} start="m06-drone-wrench" criteria={[
+  "A mock Showcase Your Portfolio topic that follows the category's About topic and template",
+  "It names your role, the work, your part in anything done with others and your availability",
+  "No claim you cannot show, and no work that is not yours"
+]} hints={[
+  "Read the About topic and the template post for the category first.",
+  "State which parts of Beacon Yard you wrote and which came from the course."
+]}>
+
+Draft a portfolio topic for the DevForum. You do not need to post it, and you cannot unless you are age-verified as 18 or older.
+
+</Challenge>
+
+<Ask id="portfolio-pieces" kind="multi" skills={["career"]} data={{
+  prompt: "Which of these belong in a Beacon Yard portfolio entry?",
+  options: [
+    "A link to the repository, with a README that says what you built and which milestone you reached",
+    "The tests, and how to run them",
+    "A published place link for your own private test experience, with its ids left out of the repository",
+    "Your Roblox password and your own universe id in Ids.luau"
+  ],
+  answer: [0, 1, 2],
+  hint: "The repository ships every id as 0. Why?",
+  explain: "Show the code, the tests and a playable link. Your account's ids live in the git-ignored Ids.local.luau, and credentials never go in a repository."
+}} />
+
+<Challenge id="career" level={3} start="m14-ship" test="career" criteria={[
+  "splitValid accepts only splits whose shares are above 0 and add up to 100 or less",
+  "distribute pays the game split first, then the group split from the leftover, and returns the group balance",
+  "devexUsd returns nil below the minimum request and dollars above it",
+  "challenges/career.luau prints TEST PASS for all twelve cases"
+]} hints={[
+  "Keep the leftover in its own variable before the group split loop.",
+  "The test passes the rate and the minimum in, so do not hard-code them.",
+  "An empty split pays nobody, so it is not valid."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then fix the three money rules in `challenges/career_work.luau`. The worked example is Roblox's own group payout example.
+
+Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("career")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="devex-escrow" stage="retire" />
+
+<Recap points={[
+  "A portfolio is a playable link, readable code and a short clip. Beacon Yard's validation and tests are the proof, with every account id left out.",
+  "Official work posts live in the DevForum's Collaboration category (18 and older, age-verified, to post).",
+  "DevEx pays 0.0038 dollars per Earned Robux, with a 30,000 minimum, once a month. A higher 0.0054 rate applies only to eligible purchases by verified US adults in eligible games."
+]} analogies={["devex-escrow"]} review={["clip-server", "what-it-proves", "devex-number", "devex-earned"]} next="m11-shipping/producing-a-live-game" />
+
+</Step>

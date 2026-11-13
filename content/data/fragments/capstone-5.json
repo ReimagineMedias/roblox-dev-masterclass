@@ -1,0 +1,29 @@
+{
+  "quizReview": [
+    {
+      "id": "cap-review-remotes",
+      "lesson": "m11-shipping/capstone-5",
+      "kind": "mcq",
+      "skills": ["capstone", "remotes"],
+      "data": {
+        "prompt": "At m14-ship, which of Beacon Yard's six remotes is fired by the server at every player rather than by a client?",
+        "options": ["RoundState", "ShopBuy", "Swing", "SetSetting"],
+        "answer": 0,
+        "hint": "Three of these arrive with OnServerEvent.",
+        "explain": "RoundState is fired with FireAllClients by RoundService. ShopBuy, Swing and SetSetting arrive from clients and are validated on the server."
+      }
+    },
+    {
+      "id": "cap-review-origin",
+      "lesson": "m11-shipping/capstone-5",
+      "kind": "number",
+      "skills": ["capstone", "security"],
+      "data": {
+        "prompt": "How many studs from the player's Head can a wrench swing start?",
+        "answer": 8,
+        "hint": "It is a constant in CombatService.luau.",
+        "explain": "CombatService rejects any Swing origin more than 8 studs from the player's Head. The ray itself is 14 studs long."
+      }
+    }
+  ]
+}

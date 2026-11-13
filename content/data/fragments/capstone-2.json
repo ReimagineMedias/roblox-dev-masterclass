@@ -1,0 +1,22 @@
+{
+  "quizReview": [
+    {
+      "id": "cap-review-trail-speed",
+      "lesson": "m11-shipping/capstone-2",
+      "kind": "mcq",
+      "skills": ["capstone", "security"],
+      "data": {
+        "prompt": "When PassService enables a cosmetic TrailPass on a player's character, what should happen to Humanoid.WalkSpeed?",
+        "options": [
+          "Nothing: a cosmetic pass must never alter WalkSpeed or combat stats",
+          "Add Config.PASS_SPEED_BONUS automatically",
+          "Let the client pick its own speed multiplier",
+          "Double WalkSpeed during Cooldown"
+        ],
+        "answer": 0,
+        "hint": "What separates a cosmetic pass from a stat boost?",
+        "explain": "A cosmetic trail pass attaches visual feedback only and leaves WalkSpeed untouched."
+      }
+    }
+  ]
+}

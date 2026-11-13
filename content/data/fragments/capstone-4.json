@@ -1,0 +1,22 @@
+{
+  "quizReview": [
+    {
+      "id": "cap-review-deploy-secrets",
+      "lesson": "m11-shipping/capstone-4",
+      "kind": "mcq",
+      "skills": ["capstone", "deploy"],
+      "data": {
+        "prompt": "Where do ROBLOX_API_KEY and IDS_LOCAL_LUAU belong when using m14-ship's .github/workflows/deploy.yml?",
+        "options": [
+          "In a protected GitHub Actions environment so fork PRs cannot read them and no secret enters Git",
+          "Committed inside src/shared/Ids.luau",
+          "In a public JSON file in the repository root",
+          "Inside default.project.json"
+        ],
+        "answer": 0,
+        "hint": "Check the header comment of deploy.yml.",
+        "explain": "Environment secrets stay out of Git, cannot be read by fork PRs, and can require a human reviewer before publishing."
+      }
+    }
+  ]
+}

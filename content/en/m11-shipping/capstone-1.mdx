@@ -1,0 +1,272 @@
+---
+title: "Capstone, part 1: brief, rules and two yard extensions"
+module: m11-shipping
+order: 11
+kind: project
+minutes: 70
+prereqs:
+  - m10-testing-performance/automated-tests
+  - m6-data-multiplayer/profilestore
+  - m7-money-analytics/monetization
+  - m11-shipping/publishing
+objectives:
+  - Extend your own m14-ship Beacon Yard repository while keeping its five server-authority and ProfileStore rules intact
+  - Add a second wrench target tag (Swarm) directly in CombatService and prove it with a Studio playtest
+  - Add a ProfileStore-backed daily coin grant with Reconcile support and prove it on the live DataService
+summary: "Part 1 of the Beacon Yard capstone starts from your own m14-ship game: learn the five rules updated for ProfileStore, then build and Studio-grade two in-game extensions (a Swarm target tag and a daily coin grant)."
+milestone: m14-ship
+---
+
+<Narration>
+
+You have spent this course building Beacon Yard one milestone at a time, all the way through ProfileStore, the React shop, the crawler, two places, art, CI, Jest-Lua, streaming, localization and the Open Cloud deploy workflow. Now the capstone starts from your own m14-ship game, not an older snapshot.
+
+Part one covers the five rules that keep the yard safe, then sets your first two in-game projects. First, you add a Swarm tag to the wrench's raycast include list in CombatService so a new enemy type takes damage and breaks on a lethal hit without breaking the Drone or Crawler. Second, you add a daily coin grant on top of ProfileStore, with a default in DataMigration.template so Reconcile fills it in for returning players.
+
+Both projects are graded inside Studio by real playtest checks against your running services. Before you edit Studio, a quick browser check lets you verify the Swarm hit math. Remember the sticker picture: a CollectionService tag does nothing until code asks for it.
+
+Keep your experience private while you work through all four project parts. When both Studio checks print TEST PASS, move on to part two.
+
+</Narration>
+
+<Step id="the-brief" title="Start from m14-ship, and the five rules that stay">
+
+Start from your own completed `m14-ship` repository, not an earlier milestone. Before you change a single line, open `ReplicatedStorage.GameTests` and make sure `ServerScriptService.RunGameTests:Invoke()` passes on your current build.
+
+<Shot id="config-and-tests" src="/media/capstone/config-and-tests.png" app="studio" hotspots="/media/capstone/config-and-tests.hotspots.json" tour alt="Studio's script editor showing the playtest module GameTests, with the coin pickup test asserting that a coin adds Config.COIN_VALUE and a test attribute shortening the coin respawn.">
+The playtest module, GameTests. Select a pin to see which rule each check protects.
+</Shot>
+
+Every capstone project keeps the same five rules. They are not style preferences. Breaking one opens a cheat, splits client and server truth, or loses a player's coins.
+
+1. Every price, duration, health and reward number lives in `src/shared/Config.luau`, once. UI and tests read that constant instead of copying the number.
+2. Any new remote is named in `src/server/Remotes.luau` and created on the server. Clients wait for it.
+3. Coins, damage, pass ownership and purchases are decided on the server.
+4. A new saved field has a default in `DataMigration.template()`, is filled in for existing profiles by `ProfileStore`'s `Reconcile()`, and is mutated only on the server's active session. A player whose session failed to start stays memory-only and never overwrites stored data.
+5. Developer products stay on `ProcessReceipt`. A game pass never replaces `ProcessReceipt`, and a failed save never returns `PurchaseGranted`.
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="ROUND_SECONDS = 40" end="COIN_PACK_COINS = 50" />
+
+<Ask id="rules-hits" kind="number" skills={["capstone", "drone"]} data={{
+  prompt: "The wrench deals Config.WRENCH_DAMAGE and the drone starts with Config.DRONE_MAX_HEALTH. How many swings must hit to destroy one drone?",
+  answer: 3,
+  hint: "100 minus 34 twice is not yet at or below 0.",
+  explain: "100 minus 34 is 66, minus 34 is 32, and a third hit takes it to -2. Three hits destroy the drone. Do not retune either number to make a capstone test easier."
+}} />
+
+<Ask id="rule4-profilestore" kind="mcq" skills={["capstone", "profilestore"]} data={{
+  prompt: "Under Rule 4 at m14-ship, what must happen when a player's ProfileStore session fails to start on join?",
+  options: [
+    "Keep their fallback profile in server memory only and never overwrite their stored DataStore key",
+    "Overwrite their stored profile immediately with a blank template using SetAsync",
+    "Store their coins on the client until they rejoin",
+    "Write the fallback profile to BeaconYard_v1"
+  ],
+  answer: 0,
+  why: [
+    "A failed session start means another server may hold the real profile, so the fallback stays in memory and the stored key is never overwritten.",
+    "A blank overwrite feels like a clean reset, but it would destroy the real profile that another server may still be holding.",
+    "Client memory sounds convenient, but the client is not trusted with coins and the data would be lost on leaving.",
+    "Saving the fallback to the real key writes over the profile the lock was protecting, which is the exact risk Rule 4 forbids."
+  ],
+  hint: "Without an active session lock, another server may still hold that player's real profile.",
+  explain: "DataService places failed loads into memoryOnly so the player can keep playing without risking overwriting a locked profile."
+}} />
+
+</Step>
+
+<Step id="swarm-rule" title="Project 1: why a new tag misses until CombatService looks for it">
+
+At `m14-ship`, `CombatService.luau` casts a ray with `Enum.RaycastFilterType.Include` across two `CollectionService` tags: `Drone` and `Crawler`<Cite id="rbx-collectionservice" />. Anything without one of those tags is invisible to the wrench.
+
+<Analogy id="tags-stickers" stage="use" />
+
+<Source file="game/src/server/CombatService.luau" at="m14-ship" start="params.FilterType = Enum.RaycastFilterType.Include" end="params.FilterDescendantsInstances = targets" />
+
+Adding a third enemy type called `Swarm` means two places in `CombatService.luau` have to know the tag: the include list built for `workspace:Raycast`, and `targetTag` when routing the hit. Leave either one out and every swing passes straight through or returns `"miss"`.
+
+<Analogy id="tags-stickers" stage="break" />
+
+<Ask id="swarm-miss" kind="mcq" skills={["capstone", "tags"]} data={{
+  prompt: "You tag a new enemy root part Swarm, but CombatService still builds its include list only from Drone and Crawler. What happens when a player swings the wrench at the Swarm part?",
+  options: [
+    "The ray passes through it and returns miss, because the sticker is ignored unless code asks for it",
+    "The ray hits it automatically, because every CollectionService tag is included",
+    "Roblox throws a runtime error and stops the drill",
+    "The ray hits it if the model has a PrimaryPart"
+  ],
+  answer: 0,
+  why: [
+    "An Include filter only sees instances you list, so an unlisted Swarm part is invisible to the ray and the swing misses.",
+    "Tags are only labels, and an Include filter ignores a tagged part until code adds the tagged instances to the list.",
+    "A ray that finds nothing just returns nil, so no error is thrown and the drill carries on.",
+    "A PrimaryPart does not affect what a raycast filter includes, so the model still has to be listed."
+  ],
+  hint: "Look at params.FilterType = Enum.RaycastFilterType.Include.",
+  explain: "An Include filter sees only the instances you place in FilterDescendantsInstances. A Swarm part stays invisible until CombatService appends CollectionService:GetTagged(\"Swarm\") and handles the Swarm tag."
+}} />
+
+</Step>
+
+<Step id="swarm-build" title="Build and grade Project 1 in Studio">
+
+Before editing `CombatService.luau`, check your understanding of the include-list rule and health math in the browser cell below. With `SWARM_MAX_HEALTH = 50` and `WRENCH_DAMAGE = 34`, the first hit leaves `16` and the second hit destroys the target (`-18 <= 0`).
+
+<Run id="swarm-warmup" expect="miss hit 16 -18">
+
+```luau
+local function rayHits(includeTags, partTag)
+	for _, tag in includeTags do
+		if tag == partTag then
+			return true
+		end
+	end
+	return false
+end
+
+local before = if rayHits({ "Drone", "Crawler" }, "Swarm") then "hit" else "miss"
+local after = if rayHits({ "Drone", "Crawler", "Swarm" }, "Swarm") then "hit" else "miss"
+local h1 = 50 - 34
+local h2 = h1 - 34
+print(before, after, h1, h2)
+```
+
+</Run>
+
+Now make the real in-game change in your `m14-ship` checkout:
+
+1. In `src/shared/Config.luau`, add `SWARM_MAX_HEALTH = 50` without altering `WRENCH_DAMAGE` (34) or `DRONE_MAX_HEALTH` (100).
+2. In `src/server/CombatService.luau`, add `local SWARM_TAG = "Swarm"`, recognize it in `targetTag`, append `CollectionService:GetTagged(SWARM_TAG)` to `targets` inside `CombatService.trySwing`, and when `tag == SWARM_TAG`, subtract `Config.WRENCH_DAMAGE` from the hit part's `Health` attribute and destroy the ancestor `Model` (or part) when `Health <= 0`.
+3. Press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_swarm", "capstone-swarm")` in the server command bar. The Course Runner uses the live `CombatService`. Copy the pass code from Output once the checks pass.
+
+<Challenge id="capstone-swarm" level={3} start="m14-ship" test="capstone_swarm" criteria={[
+  "Config.SWARM_MAX_HEALTH is set to a positive number (50 recommended) while WRENCH_DAMAGE stays 34 and DRONE_MAX_HEALTH stays 100",
+  "Swinging at an untagged decoy part still returns miss",
+  "Swinging at a Swarm-tagged target returns hit and subtracts Config.WRENCH_DAMAGE from its Health attribute",
+  "A lethal swing destroys the Swarm model, and challenges/capstone_swarm.luau prints TEST PASS for all four checks"
+]} hints={[
+  "In CombatService.luau, update both targetTag() and the targets list passed to params.FilterDescendantsInstances.",
+  "Read the hit instance's Health attribute with targetRoot:GetAttribute(\"Health\") and write the reduced value back before checking <= 0.",
+  "Use the existing RunGameTests bindable so the test shares the running server's CombatService."
+]}>
+
+Extend `src/shared/Config.luau` and `src/server/CombatService.luau` in your `m14-ship` game, then run `challenges/capstone_swarm.luau` in Studio. Solution: `challenges/solutions/capstone-yard-extensions.md`.
+
+</Challenge>
+
+<Ask id="swarm-bindable" kind="mcq" skills={["capstone", "automated-tests"]} data={{
+  prompt: "Why do you run capstone_swarm through RunGameTests instead of requiring CombatService from the command bar?",
+  options: [
+    "The Studio command bar has its own require cache, so requiring a server module there returns a separate, unstarted copy",
+    "CombatService cannot be required more than once per place",
+    "CollectionService tags are hidden from the command bar",
+    "BindableFunctions run faster than scripts"
+  ],
+  answer: 0,
+  why: [
+    "The command bar keeps its own require cache, so a require there builds a second copy of the module that never started.",
+    "A module can be required many times, and every require returns the same cached copy within one cache.",
+    "Tags are stored on instances and the command bar can read them, so hidden tags are not the problem.",
+    "Speed is not the reason, since the BindableFunction exists so the test runs inside the live server script's cache."
+  ],
+  hint: "Check the comment above RunGameTests in src/server/init.server.luau.",
+  explain: "The command bar keeps a separate require cache from ServerScriptService scripts. A BindableFunction created in init.server.luau runs inside the server script's cache and sees the live started services."
+}} />
+
+</Step>
+
+<Step id="daily-profilestore" title="Project 2: a daily coin grant on ProfileStore">
+
+From `m10-memory` onward, `DataService.luau` no longer hand-rolls `UpdateAsync` calls for player profiles. `ProfileStore` owns the session lock, autosaves, and `BindToClose`<Cite id="profilestore-repo" />. Adding a daily coin grant means adding one new field (`lastDaily`) to the template so `Reconcile()` populates it for every returning player automatically.
+
+<Source file="game/src/server/DataMigration.luau" at="m14-ship" start="function DataMigration.template(): ProfileData" end="onboardingStep = 0," />
+
+<Source file="game/src/server/DataService.luau" at="m14-ship" start="session:AddUserId(player.UserId)" end="session:Reconcile()" />
+
+<Alternatives items={[
+  { name: "ProfileStore (m10-memory onward)", what: "Wally package managing one session-locked profile per player, autosaving, and filling new fields with Reconcile().", when: "Production games and every extension from m10 onward in Beacon Yard.", tradeoffs: "Requires a Wally dependency and lives in its own store (BeaconYard_v2), so legacy records need a one-time import.", link: "https://github.com/MadStudioRoblox/ProfileStore" },
+  { name: "Hand-rolled DataStore with UpdateAsync", what: "The m06 to m09 implementation: manual session locks, retries and BindToClose.", when: "Learning how session locking works under the hood, or tiny tools with one key.", tradeoffs: "You maintain every race condition, failed-load fallback and shutdown edge yourself." },
+  { name: "ProfileService or DataStore2", what: "Earlier community libraries for session-locked saving.", when: "Only when maintaining an existing codebase that already uses them.", tradeoffs: "Both are legacy; ProfileStore is the successor from the same author as ProfileService." }
+]} />
+
+<Ask id="daily-predict" kind="predict" skills={["capstone", "profilestore"]} data={{
+  prompt: "A reconciled profile has coins = 10 and lastDaily = 0. DAILY_COINS is 25 and DAILY_INTERVAL_SECONDS is 86400. What does this print when claimDaily runs at t = 1000 and again at t = 2000?",
+  code: "local data = { coins = 10, lastDaily = 0 }\nlocal function claim(now)\n\tif data.lastDaily ~= 0 and now - data.lastDaily < 86400 then\n\t\treturn 0\n\tend\n\tdata.lastDaily = now\n\tdata.coins += 25\n\treturn 25\nend\nprint(claim(1000), claim(2000), data.coins)",
+  options: ["25 0 35", "25 25 60", "0 0 10", "25 0 10"],
+  answer: 0,
+  why: [
+    "The first claim adds 25 to 10, and the second pays zero during the cooldown.",
+    "The second call is only 1,000 seconds later, which is too soon to claim another 25.",
+    "The initial zero timestamp marks an unclaimed reward and lets the first call pay.",
+    "The first payout increases the stored balance as well as returning 25."
+  ],
+  hint: "lastDaily == 0 means the player has never claimed yet. 2000 minus 1000 is far below 86400.",
+  explain: "The first call sees lastDaily == 0, pays 25 coins, and stamps lastDaily = 1000. The second call is only 1000 seconds later, so it pays 0 and leaves coins at 35."
+}} />
+
+</Step>
+
+<Step id="daily-build" title="Build and grade Project 2 in Studio">
+
+Wire the daily grant directly into your `m14-ship` game:
+
+1. In `src/shared/Config.luau`, add `DAILY_COINS = 25` and `DAILY_INTERVAL_SECONDS = 86400`.
+2. In `src/server/DataMigration.luau`, add `lastDaily: number` to `ProfileData` and `lastDaily = 0` to `DataMigration.template()`.
+3. In `src/server/DataService.luau`, add `DataService.claimDaily(player: Player, now: number?): number`. Wait for the player's profile with `waitProfile(player)`, use `if now ~= nil then now else os.time()`, return `0` inside the interval, otherwise set `data.lastDaily`, add `Config.DAILY_COINS`, call `pushCoins(player)` so `leaderstats.Coins` updates, and return `Config.DAILY_COINS`.
+4. Press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_daily_profile", "capstone-daily-profile")` in the server command bar. The test runs two parts. First it opens a `ProfileStore.Mock` session, deletes `lastDaily` from that in-memory profile and calls `Reconcile()` on the same session. It does not save and reopen an older record, so it proves the template default and `Reconcile()` call, not a full upgrade of a stored profile. Second, it runs `claimDaily` against the live profile of the player in your Play session, then puts `lastDaily` and your coins back.
+
+   **Grade on a disposable profile.** The second part changes the real profile in memory. It runs inside `pcall`, so your coins and `lastDaily` are put back even if your `claimDaily` throws, and the error shows up as a failed `daily_claim_error` check. Pressing Stop during the test restores nothing, and ProfileStore can autosave a half-finished change. Use a staging place and a throwaway account, and check `leaderstats.Coins` after an interrupted run.
+
+<Challenge id="capstone-daily-profile" level={3} start="m14-ship" test="capstone_daily_profile" criteria={[
+  "Config.DAILY_COINS and Config.DAILY_INTERVAL_SECONDS are positive constants in Config.luau",
+  "DataMigration.template().lastDaily is 0, and Reconcile() restores lastDaily = 0 on a mock profile whose lastDaily was removed in memory",
+  "DataService.claimDaily(player, now) pays Config.DAILY_COINS on first claim, updates leaderstats.Coins, returns 0 inside the interval, and pays again once the interval passes",
+  "challenges/capstone_daily_profile.luau prints TEST PASS for all six checks"
+]} hints={[
+  "Do not call DataStoreService:UpdateAsync; mutating session.Data lets ProfileStore autosave and persist on EndSession.",
+  "Call pushCoins(player) right after data.coins += Config.DAILY_COINS so leaderstats.Coins matches the profile.",
+  "Accept an optional now parameter so the test can advance time without waiting 24 real hours."
+]}>
+
+Extend `Config.luau`, `DataMigration.luau` and `DataService.luau` in your `m14-ship` game, then run `challenges/capstone_daily_profile.luau` in Studio. Solution: `challenges/solutions/capstone-yard-extensions.md`.
+
+</Challenge>
+
+<Ask id="daily-reconcile-why" kind="mcq" skills={["capstone", "profilestore"]} data={{
+  prompt: "A returning player saved their profile before you added lastDaily. What happens when they join your updated m14-ship server?",
+  options: [
+    "session:Reconcile() copies lastDaily = 0 from DataMigration.template() without touching their existing coins or speedOwned",
+    "ProfileStore wipes their profile and starts them back at 0 coins",
+    "DataService.claimDaily throws a nil arithmetic error unless you run a manual database script first",
+    "Their coins are copied back from BeaconYard_v1"
+  ],
+  answer: 0,
+  why: [
+    "Reconcile fills in keys that are missing from a loaded profile and leaves the existing coins and speedOwned untouched.",
+    "Wiping an old profile would be a disaster, but Reconcile only adds absent keys and never erases saved data.",
+    "claimDaily would fail on a nil lastDaily, which is why Reconcile adds lastDaily = 0 on load, so no manual script is needed.",
+    "Coins come from the loaded profile, and BeaconYard_v1 is a data store name, not a place coins get copied back from."
+  ],
+  hint: "Look at line 226 of DataService.luau right after StartSessionAsync.",
+  explain: "Reconcile fills in any key present in the template table that is missing from the loaded profile, leaving existing fields untouched."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Pro>
+
+Real studio take-homes test extensions inside a live codebase, never isolated puzzles alone. Keeping new tuning numbers in `Config`, extending existing `CollectionService` filters cleanly, and leaning on `ProfileStore`'s `Reconcile()` instead of ad-hoc `DataStore` writes are the exact habits teams look for in code review.
+
+</Pro>
+
+<Analogy id="tags-stickers" stage="retire" />
+
+<Recap points={[
+  "The capstone starts from your completed m14-ship game and preserves all five rules, with Rule 4 updated for ProfileStore templates and Reconcile().",
+  "Project 1 extends CombatService's raycast include list and targetTag for Swarm targets, verified live by challenges/capstone_swarm.luau.",
+  "Project 2 adds lastDaily to DataMigration.template() and DataService.claimDaily(), verified against ProfileStore's Mock and live leaderstats by challenges/capstone_daily_profile.luau."
+]} analogies={["tags-stickers"]} review={["rules-hits", "swarm-miss", "daily-predict", "daily-reconcile-why"]} next="m11-shipping/capstone-2" />
+
+</Step>

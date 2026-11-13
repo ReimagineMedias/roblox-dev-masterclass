@@ -1,0 +1,379 @@
+---
+title: "Capstone, part 3: multi-product receipts and party matchmaking"
+module: m11-shipping
+order: 13
+kind: project
+minutes: 70
+prereqs:
+  - m11-shipping/capstone-2
+  - m6-data-multiplayer/memorystore-messaging
+  - m7-money-analytics/monetization
+objectives:
+  - Design and pass a multi-product ProcessReceipt router that handles catalog lookup, replay SKU deduplication, and rollback on save or receipt-write failure
+  - Design and pass an atomic party matchmaking planner that never splits friend groups, handles oversized parties without head-of-line blocking, and respects wait timeouts
+  - Grade both systems in the browser Luau runner or in Studio with challenges/capstone_catalog.luau and challenges/capstone_party_queue.luau
+summary: "Part 3 of the Beacon Yard capstone replaces basic single-product and solo-queue drills with two harder systems from scratch: a multi-product receipt router with rollback and an atomic party matchmaker."
+milestone: m14-ship
+---
+
+<Narration>
+
+Earlier modules already asked you to write a single-product receipt check and a solo lobby queue. Part three raises the bar with two harder systems that studios actually have to reason through in production.
+
+Project five is a multi-product receipt router. Real games sell more than one developer product, log each sale once to analytics, and have to survive a failure at either of two separate writes in the drill: saving the player's profile, or writing the receipt id. If either write fails, the handler must leave the player's balance and seen set clean and return NotProcessedYet so Roblox retries safely. If a purchase id arrives a second time, it must return PurchaseGranted without paying coins again and without logging a second analytics SKU.
+
+A real server has a harder case. It can stop between two durable writes, so the safe design keeps the coins and the purchase id in one saved profile.
+
+Project six is an atomic party matchmaker. Friends queueing together must land in the same server, never split across two matches. A three-player party followed by a two-player party and a solo player in a four-seat match should pair the three with the solo, leaving the pair intact for the next match. And an oversized party must never clog the front of the queue.
+
+Both projects are pure Luau so you can grade them immediately in the browser cells or in Studio.
+
+</Narration>
+
+<Step id="catalog-design" title="Project 5: multi-product receipts with two-step failure rollback">
+
+The Coin Pack handler had a gap before `m14-ship`. In `m12-money` and `m13-art-pass` it saved the profile and then wrote the purchase id as a separate `r_<purchaseId>` row. A server that stopped between the two writes left the coins saved and no record, so the redelivered receipt paid again. That crash window is what the drill below makes you reason about.
+
+<Analogy id="receipt-courier" stage="use" />
+
+At `m14-ship` the id lives in the profile itself (`recentPurchaseIds`, the last 50). `ReceiptRules.applyReceipt` adds the coins and the id in one step, a repeat delivery finds the id and grants nothing, and `undoReceipt` takes the grant back when the save fails. Look at how `MonetizationService.luau` handles it<Cite id="rbx-capstone-developer-products" />.
+
+<Source file="game/src/server/MonetizationService.luau" at="m14-ship" start="local applied = ReceiptRules.applyReceipt(data, receipt, Config.COIN_PACK_COINS)" end="return notYet" />
+
+The safe order from Roblox's guide to atomic purchase handling<Cite id="rbx-receipt-handling" /> keeps the receipt id inside the player's own saved data, the same order as the monetization lesson:
+
+1. Check the purchase id is not already recorded in the player's data. If it is, and that record was saved, return `PurchaseGranted`.
+2. Add the coins to the player's data in memory.
+3. Write the purchase id into that same player data.
+4. Save that one record and wait for the save to land.
+5. Return `PurchaseGranted` only if the save worked. Otherwise return `NotProcessedYet`.
+
+One write carries both facts, so a crash leaves both or neither. The drill below keeps two flags, `saveOk` and `recordOk`, only so the test can fail each write on purpose. It shows the logic's shape, not that two writes are safe.
+
+Now extend that single-product handler to a **product catalog** (`{ [productId] = { coins = ..., sku = ... } }`) that returns three values: `(newBalance, decision, analyticsSku)`. Notice the extra rule for replays: when `seen[purchaseId]` is already true, return `(balance, "PurchaseGranted", nil)` so Roblox stops redelivering AND your economy funnel does not log the same purchase twice.
+
+<Ask id="catalog-replay-sku" kind="mcq" skills={["capstone", "monetization", "analytics"]} data={{
+  prompt: "A player buys BigPack (150 coins, sku 'BigPack'). The first call succeeds and marks seen['p-9'] = true. Roblox delivers 'p-9' a second time. What must ReceiptCatalog.process return?",
+  options: [
+    "Unchanged balance, 'PurchaseGranted', and nil for the analytics SKU",
+    "Unchanged balance, 'NotProcessedYet', and nil for the analytics SKU",
+    "Unchanged balance, 'PurchaseGranted', and 'BigPack' so analytics logs it again",
+    "Balance + 150, 'PurchaseGranted', and 'BigPack'"
+  ],
+  answer: 0,
+  why: [
+    "PurchaseGranted stops Roblox retrying, and a nil SKU keeps analytics from logging the same sale twice.",
+    "NotProcessedYet tells Roblox the grant failed, so it would keep redelivering a purchase that already succeeded.",
+    "Returning the SKU again would make analytics count one sale twice, even though the balance is correctly unchanged.",
+    "Adding 150 again would pay the player twice for a receipt that was already marked seen."
+  ],
+  hint: "Roblox needs PurchaseGranted to stop retrying, and analytics must count each sale once.",
+  explain: "Returning PurchaseGranted tells Roblox the delivery succeeded. Returning nil for the SKU stops your caller from logging a duplicate IAP coinSource event."
+}} />
+
+<Ask id="catalog-zero-product" kind="mcq" skills={["capstone", "monetization"]} data={{
+  prompt: "A test receipt arrives with productId = 0. What should ReceiptCatalog.process return?",
+  options: [
+    "Unchanged balance, 'NotProcessedYet', and nil, without adding the purchaseId to seen",
+    "Unchanged balance and 'PurchaseGranted'",
+    "50 coins and 'PurchaseGranted'",
+    "An error that crashes ProcessReceipt"
+  ],
+  answer: 0,
+  why: [
+    "Product 0 is never real, so it is refused before touching seen or the balance, and the receipt is not consumed.",
+    "PurchaseGranted would tell Roblox the receipt was handled, which is wrong for a product that does not exist.",
+    "Paying 50 coins would grant a reward for an unknown product, which is the misconfiguration this check exists to catch.",
+    "Crashing ProcessReceipt would break the callback, while the function should return a status and leave the state untouched."
+  ],
+  hint: "Product 0 is never a real developer product.",
+  explain: "Reject productId <= 0 or unknown catalog keys before touching seen or balance so a misconfigured product never consumes a receipt."
+}} />
+
+</Step>
+
+<Step id="catalog-build" title="Build and grade the multi-product receipt router">
+
+Complete `process` in the browser cell below. To grade it in Studio, copy your code into `challenges/capstone_catalog_work.luau`, press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_catalog", "capstone-catalog")` in the server command bar.
+
+<Run id="capstone-catalog-run">
+
+```luau
+-- Return (newBalance, decision, sku).
+-- Reject productId <= 0 or missing catalog entries with NotProcessedYet.
+-- Replays return (balance, "PurchaseGranted", nil).
+-- If saveOk is false OR recordOk is false, roll back: leave balance and seen
+-- untouched and return (balance, "NotProcessedYet", nil).
+-- Two flags stand in for two writes so the test can fail each one. A real
+-- server keeps the coins and the purchase id in one saved table.
+local function process(balance, seen, catalog, purchaseId, productId, saveOk, recordOk)
+	local entry = catalog[productId]
+	if entry == nil then
+		return balance, "NotProcessedYet", nil
+	end
+	seen[purchaseId] = true
+	return balance + entry.coins, "PurchaseGranted", entry.sku
+end
+```
+
+```luau tests
+local catalog = {
+	[101] = { coins = 50, sku = "SmallPack" },
+	[202] = { coins = 150, sku = "BigPack" },
+}
+local seen = {}
+local b1, d1, s1 = process(10, seen, catalog, "p-1", 101, true, true)
+assert(b1 == 60 and d1 == "PurchaseGranted" and s1 == "SmallPack", "first SmallPack grant failed")
+local b2, d2, s2 = process(b1, seen, catalog, "p-1", 101, true, true)
+assert(b2 == 60 and d2 == "PurchaseGranted" and s2 == nil, "replay must return PurchaseGranted with nil sku")
+local b3, d3, s3 = process(b2, seen, catalog, "p-2", 202, false, true)
+assert(b3 == 60 and d3 == "NotProcessedYet" and s3 == nil and seen["p-2"] == nil, "save failure must roll back")
+local b4, d4, s4 = process(b3, seen, catalog, "p-2", 202, true, false)
+assert(b4 == 60 and d4 == "NotProcessedYet" and s4 == nil and seen["p-2"] == nil, "record failure must roll back")
+local b5, d5, s5 = process(b4, seen, catalog, "p-2", 202, true, true)
+assert(b5 == 210 and d5 == "PurchaseGranted" and s5 == "BigPack", "retry after failure must succeed")
+local b6, d6, s6 = process(b5, seen, catalog, "p-3", 0, true, true)
+local b7, d7, s7 = process(b6, seen, catalog, "p-4", 999, true, true)
+assert(b6 == 210 and d6 == "NotProcessedYet" and s6 == nil, "product 0 must not grant")
+assert(b7 == 210 and d7 == "NotProcessedYet" and s7 == nil, "unknown product must not grant")
+```
+
+</Run>
+
+<Challenge id="capstone-catalog" level={3} runId="capstone-catalog-run" start="m14-ship" test="capstone_catalog" criteria={[
+  "Product id 0 or any id missing from catalog returns (balance, NotProcessedYet, nil) without touching seen",
+  "A first valid purchase with saveOk == true and recordOk == true grants entry.coins, marks seen[purchaseId], and returns PurchaseGranted with entry.sku",
+  "A replay of the same purchaseId adds 0 coins and returns PurchaseGranted with nil SKU",
+  "When saveOk == false or recordOk == false, balance and seen stay unchanged and NotProcessedYet is returned so a later retry pays cleanly"
+]} hints={[
+  "Check productId <= 0 and catalog[productId] == nil first.",
+  "Check seen[purchaseId] == true BEFORE checking saveOk or mutating balance.",
+  "Only set seen[purchaseId] = true and add entry.coins after both saveOk and recordOk are true."
+]}>
+
+Pass the browser cell above (and optionally `challenges/capstone_catalog.luau` in Studio). Solution: `challenges/solutions/capstone-systems.md`.
+
+</Challenge>
+
+<Analogy id="receipt-courier" stage="break" />
+
+<Ask id="catalog-rollback" kind="mcq" skills={["capstone", "monetization"]} data={{
+  prompt: "Why must a failed receipt write (saveOk == true, recordOk == false) roll back the coins before returning NotProcessedYet?",
+  options: [
+    "Because Roblox will retry the same purchaseId, and without a stored receipt record the retry would pay the coins a second time",
+    "Because DataStoreService deletes the player's profile on any error",
+    "Because MarketplaceService bans games that save before writing receipts",
+    "Because negative coin additions are required before returning any Enum"
+  ],
+  answer: 0,
+  why: [
+    "Roblox retries the same purchaseId, and a retry with no stored receipt would pay the coins a second time, so the coins roll back first.",
+    "A failed write does not delete the profile, and the real danger is the retry paying twice.",
+    "Roblox does not ban games for save order, and the rollback is there for correctness, not policy.",
+    "No rule demands negative additions before an Enum, and the rollback exists to undo coins that the failed receipt write left in the profile."
+  ],
+  hint: "What does the next server see when Roblox retries if the receipt key was never written?",
+  explain: "If the profile kept the coins while the receipt write failed, the retry sees no receipt record and grants the pack a second time. Rolling back on record failure keeps the retry idempotent, as long as the server is still running to roll back."
+}} />
+
+<Ask id="catalog-crash-window" kind="mcq" skills={["capstone", "monetization", "datastores"]} data={{
+  prompt: "The server crashes after the profile save succeeded but before the receipt record was written. Roblox delivers the same receipt again. Which design pays the player only once?",
+  options: [
+    "Store the purchase id inside the player's profile and write coins and id in one save",
+    "Keep the rollback code but add a longer retry delay",
+    "Write the receipt record first and the profile second, with the same rollback",
+    "Return PurchaseGranted before saving so Roblox stops retrying"
+  ],
+  answer: 0,
+  why: [
+    "One save holds both the coins and the id, so after a crash the player has either both or neither, and the redelivery finds the id or pays once.",
+    "A rollback cannot run in a server that no longer exists, and a delay does not close the gap between two writes.",
+    "Swapping the order only moves the gap, because a crash between the two writes can then record a receipt with no coins.",
+    "Returning early tells Roblox the item was delivered, so a crash after that loses the purchase with nothing to retry."
+  ],
+  hint: "Which design has no moment where one write has landed and the other has not?",
+  explain: "Two durable writes always have a gap between them, and a crash in the gap cannot be rolled back. Keeping the purchase id in the same saved table as the coins means one write carries both facts."
+}} />
+
+
+</Step>
+
+<Step id="party-design" title="Project 6: atomic party matchmaking from scratch">
+
+In `m11-two-places`, `MatchRules.plan` groups individual `QueueItem`s into matches of `size`, launching early when the oldest player has waited `waitSeconds`.
+
+<Source file="game/src/server/MatchRules.luau" at="m14-ship" start="function MatchRules.plan(" end="return nil" />
+
+Real multiplayer games let friends join as **parties**. A party `{ members = { 1, 2, 3 }, at = 100 }` is atomic: you can never send player `1` to match A and players `2, 3` to match B. Write `planMatches(parties, now, maxSize, minPlayers, waitSeconds)` with five rules:
+
+1. Deduplicate `userId`s across all parties in join order (first appearance wins); drop any party left empty. Never mutate the caller's input tables.
+2. Never split a party across two matches.
+3. A party larger than `maxSize` cannot fit in any match; leave it in `waiting` without blocking smaller parties behind it.
+4. Build matches greedily in join order: start a match with the earliest unused party that fits, then scan later unused parties in join order to fill remaining seats up to `maxSize`.
+5. Emit a match when `#players == maxSize`, or when `#players >= minPlayers` and `now - oldestAt >= waitSeconds`. Otherwise leave its parties in `waiting`, preserving join order.
+
+<Alternatives items={[
+  { name: "Pure Luau planner + MemoryStoreQueue + MessagingService", what: "Beacon Yard's m11 architecture: pure matching logic in MatchRules wrapped by thin Roblox service calls in QueueService.", when: "Custom party rules, skill buckets, or deterministic unit tests in Jest-Lua.", tradeoffs: "You manage queue expiry, hide windows and cross-server teleport coordination yourself." },
+  { name: "Roblox MatchmakingService", what: "Managed engine matchmaking with configurable scoring attributes.", when: "Large games that want Roblox to group players into existing servers automatically without a custom lobby place.", tradeoffs: "Less control over custom lobby scenes, party-split edge cases and reserved-server handoffs." }
+]} />
+
+<Ask id="party-predict" kind="mcq" skills={["capstone", "lobby"]} data={{
+  prompt: "Queue: Party A {1,2,3} at t=100, Party B {4,5} at t=101, Party C {6} at t=102. With now=105, maxSize=4, minPlayers=2, waitSeconds=20, what does planMatches return?",
+  options: [
+    "One match {1,2,3,6} and waiting {4,5}",
+    "One match {1,2,3,4} and waiting {5,6}",
+    "No matches yet because Party B does not fit behind Party A",
+    "Two matches {1,2,3} and {4,5,6}"
+  ],
+  answer: 0,
+  why: [
+    "Party A takes 3 seats, B does not fit without splitting so it waits, and C fills the last seat.",
+    "Party B would have to be split to fill the last seat, and the planner never splits a party.",
+    "B not fitting does not stop the scan, because Party C behind it still fits and launches the match.",
+    "The scan fills the first match with any party that fits, so Party C joins Party A and B is left waiting."
+  ],
+  hint: "Party B (size 2) cannot fit in the 1 seat left after Party A (size 3), so scan past it without splitting it.",
+  explain: "Party A takes 3 seats. Party B (2 players) will not fit without splitting, so it stays waiting. Party C (1 player) fills the 4th seat, launching {1,2,3,6} while {4,5} waits intact."
+}} />
+
+<Ask id="party-oversized" kind="mcq" skills={["capstone", "lobby"]} data={{
+  prompt: "A 5-player party sits at the front of a queue whose maxSize is 4, followed by two 2-player parties. What should planMatches do?",
+  options: [
+    "Leave the 5-player party in waiting and launch a match with the two 2-player parties behind it",
+    "Split the 5-player party into 4 and 1",
+    "Stop scanning so nobody behind the 5-player party ever gets a match",
+    "Raise maxSize to 5 automatically"
+  ],
+  answer: 0,
+  why: [
+    "An oversized party stays intact in waiting while the smaller parties behind it still form a match.",
+    "Splitting a 5-player party into 4 and 1 would break up friends who queued together.",
+    "Stopping the scan would let one oversized party block everyone behind it forever.",
+    "Raising maxSize on the fly would change the match rules for every other queue."
+  ],
+  hint: "An oversized party must neither be split nor cause head-of-line blocking.",
+  explain: "Skipping parties larger than maxSize keeps them intact in waiting while allowing smaller parties behind them to form matches."
+}} />
+
+</Step>
+
+<Step id="party-build" title="Build and grade the atomic party matchmaker">
+
+Write `planMatches` in the browser cell below. To grade it in Studio, copy it into `challenges/capstone_party_queue_work.luau`, press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_party_queue", "capstone-party-queue")` in the server command bar.
+
+<Run id="capstone-party-queue-run">
+
+```luau
+-- Return (matches, waiting).
+-- Never split a party, never mutate input tables, drop duplicate userIds
+-- (first appearance wins), and skip oversized parties without blocking.
+local function planMatches(parties, now, maxSize, minPlayers, waitSeconds)
+	return {}, parties
+end
+```
+
+```luau tests
+local function showNums(list)
+	local parts = {}
+	for _, v in list do table.insert(parts, tostring(v)) end
+	return "{" .. table.concat(parts, ",") .. "}"
+end
+local function showMatches(ms)
+	local parts = {}
+	for _, m in ms do table.insert(parts, showNums(m)) end
+	return "[" .. table.concat(parts, ";") .. "]"
+end
+local function showWaiting(ps)
+	local parts = {}
+	for _, p in ps do table.insert(parts, showNums(p.members)) end
+	return "[" .. table.concat(parts, ";") .. "]"
+end
+
+local m1, w1 = planMatches({
+	{ members = { 1, 2, 3 }, at = 100 },
+	{ members = { 4, 5 }, at = 101 },
+	{ members = { 6 }, at = 102 },
+}, 105, 4, 2, 20)
+assert(showMatches(m1) == "[{1,2,3,6}]" and showWaiting(w1) == "[{4,5}]", "party split or wrong fill: " .. showMatches(m1) .. " / " .. showWaiting(w1))
+
+local m2, w2 = planMatches({
+	{ members = { 10, 11 }, at = 100 },
+	{ members = { 12 }, at = 100 },
+}, 125, 4, 2, 20)
+assert(showMatches(m2) == "[{10,11,12}]" and #w2 == 0, "timeout launch failed")
+
+local m2b, w2b = planMatches({ { members = { 20 }, at = 100 } }, 130, 4, 2, 20)
+assert(#m2b == 0 and showWaiting(w2b) == "[{20}]", "below minPlayers must stay waiting")
+
+local m3, w3 = planMatches({
+	{ members = { 1, 2, 3, 4, 5 }, at = 100 },
+	{ members = { 6, 7 }, at = 101 },
+	{ members = { 8, 9 }, at = 102 },
+}, 105, 4, 2, 20)
+assert(showMatches(m3) == "[{6,7,8,9}]" and showWaiting(w3) == "[{1,2,3,4,5}]", "oversized party must not block")
+
+local m4, w4 = planMatches({
+	{ members = { 1, 1, 2 }, at = 100 },
+	{ members = { 2, 3, 4 }, at = 101 },
+}, 105, 4, 2, 20)
+assert(showMatches(m4) == "[{1,2,3,4}]" and #w4 == 0, "dedup across parties failed")
+
+local orig = { 1, 1, 2 }
+planMatches({ { members = orig, at = 100 } }, 105, 4, 2, 20)
+assert(showNums(orig) == "{1,1,2}", "caller input table was mutated")
+```
+
+</Run>
+
+<Challenge id="capstone-party-queue" level={3} runId="capstone-party-queue-run" start="m14-ship" test="capstone_party_queue" criteria={[
+  "A 3-player party followed by a 2-player party and a solo produces match {1,2,3,6} and leaves {4,5} waiting intact",
+  "After waitSeconds, a partial group with at least minPlayers launches; a group below minPlayers stays waiting",
+  "An oversized party (> maxSize) stays in waiting and does not block smaller parties behind it",
+  "Duplicate userIds across or inside parties count once (first appearance wins), and caller input tables are never mutated"
+]} hints={[
+  "First build a clean list of copied parties with unique userIds so you never mutate the caller's tables.",
+  "Track a boolean table used[i] as you greedily pack each match from index i forward.",
+  "Only mark picked indices as used when count == maxSize or (count >= minPlayers and now - oldest >= waitSeconds)."
+]}>
+
+Pass the browser cell above (and optionally `challenges/capstone_party_queue.luau` in Studio). Solution: `challenges/solutions/capstone-systems.md`.
+
+</Challenge>
+
+<Ask id="party-pure-why" kind="mcq" skills={["capstone", "unit-tests"]} data={{
+  prompt: "Why do studios keep both the receipt decision logic and the party planner in pure Luau modules with zero Roblox service calls?",
+  options: [
+    "Every tricky edge case (save rollback, oversized parties, timeouts) can be proved in milliseconds by unit tests before wiring thin Roblox service wrappers around them",
+    "Because Roblox forbids loops inside scripts that call MemoryStoreService",
+    "Because pure modules automatically replicate to clients",
+    "Because ProcessReceipt cannot call other ModuleScripts"
+  ],
+  answer: 0,
+  why: [
+    "Pure modules take plain tables and timestamps, so every edge case runs in milliseconds before thin service wrappers are added.",
+    "Roblox has no such loop rule, and the real benefit is that the logic can be tested without any services.",
+    "Replication depends on where a module lives in the data model, and purity has nothing to do with it.",
+    "ProcessReceipt can call any ModuleScript, and the pure module is simply easier to test in isolation."
+  ],
+  hint: "Compare how fast you just tested six failure and party edge cases versus staging five live accounts.",
+  explain: "Pure functions take plain tables and timestamps, so unit tests can reproduce save failures, timeouts and oversized parties deterministically in milliseconds. The service module around them stays thin."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Pro>
+
+Notice the pattern across Beacon Yard's `m14-ship` codebase (`DataMigration`, `MatchRules`, `CrawlerBrain`, `FlagService.multiplier`, `ShopLabels`): put every non-trivial business rule in a pure function with Jest-Lua specs, and test the live Roblox wiring with Studio playtests.
+
+</Pro>
+
+<Analogy id="receipt-courier" stage="retire" />
+
+<Recap points={[
+  "Project 5 builds a multi-product receipt router that rejects unknown or zero products, deduplicates analytics SKUs on replays, and rolls back cleanly on save or receipt-write failure.",
+  "Project 6 builds an atomic party matchmaker from scratch that never splits friend groups, avoids head-of-line blocking on oversized parties, and leaves caller tables untouched."
+]} analogies={["receipt-courier"]} review={["catalog-replay-sku", "catalog-rollback", "party-predict", "party-pure-why"]} next="m11-shipping/capstone-4" />
+
+</Step>

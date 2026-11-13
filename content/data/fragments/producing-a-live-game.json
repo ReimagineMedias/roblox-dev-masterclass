@@ -1,0 +1,81 @@
+{
+  "analogies": [
+    {
+      "id": "launch-preflight",
+      "concept": "Launch targets and the go or no-go call",
+      "says": "A pilot's pre-flight checklist, read before take-off",
+      "maps": [
+        {
+          "analogy": "The checklist items",
+          "real": "The launch targets: player count, D1, D7 and crash rate"
+        },
+        {
+          "analogy": "Written before the flight, never during it",
+          "real": "Targets agreed before the playtest numbers come in"
+        },
+        {
+          "analogy": "Hold on the ground",
+          "real": "A no-go with its list of misses, or not enough data"
+        }
+      ],
+      "breaksWhen": "A game, unlike a plane, is patched every week after launch, and every line can be green on a game players do not enjoy",
+      "trueModel": "Launch targets catch a broken launch, such as crashes or a first session nobody returns from, using numbers agreed in advance. They cannot show that a game is fun, and a no-go is a list of fixes for the next playtest, not a final verdict.",
+      "side": "shared"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "mvp",
+      "term": "Minimum viable product (MVP)",
+      "short": "The smallest version of a game that shows its core loop, put in front of players early so their feedback can still change it.",
+      "thinkOfItAs": "A playable sketch, not a finished painting.",
+      "body": "Roblox's strategies guide asks creators to define the core features and the smallest version that demonstrates them, then playtest it early and often. Beacon Yard's MVP is the round loop with coins, the drone and the shop.",
+      "related": ["core-loop", "retention"],
+      "docs": "https://create.roblox.com/docs/get-started/strategies"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-strategies",
+      "title": "Strategies for success",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/get-started/strategies",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-publish-experiences",
+      "title": "Create and publish experiences and places",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/publish-experiences-and-places",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-private-servers",
+      "title": "Private servers",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/private-servers",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "gh-milestones",
+      "title": "About milestones",
+      "publisher": "GitHub Docs",
+      "url": "https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/about-milestones",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "gh-labels",
+      "title": "Managing labels",
+      "publisher": "GitHub Docs",
+      "url": "https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "gh-issue-forms",
+      "title": "Syntax for issue forms",
+      "publisher": "GitHub Docs",
+      "url": "https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

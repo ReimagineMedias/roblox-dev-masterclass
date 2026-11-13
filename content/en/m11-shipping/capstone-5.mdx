@@ -1,0 +1,713 @@
+---
+title: "Capstone, part 5: the certification quiz"
+module: m11-shipping
+order: 15
+kind: project
+minutes: 20
+prereqs:
+  - m11-shipping/capstone-4
+objectives:
+  - Answer 35 questions spanning every module (m-1 through m11), grounded in Beacon Yard's real m14-ship code, numbers and tools
+  - Pinpoint any module where a first-try answer slipped and jump back to that lesson
+  - Distinguish a self-check score from real portfolio proof (your shipped repository, CI and tests)
+summary: "A cumulative 35-question certification quiz for Beacon Yard spanning every module from Git and Studio through remotes, animation, pathfinding, physics, React, audio, VFX, ProfileStore, teleports, MemoryStore, CI, Jest-Lua, performance, Parallel Luau, localization, safety, flags and marketing."
+milestone: m14-ship
+---
+
+<Narration>
+
+This is the cumulative exam: thirty-five questions spanning every module from Before You Start through Shipping and LiveOps, all grounded in Beacon Yard's real m14-ship code, numbers and tools.
+
+There are no trick questions. When a question asks about remote counts, controls, crawler repathing, particle budgets, Jest specs or feature-flag clamping, the real source file at m14-ship is right beside it.
+
+This site has no accounts and issues no external certificate. It is an honest self-check. Each question awards ten XP on the first try and five after a miss, and the pass mark is twenty-eight of thirty-five right on the first try. If you miss one, the explanation names the rule and the module so you know exactly which lesson to revisit.
+
+Remember what studios actually hire on: a quiz proves you remember the vocabulary, while your seven capstone projects, green CI run and staging deploy prove you can ship. Take your time, read the code carefully, and read every explanation even when you get it right.
+
+</Narration>
+
+<Step id="how-it-works" title="How the 35-question quiz works">
+
+There are **35 questions** grouped across the entire course (`m-1` through `m11`). Every code snippet is pinned to `m14-ship`, your finished Beacon Yard repository.
+
+Scoring matches the rest of the site: 10 XP for a first-try answer, 5 after a miss. A **pass** is at least **28 of 35** (80%) answered correctly on the first try. That is a self-check, not an external certificate: your repository, tests, green CI and staging deploy are the real proof.
+
+<Ask id="q01-net-lines" kind="number" skills={["git", "milestones"]} data={{
+  prompt: "Module m-1 (Git): git show --stat m05-the-round reports +656 -14 for the round milestone. By how many net lines did the repository grow?",
+  answer: 642,
+  unit: "lines",
+  hint: "Lines added minus lines removed.",
+  explain: "656 minus 14 is 642. Each milestone tag adds one system, and git diff between consecutive tags isolates that lesson's code."
+}} />
+
+</Step>
+
+<Step id="orientation-and-studio" title="Modules m0 and m1: setup, data model and 3D math">
+
+<Source file="game/src/shared/Ids.luau" at="m14-ship" start="The repo ships every id as 0" end="starts with [Ids]" />
+
+<Ask id="q02-ids-zero" kind="mcq" skills={["setup", "ids"]} data={{
+  prompt: "Module m0 (Setup): The repository ships every account id as 0. What happens when COIN_PACK_PRODUCT_ID is 0?",
+  options: [
+    "The feature switches itself off, warns once with [Ids], and the server refuses the purchase prompt",
+    "Studio opens a prompt for a default sandbox product",
+    "The server grants 50 free coins",
+    "The shop crashes on boot"
+  ],
+  answer: 0,
+  why: [
+    "An id of 0 means unset, so the feature turns itself off with one [Ids] warning and the server refuses the prompt.",
+    "Studio has no default sandbox product, so a zero id never opens a prompt.",
+    "The server grants coins only after a real purchase, and a disabled feature pays nothing.",
+    "A zero id is handled on purpose, so the shop boots normally with just the feature switched off."
+  ],
+  hint: "Read the header comment of Ids.luau above.",
+  explain: "Ids at 0 disable account-bound features cleanly with a single [Ids] warning. Your real numbers live in git-ignored Ids.local.luau."
+}} />
+
+<Ask id="q03-containers" kind="match" skills={["data-model", "client-server"]} data={{
+  prompt: "Module m1 (Data model): Match each Roblox service container to what it does.",
+  pairs: [
+    ["ServerScriptService", "Runs server Scripts and is never replicated to clients"],
+    ["StarterPlayerScripts", "Copies LocalScripts to each player's client"],
+    ["ReplicatedStorage", "Holds shared modules and assets both sides can require"],
+    ["ServerStorage", "Server-only storage that clients never receive"]
+  ],
+  hint: "Two containers stay strictly on the server.",
+  explain: "ServerScriptService and ServerStorage never replicate to clients. StarterPlayerScripts runs on each client, and ReplicatedStorage is shared."
+}} />
+
+<Source file="game/src/server/CoinService.luau" at="m14-ship" start="A touch is only a hint" end="seen[player] = true" />
+
+<Ask id="q04-twelve" kind="predict" skills={["math-3d", "security"]} data={{
+  prompt: "Module m1 (3D math): A player's root part is at (0, 0, 0) and a coin is at (9, 0, 12). What does this distance check print?",
+  code: "local root = Vector3.new(0, 0, 0)\nlocal coin = Vector3.new(9, 0, 12)\nprint((root - coin).Magnitude > 12)",
+  options: ["true", "false", "15", "12"],
+  answer: 0,
+  why: [
+    "The magnitude is 15 studs, which makes the comparison with 12 true.",
+    "The 12-stud Z offset is only one component, and the total distance is 15.",
+    "15 is the magnitude, while print receives the boolean from comparing it with 12.",
+    "12 is the cutoff, and the expression prints whether the magnitude exceeds it."
+  ],
+  hint: "The square root of 9^2 + 12^2 is 15.",
+  explain: "The distance is 15 studs, which is greater than 12, so the check prints true and CoinService refuses to pay."
+}} />
+
+</Step>
+
+<Step id="luau-and-network" title="Modules m2 and m3: Luau, client-server, remotes and security">
+
+<Source file="game/src/server/DataService.luau" at="m14-ship" start="function DataService.trySpend" end="return true" />
+
+<Ask id="q05-spend" kind="predict" skills={["luau-basics", "coins"]} data={{
+  prompt: "Module m2 (Luau): DataService.trySpend refuses when balance is below price. What does this print?",
+  code: "local coins = 25\nlocal function trySpend(amount)\n\tif amount <= 0 or coins < amount then\n\t\treturn false\n\tend\n\tcoins -= amount\n\treturn true\nend\nprint(trySpend(25), coins)",
+  options: ["true 0", "false 25", "true 25", "false 0"],
+  answer: 0,
+  why: [
+    "The balance equals the price, so the purchase succeeds and subtracts all 25 coins.",
+    "The guard uses <, which lets a player spend an exact balance.",
+    "Once the guard passes, the function subtracts the price before returning true.",
+    "The subtraction does happen, and the function returns true after it succeeds."
+  ],
+  hint: "Is 25 strictly less than 25?",
+  explain: "25 < 25 is false, so the purchase succeeds and leaves 0 coins. A player with exactly 25 coins can buy the Speed upgrade."
+}} />
+
+<Analogy id="server-referee" stage="use" />
+
+In Beacon Yard, `DataService` holds the official coin balance and `CombatService` calls every hit on the server, while each client only renders a copy of the HUD. Keep where that referee model stops in mind before answering the next question.
+
+<Analogy id="server-referee" stage="break" />
+
+<Ask id="q06-label" kind="mcq" skills={["client-server", "replication"]} data={{
+  prompt: "Module m3 (Client and server): A LocalScript edits a player's HUD coin label and leaderstats.Coins.Value to 999 on their device. What does the server's ProfileStore session hold?",
+  options: [
+    "Whatever it held before: a LocalScript's edits to UI and value objects stay on that client",
+    "999 immediately",
+    "999 on the next autosave",
+    "An error that kicks the player automatically"
+  ],
+  answer: 0,
+  why: [
+    "A LocalScript's edits to a label and a value object stay on that client, so the session still holds the value it had before.",
+    "The client edit changes only that player's screen, so the server never receives the 999.",
+    "Autosave writes the server's own copy of the data, which the client edit never touched.",
+    "A local edit is invisible to the server, so there is nothing to detect and nobody is kicked."
+  ],
+  hint: "Replication of UI and value objects flows from server down to clients.",
+  explain: "The HUD and leaderstats are display copies on the client, and a LocalScript's change to them is never sent up. Only the server's DataService owns the real coin balance. Physics is the exception: a client that owns the network ownership of a part can move it, and the server accepts that simulation result, which is why gameplay rules never trust a part's position alone."
+}} />
+
+<Source file="game/src/server/Remotes.luau" at="m14-ship" start="local REMOTE_NAMES" end="SetSetting" />
+
+<Ask id="q07-remotes" kind="multi" skills={["remotes", "security"]} data={{
+  prompt: "Module m3 (Remotes): At m14-ship, Remotes.luau creates six RemoteEvents (RoundState, Feedback, ShopOpen, ShopBuy, Swing, SetSetting). Which three does a client fire at the server, so the server must validate their arguments?",
+  options: ["ShopBuy", "Swing", "SetSetting", "RoundState", "ShopOpen"],
+  answer: [0, 1, 2],
+  hint: "Look for remotes handled with OnServerEvent.",
+  explain: "At m14-ship (from m07-feel onward), Remotes.luau creates six events. ShopBuy, Swing and SetSetting arrive from clients via OnServerEvent and are validated on the server. RoundState, Feedback and ShopOpen go server-to-client."
+}} />
+
+<Source file="game/src/server/CombatService.luau" at="m14-ship" start="local ORIGIN_MAX_STUDS = 8" end="local SWING_GAP = 0.4" />
+
+<Ask id="q08-origin" kind="number" skills={["security", "wrench"]} data={{
+  prompt: "Module m3 (Security): How many studs from the player's Head may a client's Swing origin sit before CombatService rejects it?",
+  answer: 8,
+  unit: "studs",
+  hint: "Check ORIGIN_MAX_STUDS above.",
+  explain: "ORIGIN_MAX_STUDS is 8 studs, the ray length is WRENCH_RANGE (14 studs), and SWING_GAP enforces 0.4 seconds between swings."
+}} />
+
+</Step>
+
+<Step id="gameplay-core" title="Module m4 (part 1): drone, round loop and animation">
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="DRONE_MAX_HEALTH = 100" end="WRENCH_RANGE = 14" />
+
+<Ask id="q09-hits" kind="number" skills={["drone", "wrench"]} data={{
+  prompt: "Module m4 (Drone and wrench): How many hits of Config.WRENCH_DAMAGE destroy a drone starting at Config.DRONE_MAX_HEALTH?",
+  answer: 3,
+  hint: "100 -> 66 -> 32 -> -2.",
+  explain: "Three hits of 34 destroy a 100-health drone. The drone deals 15 damage per hit on a 1-second cooldown."
+}} />
+
+<Ask id="q10-round" kind="order" skills={["round-loop"]} data={{
+  prompt: "Module m4 (Round loop): Put one drill in the exact order RoundService runs it.",
+  items: [
+    "Idle: a player holds E at the beacon",
+    "Active: 40 seconds with the drone and crawler out",
+    "Cooldown: 8 seconds before the next drill",
+    "Idle again, and the beacon prompt returns"
+  ],
+  hint: "ROUND_SECONDS (40) comes before COOLDOWN_SECONDS (8).",
+  explain: "Idle -> Active (40s) -> Cooldown (8s) -> Idle. Only the server transitions phases."
+}} />
+
+<Source file="game/src/client/CombatClient.luau" at="m14-ship" start="The swing itself is an Animation" end="short, fixed time after the input instead." />
+
+<Ask id="q11-animation" kind="mcq" skills={["animation", "wrench"]} data={{
+  prompt: "Module m4 (Animation): How does CombatClient time the wrench impact spark when WRENCH_SWING_ANIMATION is set versus when it is 0?",
+  options: [
+    "With an animation id, GetMarkerReachedSignal(\"Impact\") fires on the contact frame; at 0, it falls back to SWING_IMPACT_FALLBACK_SECONDS (0.12s)",
+    "It always waits 1 second after clicking",
+    "The server plays the animation on the client's Humanoid directly",
+    "Without an animation id, the wrench cannot deal damage"
+  ],
+  answer: 0,
+  why: [
+    "With an animation id the Impact marker fires on the contact frame, and at 0 the 0.12 second fallback timer takes over.",
+    "A fixed one second delay would feel laggy, and the code ties the spark to a marker or a short fallback.",
+    "The server cannot drive a client's animation on its own Humanoid like this, because CombatClient handles the visual feedback.",
+    "Damage is decided by the server swing, so a missing animation id only changes the spark timing."
+  ],
+  hint: "Read the header comment of CombatClient.luau above.",
+  explain: "KeyframeMarkers tie visual impact to the exact authored swing frame via GetMarkerReachedSignal(\"Impact\"). At id 0, the fallback timer keeps feedback crisp without breaking gameplay."
+}} />
+
+</Step>
+
+<Step id="gameplay-npc-physics-input" title="Module m4 (part 2): pathfinding, physics and controls">
+
+<Source file="game/src/server/CrawlerBrain.luau" at="m14-ship" start="function CrawlerBrain.shouldRepath" end="return targetMoved >= Config.CRAWLER_REPATH_DISTANCE" />
+
+<Ask id="q12-pathfinding" kind="mcq" skills={["npc-pathfinding", "physics"]} data={{
+  prompt: "Module m4 (NPC pathfinding): Why does CrawlerService call root:SetNetworkOwner(nil) and throttle ComputeAsync through CrawlerBrain.shouldRepath?",
+  options: [
+    "SetNetworkOwner(nil) keeps physics on the server so a nearby client cannot steer the crawler, and shouldRepath avoids wasting server CPU recomputing paths every frame",
+    "SetNetworkOwner(nil) makes the crawler invisible to clients",
+    "PathfindingService fails unless ComputeAsync runs every 0.01 seconds",
+    "Without SetNetworkOwner(nil), Humanoid:MoveTo cannot walk around corners"
+  ],
+  answer: 0,
+  why: [
+    "SetNetworkOwner(nil) keeps the NPC under server physics, and throttled repaths protect server CPU.",
+    "Network ownership controls who simulates the physics, and the crawler stays fully visible to clients.",
+    "Recomputing every 0.01 seconds would waste CPU, which is why shouldRepath throttles it.",
+    "Humanoid:MoveTo and corner paths depend on the computed waypoints, and network ownership only decides who simulates the physics."
+  ],
+  hint: "Think about who simulates an unanchored NPC by default when a player walks close to it.",
+  explain: "Roblox's automatic network ownership can hand a nearby client physics control of an unanchored NPC. Pinning ownership to nil keeps the server authoritative, and throttling repaths protects server frame time."
+}} />
+
+<Source file="game/src/server/ExhibitService.luau" at="m14-ship" start="HingeConstraint rotates around Attachment0" end="joint.Parent = parent" />
+
+<Ask id="q13-physics" kind="mcq" skills={["physics"]} data={{
+  prompt: "Module m4 (Physics): In ExhibitService.luau, which part is anchored and which axis does the SignHinge HingeConstraint rotate around?",
+  options: [
+    "SignPost is anchored, Sign is unanchored, and HingeConstraint rotates around Attachment0's X axis",
+    "Both SignPost and Sign are anchored so the sign never falls",
+    "Sign is anchored and SignPost swings around the Y axis",
+    "HingeConstraint ignores Attachment orientation and always rotates around world Y"
+  ],
+  answer: 0,
+  why: [
+    "The post is anchored, the sign is free to swing, and a HingeConstraint rotates around Attachment0's X axis.",
+    "If both parts were anchored the sign could never swing, because anchored parts do not move.",
+    "Anchoring the Sign would freeze it, so the swinging part has to be the unanchored one.",
+    "The constraint follows Attachment0's orientation, so its axis is Attachment0's X axis and not world Y."
+  ],
+  hint: "Read the comment inside hingeAttachment above.",
+  explain: "A swinging sign needs an anchored post and an unanchored sign joined by a HingeConstraint, whose rotation axis is Attachment0's X axis."
+}} />
+
+<Source file="game/src/client/Controls.luau" at="m14-ship" start="local BINDINGS" end="touchButton = false," />
+
+<Ask id="q14-controls" kind="match" skills={["input-mobile", "ui"]} data={{
+  prompt: "Module m4 (Input and mobile): Match each named action in Controls.luau (at m14-ship) to its inputs.",
+  pairs: [
+    ["WrenchSwing", "F and ButtonR2, plus a touch button"],
+    ["CameraFieldOfView", "Q and ButtonY, plus a touch button"],
+    ["OpenSettings", "P and DPadUp, plus a touch button"],
+    ["CloseShop", "ButtonB, with no touch button"]
+  ],
+  hint: "Check the four entries inside local BINDINGS above.",
+  explain: "ContextActionService binds keyboard, gamepad and touch under one action name. CloseShop is bound only while the shop is open and omits a touch button because phones tap the Close button directly."
+}} />
+
+</Step>
+
+<Step id="ui-audio-vfx" title="Module m5: React-lua, audio and VFX">
+
+<Source file="game/src/client/ShopApp.luau" at="m14-ship" start="State comes from three places" end="the server decides." />
+
+<Ask id="q15-react" kind="mcq" skills={["ui-react"]} data={{
+  prompt: "Module m5 (React-lua): In m14-ship's ShopApp.luau, where does React get its state, and what happens when a player clicks Speed?",
+  options: [
+    "Hooks subscribe to leaderstats.Coins, the SpeedPass attribute and ShopOpen; clicking Speed fires ShopBuy so the server decides",
+    "React stores the authoritative coin balance inside useState and subtracts 25 locally",
+    "ShopApp queries ProfileStore directly from the client",
+    "Clicking Speed destroys and recreates the entire ScreenGui by hand"
+  ],
+  answer: 0,
+  why: [
+    "React renders from server-replicated state and sends ShopBuy, so the server decides every purchase.",
+    "Holding the real balance in useState on the client would let a player simply edit their own coins.",
+    "The client never reads ProfileStore, since profiles live on the server only.",
+    "React updates only the parts that change, so a click does not rebuild the whole ScreenGui by hand."
+  ],
+  hint: "Read the header comment of ShopApp.luau above.",
+  explain: "React-lua renders declaratively from server-replicated state (leaderstats, attributes, remotes). Buttons only fire ShopBuy requests."
+}} />
+
+<Source file="game/src/client/SoundClient.luau" at="m14-ship" start="Every sound goes through" end="sound like a" />
+
+<Ask id="q16-audio" kind="mcq" skills={["audio"]} data={{
+  prompt: "Module m5 (Audio): Why does SoundClient route every sound through one SoundGroup named Effects and nudge PlaybackSpeed by Config.SFX_PITCH_SPREAD?",
+  options: [
+    "One SoundGroup gives a single volume bus for all effects, and slight pitch variation keeps repeated coin pickups from sounding mechanical",
+    "Roblox throws an error if a Sound has no SoundGroup",
+    "PlaybackSpeed controls 3D spatial rolloff distance",
+    "SoundGroups automatically replicate client sounds to every other player"
+  ],
+  answer: 0,
+  why: [
+    "One SoundGroup gives a single volume bus, and small pitch changes stop repeated pickups from sounding mechanical.",
+    "A Sound without a SoundGroup plays fine, so no error is thrown.",
+    "PlaybackSpeed changes pitch and speed, while rolloff distance is a separate 3D sound property.",
+    "A SoundGroup is a local mix bus, and it does not send sounds to other players."
+  ],
+  hint: "Read the SoundClient comment above.",
+  explain: "Routing SFX through one SoundGroup gives a clean mix bus, and nudging PlaybackSpeed within +/-8% prevents repetitive ear fatigue."
+}} />
+
+<Source file="game/src/client/VfxClient.luau" at="m14-ship" start="emitter.Rate = 0" end="emitter:Emit(count)" />
+
+<Ask id="q17-vfx" kind="mcq" skills={["vfx", "accessibility"]} data={{
+  prompt: "Module m5 (VFX): Why does VfxClient set emitter.Rate = 0 and call emitter:Emit(count), and how does ReducedMotion affect count?",
+  options: [
+    "Rate = 0 with Emit(count) fires a single bounded burst instead of an endless stream, and ReducedMotion scales count down by VFX_REDUCED_SHARE (0.3)",
+    "Rate = 0 disables the emitter completely so Emit does nothing",
+    "ReducedMotion deletes Debris so sparks stay forever",
+    "VfxClient runs on the server so every player sees identical particles"
+  ],
+  answer: 0,
+  why: [
+    "Rate = 0 with Emit(count) makes one bounded burst, and ReducedMotion scales that count down to 30 percent.",
+    "Rate = 0 only stops the steady stream, so Emit(count) still fires a burst on demand.",
+    "ReducedMotion trims burst counts, and Debris cleanup still removes the emitters.",
+    "VfxClient runs on each client, which is why effects are local and each client controls its own motion setting."
+  ],
+  hint: "Look at the last two lines of the VfxClient excerpt above.",
+  explain: "One-shot bursts use Rate = 0 plus :Emit(count) and Debris cleanup so emitters never leak particles, while ReducedMotion trims burst counts to 30%."
+}} />
+
+</Step>
+
+<Step id="data-and-multiplayer" title="Module m6: ProfileStore, teleports and MemoryStore">
+
+<Ask id="q18-store" kind="mcq" skills={["profilestore", "datastores"]} data={{
+  prompt: "Module m6 (ProfileStore): From m10-memory onward, where do player profiles live and what happens to an existing BeaconYard_v1 record?",
+  options: [
+    "In ProfileStore (store BeaconYard_v2); the first session copies BeaconYard_v1 across once and sets legacyImported = true",
+    "Still inside BeaconYard_v1, which ProfileStore edits in place",
+    "Written to both stores on every coin pickup",
+    "Stored in ReplicatedStorage so clients can read it"
+  ],
+  answer: 0,
+  why: [
+    "Profiles live in BeaconYard_v2 through ProfileStore, and the first session copies v1 across once and sets legacyImported.",
+    "ProfileStore owns the v2 store, and the v1 record is only read once for import.",
+    "Writing both stores on every pickup would waste requests, and the import happens once per player.",
+    "Anything in ReplicatedStorage is readable by clients, so profile data would never be placed there."
+  ],
+  hint: "Check Config.PROFILE_STORE_NAME and DataMigration.luau at m14-ship.",
+  explain: "ProfileStore owns BeaconYard_v2. DataService imports BeaconYard_v1 once per player, and a failed legacy read leaves legacyImported false so the next session retries."
+}} />
+
+<Source file="game/src/server/QueueService.luau" at="m14-ship" start="local options = Instance.new(&quot;TeleportOptions&quot;)" end="options:SetTeleportData({ expected = #message.userIds })" />
+
+<Ask id="q19-teleport" kind="mcq" skills={["lobby-and-teleport"]} data={{
+  prompt: "Module m6 (Lobby and teleport): Why does QueueService set options.ReservedServerId to the shared GUID from MessagingService before calling TeleportAsync?",
+  options: [
+    "So players teleported from different lobby servers all land inside the exact same reserved match server",
+    "So players bypass PlaceRole and boot into Solo mode",
+    "Because TeleportAsync rejects tables of more than one player without a GUID",
+    "So TeleportData becomes trusted server-signed data"
+  ],
+  answer: 0,
+  why: [
+    "The shared ReservedServerId sends players from different lobby servers into the same match server.",
+    "A ReservedServerId targets a specific server, and PlaceRole and Solo mode are chosen elsewhere.",
+    "TeleportAsync accepts several players without a GUID, but they would not be guaranteed the same server.",
+    "TeleportData stays untrusted even when a reserved id is used, and MatchRules still clamps it."
+  ],
+  hint: "A match group's players may be standing in different lobby servers.",
+  explain: "Every lobby server teleports its own local players with the same ReservedServerId GUID so the whole group lands in one dedicated match server. Note that TeleportData is still untrusted and clamped by MatchRules.expectedPlayers."
+}} />
+
+<Source file="game/src/server/QueueService.luau" at="m14-ship" start="ReadAsync hands the items" end="QUEUE_HIDE_SECONDS." />
+
+<Ask id="q20-memorystore" kind="mcq" skills={["memorystore-messaging"]} data={{
+  prompt: "Module m6 (MemoryStore): Why is it safe for every lobby server to poll MemoryStoreQueue:ReadAsync on a loop, and why must you never store a player's permanent coins in MemoryStore?",
+  options: [
+    "ReadAsync hides read items from other servers for QUEUE_HIDE_SECONDS until RemoveAsync; MemoryStore entries expire and are ephemeral, never durable storage",
+    "MemoryStore locks the entire experience so only one lobby server can run at a time",
+    "MemoryStore backs up every entry to DataStoreService automatically",
+    "ReadAsync deletes items permanently before your code even inspects them"
+  ],
+  answer: 0,
+  why: [
+    "ReadAsync hides items from other servers until RemoveAsync, and MemoryStore entries expire, so they are not for permanent coins.",
+    "MemoryStore never locks the experience, since many lobby servers read it at once.",
+    "MemoryStore is a separate short-lived store, so nothing is backed up to DataStores for you.",
+    "ReadAsync hides items for a while rather than deleting them, so a crashed server does not lose the player."
+  ],
+  hint: "Think about the whiteboard analogy: fast and shared across servers, but temporary.",
+  explain: "The visibility timeout (QUEUE_HIDE_SECONDS = 10) prevents two lobby servers from matching the same player at once. Because MemoryStore entries have a short TTL and can be evicted, permanent progression always belongs in DataStores / ProfileStore."
+}} />
+
+</Step>
+
+<Step id="money-analytics-art" title="Modules m7 and m8: monetization, analytics and Blender scale">
+
+<Source file="game/src/server/MonetizationService.luau" at="m14-ship" start="local applied = ReceiptRules.applyReceipt(data, receipt, Config.COIN_PACK_COINS)" end="return notYet" />
+
+At `m14-ship` the handler above keeps the purchase id inside the player's own saved data (`recentPurchaseIds`), in the same change as the coins, and saves once. Earlier tags wrote it as a separate data store row, which left a gap between two writes. The sketch in the next question shows the safe order Roblox recommends.
+
+<Ask id="q21-receipt" kind="fix" skills={["monetization"]} data={{
+  prompt: "Module m7 (Monetization): In this sketch of the safe Coin Pack order, the grant, the purchase id and the one save all succeeded. Which line leaves the purchase unresolved, so Roblox hands the same receipt over again?",
+  lines: [
+    "DataService.addCoins(player, Config.COIN_PACK_COINS)",
+    "recordPurchaseId(player, receipt.PurchaseId)",
+    "if not DataService.save(player) then return Enum.ProductPurchaseDecision.NotProcessedYet end",
+    "return Enum.ProductPurchaseDecision.NotProcessedYet"
+  ],
+  answer: 3,
+  fixed: "return Enum.ProductPurchaseDecision.PurchaseGranted",
+  hint: "Which decision tells Roblox the purchase is finished?",
+  explain: "Returning NotProcessedYet leaves the purchase unresolved. Roblox has no timer that retries it. It delivers the receipt again when the player rejoins or makes another developer product purchase, and an unresolved purchase is not removed when escrow ends. Once the coins and the purchase id are saved in one record, return Enum.ProductPurchaseDecision.PurchaseGranted. ProcessReceipt is the older callback, and the newer BindReceiptHandler follows the same idea."
+}} />
+
+<Source file="game/src/server/Analytics.luau" at="m14-ship" start="Joined > FirstCoin" end="FirstPurchase." />
+
+<Ask id="q22-funnel" kind="order" skills={["analytics"]} data={{
+  prompt: "Module m7 (Analytics): Put Beacon Yard's onboarding funnel in the order a new player moves through it.",
+  items: ["Joined", "FirstCoin", "StartedDrill", "SurvivedDrill", "FirstPurchase"],
+  hint: "The player joins before picking up a coin.",
+  explain: "Joined -> FirstCoin -> StartedDrill -> SurvivedDrill -> FirstPurchase. The furthest step is stored in ProfileStore (onboardingStep) so each step logs once per player."
+}} />
+
+<Ask id="q23-scale" kind="number" skills={["blender", "scale"]} data={{
+  prompt: "Module m8 (Art pipeline): Beacon Yard treats 1 Blender unit as 1 stud (0.28 metres). How many metres wide is a crate modeled at 5 Blender units?",
+  answer: 1.4,
+  tolerance: 0.01,
+  unit: "metres",
+  hint: "5 times 0.28.",
+  explain: "5 studs times 0.28 metres is 1.4 metres. Importing FBX with the wrong unit scale makes meshes arrive 100 times too large or small."
+}} />
+
+</Step>
+
+<Step id="workflow-ci-deploy" title="Module m9: toolchain, CI and Open Cloud deploy">
+
+<Source file="game/rokit.toml" at="m14-ship" start="rojo = " end="luau-lsp = " />
+
+<Ask id="q24-tools" kind="match" skills={["toolchain", "rojo-and-git"]} data={{
+  prompt: "Module m9 (Toolchain): Match four tools pinned in rokit.toml at m14-ship to their jobs.",
+  pairs: [
+    ["Rojo", "Syncs files from the repository into Studio and builds .rbxlx files"],
+    ["StyLua", "Formats Luau source files consistently"],
+    ["Selene", "Lints Luau code for common bugs and style problems"],
+    ["luau-lsp", "Type-checks --!strict Luau files against the sourcemap and Roblox APIs"]
+  ],
+  hint: "Wally installs packages; which tool checks --!strict types?",
+  explain: "Rojo syncs and builds, StyLua formats, Selene lints, Wally installs packages, and luau-lsp runs strict type checking in VS Code and CI."
+}} />
+
+<Source file="game/.github/workflows/ci.yml" at="m14-ship" start="types:" end="bash scripts/typecheck.sh" />
+
+<Ask id="q25-ci" kind="mcq" skills={["ci"]} data={{
+  prompt: "Module m9 (CI): Beacon Yard's .github/workflows/ci.yml runs stylua --check, selene, scripts/typecheck.sh, scripts/check-ids.mjs and rojo build on every push and pull request. What makes those jobs block a merge into main?",
+  options: [
+    "A branch protection rule or ruleset on main that requires them. The workflow file only runs the checks and reports pass or fail",
+    "Because GitHub refuses to store .luau files without a workflow",
+    "Because CI automatically publishes every pull request straight to production",
+    "To replace playtesting in Studio completely"
+  ],
+  answer: 0,
+  why: [
+    "The workflow runs the checks, and a required status check in branch protection is what stops a failing pull request from merging.",
+    "GitHub stores .luau files like any text file, whether or not a workflow exists.",
+    "CI only checks the code, and publishing stays in the separate manual deploy.yml workflow.",
+    "CI covers the code checks, but playtests in Studio still find the problems it cannot see."
+  ],
+  hint: "Where does GitHub decide that a failing check stops a merge?",
+  explain: "The YAML triggers and runs the checks. Blocking is a GitHub setting outside the file: a branch protection rule or ruleset that requires those checks. Without it, a red check is only a warning. Deploying stays in a separate manual workflow (deploy.yml), and CI complements Studio playtests rather than replacing them."
+}} />
+
+<Source file="game/.github/workflows/deploy.yml" at="m14-ship" start="concurrency:" end="environment: production" />
+
+<Ask id="q26-deploy" kind="mcq" skills={["deploy"]} data={{
+  prompt: "Module m9 (Open Cloud deploy): In m14-ship's deploy.yml and scripts/publish-place.mjs, why do ROBLOX_API_KEY and IDS_LOCAL_LUAU live inside a GitHub Actions environment instead of the repository?",
+  options: [
+    "So secrets never enter Git history, pull requests from forks cannot read them, and required reviewers can gate every deploy",
+    "Because Node cannot read environment variables from local terminals",
+    "Because Roblox bans repositories that contain a deploy.yml file",
+    "So every contributor can view the raw API key in the workflow logs"
+  ],
+  answer: 0,
+  why: [
+    "Environment secrets stay out of Git history, fork pull requests cannot read them, and reviewers can gate each deploy.",
+    "Node reads local environment variables fine, and the point of an environment is who can access the secrets.",
+    "A deploy.yml file is ordinary workflow code, and Roblox has no rule against it.",
+    "Secrets are masked in logs, and exposing a raw key there is the opposite of the goal."
+  ],
+  hint: "Read the header comment of .github/workflows/deploy.yml.",
+  explain: "Environment-scoped secrets stay out of Git, are blocked from fork pull requests, and support required human approval before Open Cloud uploads a build."
+}} />
+
+</Step>
+
+<Step id="testing-perf-parallel" title="Module m10: Jest-Lua, playtests, performance and Parallel Luau">
+
+<Source file="game/unit/specs/FlagService.spec.luau" at="m14-ship" start="describe(&quot;FlagService.multiplier&quot;" end="expect(FlagService.multiplier(true, 99)).toBe(5)" />
+
+<Ask id="q27-jest" kind="mcq" skills={["unit-tests"]} data={{
+  prompt: "Module m10 (Jest-Lua): Where are Jest and JestGlobals declared in wally.toml at m14-ship, and why does test.project.json exist separately from default.project.json?",
+  options: [
+    "Under [dev-dependencies] in DevPackages/, mapped only by test.project.json so test libraries never ship in the production place",
+    "Under [dependencies] so every player downloads Jest on join",
+    "Inside ServerPackages/ so ProfileStore can call Jest at runtime",
+    "Inside StarterPlayerScripts so LocalScripts run unit tests in live servers"
+  ],
+  answer: 0,
+  why: [
+    "Jest sits in dev-dependencies and only test.project.json maps DevPackages, so test libraries never reach the shipped place.",
+    "A normal dependency would ship Jest in the production place for players to download.",
+    "ServerPackages is for runtime server libraries, and Jest is a test tool that should never run in a live game.",
+    "Unit tests run in a CI or dev build and never in live servers, and LocalScripts are the wrong place."
+  ],
+  hint: "Check wally.toml and ci.yml's two rojo build commands.",
+  explain: "Putting Jest under [dev-dependencies] and mapping DevPackages only in test.project.json keeps test code and libraries completely out of the shipped game."
+}} />
+
+<Source file="game/tests/init.luau" at="m14-ship" start="local held = afterAbsorb" end="healthBefore - 5" />
+
+<Ask id="q28-shield" kind="predict" skills={["automated-tests", "debugging"]} data={{
+  prompt: "Module m10 (Integration playtests): Why does the shield test check health > healthBefore - 5? With before = 85, what does this print for a heal to 86 and for an unblocked drone hit to 70?",
+  code: "local before = 85\nprint(86 > before - 5, 70 > before - 5)",
+  options: ["true false", "true true", "false false", "false true"],
+  answer: 0,
+  why: [
+    "The heal puts health above 80, while the hit drops it below 80, so the results are true and false.",
+    "The heal passes, but 70 falls below the cutoff of 80.",
+    "The hit fails, but the heal raises health to 86, which passes.",
+    "The comparison accepts health above 80, so it passes the heal and rejects the hit."
+  ],
+  hint: "85 minus 5 is 80.",
+  explain: "The default Health script regens ~1 HP/s, so strict equality flakes when health rises from 85 to 86. Comparing against before - 5 passes a heal (86 > 80) and catches a 15-point drone hit (70 > 80 is false)."
+}} />
+
+<Source file="game/default.project.json" at="m14-ship" start="StreamingEnabled" end="StreamingTargetRadius" />
+
+<Ask id="q29-performance" kind="mcq" skills={["performance", "mobile-budgets"]} data={{
+  prompt: "Module m10 (Performance and mobile budgets): At m14-ship, default.project.json sets Workspace.StreamingEnabled = true with StreamingMinRadius = 128 and StreamingTargetRadius = 512. What is the main tradeoff on low-memory phones?",
+  options: [
+    "The engine streams far parts out to stay inside mobile RAM budgets, so client scripts cannot assume distant Workspace parts already exist without WaitForChild or guards",
+    "StreamingEnabled automatically doubles server Heartbeat speed and eliminates all lag",
+    "Parts inside 128 studs are never replicated to phones",
+    "StreamingEnabled turns off all ParticleEmitters and Audio"
+  ],
+  answer: 0,
+  why: [
+    "Streaming drops distant parts to fit mobile memory, so client code must use WaitForChild or guards for parts that may not exist yet.",
+    "Streaming controls what the client loads and has no effect on the server's Heartbeat rate.",
+    "Parts inside the minimum radius are the ones kept loaded, not skipped.",
+    "Streaming only decides which parts and models exist on the client, and effects and audio still play."
+  ],
+  hint: "Remember why RotorClient re-checks for joints when parts stream in late.",
+  explain: "StreamingEnabled saves client memory on mobile by loading distant geometry on demand, which means client code must handle missing or late-arriving Workspace instances safely."
+}} />
+
+<Ask id="q30-parallel" kind="mcq" skills={["parallel-luau"]} data={{
+  prompt: "Module m10 (Parallel Luau): A Script inside an Actor calls task.desynchronize() to compute heavy path or noise math across CPU cores. What must it do before mutating Workspace Instance properties?",
+  options: [
+    "Call task.synchronize() first, because writing unsafe Instance properties in parallel throws an error",
+    "Call task.wait(5) so other threads finish",
+    "Nothing; every Roblox property is thread-safe after desynchronize()",
+    "Destroy the Actor before writing to Workspace"
+  ],
+  answer: 0,
+  why: [
+    "Writing unsafe properties in the parallel phase errors, so the script calls task.synchronize() before touching Workspace.",
+    "Waiting does not change the phase, and the script still needs task.synchronize() before writing.",
+    "Many properties are not safe to write in parallel, which is why a serial phase exists for DataModel writes.",
+    "The Actor is what lets the script run in parallel, and destroying it is not how writes become safe."
+  ],
+  hint: "Parallel Luau splits read/compute work from serial DataModel writes.",
+  explain: "Heavy math runs in parallel after task.desynchronize(), then the script returns to the serial phase with task.synchronize() before writing to the DataModel."
+}} />
+
+</Step>
+
+<Step id="shipping-and-liveops" title="Module m11: safety, localization, flags, publishing, marketing and DevEx">
+
+<Source file="game/src/server/PolicyProbe.luau" at="m14-ship" start="PolicyService is a live-ops check" end="A failure never throws." />
+
+<Ask id="q31-safety" kind="mcq" skills={["safety-compliance"]} data={{
+  prompt: "Module m11 (Safety and compliance): If PolicyService:GetPolicyInfoForPlayerAsync(player) fails on a network hiccup, how should a studio gate a restricted feature like paid random items?",
+  options: [
+    "Fail closed (treat the feature as restricted until a successful check allows it), and never let the error crash the join path",
+    "Fail open and show the restricted feature so players do not complain",
+    "Kick every player whenever PolicyService times out",
+    "Ask the client what country it is in"
+  ],
+  answer: 0,
+  why: [
+    "When the policy check cannot answer, the feature stays restricted, and a pcall keeps the failure out of the join path.",
+    "Showing a restricted feature on an error could expose it to a player whose region forbids it.",
+    "Kicking everyone on a timeout punishes players for a temporary hiccup, so the safe move is to restrict the feature.",
+    "A client can report any country it likes, so only the server-side policy answer can be trusted."
+  ],
+  hint: "What keeps you compliant if the policy call cannot answer?",
+  explain: "Policy checks must wrap calls in pcall and fail closed when uncertain, so a transient error never exposes a restricted feature to a player whose region forbids it. PolicyService does not cover social links. Direct links to outside sites are not allowed inside a game for any player, so they go in the social link fields on the game's details page."
+}} />
+
+<Source file="game/src/client/Localize.luau" at="m14-ship" start="function Localize.t(" end="return ShopLabels.english(key, args)" />
+
+<Ask id="q32-localization" kind="mcq" skills={["localization"]} data={{
+  prompt: "Module m11 (Localization): Why does Beacon Yard translate keys with placeholders like \"{n} coins\" via Translator:FormatByKey instead of concatenating translated fragments like \"You have \" .. coins .. \" coins\"?",
+  options: [
+    "Word order and grammar vary across languages, so a full template with named {placeholders} lets translators move numbers naturally",
+    "Luau does not allow .. on strings inside LocalScripts",
+    "FormatByKey only accepts numbers, never strings",
+    "Concatenation skips English completely"
+  ],
+  answer: 0,
+  why: [
+    "Word order and grammar vary by language, so one full template with named placeholders lets translators place the number naturally.",
+    "Luau allows .. on strings anywhere, and the issue is translation quality rather than syntax.",
+    "FormatByKey fills named placeholders with strings and numbers, so it is not limited to numbers.",
+    "Concatenation still produces English and gives translators fragments with no way to reorder the sentence."
+  ],
+  hint: "Compare English 'need {short} more' with French 'il en manque {short}' in Strings.csv.",
+  explain: "In French ('{price}, il en manque {short}') and Spanish ('{price}, faltan {short}'), the number sits at the end instead of the middle. Whole-sentence keys with {placeholders} let every language read naturally."
+}} />
+
+<Source file="game/src/server/FlagService.luau" at="m14-ship" start="function FlagService.multiplier(" end="return Config.EVENT_DEFAULT_MULTIPLIER" />
+
+<Ask id="q33-flags" kind="mcq" skills={["live-ops", "publishing"]} data={{
+  prompt: "Module m11 (Feature flags and rollback): Someone accidentally enters 999 for scrap_rush_multiplier in Experience Configs, AND in another incident you click Restore on version 40 in Creator Hub Version History after version 41 broke the shop. What happens in each case?",
+  options: [
+    "FlagService clamps 999 down to Config.EVENT_MAX_MULTIPLIER (5); Restore creates a new version from v40 that does not go live until you publish it and restart outdated servers",
+    "Coins pay 999x until a full deploy; Restore pushes v40 to live players instantly",
+    "ConfigService rejects any number over 2 automatically; Restore deletes v41 permanently",
+    "Both changes happen on the client without touching the server"
+  ],
+  answer: 0,
+  why: [
+    "FlagService clamps 999 to the server-side cap of 5, and Restore makes a new version that stays off until you publish and restart servers.",
+    "A clamp stops the 999 payout, and Restore does not push live players to v40 on its own.",
+    "The clamp is something your own server code does, and Restore keeps v41 in history as a new version rather than deleting it.",
+    "Config values and Restore both work on the server and in Creator Hub, not on the client."
+  ],
+  hint: "Check math.clamp in FlagService.multiplier above and how Version History Restore behaves.",
+  explain: "Always clamp live-ops config values in server code (EVENT_MAX_MULTIPLIER = 5). And in Version History, Restore saves a copy as a new version; players stay on the old version until you publish and restart servers."
+}} />
+
+<Ask id="q34-marketing" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Module m11 (Marketing): You run a thumbnail test on your experience page. Thumbnail B leads Thumbnail A after only 40 impressions. What should you do?",
+  options: [
+    "Wait until each thumbnail has enough impressions for a reliable play-through rate comparison before declaring a winner",
+    "Delete Thumbnail A immediately because 40 views is final proof",
+    "Change the game title, icon and thumbnails all on the same day so you test everything at once",
+    "Pay players coins to click your thumbnail"
+  ],
+  answer: 0,
+  why: [
+    "Forty impressions is mostly noise, so wait for enough impressions to compare play-through rates.",
+    "A small early lead can reverse, so deleting Thumbnail A on 40 views throws away data too soon.",
+    "Changing everything at once makes it impossible to tell which change caused a result.",
+    "Paying players to click inflates the clicks without producing real plays, which defeats the test."
+  ],
+  hint: "Small samples swing wildly by chance.",
+  explain: "Thumbnail tests compare play-through rate (qualified plays per impression). Switching after 40 impressions chases noise; change one variable at a time and wait for statistical confidence."
+}} />
+
+<Run id="q35-devex-check" expect="75000 Earned Robux = $285.00">
+
+```luau
+-- Check the Developer Exchange arithmetic before answering question 35.
+local rate = 0.0038
+print(string.format("75000 Earned Robux = $%.2f", 75000 * rate))
+```
+
+</Run>
+
+<Ask id="q35-devex" kind="number" skills={["career", "monetization"]} data={{
+  prompt: "Module m11 (Career and DevEx): At the standard Developer Exchange rate of $0.0038 US per Earned Robux, what is the minimum cashout in US dollars for the 30,000 Earned Robux threshold?",
+  answer: 114,
+  unit: "US dollars",
+  hint: "30,000 times 0.0038.",
+  explain: "30,000 times 0.0038 is 114 US dollars. Always verify current rates and eligibility on Roblox's official Developer Exchange page before budgeting."
+}} />
+
+</Step>
+
+<Step id="result" title="Your result and final checklist">
+
+Count how many of the 35 questions you answered right on the first try. Every question names its module and carries its skill tags, so you can jump straight back to any lesson where an answer slipped. For platform rules that Roblox owns, always verify against the official documentation: Version History<Cite id="rbx-version-history" />, Experience Configs<Cite id="rbx-configs" />, Developer Exchange<Cite id="rbx-devex" /> and Open Cloud<Cite id="rbx-open-cloud" />.
+
+<Pro>
+
+Studios hire on repositories, diffs and shipped builds. Keep your capstone fork clean: a clear README explaining your `m14-ship` extensions, green GitHub Actions badges, passing Jest-Lua and Studio playtest logs, and zero leaked secrets.
+
+</Pro>
+
+<Checkpoint id="certified" items={[
+  "I answered at least 28 of the 35 questions correctly on the first try",
+  "My four Studio-graded capstone projects (Swarm, ProfileStore daily grant, cosmetic trail + localization, and staging ship check) all print TEST PASS on m14-ship",
+  "My three browser/pure-Luau projects (mobile thumb rule + ShopApp fix, multi-product receipts, and atomic party matchmaking) all pass",
+  "My repository has green CI, a verified staging deploy via deploy.yml, and zero leaked ids or credentials",
+  "My experience stays Private until I choose to open it, and I know how to roll back a version in Creator Hub Version History"
+]} />
+
+<Recap points={[
+  "The 35-question exam covers every module from m-1 through m11 using Beacon Yard's real m14-ship code, including animation, pathfinding, physics, React, audio, VFX, teleport, MemoryStore, CI, Jest-Lua, performance, Parallel Luau, localization, safety, flags and marketing.",
+  "A first-try score of 28 of 35 (80%) is the pass mark; missed questions point directly at the module to revisit.",
+  "Your real proof is your extended m14-ship repository, green CI checks, passing Studio playtests and staging deploy."
+]} analogies={["server-referee"]} review={["q07-remotes", "q15-react", "q21-receipt", "q33-flags"]} next="m12-advanced/ugc-avatars" />
+
+</Step>

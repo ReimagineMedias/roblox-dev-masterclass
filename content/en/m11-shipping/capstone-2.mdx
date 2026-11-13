@@ -1,0 +1,277 @@
+---
+title: "Capstone, part 2: cosmetic pass trail, localization and thumb targets"
+module: m11-shipping
+order: 12
+kind: project
+minutes: 55
+prereqs:
+  - m11-shipping/capstone-1
+  - m5-ui-audio/ui-react
+  - m11-shipping/localization
+objectives:
+  - Build a server-owned cosmetic pass trail in PassService that never changes WalkSpeed, and wire its localized label into ShopLabels and Strings.csv
+  - Fix a real 44-pixel touch-target bug in m14-ship's React shop (ShopApp.luau) while keeping all three Controls.luau wrench bindings intact
+  - Prove both changes with the Studio playtest (capstone_cosmetic_trail) and the browser-graded mobile rule check
+summary: "Part 2 of the Beacon Yard capstone crosses monetization, VFX, localization and React UI: add a cosmetic pass trail and localized shop entry in Studio, then fix the 44px Close button in ShopApp.luau."
+milestone: m14-ship
+---
+
+<Narration>
+
+In part one you extended combat and saving. Part two crosses four more systems in your m14-ship game: game passes, visual effects, localization and the React shop UI.
+
+Beacon Yard's existing SpeedPass adds four walk speed, which is fine in a co-op yard where everyone fights the same drone. In a competitive mode, paying for speed feels unfair, so studios sell cosmetics instead. Project three adds a server-owned Spark Trail pass to PassService: the server writes a TrailPass attribute, attaches a real Trail instance to the character, and leaves WalkSpeed untouched. You also keep the shop localized by adding the shop.trail key to both ShopLabels and Strings.csv in English, French and Spanish.
+
+Project four looks at mobile ergonomics in the real m14-ship code. Open ShopApp and you will spot a bug hiding in plain sight: the item buttons are eighty-four pixels tall, but the Close button is forty-four pixels tall, four pixels short of the forty-eight pixel thumb rule. You fix it in ShopApp and verify the touch and control-binding rules right here in the browser or in Studio.
+
+</Narration>
+
+<Step id="cosmetic-vs-coop" title="Why SpeedPass and a cosmetic trail follow different design rules">
+
+A game pass is bought once and owned for good, so there is no receipt to process<Cite id="rbx-capstone-passes" />. The server asks `MarketplaceService` whether the player owns it and stores the result as a server-written player attribute.
+
+<Source file="game/src/server/PassService.luau" at="m14-ship" start="A game pass is bought once" end="client cannot give itself the pass." />
+
+Notice the design difference. Beacon Yard's `SpeedPass` adds `Config.PASS_SPEED_BONUS` (`+4` walk speed) because Beacon Yard is a cooperative PvE drill where faster teammates help everyone survive. A **cosmetic pass** such as a spark trail must never alter `WalkSpeed`, health, or damage, because selling stats in competitive games breaks fairness.
+
+<Analogy id="server-referee" stage="use" />
+
+<Ask id="client-says" kind="mcq" skills={["capstone", "security"]} data={{
+  prompt: "A LocalScript fires a remote claiming TrailPass = true. What should the server do?",
+  options: [
+    "Ignore the claim; only the server checks MarketplaceService and writes the TrailPass attribute",
+    "Attach the trail immediately so the player sees no delay",
+    "Trust the claim for 60 seconds while checking in the background",
+    "Add +4 WalkSpeed as a fallback"
+  ],
+  answer: 0,
+  why: [
+    "The client cannot be believed about purchases, so only the server checks MarketplaceService and sets the TrailPass attribute.",
+    "Attaching it at once feels smooth, but it hands out a paid perk on the word of a script the player controls.",
+    "A grace period is still trust, since an exploiter could keep a fake claim alive and use the perk during that window.",
+    "A speed bonus is a perk the client has no right to grant itself, so it is no safer than the trail."
+  ],
+  hint: "Who owns pass ownership and player attributes?",
+  explain: "Pass ownership comes from MarketplaceService on the server. The server writes the TrailPass attribute and attaches the Trail; clients only read the result."
+}} />
+
+</Step>
+
+<Step id="locale-sync" title="Keeping ShopLabels and Strings.csv in sync">
+
+At `m14-ship`, every visible word in the React shop starts in `ShopLabels.luau`'s `SOURCE` table and has a matching row in `src/locale/Strings.csv` (which Rojo maps to `LocalizationService.BeaconStrings`)<Cite id="rbx-localization" />. Adding a new shop item without adding its translation row leaves French and Spanish players seeing untranslated English or raw keys.
+
+<Source file="game/src/shared/ShopLabels.luau" at="m14-ship" start="local SOURCE: { [string]: string } = {" end="shop.pass.sale" />
+
+<Analogy id="server-referee" stage="break" />
+
+The server owns the `TrailPass` attribute and the `Trail` on the character, while each client's `Translator` renders the label in that player's language.
+
+<Ask id="trail-label-local" kind="mcq" skills={["capstone", "client-server"]} data={{
+  prompt: "A LocalScript changes the trail button's label on one player's screen. Does PassService see that label change or treat it as a pass purchase?",
+  options: ["Neither. The label is local, and pass ownership is checked on the server.", "Both. The server sees every GUI change as it happens."],
+  answer: 0,
+  why: [
+    "A label edit exists only in that player's GUI, and pass ownership is decided by the server through MarketplaceService.",
+    "The server does not see local GUI edits at all, and even a visible label change would not count as a purchase."
+  ],
+  hint: "Where does the translated label live?",
+  explain: "The server owns the pass state and the character effect. It does not see changes that exist only in a player's GUI."
+}} />
+
+<Ask id="locale-fallback" kind="mcq" skills={["capstone", "localization"]} data={{
+  prompt: "If you add shop.trail to ShopLabels.luau but forget to add a matching row to src/locale/Strings.csv, what happens when a French player opens the shop?",
+  options: [
+    "FormatByKey throws inside pcall, so Localize.t falls back to the English text from ShopLabels.english",
+    "Roblox automatically translates the key at runtime without any table row",
+    "The whole React shop fails to mount",
+    "The button disappears completely"
+  ],
+  answer: 0,
+  why: [
+    "Localize.t wraps FormatByKey in pcall and falls back to the English text, so the player sees English instead of a crash.",
+    "Roblox only translates keys that have a row in the table, and a missing row fails rather than auto-translating.",
+    "The pcall catches the failed lookup, so the shop still mounts and only the label text falls back.",
+    "The button stays visible because the English fallback text fills in for the missing row."
+  ],
+  hint: "Read Localize.t in src/client/Localize.luau.",
+  explain: "Localize.t wraps Translator:FormatByKey in pcall and falls back to ShopLabels.english on a miss. The game does not crash, but French players get English instead of their language."
+}} />
+
+</Step>
+
+<Step id="trail-build" title="Build and grade Project 3 in Studio">
+
+Extend your `m14-ship` game in three files:
+
+1. In `src/server/PassService.luau`, add `PassService.hasTrail(player: Player): boolean` (reads `player:GetAttribute("TrailPass") == true`) and `PassService.setTrail(player: Player, owned: boolean)`. Write the `"TrailPass"` attribute, create two `Attachment` instances on the character's `HumanoidRootPart` (`Vector3.new(0, 1, 0)` and `Vector3.new(0, -1, 0)`), attach a `Trail` named `"PassTrail"` between them, toggle `trail.Enabled = owned`, and leave `WalkSpeed` untouched. Also re-apply the trail on `player.CharacterAdded` if `PassService.hasTrail(player)` is true.
+2. In `src/shared/ShopLabels.luau`, add `["shop.trail"] = "Spark Trail"` to `SOURCE`.
+3. In `src/locale/Strings.csv`, add a `shop.trail` row with `en`, `fr` and `es` translations.
+4. Press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_cosmetic_trail", "capstone-cosmetic-trail")` in the server command bar.
+
+<Challenge id="capstone-cosmetic-trail" level={3} start="m14-ship" test="capstone_cosmetic_trail" criteria={[
+  "PassService.setTrail(player, true) sets the TrailPass attribute to true and attaches an enabled Trail named PassTrail with both attachments",
+  "Calling DataService.applySpeed(player) with TrailPass enabled leaves Humanoid.WalkSpeed identical to before",
+  "PassService.setTrail(player, false) sets TrailPass to false and disables or removes PassTrail",
+  "ShopLabels.source()['shop.trail'] is non-empty and LocalizationService.BeaconStrings has a shop.trail row with en, fr and es entries",
+  "challenges/capstone_cosmetic_trail.luau prints TEST PASS for all five checks"
+]} hints={[
+  "Parent both Attachments and the Trail named PassTrail under character:FindFirstChild(\"HumanoidRootPart\").",
+  "Do not touch DataService.applySpeed; the test calls it specifically to prove your trail adds zero speed bonus.",
+  "Match the exact 7-column CSV format in src/locale/Strings.csv: Key,Source,Context,Example,en,fr,es."
+]}>
+
+Extend `PassService.luau`, `ShopLabels.luau` and `Strings.csv` in your `m14-ship` game, then run `challenges/capstone_cosmetic_trail.luau` in Studio. Solution: `challenges/solutions/capstone-trail-ui.md`.
+
+</Challenge>
+
+<Ask id="trail-respawn" kind="mcq" skills={["capstone", "players-teams-chat"]} data={{
+  prompt: "A player owns TrailPass, dies during a drill, and respawns with a brand-new Character model. Why does PassService need a CharacterAdded listener?",
+  options: [
+    "The old HumanoidRootPart and its PassTrail were destroyed with the old character, so the trail must be attached to the new character",
+    "Player attributes reset to nil every time a character dies",
+    "MarketplaceService revokes game passes on death",
+    "Trails only render on the first character in a server"
+  ],
+  answer: 0,
+  why: [
+    "The trail lived inside the old Character, which was destroyed on death, so a CharacterAdded listener attaches a new one.",
+    "Attributes live on the Player and survive respawns, so the TrailPass attribute is still set.",
+    "Game passes are tied to the account and are never revoked by dying.",
+    "Trails render on any character that has one, so the new character needs one attached rather than lacking permission."
+  ],
+  hint: "Attributes live on Player, while Trail instances live inside Character.",
+  explain: "The TrailPass attribute stays on the Player across respawns, but the old Character (and the Trail inside it) is destroyed. Listening to CharacterAdded re-attaches PassTrail whenever the player respawns."
+}} />
+
+</Step>
+
+<Step id="thumb-targets" title="Project 4: spot the 44px touch bug in m14-ship's React shop">
+
+Touch targets on phones need at least 48 by 48 pixels so a thumb does not miss or hit the wrong row<Cite id="rbx-mobile-input" />. Now inspect `src/client/ShopApp.luau` at `m14-ship`: each `ShopButton` is `84` pixels tall, but look at the `Close` button at the bottom of the panel.
+
+<Source file="game/src/client/ShopApp.luau" at="m14-ship" start="Close = e(" end="Size = UDim2.new(1, 0, 0, 44)," />
+
+`Close` is `44` pixels tall: four pixels below the 48-pixel rule. Meanwhile, `src/client/Controls.luau` binds the wrench across keyboard (`F`), gamepad (`ButtonR2`) and a touch button (`touchButton = true`). Any UI or input tweak must preserve all three devices.
+
+<Source file="game/src/client/Controls.luau" at="m14-ship" start="WrenchSwing = {" end="touchButton = true," />
+
+<Alternatives items={[
+  { name: "React-lua (m09-react-shop onward)", what: "Declarative components and hooks installed through Wally; state changes re-render only the changed Instances.", when: "Complex menus, shops, inventories and multi-state HUDs like Beacon Yard's ShopApp.", tradeoffs: "Extra package dependency and a mental shift from imperative Instance.new code." },
+  { name: "Fusion or Vide", what: "Reactive state-graph UI libraries popular in Roblox studios.", when: "Teams that prefer fine-grained reactive values over React's render tree and hooks.", tradeoffs: "Smaller ecosystem than React-lua and fewer cross-platform React developers." },
+  { name: "Plain Instances (m07-feel ShopGui)", what: "Direct Instance.new and property mutations in Luau.", when: "Tiny one-off prompts or learning how ScreenGui and layouts work.", tradeoffs: "State updates scatter across callbacks and become bug-prone as screens grow." }
+]} />
+
+<Ask id="thumb-number" kind="number" skills={["capstone", "input-mobile"]} data={{
+  prompt: "In m14-ship's ShopApp.luau, how many pixels too short is the 44px Close button compared to the 48px touch-target minimum?",
+  answer: 4,
+  unit: "pixels",
+  hint: "48 minus 44.",
+  explain: "48 minus 44 is 4 pixels. Raising Close from 44 to 48 (and the panel height from 636 to 640 so nothing clips) brings every shop button to 48px or taller."
+}} />
+
+<Ask id="wrench-inputs-match" kind="mcq" skills={["capstone", "input-mobile"]} data={{
+  prompt: "Which three input devices does Controls.luau bind under the single action name WrenchSwing at m14-ship?",
+  options: [
+    "Keyboard F, gamepad ButtonR2, and an on-screen touch button",
+    "Mouse left-click only",
+    "Keyboard E, gamepad ButtonX, and no touch button",
+    "Keyboard F and gamepad ButtonB only"
+  ],
+  answer: 0,
+  why: [
+    "One BindAction call binds F, ButtonR2 and a touch button under the single name WrenchSwing.",
+    "Mouse click is a natural guess for a swing, but Controls.luau binds keyboard, gamepad and touch instead.",
+    "E and ButtonX are plausible keys, but the real binding is F and ButtonR2, and touchButton is true.",
+    "F is right, but the gamepad button is ButtonR2 rather than ButtonB, and a touch button is bound too."
+  ],
+  hint: "Check the Controls.luau snippet right above.",
+  explain: "WrenchSwing binds Enum.KeyCode.F, Enum.KeyCode.ButtonR2, and touchButton = true in one ContextActionService:BindAction call."
+}} />
+
+</Step>
+
+<Step id="mobile-build" title="Fix the rule cell and ShopApp.luau">
+
+Fix `thumbOk` and `wrenchBindings` in the browser cell below to grade Project 4. To grade in Studio instead, copy your rules into `challenges/work/capstone_mobile.luau`, press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_mobile", "capstone-mobile")` in the server command bar. Then raise `Close`'s height from `44` to `48` and the panel's `Size` from `636` to `640` in your own `src/client/ShopApp.luau`. Neither grader opens `ShopApp.luau`. They only test the two helper rules, so a pass code does not prove the shop changed. You check the shop yourself: press Play, open the shop on a phone-sized emulator and confirm every button is at least 48 pixels tall and nothing clips.
+
+<Run id="capstone-mobile-run">
+
+```luau
+-- Fix both functions to match the 48x48 thumb rule and Controls.luau bindings.
+local function thumbOk(width, height)
+	return width >= 10 and height >= 10
+end
+
+local function wrenchBindings()
+	return { "F" }
+end
+```
+
+```luau tests
+assert(thumbOk(48, 48) == true, "48x48 must pass")
+assert(thumbOk(120, 84) == true, "larger buttons must pass")
+assert(thumbOk(47, 48) == false, "width 47 must fail")
+assert(thumbOk(48, 44) == false, "height 44 (the old Close button) must fail")
+assert(thumbOk(100, 10) == false, "height 10 must fail")
+local b = wrenchBindings()
+local function has(list, target)
+	for _, v in list do
+		if v == target then return true end
+	end
+	return false
+end
+assert(#b == 3 and has(b, "Touch") and has(b, "F") and has(b, "ButtonR2"), "wrenchBindings must return Touch, F and ButtonR2")
+```
+
+</Run>
+
+<Challenge id="capstone-mobile" level={2} runId="capstone-mobile-run" start="m14-ship" test="capstone_mobile" criteria={[
+  "thumbOk returns true only when both width and height are at least 48",
+  "wrenchBindings returns Touch, F and ButtonR2",
+  "Manual check, not covered by the pass code: in your own src/client/ShopApp.luau, Close has height 48 and the panel height is 640 so nothing clips"
+]} hints={[
+  "Check width >= 48 and height >= 48.",
+  "Return { \"Touch\", \"F\", \"ButtonR2\" }.",
+  "Look around line 330 and line 404 of src/client/ShopApp.luau for Size = UDim2.fromOffset(400, 636) and UDim2.new(1, 0, 0, 44)."
+]}>
+
+Pass the code cell above (or `challenges/capstone_mobile.luau` in Studio), then update `Close` in `src/client/ShopApp.luau` and check it by eye. The pass code covers the first two criteria only. Solution: `challenges/solutions/capstone-trail-ui.md`.
+
+</Challenge>
+
+<Ask id="close-height" kind="mcq" skills={["capstone", "ui-react"]} data={{
+  prompt: "After raising Close's height from 44 to 48 inside ShopApp.luau, why do we also raise the parent Frame's height from 636 to 640?",
+  options: [
+    "So the UIListLayout keeps the exact same padding and bottom margin without overflowing the fixed-height panel",
+    "Because React-lua refuses to render a Frame shorter than 640 pixels",
+    "Because UIScale doubles every button height",
+    "So CloseShop gains a touch button"
+  ],
+  answer: 0,
+  why: [
+    "The panel has a fixed height sized to its contents, so growing Close by 4 means growing the container by 4 as well.",
+    "React-lua has no minimum Frame height, and 640 is just the old 636 plus the 4 pixels Close gained.",
+    "UIScale scales everything together and the change here is a plain 4 pixel increase on one button.",
+    "A touch button is unrelated to Frame height, and the parent grows only to fit the taller Close button."
+  ],
+  hint: "636 plus 4 equals 640.",
+  explain: "The panel has a fixed vertical pixel height sized to its title, wallet, five buttons, padding and gaps. Growing Close by 4 pixels means growing the container by 4 pixels too."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Pro>
+
+Auditing a shipped UI on a phone emulator catches small misses like a 44-pixel Close button that feel fine with a mouse. Pairing that check with localization sync (`ShopLabels` + `Strings.csv`) and strict cosmetic separation in `PassService` is how live games avoid review rejections and player complaints.
+
+</Pro>
+
+<Recap points={[
+  "Project 3 adds a server-owned TrailPass attribute and cosmetic PassTrail in PassService without altering WalkSpeed, plus en/fr/es entries for shop.trail in ShopLabels and Strings.csv.",
+  "Project 4 catches and fixes a real 44px Close button in m14-ship's ShopApp.luau and verifies the 48px touch rule and three-device wrench bindings."
+]} analogies={["server-referee"]} review={["client-says", "locale-fallback", "trail-respawn", "thumb-number"]} next="m11-shipping/capstone-3" />
+
+</Step>

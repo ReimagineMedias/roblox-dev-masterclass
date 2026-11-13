@@ -1,0 +1,405 @@
+---
+title: "Capstone, part 4: ship it to staging (private publish, CI and deploy)"
+module: m11-shipping
+order: 14
+kind: project
+minutes: 80
+prereqs:
+  - m11-shipping/capstone-3
+  - m9-pro-workflow/ci
+  - m9-pro-workflow/deploy
+  - m10-testing-performance/unit-tests
+objectives:
+  - Publish your extended m14-ship game privately, enable Studio API access, and prove zero real ids leaked into Git
+  - Get every check in .github/workflows/ci.yml green on your fork (format, lint, type check, ids, build, milestones) plus your Studio playtests
+  - Run a dry-run and a real staging deploy through scripts/publish-place.mjs and .github/workflows/deploy.yml while keeping the experience Private
+summary: "Part 4 of the Beacon Yard capstone is the real ship-it milestone: private publish, local and GitHub Actions CI green, Open Cloud staging deploy with m14-ship's workflow, and the Studio ship-readiness check."
+milestone: m14-ship
+---
+
+<Narration>
+
+Code that only works on your own computer has not shipped. Part four takes your extended m14-ship game through the real studio release pipeline, all the way to a privately published staging experience updated by GitHub Actions and Open Cloud.
+
+First, you publish the place privately in Roblox Studio, turn on Studio Access to API Services, put your universe and place ids into the git-ignored Ids.local.luau file, and run scripts/check-ids.mjs to prove no account numbers landed in Git.
+
+Second, you run the full check loop locally and push a branch to your fork so every job in ci.yml turns green: formatting with StyLua, linting with Selene, strict type checking with luau-lsp, the id guard, building both default.project.json and the Jest-Lua test.project.json place, and checking the milestones.
+
+Third, you run scripts/publish-place.mjs with dry-run, then configure your GitHub environment secrets and trigger deploy.yml to push a new version straight to your private staging place via Roblox's Open Cloud Assets API. Finally, you run challenges/capstone_ship.luau in Studio. It checks the build inside Studio, so you also confirm the ids, the audience, CI and the deploy yourself.
+
+</Narration>
+
+<Step id="private-publish" title="Step 1: private publish and git-ignored ids">
+
+Before any live DataStore, localization table check, or Open Cloud deploy can run, your experience needs a real Universe ID and Place ID<Cite id="rbx-publish-games" />. Keep its access setting **Private** the entire time so strangers never join your test build.
+
+<Analogy id="experience-campus" stage="use" />
+
+At `m14-ship`, `default.project.json` ships with `StreamingEnabled = true` (`128` to `512` studs) and `LocalizationService.BeaconStrings` mapped from `src/locale/Strings.csv`<Cite id="rbx-streaming" />. Every account number stays at `0` in tracked `src/shared/Ids.luau` and is overridden locally by git-ignored `src/shared/Ids.local.luau`.
+
+<Source file="game/default.project.json" at="m14-ship" start="StreamingEnabled" end="StreamingTargetRadius" />
+
+<Ask id="ids-never-commit" kind="mcq" skills={["capstone", "publishing", "git"]} data={{
+  prompt: "Where do your staging UNIVERSE_ID and PLACE_ID belong so your game works locally while scripts/check-ids.mjs stays green in CI?",
+  options: [
+    "In git-ignored src/shared/Ids.local.luau (and in the GitHub Actions IDS_LOCAL_LUAU environment secret for deploy.yml)",
+    "Directly inside src/shared/Ids.luau committed to main",
+    "Hardcoded inside default.project.json",
+    "In a comment at the top of Config.luau"
+  ],
+  answer: 0,
+  why: [
+    "Ids.local.luau is git-ignored so the numbers stay local, and deploy.yml recreates it from the secret.",
+    "Committing real ids to Ids.luau is what check-ids.mjs rejects, since the tracked file must keep every id at 0.",
+    "default.project.json is a tracked file, so ids hardcoded there would be committed to main too.",
+    "A comment in Config.luau is still a tracked file, so the account numbers would still be published."
+  ],
+  hint: "What does scripts/check-ids.mjs reject?",
+  explain: "Tracked Ids.luau keeps every account number at 0 so the repo stays safe to share. Ids.local.luau is git-ignored locally, and deploy.yml recreates it from the IDS_LOCAL_LUAU secret during a deploy."
+}} />
+
+</Step>
+
+<Step id="ci-green" title="Step 2: local checks and CI green on your fork">
+
+At `m14-ship`, `.github/workflows/ci.yml` runs nine jobs on pushes and pull requests: `commits` (`commit subjects`, on pull requests), `format`, `lint`, `types`, `ids`, `challenges`, `build`, `milestones` and `actions-pinned`. The build job makes both the main place and the Jest-Lua test place.
+
+<Source file="game/.github/workflows/ci.yml" at="m14-ship" start="jobs:" end="node scripts/check-ids.mjs" />
+
+Run the formatting, lint, type, ID and build checks locally before pushing your capstone branch. The type check is a bash script. In PowerShell, a bare `bash` can resolve to the WSL launcher instead of Git Bash, so the Windows block calls the Git Bash program that the Git for Windows installer put in `Program Files`:
+
+<Platforms>
+<Platform os="windows">
+
+```powershell
+stylua --check .
+selene src tests unit
+wally install
+& "$env:ProgramFiles\Git\bin\bash.exe" scripts/typecheck.sh
+node scripts/check-ids.mjs
+New-Item -ItemType Directory -Force build | Out-Null
+rojo build default.project.json -o build/beacon-yard.rbxlx
+rojo build test.project.json -o build/beacon-yard-tests.rbxlx
+```
+
+</Platform>
+<Platform os="macos">
+
+```bash
+stylua --check .
+selene src tests unit
+wally install
+bash scripts/typecheck.sh
+node scripts/check-ids.mjs
+mkdir -p build
+rojo build default.project.json -o build/beacon-yard.rbxlx
+rojo build test.project.json -o build/beacon-yard-tests.rbxlx
+```
+
+</Platform>
+</Platforms>
+
+<Ask id="ci-nine-jobs" kind="mcq" skills={["capstone", "ci", "luau-types"]} data={{
+  prompt: "You add lastDaily to DataMigration.template() in Project 2, but forget to add lastDaily: number to export type ProfileData. Which job in m14-ship's ci.yml catches that mistake?",
+  options: [
+    "types (scripts/typecheck.sh running luau-lsp analyze)",
+    "format (stylua --check .)",
+    "ids (node scripts/check-ids.mjs)",
+    "build (rojo build)"
+  ],
+  answer: 0,
+  why: [
+    "Only the types job runs luau-lsp analyze, which reads the strict type annotations and catches the missing field.",
+    "StyLua only checks formatting, so a missing type field does not bother it.",
+    "The ids job only scans for real account numbers, and it knows nothing about types.",
+    "rojo build assembles the place file without type checking, so it would succeed with the mistake in place."
+  ],
+  hint: "Which tool reads --!strict type annotations across src/, tests/ and unit/?",
+  explain: "StyLua checks formatting, Selene checks lint rules, and Rojo builds the XML place without type-checking. Only the types job runs luau-lsp analyze against --!strict annotations."
+}} />
+
+</Step>
+
+<Step id="deploy-workflow" title="Step 3: Open Cloud staging deploy with deploy.yml">
+
+Open `.github/workflows/deploy.yml` and `scripts/publish-place.mjs` at `m14-ship`. Notice three studio safety choices built into them<Cite id="dp-gh-environments" /><Cite id="rbx-cloud-place-publishing" />:
+
+1. `deploy.yml` never runs on an ordinary push; it runs only on manual `workflow_dispatch` (picking `lobby`, `yard`, or `both`) or a published GitHub Release.
+2. `concurrency` allows one deploy at a time and sets `cancel-in-progress: false`, so a running upload is never killed halfway.
+3. Secrets (`ROBLOX_API_KEY` and `IDS_LOCAL_LUAU`) live on the repository environment (`production`, which you point at your private staging experience during this capstone), so pull requests from forks can never read them.
+
+<Source file="game/.github/workflows/deploy.yml" at="m14-ship" start="on:" end="environment: production" />
+
+`scripts/publish-place.mjs` sends a `PATCH` to Roblox's Open Cloud Assets API (`https://apis.roblox.com/assets/v1/assets/<placeId>`) with multipart form data (`request` JSON + `fileContent` `.rbxlx`), then polls the returned `operations/...` path every two seconds until `body.done` is true<Cite id="rbx-cloud-assets" />.
+
+<Source file="game/scripts/publish-place.mjs" at="m14-ship" start="async function publish(place)" end="body.response?.isPublished" />
+
+<Analogy id="experience-campus" stage="break" />
+
+<Ask id="publish-running-servers" kind="mcq" skills={["capstone", "publishing"]} data={{
+  prompt: "The yard publish finishes while two servers are still running the old revision. Do those servers immediately switch to the new revision?",
+  options: ["No. New servers start on the published revision; running servers keep their copy.", "Yes. A published place has only one running copy, so all servers switch together."],
+  answer: 0,
+  why: [
+    "A publish only changes what new servers load, so the two running servers keep serving the old revision until they close.",
+    "Servers do not swap together, because each running server keeps the revision it started with."
+  ],
+  hint: "Does publishing replace running server instances?",
+  explain: "Publishing changes what new servers load. Existing servers can keep serving the previous revision until they close or are restarted."
+}} />
+
+<Alternatives items={[
+  { name: "GitHub Actions + scripts/publish-place.mjs (Open Cloud Assets API)", what: "Runs format, lint, typecheck, Rojo build, and PATCHes the Assets API using an environment-scoped key.", when: "Every team that wants repeatable, audited deploys straight from Git.", tradeoffs: "Requires rotating the Open Cloud API key before it expires and protecting the GitHub environment." },
+  { name: "Studio File > Publish to Roblox", what: "Manual upload from Roblox Studio.", when: "First-time place creation and quick solo prototypes.", tradeoffs: "Easy to accidentally publish unformatted code, uncommitted changes, or the wrong branch." },
+  { name: "CLI wrappers (such as rbxcloud)", what: "Prebuilt binaries wrapping Open Cloud endpoints.", when: "Teams that want one CLI for places, DataStores and MessagingService without writing Node scripts.", tradeoffs: "Adds another external binary to pin and update; the raw Assets API is under 130 lines of Node." }
+]} />
+
+Before running the real script, verify how `publish-place.mjs` constructs its target URL and request JSON in this quick check:
+
+<Run id="ship-dry-run-check" expect="PATCH https://apis.roblox.com/assets/v1/assets/123456 | published=true">
+
+```luau
+local function previewPublish(placeId)
+	local url = string.format("https://apis.roblox.com/assets/v1/assets/%d", placeId)
+	return string.format("PATCH %s | published=true", url)
+end
+
+print(previewPublish(123456))
+```
+
+</Run>
+
+<Ask id="deploy-poll" kind="mcq" skills={["capstone", "deploy"]} data={{
+  prompt: "After scripts/publish-place.mjs receives HTTP 200 from PATCH /assets/v1/assets/<placeId>, why does it loop and fetch operations/... every two seconds?",
+  options: [
+    "Because Roblox processes the place upload asynchronously; the initial PATCH only returns an operation path, not the finished revisionId",
+    "Because the Assets API always drops the first upload and requires 60 retries",
+    "To restart every live game server automatically",
+    "To check whether the experience is Public"
+  ],
+  answer: 0,
+  why: [
+    "The upload is asynchronous, so the first PATCH returns only an operation path and the script polls until the revisionId is ready.",
+    "The API does not drop uploads, and polling is simply waiting for a single asynchronous operation to finish.",
+    "Polling reads the operation status and does not restart or close any live server.",
+    "Experience visibility is a separate setting, and the poll only waits for the upload operation to be done."
+  ],
+  hint: "Read lines 102 to 123 of scripts/publish-place.mjs.",
+  explain: "Open Cloud's Update Asset endpoint is asynchronous. Polling operations/... waits until body.done is true and reports either body.error or the published revisionId."
+}} />
+
+</Step>
+
+<Step id="ship-build" title="Build and grade Project 7: ship to staging">
+
+Follow the four steps below on your own fork of Beacon Yard, keeping your experience **Private** throughout.
+
+<BuildAlong from="m14-ship" files={["src/shared/Ids.local.example.luau", ".github/workflows/ci.yml", ".github/workflows/deploy.yml", "scripts/publish-place.mjs"]}>
+
+<Do expect="Creator Hub shows a Private staging experience, Studio Access to API Services is on, Ids.local.luau holds your UNIVERSE_ID and PLACE_ID, and node scripts/check-ids.mjs exits 0.">
+
+Publish your `m14-ship` place privately from Studio, turn on **Enable Studio Access to API Services** under Game Settings > Security, copy `src/shared/Ids.local.example.luau` to `src/shared/Ids.local.luau` with your staging ids, and run `node scripts/check-ids.mjs`.
+
+</Do>
+
+<Do expect="stylua --check ., selene src tests unit, bash scripts/typecheck.sh, both rojo builds and Studio's ServerScriptService.RunGameTests:Invoke() all pass.">
+
+Run the local check commands from Step 2 and run the full playtest suite (`ServerScriptService.RunGameTests:Invoke()`) in Studio Play mode.
+
+</Do>
+
+<Do expect="Your pull request or branch on your GitHub fork shows every job in ci.yml green, with no Ids.local.luau or build/ files committed.">
+
+Commit your capstone edits on a feature branch (check `git status` first so `Ids.local.luau` and `build/` stay untracked), push the branch to your fork with `git push origin <branch>`, and confirm CI turns green. Then open the `every milestone tag` job and read its last line. It should say `check-milestones: 15 tag(s) passed`. If it says `No tags match`, the job passed without building a single milestone, because the tags never reached your fork. Run `git push origin --tags` and re-run the job.
+
+</Do>
+
+<Do expect="Dry-run prints the target Assets API URL without needing a key; then Actions > deploy publishes a new revisionId to your private staging place, visible in Creator Hub Version History.">
+
+Run `node scripts/publish-place.mjs lobby build/beacon-yard.rbxlx --dry-run` locally. Then create an environment named `production` in your fork (Settings > Environments) and add `ROBLOX_API_KEY` (Assets Read+Write scoped to your staging experience only) and `IDS_LOCAL_LUAU` to it, because `deploy.yml` only reads secrets from an environment called `production`. Open **Actions > deploy > Run workflow**, choose your capstone branch under **Use workflow from**, set `places = lobby` (or `both` if you created both places), and verify the new version in Version History<Cite id="rbx-version-history" />. The Run workflow button only appears once `deploy.yml` exists on your fork's default branch.
+
+</Do>
+
+</BuildAlong>
+
+Open your privately published staging place in Studio, press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_ship", "capstone-ship")` in the server command bar.
+
+<Challenge id="capstone-ship" level={3} start="m14-ship" test="capstone_ship" criteria={[
+  "Pass code: Ids.UNIVERSE_ID and Ids.PLACE_ID are positive numbers from git-ignored Ids.local.luau (ship_ids_set). In your published staging place ship_ids_match also passes: Ids.UNIVERSE_ID equals game.GameId, and game.PlaceId is Ids.PLACE_ID or Ids.YARD_PLACE_ID. In a place that is not published yet, GameId and PlaceId are 0, so ship_ids_match prints TEST SKIP instead of failing, and a skip proves nothing about your ids. node scripts/check-ids.mjs passes",
+  "Pass code: Workspace.StreamingEnabled is true, LocalizationService.BeaconStrings exists, and all six Remotes exist",
+  "Pass code: the Config contract numbers and the FlagService.multiplier clamp are intact",
+  "Pass code: DataService.store() is non-nil, which shows the place is published and Studio Access to API Services is on. It does not show the audience, so you check in Creator Hub that the experience is Private. challenges/capstone_ship.luau must print TEST PASS for all seven checks",
+  "You verify, the test does not: every job in your fork's ci.yml is green and the `every milestone tag` job reports 15 tags passed, and your deploy run published a new version to your private staging place, visible in Version History"
+]} hints={[
+  "If ship_api_access fails, check Game Settings > Security > Enable Studio Access to API Services and press Save.",
+  "If ship_ids_set fails, make sure src/shared/Ids.local.luau returns a table with UNIVERSE_ID and PLACE_ID as positive whole numbers and Rojo synced it.",
+  "If ship_ids_match fails, the ids in Ids.local.luau belong to a different experience than the place you are playing. Copy the universe id and place id from your staging experience in Creator Hub. If it prints TEST SKIP, publish the place first.",
+  "Run node scripts/publish-place.mjs lobby build/beacon-yard.rbxlx --dry-run before triggering Actions > deploy."
+]}>
+
+The seven checks run inside Studio only, plus `ship_ids_match` once the place is published. They cannot see your fork, GitHub Actions or Creator Hub, so a pass code alone proves the build is healthy, not that you shipped. Verify your published staging build with `challenges/capstone_ship.luau` in Studio, then work through the criteria marked as yours to verify and the CI and staging deploy walkthrough. Solution: `challenges/solutions/capstone-ship.md`.
+
+</Challenge>
+
+<Ask id="ship-api-check" kind="mcq" skills={["capstone", "publishing", "datastores"]} data={{
+  prompt: "Six checks in capstone_ship.luau print TEST PASS, but ship_api_access prints TEST FAIL (DataService.store() is nil). What is the fix?",
+  options: [
+    "Publish the place privately to Roblox and turn on Enable Studio Access to API Services in Game Settings > Security",
+    "Change Config.DATASTORE_NAME to an empty string",
+    "Set StreamingEnabled to false in default.project.json",
+    "Commit your ROBLOX_API_KEY into src/shared/Ids.luau"
+  ],
+  answer: 0,
+  why: [
+    "DataService.store() stays nil until the place is published and Studio access to API services is enabled in Game Settings.",
+    "An empty data store name would only break the store further, and the real cause is missing publish and API access.",
+    "StreamingEnabled affects how the world loads and has no link to DataStore access.",
+    "Committing an API key would leak it, and the nil store comes from missing publish and API access, not a missing key."
+  ],
+  hint: "Studio only opens DataStores for a published experience with API access enabled.",
+  explain: "DataService.store() returns nil until the place is published to Roblox (Private is fine) and Game Settings > Security > Enable Studio Access to API Services is enabled."
+}} />
+
+<Ask id="ship-concurrency" kind="mcq" skills={["capstone", "deploy"]} data={{
+  prompt: "Why does .github/workflows/deploy.yml set concurrency with cancel-in-progress: false?",
+  options: [
+    "So only one deploy runs at a time and a second click never cancels an upload halfway through polling Open Cloud",
+    "So two places can upload simultaneously over the same place id",
+    "So GitHub Actions skips stylua and selene during a deploy",
+    "So pull requests from forks can trigger production deploys"
+  ],
+  answer: 0,
+  why: [
+    "cancel-in-progress: false queues a second deploy, so one upload is never cancelled halfway through polling.",
+    "Two simultaneous uploads over one place id could race, which is what the concurrency group prevents.",
+    "Concurrency only controls how runs overlap, and stylua and selene still run as normal.",
+    "Concurrency has no say over who can trigger a deploy, and fork pull requests should never run production deploys."
+  ],
+  hint: "Check lines 29 to 31 of .github/workflows/deploy.yml.",
+  explain: "Setting cancel-in-progress: false queues a second deploy until the running upload finishes, avoiding half-published states across Lobby and Yard."
+}} />
+
+</Step>
+
+<Step id="pick-more" title="Optional: pick two more challenges from the rest of the course">
+
+Once your seven capstone projects pass, pick two extra graded challenges for your portfolio. Start from `m14-ship` to get all the test files in one checkout. The table shows the milestones that introduced the game features each challenge uses.
+
+<Reference id="pick-more-challenges" title="Graded challenges and their feature milestones" api={[
+  { name: "security", signature: "m06-drone-wrench", summary: "Rate-limit the shop remote on the server." },
+  { name: "round-loop", signature: "m06-drone-wrench", summary: "Add an Overtime phase between Active and Cooldown." },
+  { name: "accessibility", signature: "m07-feel", summary: "Add a HighContrast option stored as a server player attribute." },
+  { name: "crawler-costs", signature: "m08-crawler", summary: "Configure PathfindingService material costs so the crawler avoids pads." },
+  { name: "react-pluralize", signature: "m09-react-shop", summary: "Fix '1 coins' to '1 coin' in ShopLabels." },
+  { name: "profilestore", signature: "m10-memory", summary: "Add dronesDowned to DataMigration.template() and verify Reconcile()." },
+  { name: "place-role", signature: "m11-two-places", summary: "Add a third PlaceRole (Practice) to PlaceRole.resolve." },
+  { name: "analytics-funnel", signature: "m12-money", summary: "Insert an OpenedShop step into the onboarding funnel." },
+  { name: "rotor-spin", signature: "m13-art-pass", summary: "Make drone rotors spin faster as the drone takes damage." },
+  { name: "flag-schedule", signature: "m14-ship", summary: "Add a start and end window to the Scrap Rush event flag." },
+  { name: "localize-german", signature: "m14-ship", summary: "Add a full German (de) column to src/locale/Strings.csv." },
+  { name: "unit-tests / mobile-budgets / safety-compliance", signature: "m14-ship", summary: "Extra practice with pure Luau tests for shipping." }
+]}>
+
+Every challenge file lives under `challenges/` in the game repository with its solution under `challenges/solutions/`. Check `challenges/README.md` for the full index.
+
+</Reference>
+
+<Checkpoint id="ship-ready" items={[
+  "My staging experience is Private in Creator Hub and has Studio Access to API Services enabled",
+  "src/shared/Ids.local.luau is git-ignored and node scripts/check-ids.mjs passes",
+  "Every job in .github/workflows/ci.yml is green on my fork",
+  "deploy.yml published a new version to my staging place and I verified it in Version History",
+  "challenges/capstone_ship.luau printed TEST PASS for all seven checks, and ship_ids_match printed TEST PASS (not TEST SKIP) in my published staging place"
+]} />
+
+<Ask id="pick-rule" kind="mcq" skills={["capstone", "git"]} data={{
+  prompt: "You want to try both the profilestore challenge (m10-memory) and the flag-schedule challenge (m14-ship). Which single checkout has the code and test files for both?",
+  options: [
+    "m14-ship",
+    "m06-drone-wrench, because every challenge starts there",
+    "m00-baseplate",
+    "You must delete m14-ship and check out m06-drone-wrench"
+  ],
+  answer: 0,
+  why: [
+    "The m14-ship tag includes both tests and the game code they need, so one checkout covers both.",
+    "m06-drone-wrench is an earlier tag, so it does not have the later challenge tests.",
+    "m00-baseplate is the starting point with no gameplay code or challenge tests yet.",
+    "Deleting is unnecessary, since m14-ship already holds everything and you can keep it checked out."
+  ],
+  hint: "Which tag contains both tests?",
+  explain: "The m14-ship tag includes both tests and the game code they need. You can try both without changing your checkout."
+}} />
+
+</Step>
+
+<Step id="design-deliverables" title="Optional: design and live-ops deliverables">
+
+Shipping clean Luau proves you can build a feature; studios also look for judgement on economy balance and live operations. Add two short design documents to `docs/` in your capstone fork as optional portfolio deliverables. They prepare you directly for Module 14's <XRef to="m14-design-craft/economy-design" /> and Module 15's <XRef to="m15-running-a-hit/liveops-calendar" /> and <XRef to="m15-running-a-hit/pro-capstone-1" />.
+
+<Challenge id="capstone-economy-model" level={2} start="m14-ship" criteria={[
+  "A one-page docs/economy-model.md listing every coin source (pads, survival bonus, crawler bounty, Coin Pack) and sink (Speed, Shield) from Config.luau",
+  "Estimated coins per hour and rounds to afford Speed and Shield for three player types: casual (2 pads/round), regular (4 pads/round) and heavy (6 pads/round)",
+  "Names the exact point where coin inflation begins (once Speed is owned and Shield is capped at 1) and proposes one repeatable sink with its price and expected drain per hour"
+]} hints={[
+  "Start from the real Config.luau numbers: COIN_VALUE = 5, SURVIVAL_BONUS = 10, CRAWLER_BOUNTY = 8, SPEED_PRICE = 25, SHIELD_PRICE = 40.",
+  "A round plus cooldown is 48 seconds, so 75 rounds per hour is the hard upper bound; use realistic active play time per hour for each player type.",
+  "A repeatable sink has to stay useful after Speed is bought: cosmetic rerolls, consumable shields with higher cap, or tiered wrench maintenance."
+]}>
+
+Write a one-page economy model for your extended Beacon Yard in `docs/economy-model.md`. This is an optional self-check deliverable for your portfolio.
+
+</Challenge>
+
+<Challenge id="capstone-liveops-plan" level={2} start="m14-ship" criteria={[
+  "A 4-week schedule in docs/liveops-plan.md covering four weekly beats (mixing Config-driven events like Scrap Rush with small content or tuning updates)",
+  "Each beat names its Config key or release version, primary KPI, guardrail KPI, communication timing and QA gate",
+  "Includes a rollback and kill-switch rule stating which flag turns each event off without a publish and when outdated servers must restart"
+]} hints={[
+  "Use the 12-week calendar template from the LiveOps lesson as your column structure and fill in weeks 1 through 4.",
+  "Pair Scrap Rush with FlagService's scrap_rush and scrap_rush_multiplier keys so you can turn it off in under a minute.",
+  "Only data-shape changes require restarting outdated servers; value and flag changes do not."
+]}>
+
+Write a 4-week live-ops plan for your game in `docs/liveops-plan.md`, ready to share with a team or attach to your portfolio.
+
+</Challenge>
+
+<Ask id="design-deliverable-check" kind="mcq" skills={["capstone", "game-design", "live-ops"]} data={{
+  prompt: "Why does a one-page economy model test casual, regular and heavy players separately instead of using one average player?",
+  options: [
+    "Heavy players hit upgrade ceilings and stockpile coins far faster than casual players, while an average hides both the casual bottleneck and heavy-player inflation",
+    "Roblox Analytics only reports numbers split into those three exact labels",
+    "Casual players cannot buy Speed in Beacon Yard",
+    "Heavy players use a different Config.luau file"
+  ],
+  answer: 0,
+  why: [
+    "Modeling three play intensities exposes whether casual players stall early and whether heavy players flood the economy with unspent coins.",
+    "Creator Hub dashboards report cohorts and metrics, while player-type bands are a modeling tool designers use before shipping.",
+    "Every player uses the same shop rules; the difference is how fast each reaches 25 and 40 coins.",
+    "All players share one Config.luau, which is why its numbers must hold up across different play rates."
+  ],
+  hint: "What does an average hide when one player plays 10 minutes a day and another plays 2 hours?",
+  explain: "An economy balanced only for an average player often starves casual players and leaves heavy players with nothing to buy. Modeling all three bands catches both problems before launch."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Pro>
+
+A green CI run plus an automated Open Cloud staging deploy is the line between a hobby project and a professional studio workflow. Anyone inspecting your repository can see your commit history, your strict type checks, your tests, and a repeatable deploy script with zero leaked credentials.
+
+</Pro>
+
+<Analogy id="experience-campus" stage="retire" />
+
+<Recap points={[
+  "Private publishing with git-ignored Ids.local.luau keeps real account numbers out of Git while enabling live DataStores and Open Cloud deploys.",
+  "Running format, lint, type check, ids and both Rojo builds locally mirrors .github/workflows/ci.yml before you push.",
+  "scripts/publish-place.mjs and .github/workflows/deploy.yml publish via the Open Cloud Assets API, poll the async operation until done, and protect secrets inside a GitHub environment."
+]} analogies={["experience-campus"]} review={["ids-never-commit", "ci-nine-jobs", "deploy-poll", "pick-rule"]} next="m11-shipping/capstone-5" />
+
+</Step>

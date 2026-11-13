@@ -1,0 +1,50 @@
+{
+  "citations": [
+    {
+      "id": "rbx-capstone-developer-products",
+      "title": "Developer products",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/developer-products",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-capstone-passes",
+      "title": "Passes",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/passes",
+      "accessed": "2026-11-23"
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "cap-review-hits",
+      "lesson": "m11-shipping/capstone-1",
+      "kind": "number",
+      "skills": ["capstone", "drone"],
+      "data": {
+        "prompt": "Config.DRONE_MAX_HEALTH is 100 and Config.WRENCH_DAMAGE is 34. How many hits destroy one drone?",
+        "answer": 3,
+        "hint": "100, 66, 32, then below 0.",
+        "explain": "Three hits. Two leave 32 health."
+      }
+    },
+    {
+      "id": "cap-review-reconcile",
+      "lesson": "m11-shipping/capstone-1",
+      "kind": "mcq",
+      "skills": ["capstone", "profilestore"],
+      "data": {
+        "prompt": "At m14-ship, how does a returning player's profile receive a new saved field such as lastDaily?",
+        "options": [
+          "ProfileStore's session:Reconcile() copies missing keys from DataMigration.template()",
+          "A manual UpdateAsync script overwrites every player's profile",
+          "The client sends the default value over a RemoteEvent",
+          "ProfileStore resets the player's coins to 0 whenever the template changes"
+        ],
+        "answer": 0,
+        "hint": "Check DataService.luau right after StartSessionAsync.",
+        "explain": "Reconcile() fills missing keys from DataMigration.template() while keeping all existing player data intact."
+      }
+    }
+  ]
+}

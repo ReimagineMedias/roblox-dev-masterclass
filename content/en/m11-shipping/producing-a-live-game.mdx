@@ -1,0 +1,585 @@
+---
+title: "Producing a live game: scope, roadmap, playtests, launch plan"
+module: m11-shipping
+order: 10
+kind: concept
+minutes: 80
+prereqs:
+  - m11-shipping/live-ops
+  - m11-shipping/marketing
+  - m7-money-analytics/analytics
+objectives:
+  - Turn a wish list into a 90-day roadmap that fits the days a team really has, with musts kept and the rest cut in order
+  - Run a closed playtest of a Roblox game with playtest access, and turn what testers do into labelled GitHub issues
+  - Write launch targets before the playtest and decide go, no-go or not enough data from them
+summary: Produce Beacon Yard like a live game, cutting a 90-day roadmap to capacity, running a closed playtest with Roblox playtest access, triaging feedback into GitHub issues and making a go or no-go launch call against targets written in advance.
+milestone: m14-ship
+---
+
+<Narration>
+
+Beacon Yard works. Now the hard question is not how to build the next thing, but which next thing, and when the game is ready for strangers.
+
+Start with a list of everything you want, and give each item a number of days. Then count the days you really have. One developer for thirteen weeks is sixty-five days, and bugs and support eat some of them. The must items go in first. The rest go in order, and anything that does not fit waits. If the musts alone do not fit, that is a decision for people: cut a must or move the date.
+
+Then show the game to players before the world sees it. On Roblox, give a testers group play access and set the audience to playtesters. A private server link will not work here, because private servers need a public game.
+
+Watch what testers do, not only what they say. Every note becomes an issue with a label: bug, confusing or idea. And keep personal details out of it.
+
+Before the playtest, write the targets down. How many players you need for the result to count. Day one return rate. Crash rate. Day seven, if you can wait a week. Think of a pilot's checklist, read before take-off, not after.
+
+Here the checklist breaks. A plane cannot be patched in the air, and a game is patched every week. And every box can be ticked on a game nobody finds fun. Launch is the start of the work, not the end.
+
+</Narration>
+
+<Step id="wish-list" title="Eleven ideas, ninety days">
+
+Beacon Yard at `m14-ship` is a working game: a round loop, a shop, a crawler, two places, saved profiles, a Scrap Rush event flag and a deploy pipeline. Now someone has to decide what happens next. After a week of chat, the team's wish list has eleven items: a second map, crew invites, a season track, controller polish, a guided first minute for new players, crash fixes from the Error Report, a pet drone, trading, a Scrap Rush weekend, a level editor and voice chat.
+
+That decision is **production**: choosing what gets built, in what order, by when, and when the game is ready for players. On a small team the producer is often the same person who writes the code. The skill is the same either way. You trade a long list for a short one you can actually finish.
+
+Roblox's own guide starts from a <Term id="mvp">minimum viable product</Term>: the smallest version of the game that shows its core loop, put in players' hands as early as possible so their feedback can still change it<Cite id="rbx-strategies" />. Beacon Yard's MVP already exists. The next 90 days are about making the first session land and keeping players coming back.
+
+<Concept title="MVP vs vertical slice">
+
+An **MVP** proves the core loop is fun with the cheapest possible parts (even grey blocks). A **vertical slice** builds one thin sliver of the game to final ship quality (art, UI, audio, save and feel for a single round) so a studio can judge true quality and production cost before multiplying content across a full roadmap. You plan a two-sprint vertical slice and 6-month roadmap in <XRef to="m15-running-a-hit/scope-and-roadmaps" />.
+
+</Concept>
+
+<Ask id="must-or-later" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Beacon Yard plans a public launch in 90 days. Which item from the wish list is a must for that launch?",
+  options: [
+    "Crash fixes from the Error Report",
+    "A second map",
+    "Trading between players",
+    "A level editor"
+  ],
+  answer: 0,
+  why: [
+    "A crash ends the session and the player's first impression, so fixing known crashes comes before any new content.",
+    "A second map is more of the same loop; the first map has to keep players before a second one matters.",
+    "Trading adds a whole economy and safety surface, which is a lot of risk for a first launch.",
+    "A level editor is a large feature for players who are already hooked, and launch is about the ones who are not yet."
+  ],
+  hint: "What stops a new player before they ever see a second map?",
+  explain: "Musts protect the first session: crashes and the first minute. New content is for players you have already kept."
+}} />
+
+</Step>
+
+<Step id="capacity" title="Count the days you have">
+
+A roadmap starts with capacity, not with ideas. Beacon Yard's team for these 90 days is one developer, full time: 13 weeks of 5 working days is 65 days. Not all of it is feature work. Bug reports, player support, store page updates and the weekly publish take time every week. Teams keep a share free for that; here it is 15 percent.
+
+Then each idea gets an estimate in days, and a flag for whether launch needs it. The estimates are guesses, so they are written down where everyone can see them and argue.
+
+| Task | Days | Must for launch |
+|---|---|---|
+| Crash fixes | 10 | yes |
+| Guided first minute | 12 | yes |
+| Scrap Rush weekend | 8 | yes |
+| Second map | 30 | no |
+| Crew invites | 9 | no |
+| Season track | 25 | no |
+| Controller polish | 6 | no |
+
+The pet drone, trading, the level editor and voice chat were cut before estimating: none of them helps the first session. Before pressing Run, predict the team's usable capacity after the 15% reserve and how many days stay free after the three musts (30 days).
+
+<Run id="capacity" expect={`capacity: 55 days
+musts: 30 days
+left for the rest: 25 days`}>
+
+```luau
+local weeks, daysPerWeek, reserve = 13, 5, 0.15
+local capacity = math.floor(weeks * daysPerWeek * (1 - reserve))
+local musts = 10 + 12 + 8 -- crash fixes, guided first minute, Scrap Rush weekend
+print("capacity: " .. capacity .. " days")
+print("musts: " .. musts .. " days")
+print("left for the rest: " .. (capacity - musts) .. " days")
+```
+
+</Run>
+
+<Ask id="capacity-two" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A second developer joins for the same 13 weeks, with the same 15 percent kept for bugs and support. How many days does the team have now? Round down.",
+  answer: 110,
+  unit: "days",
+  hint: "Two people, 13 weeks, 5 days a week, then keep 85 percent.",
+  explain: "2 × 13 × 5 is 130 days, and 85 percent of 130 is 110.5, so 110. A second person rarely doubles output in practice, because the two of them now spend time talking to each other, so many producers plan less than that."
+}} />
+
+</Step>
+
+<Step id="cut" title="Cut the roadmap to fit">
+
+The rule for cutting is simple enough to write as code, which is what the level 3 challenge does. Reserve the days for every must first, wherever it sits in the list. Then walk the rest in priority order: keep each task that still fits in the days left, skip one that does not, and keep walking, because a small task further down may still fit. If the musts alone are bigger than the capacity, stop: the code cannot choose between cutting a must and moving the date. People do that.
+
+<Diagram id="cut-rule" title="Cutting Beacon Yard's roadmap to 55 days" desc="Three must tasks fill 30 days. Of the rest, the second map and the season track are skipped because they do not fit in the days left, and crew invites and controller polish are kept." width={480} height={200} caption="Musts first, then the rest in order while it fits.">
+<Node id="musts" x={10} y={70} w={130} h={60} side="server" label="Musts" sub="30 of 55 days" />
+<Node id="kept" x={320} y={10} w={150} h={60} side="data" label="Kept" sub="invites, controller" />
+<Node id="later" x={320} y={130} w={150} h={60} side="shared" label="Later" sub="second map, season" />
+<Edge from="musts" to="kept" side="data" label="fits" />
+<Edge from="musts" to="later" dashed label="does not fit" />
+</Diagram>
+
+Skipping does not mean deleting. The second map and the season track go to a "later" list with their estimates, and the next roadmap starts from there.
+
+<Ask id="cut-predict" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Capacity is 55 days and the musts take 30. Walking the rest in order (second map 30, crew invites 9, season track 25, controller polish 6), what does the cut keep besides the musts?",
+  code: "left = 25\nsecond map 30   -> ?\ncrew invites 9  -> ?\nseason track 25 -> ?\ncontroller 6    -> ?",
+  options: [
+    "Crew invites and controller polish",
+    "Nothing, because the second map does not fit and the walk stops there",
+    "The second map only",
+    "Crew invites, the season track and controller polish"
+  ],
+  answer: 0,
+  why: [
+    "30 does not fit in 25, crew invites leaves 16, the season track's 25 does not fit in 16, and controller polish leaves 10.",
+    "The walk skips a task that does not fit and keeps going, so smaller tasks further down still get a chance.",
+    "30 days is more than the 25 left after the musts.",
+    "After crew invites only 16 days are left, which is less than the season track's 25."
+  ],
+  hint: "Subtract each kept task from the days left before you look at the next one.",
+  explain: "25 left: skip the map (30), keep invites (16 left), skip the season (25), keep controller polish (10 left). This is the cut_skips_and_continues check in the challenge."
+}} />
+
+</Step>
+
+<Step id="roadmap" title="Write the roadmap where the work happens">
+
+A roadmap in a slide deck goes stale in a week. Beacon Yard's code already lives on GitHub, so the roadmap lives there too: one **milestone** per release with a due date, one **issue** per task with its estimate in the description, and **labels** that say what kind of work it is<Cite id="gh-milestones" /><Cite id="gh-labels" />. The milestone's progress bar then shows how much of the release is closed.
+
+Roblox's guide asks for a longer view as well: a roadmap of content plans for the next 6 to 12 months, and, if the team can sustain it, minor content updates every 1 to 2 weeks and major system updates every 2 to 3 months<Cite id="rbx-strategies" />. The 90-day plan is the near, detailed part. The later list is the far part, kept rough on purpose.
+
+<Diagram id="milestones" title="Beacon Yard's three milestones" desc="Three boxes left to right: the launch milestone due on day 60, the scrap-rush-1 milestone due on day 75, and a later list with no date." width={480} height={130} caption="Near work has dates; the later list keeps its estimates and no date.">
+<Node id="launch" x={10} y={35} w={140} h={60} side="server" label="launch" sub="day 60" />
+<Node id="rush" x={170} y={35} w={140} h={60} side="data" label="scrap-rush-1" sub="day 75" />
+<Node id="later" x={330} y={35} w={140} h={60} side="shared" label="later" sub="no date" />
+<Edge from="launch" to="rush" side="server" />
+<Edge from="rush" to="later" dashed />
+</Diagram>
+
+`launch` holds the crash fixes, the guided first minute and controller polish. `scrap-rush-1` holds the Scrap Rush weekend and crew invites. `later` holds the second map and the season track.
+
+<Ask id="roadmap-labels" kind="match" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard issue to the label that fits it.",
+  pairs: [
+    ["The crawler gets stuck on the shop corner and the server errors", "bug"],
+    ["New players walk past the beacon without noticing it", "confusing"],
+    ["Let crews pick a team colour", "idea"],
+    ["Add a ShopOpen funnel step before the launch", "task"]
+  ],
+  hint: "Is it broken, unclear, wished for, or already planned?",
+  explain: "A bug is broken behaviour, confusing is working code that players misread, an idea is a wish nobody has agreed to yet, and a task is planned work on the roadmap. Keeping them apart stops wishes from looking like commitments."
+}} />
+
+</Step>
+
+<Step id="closed-playtest" title="A closed playtest on Roblox">
+
+Before strangers find the game, a small group should play it while you can still change it. Roblox gives several routes, and they suit different groups<Cite id="rbx-publish-experiences" /><Cite id="rbx-collaboration" />.
+
+| Route | Who can play | Good for |
+|---|---|---|
+| Team Test in Studio | Collaborators with edit access | The team itself, before publishing |
+| Early testers (**File, Invite early testers**) | Up to 10 similar-aged friends, with a preview watermark | A first look from people you know |
+| Play access plus the **Playtesters** audience | Users or a group you give Play access | A closed test with people outside the team |
+| Public with **Exclude from recommendations** | Anyone with the link, little discovery traffic | An open beta |
+
+For outside testers, the third route fits. For a game you own yourself, you can give Play access to any user or to a whole group, so a "Beacon Yard Testers" group lets people join and leave without you editing the game each time. Then, in the Creator Hub, **Publish settings, Manage Audience, Manage access**, on the **Playtest** tab, turn on **Playtesters**. Changing the audience is a release action, so the release requirements apply: an account at least 2 days old and in good standing, an age check, and the first question of the content ratings questionnaire.
+
+Private server links do not work for this. Roblox only lets you enable private servers once the game is public<Cite id="rbx-private-servers" />.
+
+<Shot id="playtest-audience" src="/media/producing-a-live-game/playtest-audience.webp" app="Creator Hub (illustration)" hotspots="/media/producing-a-live-game/playtest-audience.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: the Manage access dialog on the Playtest tab, with Early testers always enabled, the Playtesters toggle turned on for Beacon Yard Testers and Save Changes.">
+The Playtest tab of Manage access. The pins mark the always-on early testers line, the Playtesters toggle and Save Changes. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="playtest-route" kind="mcq" skills={["publishing", "beacon-yard"]} data={{
+  prompt: "Thirty volunteers from a Roblox community, none of them your friends, will test Beacon Yard before it is public. What do you set up?",
+  options: [
+    "A testers group with Play access to the game, and the Playtesters audience turned on",
+    "Free private servers, and the server link posted to the volunteers",
+    "Invite early testers from Studio",
+    "Team Test, with each volunteer added as a collaborator with edit access"
+  ],
+  answer: 0,
+  why: [
+    "Play access can go to a whole group on a game you own, and the Playtesters audience lets those players in while the game stays closed to everyone else.",
+    "Private servers can only be enabled once the game is public, which is exactly what the test is trying to avoid.",
+    "Early testers are limited to 10 similar-aged friends, and these volunteers are thirty strangers.",
+    "Edit access lets people change the game, and on a game you own it can only go to your friends."
+  ],
+  hint: "One option needs a public game; one is for friends only.",
+  explain: "Give Play access to a testers group and set the audience to Playtesters. Early testers are for a handful of friends, Team Test for the team, and private servers need a public game."
+}} />
+
+</Step>
+
+<Step id="watch" title="What to watch during the playtest">
+
+A weekend playtest with 30 people is too small for the full analytics dashboard, which needs more than 10 daily active users and 10 play hours for 7 days in a row<Cite id="rbx-analytics-dashboard" />. Three sources still work at that size.
+
+- **Watch people play.** Join the server, say nothing, and note where players stop, what they press and what they never find. The onboarding funnel from the analytics lesson asks the same question in numbers.
+- **The events, raw.** The Funnel, Economy and Custom pages have **View Events**, a near real-time list from live servers, so you can see that `FirstCoin` and `StartedDrill` arrive.
+- **Error Report**, filtered to the playtest version, for every server and client error the testers hit.
+
+Beacon Yard's funnel has five steps, each logged once per player. Compare them with what you saw:
+
+<Source file="game/src/server/Analytics.luau" at="m14-ship" start='local ONBOARDING: { OnboardingStep }' end='local CURRENCY = "Coins"' />
+
+Ask testers what they did and what confused them, never for personal details: no real names, ages, addresses or other contact details in notes, issues or forms. A Roblox username in an issue is enough to follow up in the game.
+
+<Ask id="small-dashboard" kind="mcq" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "Saturday evening, 30 testers have played Beacon Yard for an afternoon. The retention cards are empty. What should you look at instead?",
+  options: [
+    "View Events on the Funnel page, Error Report for the playtest version, and your notes from watching",
+    "Nothing: the playtest failed because the dashboard is empty",
+    "The benchmarks for games with similar players",
+    "The Experiments page, to compare testers with each other"
+  ],
+  answer: 0,
+  why: [
+    "These work from the first live server: raw funnel events, errors by version and what you saw people do.",
+    "The full dashboard needs more than 10 daily users for 7 days in a row, so empty cards after one afternoon are expected.",
+    "Benchmarks compare a game's dashboard numbers, which do not exist yet, with games that have at least 100 daily users.",
+    "An experiment needs thousands of players and at least 14 days, not 30 people on one afternoon."
+  ],
+  hint: "Which tools work from the first live server?",
+  explain: "Small playtests run on observation, raw events and errors. Retention cards, benchmarks and experiments need far more players and days."
+}} />
+
+</Step>
+
+<Step id="triage" title="From notes to issues">
+
+Every observation becomes one GitHub issue. A repository can hold **issue forms**, YAML files in `.github/ISSUE_TEMPLATE/` that turn "New issue" into a short form with required fields and labels added automatically<Cite id="gh-issue-forms" />. Beacon Yard's playtest form asks for the kind of note, what happened and the device.
+
+```yaml
+name: Playtest note
+description: One thing seen in a Beacon Yard playtest
+title: "[Playtest] "
+labels: ["playtest"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of note
+      options: [Bug, Confusing, Idea]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What was the player doing, and what happened?
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [Phone, Tablet, Computer, Console]
+```
+
+After the session, **triage**: go through the new issues together, add the kind label (`bug`, `confusing` or `idea`), merge duplicates, and give each a milestone or the `later` list. A bug that stops a new player in the first minute goes into `launch` even if it pushes something else out, and the cut is redone.
+
+<Ask id="triage-order" kind="order" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "Put the life of one playtest note in order.",
+  items: [
+    "A tester walks past the beacon twice during the session",
+    "Someone files a Playtest note issue: Confusing, Computer, what happened",
+    "At triage it gets the confusing label and joins a duplicate about the beacon",
+    "It goes into the launch milestone, and the roadmap cut is run again",
+    "The fix ships, and the next playtest checks the StartedDrill step"
+  ],
+  hint: "Seen, written, sorted, planned, checked.",
+  explain: "An observation is only useful once it is written, labelled, placed on the roadmap and checked again with players."
+}} />
+
+</Step>
+
+<Step id="targets" title="Write the targets before the numbers">
+
+<Analogy id="launch-preflight" stage="introduce" />
+
+<Concept analogy="launch-preflight">
+
+A launch target list is a pilot's pre-flight checklist. It is written before the flight, read out loud before take-off, and nobody adds items after the engines start. If a line is not met, the plane waits.
+
+</Concept>
+
+For Beacon Yard's closed playtest, the team writes four lines before anyone joins:
+
+| Target | Value | Why |
+|---|---|---|
+| Players | at least 30 | Fewer is an anecdote, not a rate |
+| D1 return | at least 25 percent | Testers who play again the next day |
+| D7 return | at least 8 percent | Checked a week later |
+| Crash rate | at most 2 percent of sessions | From Error Report and tester notes |
+
+The numbers are the team's own, not Roblox rules. For a public game, the analytics dashboard later shows **benchmarks** for similar games, as a 50th to 90th percentile range. The docs' example reads: "50% of games with similar players have a Day 1 Retention of 12.11% or lower"<Cite id="rbx-analytics-dashboard" />. Friendly testers usually return more than strangers do, so a playtest target sits above what launch will show. Predict whether 14/40 D1, 4/40 D7, and 1/120 crashes pass all three targets before running the cell.
+
+<Run id="playtest-rates" expect={`D1 35%
+D7 10%
+crash 0.8%`}>
+
+```luau
+-- Made-up playtest: 40 testers, 120 sessions.
+local players, returnedD1, returnedD7 = 40, 14, 4
+local sessions, crashed = 120, 1
+print("D1 " .. math.round(returnedD1 / players * 100) .. "%")
+print("D7 " .. math.round(returnedD7 / players * 100) .. "%")
+print(string.format("crash %.1f%%", crashed / sessions * 100))
+```
+
+</Run>
+
+<Ask id="d1-number" kind="number" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "32 testers played on the first day, and 7 of them came back the next day. What is their D1 return rate, in percent, to the nearest whole number?",
+  answer: 22,
+  unit: "%",
+  hint: "Returned divided by players, times 100.",
+  explain: "7 ÷ 32 is 0.219, so 22 percent. That misses the 25 percent target, so this playtest would be a no-go on D1."
+}} />
+
+</Step>
+
+<Step id="verdict" title="Go, no-go, or not enough data">
+
+<Analogy id="launch-preflight" stage="use" />
+
+The verdict has three answers, not two. Check the data first: fewer players than planned, or a D7 target before the week is over, means **not enough data**. Only then compare each target. Any miss is **no-go**, with the list of misses so the team knows what to fix. All met is **go**. A value exactly on the target passes.
+
+<Ask id="verdict-predict" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Targets: at least 30 players, D1 0.25, D7 0.08, crash rate at most 0.02. It is day 3 of the playtest. What is the verdict?",
+  code: "players = 40, returnedD1 = 14\nreturnedD7 = nil -- the week is not over\nsessions = 120, crashedSessions = 1",
+  options: [
+    "not enough data, because the plan has a D7 target and there is no D7 yet",
+    "go, because D1 and the crash rate both meet their targets",
+    "no-go, because D7 is missing",
+    "not enough data, because 40 players is too few"
+  ],
+  answer: 0,
+  why: [
+    "The plan asked for D7, so the verdict waits for it rather than deciding on part of the list.",
+    "Calling go early skips a line the team agreed to check, which is how targets get quietly dropped.",
+    "A value that does not exist yet is not a failure; the week simply has not passed.",
+    "40 is above the 30 the plan asked for, so the player count is fine."
+  ],
+  hint: "Which check comes before any target is compared?",
+  explain: "Check that the data exists before comparing it. A missing D7 is not a miss, it is a wait. This is the verdict_d7_unknown check in the challenge."
+}} />
+
+</Step>
+
+<Step id="preflight-break" title="Where the checklist breaks">
+
+<Analogy id="launch-preflight" stage="break" />
+
+A plane cannot be patched in the air. A Roblox game is patched every week, and the experiments, flags and restarts from earlier lessons exist for exactly that. So a no-go is rarely final: it is a list of what to fix before the next playtest.
+
+The other break is worse. Every line can be green on a game players do not enjoy. Forty testers from a friendly community are not the market, they return more than strangers, and they are polite. The targets catch broken launches; they cannot promise a good one. That is why the strategies guide pairs numbers with community insight: when a metric is weak, ask players what is causing it<Cite id="rbx-strategies" />.
+
+<Ask id="preflight-break-ask" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's playtest is a go on every line, but most testers say the drill feels the same every round. What does a producer do?",
+  options: [
+    "Launch as planned, and put round variety on the roadmap as the first update to test with real players",
+    "Cancel the launch, because the numbers must be wrong",
+    "Add a new target for fun and rerun the playtest until it passes",
+    "Ignore the comments, because the targets were met"
+  ],
+  answer: 0,
+  why: [
+    "The targets were agreed in advance and met, and a live game can change after launch, so the comment becomes the next thing to build and measure.",
+    "Met targets are not wrong; they answer a narrower question than whether the game is fun.",
+    "Adding lines after the numbers arrive is exactly what writing targets first is meant to prevent.",
+    "Comments explain what numbers cannot; ignoring them throws away the cheapest insight you have."
+  ],
+  hint: "A game can be patched after take-off.",
+  explain: "Respect the checklist you wrote, launch, and treat the feedback as the first item of the next roadmap. Launch is the start of live operations."
+}} />
+
+</Step>
+
+<Step id="launch-plan" title="The launch plan on one page">
+
+The last document before launch is short. It says what happens, who does it and what you watch.
+
+1. **Release.** Change the audience to public after the go. If you want a quiet start, **Exclude from recommendations** under Audience, Advanced Settings keeps the game out of Recommended For You while it stays public<Cite id="rbx-publish-experiences" />.
+2. **Announce.** Publish the first Scrap Rush weekend as an Experience Event. A game can have at most 10 ongoing or upcoming events, update announcements are limited to 60 characters, and you can announce an update only once every three days, so save it for something players will notice<Cite id="rbx-promo-events" />.
+3. **Watch.** The previous lessons' tools: Error Report with New errors since, an alert on crash rate once the game has the daily users for it, and the Scrap Rush dashboard.
+4. **Cadence.** The next playtest and the next small update are already on the calendar.
+
+Agree on **incident severities** before launch day so nobody argues during an outage: **SEV-1** (outage, data loss, broken purchases or live exploit) gets an immediate kill switch, rollback and player comms; **SEV-2** gets a same-day hotfix; **SEV-3** waits for the next release; and **SEV-4** goes to the `later` backlog. For the full severity matrix, runbooks, a live kill-switch drill and blameless post-mortems, see <XRef to="m15-running-a-hit/incidents" /> in Module 15.
+
+<Ask id="announce-limit" kind="mcq" skills={["marketing"]} data={{
+  prompt: "Beacon Yard sent an update announcement about Scrap Rush on Monday. On Wednesday a bug fix ships. Can the team send another update announcement about it?",
+  options: [
+    "No: updates can be announced only once every three days, so the next one is possible from Thursday",
+    "Yes, as long as it is under 60 characters",
+    "Yes, but only to players who are in the game",
+    "No: only events can be announced, not updates"
+  ],
+  answer: 0,
+  why: [
+    "The docs limit update announcements to one every three days, and Wednesday is only two days after Monday.",
+    "The 60-character limit applies too, but the three-day limit blocks Wednesday whatever the length.",
+    "Announcements go to opted-in players in their Roblox notifications, and the timing limit still applies.",
+    "The Events and Updates page sends update announcements, within the length and timing limits."
+  ],
+  hint: "There are two limits on announcements.",
+  explain: "One announcement every three days, 60 characters each. A bug fix is rarely worth spending one on; 'bug fixes' is also the kind of vague update the docs advise against."
+}} />
+
+</Step>
+
+<Step id="choices" title="Tools producers use">
+
+<Alternatives items={[
+  { name: "GitHub issues, labels and milestones", what: "The roadmap and the feedback in the same place as the code, closed by the pull request that fixes them.", when: "Teams whose code is already on GitHub, like Beacon Yard.", tradeoffs: "Testers need an account to file issues themselves; most teams file notes for them.", link: "https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/about-milestones" },
+  { name: "Project boards (GitHub Projects, Trello, Jira, Linear)", what: "Columns and views on top of tasks, with estimates and dates.", when: "A team of several people who need a shared view of who does what.", tradeoffs: "One more tool to keep current; a board nobody updates lies." },
+  { name: "Community channels (a Roblox group, a Discord server)", what: "Where testers and players talk, and where announcements go.", when: "Closed group betas and live games with a community.", tradeoffs: "Feedback arrives as chat, so someone still has to turn it into issues. Follow Roblox's rules on social links and young players." },
+  { name: "Roblox player feedback and Insights", what: "Up and down votes with comments from players, and Insights summaries once the game is large enough.", when: "After launch: player feedback reports need 20 or more comments, Insights 100 or more daily users.", tradeoffs: "Only for a public game with traffic; no help for a closed playtest.", link: "https://create.roblox.com/docs/production/analytics/insights" }
+]} />
+
+<Pro>
+
+Producers write the capacity, the estimates and the targets down before anyone argues about a feature, so the argument is about numbers everyone can see. They keep a later list instead of saying no forever, recut the plan whenever a must appears, and run playtests on a calendar rather than when the game feels ready. They decide what a no-go means before the playtest, and they never move a target after the numbers come in.
+
+</Pro>
+
+<Ask id="pro-moved-target" kind="mcq" skills={["game-design"]} data={{
+  prompt: "The playtest's D1 comes in at 22 percent against a 25 percent target. A teammate suggests the target was too strict and should be 20. What do you say?",
+  options: [
+    "Keep the verdict as no-go, fix what the notes point to, and discuss the target for the next playtest, not this one",
+    "Lower it to 20 and call it a go",
+    "Drop the D1 target, since D7 matters more",
+    "Average D1 with the crash rate to get one score"
+  ],
+  answer: 0,
+  why: [
+    "Targets are agreed before the numbers so they cannot be bent to fit them; changing one is a decision for the next round.",
+    "Moving the line after seeing the result makes every target meaningless.",
+    "Dropping a line after it fails is the same move as lowering it.",
+    "The two numbers measure different things, and blending them hides which one failed."
+  ],
+  hint: "When was the target written?",
+  explain: "A target moved after the result is no target. Record the no-go, fix the first-minute problems, and agree any new target before the next playtest."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: plan and playtest Beacon Yard">
+
+This extends the finished game. Use your own repository and a private test copy of the experience.
+
+<BuildAlong from="m14-ship" files={[".github/ISSUE_TEMPLATE/playtest.yml", "challenges/work/launch_plan.luau"]}>
+
+<Do expect="The repository has launch, scrap-rush-1 and later milestones, and one issue per task with its estimate in days.">
+
+Create the milestones and an issue for each roadmap task, with the days and must or not in the description. Add the labels `bug`, `confusing`, `idea`, `task` and `playtest`.
+
+</Do>
+
+<Do expect="New issue offers a Playtest note form with Kind of note, What happened and Device, and new notes get the playtest label.">
+
+Add `.github/ISSUE_TEMPLATE/playtest.yml` with the form from this lesson, push it to the default branch, and file one test note.
+
+</Do>
+
+<Do expect="The level 3 challenge prints TEST PASS for every check.">
+
+Write `cut`, `rate` and `verdict` in `challenges/work/launch_plan.luau` and run the `producing-a-live-game` test from the server command bar.
+
+</Do>
+
+<Do expect="A second account in the testers group can join the private test copy; an account outside the group cannot.">
+
+Create a testers group, give it Play access to your test copy, turn on Playtesters under Manage access, and try joining with an account inside and outside the group.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="producing-roadmap" level={1} start="m14-ship" criteria={[
+  "A capacity in days for your real team and time, with the share you keep for bugs and support",
+  "At least six tasks with estimates in days and a must flag",
+  "The cut done by hand: musts first, then the rest in order while it fits, and a later list",
+  "One GitHub milestone with the kept tasks as issues"
+]} hints={[
+  "Start from the capacity cell and change the weeks and people.",
+  "If the musts do not fit, write down which must you cut or which date you move.",
+  "Keep estimates in whole days; precision you do not have is noise."
+]}>
+
+Write your own 90-day roadmap for Beacon Yard and cut it to fit.
+
+</Challenge>
+
+<Ask id="must-too-big" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "The capacity falls to 29 days after a family emergency. The three musts take 30. What does Plan.cut return, and why?",
+  options: [
+    "nil, because only people can decide whether to cut a must or move the date",
+    "The two largest musts, because they matter most",
+    "The musts that fit, in list order",
+    "All three musts, because musts are never cut"
+  ],
+  answer: 0,
+  why: [
+    "The rule hands the decision back: arithmetic cannot weigh a crash fix against the launch date.",
+    "Size says nothing about importance, and keeping two musts silently drops the third.",
+    "Dropping whichever must comes last is a hidden decision dressed up as a rule.",
+    "Keeping all three would plan 30 days of work into 29, which is a plan that already failed."
+  ],
+  hint: "Which decision should code never make for the team?",
+  explain: "When the musts alone overflow, the honest output is no plan at all. The team then cuts a must or moves the date, and runs the cut again."
+}} />
+
+<Challenge id="producing-playtest" level={2} start="A private test copy of Beacon Yard" criteria={[
+  "Targets written in an issue before the session: player count, D1, crash rate and, if you wait a week, D7",
+  "A closed playtest with at least five people through Play access and the Playtesters audience, without private servers",
+  "Every observation filed with the Playtest note form, labelled at triage, and placed on a milestone or the later list",
+  "A verdict of go, no-go or not enough data written against the targets, with no personal details in any issue"
+]} hints={[
+  "Five testers will almost certainly be not enough data for a target of 30; that is a correct verdict.",
+  "Watch at least one tester's first five minutes without helping.",
+  "Merge duplicates at triage before you count anything."
+]}>
+
+Run a small closed playtest of your copy and decide from targets you wrote first.
+
+</Challenge>
+
+<Challenge id="producing-roadmap-verdict" level={3} start="m14-ship" test="producing-a-live-game" criteria={[
+  "cut reserves every must first, keeps other tasks in order while they fit, skips one that does not and keeps walking, and returns nil when the musts alone do not fit",
+  "rate returns 0 when the whole is 0 or less",
+  "verdict checks players, then a missing D7, before any target, and lists crash, d1 and d7 misses in that order",
+  "challenges/producing-a-live-game.luau prints TEST PASS for every check"
+]} hints={[
+  "Add up the must days in a first pass.",
+  "Collect the kept tasks in a set, then walk the list again to return their names in roadmap order.",
+  "Use strict comparisons: a value exactly on the target passes."
+]}>
+
+Write the three functions in `challenges/work/launch_plan.luau`. The test is `challenges/producing-a-live-game.luau` and the written solution is `challenges/solutions/producing-a-live-game.md`. Run it with the command in the footer.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="launch-preflight" stage="retire" />
+
+<Recap points={[
+  "Capacity comes first: count the days you really have, reserve the musts, keep the rest in order while it fits, and hand an overflowing must list back to people.",
+  "Keep the roadmap and the feedback in the repository as milestones, labelled issues and an issue form; recut whenever a must appears.",
+  "A closed Roblox playtest uses Play access for a testers group and the Playtesters audience; private servers need a public game, and the full dashboard needs more players than a playtest has.",
+  "Write the targets before the playtest and decide go, no-go or not enough data from them; met targets catch a broken launch but cannot promise a fun one."
+]} analogies={["launch-preflight"]} review={["cut-predict", "playtest-route", "verdict-predict", "pro-moved-target"]} next="m11-shipping/capstone-1" />
+
+</Step>

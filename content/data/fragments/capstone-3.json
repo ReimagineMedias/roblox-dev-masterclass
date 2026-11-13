@@ -1,0 +1,25 @@
+{
+  "quizReview": [
+    {
+      "id": "cap-review-receipt-order",
+      "lesson": "m11-shipping/capstone-3",
+      "kind": "mcq",
+      "skills": [
+        "capstone",
+        "monetization"
+      ],
+      "data": {
+        "prompt": "In a multi-product ProcessReceipt handler, what must happen if the profile save succeeds but writing the receipt record fails?",
+        "options": [
+          "Roll back the granted coins, leave seen untouched, and return NotProcessedYet so Roblox retries cleanly",
+          "Return PurchaseGranted anyway so the player keeps the coins",
+          "Mark seen[purchaseId] = true in memory and return NotProcessedYet",
+          "Delete the player's profile"
+        ],
+        "answer": 0,
+        "hint": "What would happen on the retry if the coins stayed without a receipt record?",
+        "explain": "Without a stored receipt record, a retry would pay a second time. Rolling back the coins and returning NotProcessedYet keeps the retry safe while the server is still running. The durable design keeps the purchase id in the same save as the coins."
+      }
+    }
+  ]
+}

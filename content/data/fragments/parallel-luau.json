@@ -1,0 +1,60 @@
+{
+  "glossary": [
+    {
+      "id": "actor",
+      "term": "Actor",
+      "short": "An instance whose descendant scripts can run in parallel with scripts under other Actors.",
+      "thinkOfItAs": "A separate workbench: one worker per bench, many benches working at once.",
+      "body": "Scripts under the same Actor run one after another. Scripts under different Actors can run on different CPU cores during the parallel phase, after task.desynchronize or from ConnectParallel. Writes to instances wait for the serial phase (task.synchronize). Actors talk through SendMessage, SharedTable or the data model.",
+      "analogy": "parallel-workbenches",
+      "related": [
+        "frame-budget"
+      ],
+      "docs": "https://create.roblox.com/docs/scripting/multithreading"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "parallel-workbenches",
+      "concept": "Parallel Luau Actors",
+      "says": "Separate workbenches where jobs can run at the same time",
+      "side": "shared",
+      "maps": [
+        { "analogy": "One workbench", "real": "An Actor grouping scripts that run serially with respect to one another" },
+        { "analogy": "Jobs at different benches", "real": "Work under different Actors that can run in parallel" }
+      ],
+      "breaksWhen": "Having another bench does not guarantee a dedicated worker or a speedup",
+      "trueModel": "Roblox schedules Actor work. Code enters the parallel phase explicitly, and each API's thread safety determines what that code can do."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-task-library",
+      "title": "task library",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/libraries/task",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-sharedtable",
+      "title": "SharedTable",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/datatypes/SharedTable",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-worldroot",
+      "title": "WorldRoot (Raycast thread safety)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/WorldRoot",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-path",
+      "title": "Path (ComputeAsync thread safety)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Path",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

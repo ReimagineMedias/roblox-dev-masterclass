@@ -1,0 +1,47 @@
+{
+  "glossary": [
+    {
+      "id": "instance-streaming",
+      "term": "Instance streaming",
+      "short": "The engine sends each client only the Workspace content near that player, and can remove distant content when memory is short.",
+      "thinkOfItAs": "Stage sets built as you walk.",
+      "body": "Controlled by Workspace.StreamingEnabled (on by default for new places, not scriptable) and its radius and behaviour properties. Each Model picks Nonatomic, Atomic, Persistent or PersistentPerPlayer. The server always keeps the whole world; client scripts must wait for parts and cope when they are missing.",
+      "analogy": "streaming-stage-sets",
+      "related": [
+        "replication",
+        "client"
+      ],
+      "docs": "https://create.roblox.com/docs/workspace/streaming"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-network-simulator",
+      "title": "Network Simulator",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/network-simulator",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-test-on-hardware",
+      "title": "Test on hardware",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/performance-optimization/test-on-hardware",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-device-simulator",
+      "title": "Device Simulator",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/device-simulator",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-design-performance",
+      "title": "Design for performance",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/performance-optimization/design",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

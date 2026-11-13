@@ -1,0 +1,397 @@
+---
+title: "Parallel Luau: Actors and multithreading"
+module: m10-testing-performance
+order: 5
+kind: concept
+minutes: 65
+prereqs:
+  - m2-luau/events-and-tasks
+  - m10-testing-performance/performance
+objectives:
+  - Explain why task.spawn does not use more than one CPU core, and what Actors change
+  - Split work into a parallel phase (task.desynchronize) and a serial phase (task.synchronize)
+  - Check an API's thread safety before calling it in parallel, and pass data with Actor messages or SharedTable
+  - Decide when parallelism helps (independent math and raycasts) and when it does not (one drone, ComputeAsync)
+summary: Learn Parallel Luau for Roblox. Put scripts under Actors, desynchronize for independent work, synchronize to touch the world, share data with messages and SharedTable, and judge when Beacon Yard would benefit.
+milestone: m06-drone-wrench
+---
+
+<Step id="one-core" title="Eight cores, one busy">
+
+Your phone probably has six or eight CPU cores. By default, every Luau script in your game runs on one of them, one script at a time. `task.spawn` does not change that: it hands a job to a helper, and the helpers take turns on the same core.
+
+<Analogy id="task-spawn-helper" stage="use" />
+
+Before pressing Run, predict which string prints first: `caller continues` or `helper starts`?
+
+<Run id="helpers-take-turns" env="roblox-lite" expect="helper starts, helper finishes, caller continues">
+
+```luau
+local order = {}
+
+task.spawn(function()
+	table.insert(order, "helper starts")
+	table.insert(order, "helper finishes")
+end)
+table.insert(order, "caller continues")
+
+print(table.concat(order, ", "))
+```
+
+</Run>
+
+The helper ran all the way through before the caller continued. Nothing happened at the same time. If the helper had done 30 ms of maths, the caller and every other script would have waited 30 ms.
+
+<Ask id="spawn-parallel" kind="mcq" skills={["parallel-luau", "events-and-tasks"]} data={{
+  prompt: "You move DroneService's per-frame step into task.spawn, and say it costs 30 ms. What happens to the server frame?",
+  options: [
+    "It still costs 30 ms on the same thread; task.spawn does not run code on another core",
+    "It now runs on another core and the frame is free",
+    "It runs on the client instead of the server",
+    "It is split evenly across all cores"
+  ],
+  answer: 0,
+  why: [
+    "In the same serial context, task.spawn changes scheduling without moving the expensive work to another core.",
+    "The spawned coroutine is not a separate parallel worker in this setup.",
+    "Spawning a task on the server does not move its execution to a client.",
+    "Using more cores requires explicit parallel execution and work that can be split."
+  ],
+  hint: "Helpers take turns.",
+  explain: "task.spawn schedules a coroutine on the same Luau thread. It changes when code runs, not where. Parallel execution needs Actors."
+}} />
+
+</Step>
+
+<Step id="where-spawn-breaks" title="Where the helper picture breaks">
+
+<Analogy id="task-spawn-helper" stage="break" />
+
+Parallel Luau is the case where helpers really do work at the same time. To get it, you put scripts under <Term id="actor" /> instances. An Actor is a unit of isolation: scripts inside one Actor run one after another, and scripts in different Actors can run on different cores at the same moment<Cite id="rbx-parallel-luau" />.
+
+<Ask id="same-actor" kind="mcq" skills={["parallel-luau"]} data={{
+  prompt: "You put all eight crawler NPC scripts under one Actor and call task.desynchronize in each. How many run at the same time?",
+  options: [
+    "One at a time; scripts in the same Actor run serially",
+    "Eight, one per core",
+    "Two, because the server has two threads",
+    "None; desynchronize errors under an Actor"
+  ],
+  answer: 0,
+  why: [
+    "Scripts within one Actor execute sequentially with respect to one another.",
+    "The eight scripts need separate Actors if the engine is to schedule them in parallel.",
+    "The number of scripts in one Actor does not give it two parallel workers.",
+    "The call works in an Actor, but that Actor still serializes its own scripts relative to each other."
+  ],
+  hint: "Read the sentence about scripts inside one Actor.",
+  explain: "Scripts in the same Actor always run sequentially with respect to each other. Give each NPC its own Actor to let the engine spread them across cores."
+}} />
+
+</Step>
+
+<Step id="phases" title="Parallel phase, serial phase">
+
+Being under an Actor is not enough. Code still runs serially until it asks to go parallel with `task.desynchronize()`, and it must come back with `task.synchronize()` before it changes the world<Cite id="rbx-task-library" />. A signal can start in parallel directly with `ConnectParallel`<Cite id="rbx-parallel-luau" />.
+
+```luau
+-- A script under an Actor
+local RunService = game:GetService("RunService")
+
+RunService.Heartbeat:ConnectParallel(function(dt)
+	-- PARALLEL: read the world, do maths, cast rays
+	local target = chooseTarget() -- pure maths and raycasts
+
+	task.synchronize()
+	-- SERIAL: write to instances
+	model:PivotTo(target)
+end)
+```
+
+The engine runs every Actor's parallel part together, then every serial part one at a time. Most real systems need both: compute in parallel, apply in serial.
+
+<Deeper title="Why writes must wait">
+
+If two Actors moved the same part at the same moment, which position should win, and what would a third Actor reading it in between see? The engine avoids the question by letting parallel code read freely and making every write happen in the serial phase, one Actor at a time. You pay for that safety with a switch back to serial, so batch your writes.
+
+</Deeper>
+
+<Ask id="phase-order" kind="order" skills={["parallel-luau"]} data={{
+  prompt: "Imagine CombatService.trySwing's hit check moved into its own Actor per player. Put one Actor's work in order.",
+  items: [
+    "require the modules the script needs, in serial",
+    "Call task.desynchronize to enter the parallel phase",
+    "Do the independent maths and raycasts",
+    "Call task.synchronize to return to the serial phase",
+    "Write the results to instances"
+  ],
+  hint: "require is not allowed in a parallel phase, and writes come last.",
+  explain: "Require first (it cannot run in parallel), go parallel for the read-and-compute work, synchronize, then write."
+}} />
+
+</Step>
+
+<Step id="thread-safety" title="Thread safety: read the label">
+
+In the parallel phase the engine checks every API call against its **thread safety** level and blocks unsafe ones<Cite id="rbx-parallel-luau" />:
+
+| Level | Properties | Functions |
+|---|---|---|
+| Unsafe | Cannot be read or written in parallel | Cannot be called |
+| Read Parallel | Can be read, not written | n/a |
+| Local Safe | Read and write inside the same Actor; read-only from other Actors | Callable inside the same Actor |
+| Safe | Read and write | Callable |
+
+Every API reference page prints the level. Two examples that matter for games: `WorldRoot:Raycast` is **Safe**<Cite id="rbx-worldroot" />. `Path:ComputeAsync`, which computes a pathfinding route, is **Unsafe**<Cite id="rbx-path" />. An API with no label is Unsafe.
+
+<Ask id="raycast-or-path" kind="multi" skills={["parallel-luau"]} data={{
+  prompt: "Which of these may run after task.desynchronize?",
+  options: [
+    "workspace:Raycast(origin, direction, params), as trySwing casts it",
+    "math.noise(x, y, z)",
+    "path:ComputeAsync(start, finish)",
+    "part.Position = newPosition",
+    "require(script.Parent.Rules)"
+  ],
+  answer: [0, 1],
+  hint: "Raycast is Safe, plain maths is fine, ComputeAsync is Unsafe, writes need the serial phase, and require is not allowed.",
+  explain: "Raycasts and pure maths parallelise well. Pathfinding's ComputeAsync, property writes and require must wait for the serial phase."
+}} />
+
+</Step>
+
+<Step id="communicate" title="Talking between Actors">
+
+<Concept analogy="task-spawn-helper">
+
+Real parallel helpers sit at separate workbenches. They cannot reach into each other's drawers. They pass notes, or they share one locked board on the wall that only one of them can write on at a time.
+
+</Concept>
+
+Actors cannot just share Luau tables, because two cores could change the same table at once. The engine gives you three channels<Cite id="rbx-parallel-luau" />:
+
+- **Actor messages.** `actor:SendMessage(topic, ...)` sends data to one Actor; a script inside binds a handler with `BindToMessage` or `BindToMessageParallel`<Cite id="rbx-actor" />. Sending does not wait for the receiver.
+- **SharedTable.** A table-like value many Actors can read and update atomically. Keys are strings or small non-negative integers; values are booleans, numbers, vectors, strings, nested SharedTables or serialisable data types<Cite id="rbx-sharedtable" />. You find one by name in `SharedTableRegistry` or pass it in a message.
+- **The data model.** Actors can read properties and attributes others wrote, but writes need the serial phase, so this forces frequent synchronising.
+
+```luau
+-- Coordinator (serial): hand chunk jobs to workers
+for i, worker in workers do
+	worker:SendMessage("GenerateChunk", i, seed)
+end
+
+-- Worker script under each Actor
+local actor = script:GetActor()
+actor:BindToMessageParallel("GenerateChunk", function(index, seed)
+	local voxels = generate(index, seed) -- parallel maths
+	task.synchronize()
+	writeChunk(index, voxels) -- serial write
+end)
+```
+
+<Ask id="channel-pick" kind="match" skills={["parallel-luau"]} data={{
+  prompt: "Match each need to the channel that fits.",
+  pairs: [
+    ["Tell the Actor that checks Player3's wrench swings to start", "Actor:SendMessage"],
+    ["Let 16 workers read and update one big grid of cell costs", "SharedTable"],
+    ["Show the result to players", "Write instances in the serial phase"],
+    ["Run the handler in parallel as soon as the message arrives", "BindToMessageParallel"]
+  ],
+  hint: "One recipient, shared state, the visible world, and the handler style.",
+  explain: "Messages go to one Actor. A SharedTable is shared state with atomic updates. Anything players see is an instance write, which is serial."
+}} />
+
+</Step>
+
+<Step id="when-it-helps" title="When parallelism helps, and when it does not">
+
+Parallel Luau helps when you have **many independent jobs** of real maths: validating dozens of hits with raycasts, scoring targets for many NPCs, generating terrain chunks from noise<Cite id="rbx-parallel-luau" />. It does not help with one small job, with work that mostly writes instances, or with APIs that are Unsafe.
+
+Look at Beacon Yard honestly. The server runs one drone, and its step is a few vector operations and a `PivotTo` write. The MicroProfiler capture shows where the frame goes:
+
+<Shot src="/media/parallel-luau/microprofiler.png" app="studio" hotspots={[
+  { x: 0.0, y: 0.21, w: 0.50, h: 0.07, label: "Frame bars", body: "If these bars stay well under the budget, there is nothing for extra cores to rescue." },
+  { x: 0.0, y: 0.28, w: 0.50, h: 0.43, label: "Timeline", body: "Parallel work shows up as tasks on extra worker threads. A game without Actors has none." }
+]} alt="The MicroProfiler paused over the Beacon Yard viewport: frame bars along the top and a timeline of tasks below.">
+A capture of the yard during a drill. There is no batch of independent jobs here for workers to share.
+</Shot>
+
+The `m08-crawler` milestone adds a ground enemy with pathfinding, which changes the picture a little. `ComputeAsync` itself must stay serial. What can go parallel is everything around it: line-of-sight raycasts, choosing which crate to go around, steering between waypoints, for several crawlers at once.
+
+<Ask id="worth-it" kind="mcq" skills={["parallel-luau", "performance"]} data={{
+  prompt: "Which change is most likely to gain from Parallel Luau?",
+  options: [
+    "Validating 30 players' wrench hits per second with raycasts, one Actor per player",
+    "Moving the one drone with PivotTo",
+    "Computing one crawler's path with ComputeAsync",
+    "Updating the HUD clock ten times a second"
+  ],
+  answer: 0,
+  why: [
+    "Independent raycast checks can be split across Actors when the work is large enough to justify the coordination.",
+    "One drone is small work and its transform write needs the serial phase.",
+    "ComputeAsync is unsafe to call in the parallel phase.",
+    "Updating a small client clock is unlikely to justify splitting work across Actors."
+  ],
+  hint: "Many independent jobs, made of Safe calls.",
+  explain: "Thirty independent raycast validations spread well across cores. One drone is too small, ComputeAsync is Unsafe, and the HUD is cheap client work."
+}} />
+
+</Step>
+
+<Step id="batches" title="Split the work fairly">
+
+When you do have a batch, split it evenly. The docs recommend more Actors than cores: smaller pieces balance better across the cores the device actually has<Cite id="rbx-parallel-luau" />. Each Actor should still do enough work to be worth the switch. Predict how `split(10, 4)` divides 10 jobs across 4 Actors before pressing Run.
+
+<Run id="split-batches" expect={`3, 3, 2, 2
+4, 4, 4, 4, 4, 4, 4, 4`}>
+
+```luau
+local function split(count, actors)
+	local batches = {}
+	local each = math.floor(count / actors)
+	local extra = count - each * actors
+	for i = 1, actors do
+		table.insert(batches, if i <= extra then each + 1 else each)
+	end
+	return batches
+end
+
+print(table.concat(split(10, 4), ", "))
+print(table.concat(split(32, 8), ", "))
+```
+
+</Run>
+
+<Ask id="split-predict" kind="predict" skills={["parallel-luau", "luau-basics"]} data={{
+  prompt: "Using split from the cell above, what does split(7, 3) return?",
+  code: "print(table.concat(split(7, 3), \", \"))",
+  options: ["3, 2, 2", "2, 2, 2", "3, 3, 1", "7, 0, 0"],
+  answer: 0,
+  why: [
+    "Splitting 7 into three batches gives 2 each plus one extra for the first batch.",
+    "Three batches of 2 leave the seventh job out, so the first batch needs one extra.",
+    "There is only one leftover job after giving each actor 2, so only the first batch gets 3.",
+    "The split shares the jobs across all three actors before it distributes the leftover job."
+  ],
+  hint: "7 divided by 3 is 2 with 1 left over. Who gets the extra?",
+  explain: "Each actor gets 2, and the first actor takes the 1 leftover job: 3, 2, 2. Every job is kept and no batch differs by more than one."
+}} />
+
+</Step>
+
+<Step id="pro-and-alternatives" title="What professionals do">
+
+<Alternatives items={[
+  { name: "Parallel Luau with Actors", what: "Scripts under Actors that desynchronize for independent work.", when: "Many independent, maths-heavy jobs: hit validation, NPC sensing, procedural chunks.", tradeoffs: "Serial writes, thread-safety rules, harder debugging. No gain for small work.", link: "https://create.roblox.com/docs/scripting/multithreading" },
+  { name: "Spread work over frames", what: "Process N items per frame with task.wait or a queue.", when: "Work that is not urgent: rebuilding a leaderboard, regenerating distant chunks.", tradeoffs: "Still one core; results arrive later." },
+  { name: "Do less work", what: "Cache results, lower the rate, cull what players cannot see.", when: "Always first. Most slow code does work nobody needs.", tradeoffs: "Needs a profile to know what is unneeded." },
+  { name: "Move work to the client", what: "Let each client compute cosmetic work for itself.", when: "Visual-only effects such as particles, idle animations, camera.", tradeoffs: "Never for anything that decides gameplay; clients can lie." }
+]} />
+
+<Pro>
+
+A professional profiles first, tries "do less" and "spread over frames" before reaching for Actors, and adds parallelism only where a capture shows many independent jobs. Parallel Luau often **loses** to plain serial code on small batches because Actor message passing, thread scheduling and `task.synchronize()` each have a fixed cost. When a batch is big enough to pay for that overhead, pros require modules up front, keep the parallel part free of writes, check every API's thread safety label, and measure again on a mid-range phone, because a desktop with sixteen cores flatters parallel code. For a full conversion of Beacon Yard's `CrawlerBrain` sensing onto Actors under a 50-player load, see <XRef to="m13-engineering-at-scale/server-at-scale" />.
+
+</Pro>
+
+<Ask id="first-move" kind="order" skills={["parallel-luau", "performance"]} data={{
+  prompt: "A server frame runs long when 20 crawlers chase players. Order the professional's steps.",
+  items: [
+    "Capture a MicroProfiler dump during the chase",
+    "Remove work nobody needs, such as re-pathing crawlers that are far from every player",
+    "Move independent sensing raycasts for each crawler into its own Actor",
+    "Capture again on the same scene and compare"
+  ],
+  hint: "Measure, simplify, parallelise, measure.",
+  explain: "Measure first, cut unneeded work, parallelise what is left and independent, then confirm with a second capture."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="parallel-labels" level={1} start="m06-drone-wrench" criteria={[
+  "You look up the thread safety line for three APIs Beacon Yard uses",
+  "You say for each whether it could run after task.desynchronize"
+]} hints={[
+  "Try WorldRoot:Raycast, Model:PivotTo and Players:GetPlayers.",
+  "The level is printed on each method's reference entry."
+]}>
+
+Classify three APIs from the game by their thread safety.
+
+</Challenge>
+
+<Ask id="unsafe-default" kind="mcq" skills={["parallel-luau"]} data={{
+  prompt: "An API reference entry gives no thread safety level. What should you assume?",
+  options: ["Unsafe", "Safe", "Read Parallel", "Local Safe"],
+  answer: 0,
+  why: [
+    "A missing thread-safety label defaults to Unsafe, so use that member in serial code.",
+    "Assume Safe only when the API explicitly permits the operation in parallel.",
+    "Read Parallel is a specific label and cannot be inferred from a missing one.",
+    "Local Safe has its own rules and must be specified by the member."
+  ],
+  hint: "The Parallel Luau page says what an unlabelled member is.",
+  explain: "Members without a level are Unsafe by default. Call them only in the serial phase."
+}} />
+
+<Challenge id="parallel-raycasts" level={2} start="m06-drone-wrench" criteria={[
+  "A test place has 8 Actors, each casting 200 rays per Heartbeat in parallel",
+  "The rays are cast after ConnectParallel or task.desynchronize, and nothing is written in parallel",
+  "You compare a MicroProfiler capture with the same rays cast serially by one script"
+]} hints={[
+  "Build the RaycastParams in serial before the loop starts.",
+  "Count hits into a local variable and print the total after task.synchronize.",
+  "Look for worker threads in the parallel capture."
+]}>
+
+In a separate test place, measure whether parallel raycasts help on your machine.
+
+</Challenge>
+
+<Challenge id="parallel-luau" level={3} start="m14-ship" test="parallel-luau" criteria={[
+  "phaseFor returns parallel only for Raycast and math.noise, and serial for everything else",
+  "splitIntoBatches keeps every job and no two batches differ by more than one",
+  "challenges/parallel-luau.luau prints TEST PASS for all nine cases"
+]} hints={[
+  "Use a table of operations known to be safe, and default to serial.",
+  "Hand the leftover jobs to the first actors, one each."
+]}>
+
+Fix the planning helpers in `challenges/parallel_luau_work.luau` on `m14-ship`. Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("parallel-luau")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="task-spawn-helper" stage="retire" />
+
+<Recap points={[
+  "task.spawn takes turns on one thread. Real parallelism needs scripts under different Actors.",
+  "Desynchronize for reads, maths and Safe calls; synchronize before any write. Check every API's thread safety.",
+  "Use it for many independent jobs, after profiling. ComputeAsync stays serial; one drone gains nothing."
+]} analogies={["task-spawn-helper"]} review={["spawn-parallel", "same-actor", "raycast-or-path", "worth-it", "unsafe-default"]} next="m10-testing-performance/mobile-budgets" />
+
+<Narration>
+
+Your phone has six or eight cores. By default, your game's Luau uses one of them. task.spawn does not change that. It hands a job to a helper, and the helpers take turns.
+
+Parallel Luau is how helpers truly work at the same time. Put scripts under Actors. Scripts in the same Actor still run one after another. Scripts in different Actors can run on different cores at once.
+
+Each script also has two phases. Call task desynchronize to go parallel. There you may read the world, do maths and cast rays. Then call task synchronize before you change anything players can see. The engine checks every call against a thread safety label. Raycast is safe. Pathfinding's ComputeAsync is unsafe, so it waits for the serial phase. Anything without a label counts as unsafe.
+
+Actors cannot share ordinary tables. Send a message to one Actor, or use a SharedTable for state many of them read and update.
+
+Then be honest about when it helps. Many independent jobs, like validating thirty players' hits with raycasts, spread well. Beacon Yard's single drone does not. It is a few sums and one write. So profile first. Do less work. Spread work over frames. Reach for Actors only when a capture shows a batch worth sharing, and measure again on a real phone.
+
+</Narration>
+
+</Step>

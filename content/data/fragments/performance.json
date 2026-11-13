@@ -1,0 +1,29 @@
+{
+  "glossary": [
+    {
+      "id": "frame-budget",
+      "term": "Frame budget",
+      "short": "The time one frame may take at a target frame rate: 16.67 ms at 60 FPS.",
+      "thinkOfItAs": "A paycheck that arrives sixty times a second and must cover every bill each time.",
+      "body": "Scripts, physics, animation, networking and rendering all share the budget. A frame that goes over arrives late and players feel a hitch, even when the average frame rate looks fine.",
+      "related": ["microprofiler"],
+      "docs": "https://create.roblox.com/docs/performance-optimization/microprofiler"
+    },
+    {
+      "id": "microprofiler",
+      "term": "MicroProfiler",
+      "short": "Roblox's per-frame profiler: a bar per frame and a timeline of the engine tasks inside it.",
+      "thinkOfItAs": "A slow-motion replay of one frame, task by task.",
+      "body": "Open it with Ctrl+F6 (macOS: Cmd+F6) in Studio or the desktop client, pause with Ctrl+P (macOS: Cmd+P) on a spike, and read the widest blocks. Mobile devices use a web UI, and the Developer Console can record a short server dump.",
+      "related": ["frame-budget"],
+      "docs": "https://create.roblox.com/docs/performance-optimization/microprofiler"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-microprofiler", "title": "MicroProfiler", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/performance-optimization/microprofiler", "accessed": "2026-11-13" },
+    { "id": "rbx-script-profiler", "title": "Script Profiler", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/optimization/scriptprofiler", "accessed": "2026-11-25" },
+    { "id": "rbx-native-codegen", "title": "Native code generation", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/luau/native-code-gen", "accessed": "2026-11-25" },
+    { "id": "rbx-memory-usage", "title": "Memory usage", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/studio/optimization/memory-usage", "accessed": "2026-11-13" },
+    { "id": "rbx-improve-performance", "title": "Improve performance", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/performance-optimization/improve", "accessed": "2026-11-13" }
+  ]
+}

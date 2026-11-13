@@ -1,0 +1,450 @@
+---
+title: "Mobile: streaming, memory and draw budgets"
+module: m10-testing-performance
+order: 6
+kind: lab
+minutes: 80
+prereqs:
+  - m10-testing-performance/performance
+  - m4-gameplay/input-mobile
+objectives:
+  - Choose StreamingEnabled settings and a ModelStreamingMode for each kind of model, and write client code that survives streaming
+  - Test a layout in Studio's device simulation, then measure frame time and memory on a real low-end phone
+  - Read memory by category and count instances, and explain why texture memory follows pixels, not file size
+  - Reduce draw calls by reusing identical meshes and textures
+summary: Make a Roblox game run on low-end phones. Learn instance streaming and its model modes, test in Studio's device simulation and on a real phone, and budget memory, instances, textures and draw calls.
+milestone: m06-drone-wrench
+---
+
+<Step id="the-player-base" title="Who actually plays">
+
+Your development machine is not your player. Roblox's own guidance says Android is roughly 65% of a typical game's player base, and about 60% of those Android players have 2 to 4 GB of RAM<Cite id="rbx-test-on-hardware" />. Over half of all players use devices that score between 10,000 and 20,000 on the Passmark benchmark. A game that is smooth on a gaming PC can stutter, overheat or crash on the phone most of your players hold.
+
+<Ask id="who-plays" kind="mcq" skills={["mobile-budgets"]} data={{
+  prompt: "Which device should a small team choose as its baseline for testing?",
+  options: [
+    "An inexpensive Android phone with 3 or 4 GB of RAM",
+    "The newest iPhone",
+    "The development PC",
+    "A games console"
+  ],
+  answer: 0,
+  why: [
+    "A modest Android device gives the team an early check on performance under tight mobile limits.",
+    "A flagship phone may hide the memory or frame-time problems seen on lower-end devices.",
+    "A development PC is useful for iteration but does not test a small device's limits.",
+    "A console covers another target, while a modest phone exercises the intended mobile baseline."
+  ],
+  hint: "Where does most of the player base sit?",
+  explain: "Most players are on lower-spec Android devices. If the game holds up on one of those, it holds up almost everywhere."
+}} />
+
+</Step>
+
+<Step id="simulate" title="Simulate first, then hold a real phone">
+
+Studio can pretend to be a device. Studio's **Device Simulator** toolbar previews screen size, pixel density, the on-screen keyboard and touch input, groups phones into flagship, mid-range and entry level, and pairs with the Controller Emulator<Cite id="rbx-device-simulator" />:
+
+<Shot id="device-simulator-toolbar" src="/media/mobile-budgets/device-simulator-toolbar.webp" app="studio" hotspots="/media/mobile-budgets/device-simulator-toolbar.hotspots.json" alt="Studio's Device Simulator toolbar set to an iPhone 13 in landscape, with the phone, desktop, console and VR category buttons next to the device chip, the Rotate button on the right, and Beacon Yard at sunset inside the phone frame.">
+The Device Simulator toolbar: pick the category and device on the left, rotate the phone on the right.
+</Shot>
+
+<Shot src="/media/mobile-budgets/device-emulator.png" app="studio" hotspots="/media/mobile-budgets/device-emulator.hotspots.json" tour alt="Beacon Yard in Studio's Device Simulator toolbar, showing an iPhone 17 Pro viewport with a touch thumbstick, a Swing button and a scaled-down HUD.">
+Beacon Yard in Studio's Device Simulator: the toolbar picks the phone, network and quality presets, while the viewport shows the scaled HUD, thumbstick and Swing touch button.
+</Shot>
+
+Simulation answers layout questions: does the HUD fit, can a thumb reach Swing, does text wrap. It cannot answer performance questions. Studio runs the client and the server on your powerful machine, so frame time, memory pressure, heat and cellular latency are all wrong<Cite id="rbx-test-on-hardware" />. Latency is the one you can add back, in the next step.
+
+<Ask id="sim-vs-real" kind="match" skills={["mobile-budgets", "input-mobile"]} data={{
+  prompt: "Match each question to where you can answer it.",
+  pairs: [
+    ["Does the Swing button sit under the right thumb?", "Device simulation in Studio"],
+    ["Does the drill stutter after 15 minutes of play?", "A real phone"],
+    ["Does the client run out of memory?", "A real phone"],
+    ["Does the shop text fit a narrow screen?", "Device simulation in Studio"]
+  ],
+  hint: "Layout is about the screen. Performance is about the hardware.",
+  explain: "Simulation fakes the screen and input, not the CPU, GPU, memory or heat. Thermal throttling only shows up on a device after sustained play."
+}} />
+
+</Step>
+
+<Step id="network-lag" title="Add a phone's lag in Studio">
+
+One part of a phone you can fake: its connection. The **Network Simulator** adds latency, jitter and packet loss between a playtest client and the server, separately for each direction. Open **Test > Device Simulator** and choose **Network** on its toolbar. It changes Studio playtests only, never live players<Cite id="rbx-network-simulator" />.
+
+Beacon Yard's wrench is a good test. The client plays the swing at once and sends `Swing` to the server; the server casts the ray and stuns the drone, and only that result comes back:
+
+<Source at="m14-ship" file="game/src/client/CombatClient.luau" start="playSwing(character)" end="swing:FireServer(origin, direction)" />
+
+<BuildAlong from="m14-ship" files={[]}>
+
+<Do expect="The Network pill above the viewport shows 3G after you select Apply.">
+
+With Device Simulator on (**Test** menu), open the **Network** pill, pick the **Bad Connection (3G)** preset and select **Apply**. The docs list it as 150 ms in and 180 ms out, plus jitter and 0.5% loss.
+
+</Do>
+
+<Do expect="The swing animation plays as soon as you click, but the drone's stun flash arrives noticeably later, and the drone you see trails the one the server checks.">
+
+Press Play, start a drill and hit the drone a few times.
+
+</Do>
+
+<Do expect="With every value at 0, the flash follows the swing almost at once. Your notes describe the difference in one sentence.">
+
+Set all six values to `0`, select **Apply**, and swing again during the same playtest.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="lag-where" kind="mcq" skills={["mobile-budgets", "client-server", "beacon-yard"]} data={{
+  prompt: "On the 3G preset the swing animation is instant but the stun flash is late. Why the difference?",
+  options: [
+    "The client plays the swing itself, while the hit is decided by the server's raycast after the Swing remote arrives",
+    "The animation is cached and the flash has to download",
+    "The Network Simulator only slows down visual effects",
+    "The server waits for the animation to end before checking the hit"
+  ],
+  answer: 0,
+  why: [
+    "The swing needs no round trip, but the stun needs the remote to reach the server and the result to come back, so it pays both directions of delay.",
+    "Both are already loaded; the delay comes from the trip to the server and back.",
+    "The simulator delays network packets, and the flash is late because it depends on them.",
+    "The server raycasts when the Swing event arrives, without waiting for the client's animation."
+  ],
+  hint: "Which half of the hit needs the server?",
+  explain: "Anything the client can show by itself feels instant. Anything the server decides waits for outbound plus inbound delay, which is why responsive games show local feedback first and let the server confirm."
+}} />
+
+</Step>
+
+<Step id="on-device" title="Measure on the phone">
+
+The MicroProfiler and the Developer Console both run on phones<Cite id="rbx-test-on-hardware" />:
+
+- Open the Developer Console from the in-game menu (or `/console` in chat) and read **Memory** on the client.
+- Turn on **Performance Stats** in the settings menu for an overlay of frame rate, memory and ping.
+- Capture MicroProfiler frames on the device and read them in the web UI on your computer<Cite id="rbx-microprofiler" />.
+- Play for 10 to 15 minutes. A frame rate that slowly sinks usually means the phone is throttling from heat.
+
+<BuildAlong from="m06-drone-wrench" files={[]}>
+
+<Do expect="The phone joins your private copy of Beacon Yard; you see the yard and the touch controls.">
+
+If you have not already published a private copy of Beacon Yard, use **File > Publish to Roblox** (the next lesson covers publishing in full). Then install Roblox on a low-end Android phone, sign in with the same account, and join your private Beacon Yard place.
+
+</Do>
+
+<Do expect="An overlay shows FPS, memory and ping. Write down all three during Idle.">
+
+Open the in-game menu, then Settings, and turn on Performance Stats.
+
+</Do>
+
+<Do expect="Three more readings, taken during a drill, with the drone chasing you. Note any drop.">
+
+Start a drill at the beacon and read the overlay again.
+
+</Do>
+
+<Do expect="A table of FPS and memory every few minutes, and a sentence on whether the frame rate drifted down.">
+
+Keep playing drills for 15 minutes and record the readings every 3 minutes.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="memory-budget" title="Memory and instance counts">
+
+On a 3 GB phone, the operating system and other apps take much of the memory before Roblox starts. When a client runs out, it crashes. Open the Developer Console (`F9` or `/console`) and choose the **Memory** tab to split usage by category: **PlaceMemory** is what you built (instances, terrain, loaded assets) and **PlaceScriptMemory** is what your scripts hold<Cite id="rbx-memory-usage" />.
+
+Every instance costs memory on every client that has it: a part, a light, a particle emitter, a sound. Beacon Yard builds its whole yard in code, so you can count from source: walls, six pads with a light and an emitter each, a beacon, a shop, signs, gates, crates. That is small. The danger is a map with ten thousand decorative parts, all loaded at once.
+
+<Ask id="count-pad-instances" kind="number" skills={["mobile-budgets", "luau-basics"]} data={{
+  prompt: "MapBuilder gives each of the six pads one PointLight and one ParticleEmitter. How many instances is that, counting the pads themselves?",
+  answer: 18,
+  unit: "instances",
+  hint: "Each pad is one part plus two children.",
+  explain: "6 pads × 3 instances (pad, light, emitter) = 18. Each coin adds more while it exists."
+}} />
+
+</Step>
+
+<Step id="streaming" title="Instance streaming">
+
+<Term id="instance-streaming" /> lets the engine send each client only the parts of Workspace near that player, and remove distant parts when memory is short. It is controlled by `Workspace.StreamingEnabled`, which is on by default for new places created in Studio and cannot be set from a script<Cite id="rbx-streaming" />.
+
+<Concept analogy="streaming-stage-sets">
+
+With streaming on, the world is a stage set built as you walk. Pieces near you are put up; pieces far behind you may be taken down when the stage gets crowded.
+
+</Concept>
+
+<Analogy id="streaming-stage-sets" stage="use" />
+
+The settings that matter on Workspace, all non-scriptable<Cite id="rbx-streaming" />:
+
+| Property | What it does | Guidance |
+|---|---|---|
+| `StreamingMinRadius` | Area streamed in first | Keep the default 64 so the engine can scale down on low-end devices |
+| `StreamingTargetRadius` | Furthest area streamed in | Roblox says to keep it larger than the minimum, so there is a buffer. Equal radii are allowed but leave no buffer and can cause network pauses |
+| `StreamOutBehavior` | When far parts are removed | `LowMemory` (default) only under memory pressure; `Opportunistic` removes beyond the target radius anyway |
+| `StreamingIntegrityMode` | What happens if a player outruns the stream | `PauseOutsideLoadedArea` is recommended |
+| `ModelStreamingBehavior` | How ordinary models stream | `Improved` is recommended |
+
+At `m14-ship`, Beacon Yard turns streaming on explicitly in `default.project.json`:
+
+<Source at="m14-ship" file="game/default.project.json" start='"Workspace": {' end='"StreamingTargetRadius": 512' />
+
+Large open-world maps usually keep the default `StreamingMinRadius` of 64 so low-end devices can shrink their loaded bubble when memory gets tight. Beacon Yard's walled yard is compact and has few parts, so `m14-ship` sets 128 and 512 to keep the immediate arena loaded around the player without pop-in.
+
+<Ask id="streaming-scope" kind="multi" skills={["mobile-budgets", "client-server"]} data={{
+  prompt: "With StreamingEnabled on, which of these can be missing on a client when its script runs?",
+  options: [
+    "A part in Workspace.Yard far from the player",
+    "A ModuleScript in ReplicatedStorage.Shared",
+    "A RemoteEvent in ReplicatedStorage.Remotes",
+    "The drone model in Workspace, while it is on the far side of the yard"
+  ],
+  answer: [0, 3],
+  hint: "Streaming applies only to descendants of Workspace.",
+  explain: "Only Workspace content streams. ReplicatedStorage is sent whole. A client must treat any Workspace part as possibly absent."
+}} />
+
+</Step>
+
+<Step id="model-modes" title="Model streaming modes">
+
+Each `Model` chooses how it streams with `ModelStreamingMode`<Cite id="rbx-streaming" />:
+
+- **Nonatomic** (default): parts arrive one by one, so a script can see half a model.
+- **Atomic**: the whole model arrives and leaves together. Use it for things a client script reads as a unit, such as a drone with its root and its health bar.
+- **Persistent**: sent to every client soon after join and never streamed out. A client script that reads one straight away should wait for the `Workspace.PersistentLoaded` event first. Use it rarely: for a few parts client code must always reach.
+- **PersistentPerPlayer**: persistent only for players added with `Model:AddPersistentPlayer()`.
+
+And client code must ask, not assume:
+
+```luau
+-- Not this: errors if the gate has not streamed in yet
+local gate = workspace.Yard.GateLeft
+
+-- This: waits a bounded time, then copes
+local yard = workspace:WaitForChild("Yard", 10)
+local gate = yard and yard:FindFirstChild("GateLeft")
+if gate == nil then
+	return -- show nothing, try again when it streams in
+end
+```
+
+Beacon Yard's client scripts never reach into `Workspace.Yard`. They read the round from `workspace` attributes, the remotes from `ReplicatedStorage` and the HUD from `PlayerGui`, which is why the game is already safe to stream.
+
+<Ask id="pick-mode" kind="match" skills={["mobile-budgets"]} data={{
+  prompt: "Match each model to the streaming mode that fits.",
+  pairs: [
+    ["The drone: a client script reads its root and health bar together", "Atomic"],
+    ["Hundreds of decorative crates around the yard", "Nonatomic"],
+    ["A small set of spawn markers every client script needs from the start", "Persistent"],
+    ["A personal plot model only its owner must always see", "PersistentPerPlayer"]
+  ],
+  hint: "Who needs the whole model, who needs it always, and who needs neither?",
+  explain: "Atomic keeps a model whole, Nonatomic is the cheap default for scenery, Persistent never streams out (wait for PersistentLoaded before a script reads it), and PersistentPerPlayer is persistent for chosen players only."
+}} />
+
+</Step>
+
+<Step id="stage-breaks" title="Where the stage-set picture breaks">
+
+<Analogy id="streaming-stage-sets" stage="break" />
+
+The stage picture suggests the set exists only where the audience is. In Roblox the server always has the whole world. The drone is fully simulated on the server even when no client has it streamed in, its damage check runs, and `RoundService` still writes `workspace` attributes every client receives. Streaming changes what each client holds, never what the server decides.
+
+<Ask id="server-has-all" kind="mcq" skills={["mobile-budgets", "client-server"]} data={{
+  prompt: "A player stands far from the drone, so it has streamed out on their client. Can the drone still damage another player?",
+  options: [
+    "Yes; the server simulates the whole world, and its distance check does not depend on any client",
+    "No; streamed-out objects stop existing",
+    "Only if the first player walks back",
+    "Only on the client that still has it"
+  ],
+  answer: 0,
+  why: [
+    "The server keeps its drone and can check another player's distance even when one client has streamed it out.",
+    "Streaming out removes the instance from one client without deleting the server's drone.",
+    "The first player's position does not control whether the server checks the other player's contact.",
+    "The server handles damage regardless of which individual clients currently receive the model."
+  ],
+  hint: "Who runs DroneService?",
+  explain: "Streaming is per client. The server keeps every instance and runs every rule, so the drone behaves the same whoever can see it."
+}} />
+
+</Step>
+
+<Step id="textures-draws" title="Texture memory and draw calls">
+
+Two graphics budgets matter most on phones.
+
+**Texture memory** follows the number of pixels, not the file size. A 1024 × 1024 texture uses four times the memory of a 512 × 512 one, and compressing the PNG before upload does not help, because Roblox transcodes images to a fixed format<Cite id="rbx-improve-performance" />. Built-in materials cost far less memory than custom textures<Cite id="rbx-design-performance" />.
+
+<Run id="texture-cost" expect={`1024x1024 costs 4 x a 512 texture
+256x256 costs 0.25 x a 512 texture
+2048x2048 costs 16 x a 512 texture`}>
+
+```luau
+local function cost(w, h)
+	return (w * h) / (512 * 512)
+end
+
+for _, size in { {1024, 1024}, {256, 256}, {2048, 2048} } do
+	print(size[1] .. "x" .. size[2] .. " costs " .. cost(size[1], size[2]) .. " x a 512 texture")
+end
+```
+
+</Run>
+
+**Draw calls** are the instructions the engine sends the GPU for each thing it draws, and each one has overhead. The engine collapses identical meshes with identical textures into one draw call (instancing), so six copies of the same pad mesh are cheap and six slightly different uploads of it are not. In Studio, inspect draw calls under **Render Stats > Timing**; in the Roblox client, press `Shift+F2` to open **Render Stats**<Cite id="rbx-improve-performance" />.
+
+<Ask id="draw-call-fix" kind="mcq" skills={["mobile-budgets", "art-pipeline"]} data={{
+  prompt: "Forty crates use the same model, but the artist uploaded it eight times with different asset ids. What reduces draw calls most?",
+  options: [
+    "Point all forty crates at one mesh id and one texture, so the engine can instance them",
+    "Compress the texture PNG before uploading",
+    "Make each crate a different colour",
+    "Turn StreamingEnabled off"
+  ],
+  answer: 0,
+  why: [
+    "Using one mesh and texture lets the renderer batch identical copies through instancing.",
+    "Compressing the upload does not make the eight different asset IDs eligible to instance together.",
+    "Varying the look does not fix the duplication of geometry and texture assets.",
+    "Disabling streaming does not make the distinct assets identical for instancing."
+  ],
+  hint: "Instancing needs identical meshes and textures.",
+  explain: "Identical asset ids let the engine draw many copies in few calls. Compressing the file changes nothing in memory, and unique colours on separate textures break instancing."
+}} />
+
+</Step>
+
+<Step id="budget-sheet" title="A budget sheet">
+
+<Alternatives items={[
+  { name: "Instance streaming", what: "The engine streams Workspace content per client.", when: "Most places, especially large maps.", tradeoffs: "Client code must cope with missing parts; some models need Atomic or Persistent.", link: "https://create.roblox.com/docs/workspace/streaming" },
+  { name: "Manual loading", what: "Your code clones areas in and out from ServerStorage or ReplicatedStorage.", when: "Distinct areas such as interiors, or older games built before streaming matured.", tradeoffs: "More code, and you rebuild what the engine already does." },
+  { name: "Separate places", what: "Split the world into places and teleport between them.", when: "Very different areas, such as a lobby and a match.", tradeoffs: "Loading screens and teleport handling; covered in the lobby lesson." },
+  { name: "Level of detail", what: "Lower-detail models at distance, such as Model.LevelOfDetail.", when: "Large models seen from far away.", tradeoffs: "Art work up front; does not reduce what is in memory up close." }
+]} />
+
+<Pro>
+
+A professional writes the budget down before building: a baseline device, a target frame rate, a memory ceiling for the client, and per-area limits on instances, unique textures and draw calls. They test layout in simulation every day and on the baseline phone every week, profile on the phone itself, reuse meshes and trim sheets, prefer materials to custom textures, and check the Creator Hub Performance dashboard after release to see which devices struggle. In Module 13, <XRef to="m13-engineering-at-scale/big-worlds" /> scales streaming, LOD and spatial budgets across large multi-zone worlds.
+
+</Pro>
+
+<Ask id="budget-order" kind="order" skills={["mobile-budgets"]} data={{
+  prompt: "Order a mobile performance pass.",
+  items: [
+    "Pick a baseline phone and a target frame rate",
+    "Check the layout in Studio's device simulation",
+    "Measure frame time and memory on the baseline phone",
+    "Fix the largest cost: streaming, textures, instances or draw calls",
+    "Measure again on the same phone"
+  ],
+  hint: "Decide the target, check layout cheaply, then measure where it counts.",
+  explain: "The budget comes first, simulation catches layout early, the real device gives the numbers, and the second measurement proves the fix."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="mobile-readings" level={1} start="m06-drone-wrench" criteria={[
+  "A table of FPS and memory readings from a real phone, during Idle and during a drill",
+  "The phone's model and RAM are written next to the table"
+]} hints={[
+  "Use Performance Stats from the in-game settings menu.",
+  "Take readings at the same spot each time."
+]}>
+
+Measure Beacon Yard on the weakest phone you can borrow.
+
+</Challenge>
+
+<Ask id="radius-rule" kind="mcq" skills={["mobile-budgets"]} data={{
+  prompt: "A teammate sets StreamingMinRadius to 256 and StreamingTargetRadius to 128. What is wrong?",
+  options: [
+    "The target radius should be larger than the minimum to leave a buffer",
+    "Nothing; smaller targets save memory",
+    "Radii must be multiples of 64",
+    "These properties can only be set from a script"
+  ],
+  answer: 0,
+  why: [
+    "The target should extend beyond the minimum to leave a buffer outside the high-priority region.",
+    "A target inside the minimum removes the intended streaming buffer.",
+    "The problem is the ordering of the two radii, rather than divisibility by 64.",
+    "These are Studio settings, and putting the target inside the minimum still gives no buffer."
+  ],
+  hint: "Read the warning on the streaming page.",
+  explain: "The target is the outer edge and the minimum is the inner, high-priority area. The space between them is the buffer. Also, both are non-scriptable."
+}} />
+
+<Challenge id="mobile-streaming" level={2} start="m06-drone-wrench" criteria={[
+  "StreamingEnabled is on in a test copy of the place, with StreamingIntegrityMode set to PauseOutsideLoadedArea",
+  "The drone model is Atomic",
+  "The full playtest suite still passes"
+]} hints={[
+  "Streaming properties are set on Workspace in Studio or in default.project.json, not from scripts.",
+  "DroneService spawns the drone in code, so set ModelStreamingMode where the model is created or in its asset.",
+  "If a client check fails, look for a client script that assumed a Workspace part exists."
+]}>
+
+Turn streaming on in a copy of the yard and prove nothing broke.
+
+</Challenge>
+
+<Challenge id="mobile-budgets" level={3} start="m14-ship" test="mobile-budgets" criteria={[
+  "textureCost returns the pixel count relative to 512 × 512",
+  "radiiValid follows the stricter Beacon Yard rule: equal radii are invalid, not only inverted ones",
+  "streamingCanHide is true only for Workspace with streaming on",
+  "challenges/mobile-budgets.luau prints TEST PASS for all ten cases"
+]} hints={[
+  "Multiply width by height before you divide.",
+  "Roblox allows equal radii but they leave no buffer, so this challenge's rule treats them as invalid.",
+  "ReplicatedStorage is never streamed."
+]}>
+
+Fix the three budget rules in `challenges/mobile_budgets_work.luau` on `m14-ship`. Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("mobile-budgets")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Most players are on low-end Android phones: simulate layout in Studio, measure performance on a real device.",
+  "Streaming sends each client only nearby Workspace content; pick model modes and write client code that waits and copes.",
+  "Texture memory follows pixels, instances cost memory on every client, and identical meshes and textures save draw calls."
+]} analogies={["streaming-stage-sets"]} review={["sim-vs-real", "streaming-scope", "pick-mode", "server-has-all", "draw-call-fix"]} next="m11-shipping/publishing" />
+
+<Narration>
+
+Your computer is not your player. Most Roblox players are on Android phones, and most of those phones have two to four gigabytes of memory. So pick one cheap phone as your baseline, and make the game work there.
+
+Start in Studio. Device simulation shows you whether the HUD fits and whether a thumb can reach the Swing button. But Studio runs on your powerful machine, so it cannot tell you about frame rate, memory or heat. For that, hold the real phone. Turn on Performance Stats. Play drills for fifteen minutes. If the frame rate slowly sinks, the phone is getting hot and slowing down.
+
+Then use the budgets. Instance streaming sends each player only the parts of Workspace near them, like a stage set built as you walk. Client code must wait for parts and cope when they are missing. Choose Atomic for models a script reads as a whole, and Persistent only for the few things every client must always have. And remember the stage picture breaks: the server always holds the whole world, so the drone keeps hunting even where nobody can see it.
+
+Last, graphics. Texture memory follows pixels, not file size. A texture twice as wide and twice as tall costs four times as much. Draw calls drop when many objects share the same mesh and the same texture. Measure, fix the biggest cost, and measure again on the same phone.
+
+</Narration>
+
+</Step>

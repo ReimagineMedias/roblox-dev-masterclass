@@ -1,0 +1,600 @@
+---
+title: "Performance: MicroProfiler, memory, network"
+module: m10-testing-performance
+order: 4
+kind: tool
+minutes: 95
+prereqs:
+  - m10-testing-performance/debugging
+  - m4-gameplay/drone
+objectives:
+  - Explain the 16.67 ms frame budget and why consistent frame times matter more than the average
+  - Record and pause a MicroProfiler capture on the right side, and find a task in it
+  - Use the Script Profiler, the Memory tool and Luau heap snapshots for the question each one answers, and time `--!native` before and after
+  - Name what Beacon Yard sends or spawns every frame and every second, from its source
+summary: Profile a Roblox game with the MicroProfiler, Script Profiler and Developer Console. Find what Beacon Yard does every frame, profile a drill, count its particles, read memory and network, and measure native code before and after.
+milestone: m06-drone-wrench
+---
+
+<Step id="hitch" title="A hitch you can feel">
+
+Play Beacon Yard on a fast desktop and it feels smooth. Play it on an old phone during a drill and you might feel a stutter every few seconds. Nothing in Output is red. The game is correct and still feels wrong.
+
+Performance work starts with one number. At 60 frames per second, each frame has **16.67 milliseconds** to do everything: scripts, physics, animation, networking and rendering<Cite id="rbx-microprofiler" />. Go over and the frame arrives late. Players feel the late frames far more than they notice the average. Predict the maximum FPS if a task takes 100 ms every frame before running the cell.
+
+<Run id="frame-budget" expect={`16.67 ms per frame
+10 FPS at best`}>
+
+```luau
+local fps = 60
+local budget = 1000 / fps
+print(string.format("%.2f ms per frame", budget))
+-- A task that takes 100 ms every frame:
+print(string.format("%.0f FPS at best", 1000 / 100))
+```
+
+</Run>
+
+<Ask id="budget-30" kind="number" skills={["performance"]} data={{
+  prompt: "A console game targets 30 FPS. How many milliseconds does each frame have? Round to two decimals.",
+  answer: 33.33,
+  tolerance: 0.01,
+  unit: "ms",
+  hint: "Divide 1000 milliseconds by the frame rate.",
+  explain: "1000 / 30 = 33.33 ms. Halving the frame rate doubles the budget, which is why 30 FPS targets exist for heavy scenes."
+}} />
+
+</Step>
+
+<Step id="three-tools" title="Three tools, three questions">
+
+Pick the tool by the question you are asking:
+
+- **MicroProfiler** asks: which task made *this frame* long? It draws one bar per frame and a timeline of the tasks inside each one. Open it with `Ctrl+F6` (macOS: `Cmd+F6`) in Studio or the desktop client, and pause with `Ctrl+P` (macOS: `Cmd+P`) when you see a spike<Cite id="rbx-microprofiler" />.
+- **Script Profiler** asks: which Luau functions used the CPU over a recording? It only records functions that consume CPU, so a thread that waits (`task.wait`, a DataStore call) costs nothing in it<Cite id="rbx-script-profiler" />.
+- **Memory** and **Luau heap** in the Developer Console ask: what is growing? Memory shows megabytes by category over time; a heap snapshot lists the tables and functions your scripts hold<Cite id="rbx-memory-usage" />.
+
+<Ask id="tool-for-question" kind="match" skills={["performance"]} data={{
+  prompt: "Match each question to the tool that answers it.",
+  pairs: [
+    ["Why did this one frame take 40 ms?", "MicroProfiler"],
+    ["Which function used the most CPU during a drill?", "Script Profiler"],
+    ["Is script memory still climbing after ten rounds?", "Developer Console Memory"],
+    ["Which tables are keeping old sounds alive?", "Luau heap snapshot"]
+  ],
+  hint: "One frame, functions over time, memory over time, what the heap holds.",
+  explain: "The MicroProfiler is per frame, the Script Profiler sums CPU by function, Memory tracks categories over time, and a heap snapshot shows what is referenced."
+}} />
+
+</Step>
+
+<Step id="microprofiler" title="Read a MicroProfiler capture">
+
+<Shot src="/media/performance/microprofiler.png" app="studio" hotspots={[
+  { x: 0.0, y: 0.21, w: 0.50, h: 0.07, label: "Frame bars", body: "One bar per frame. Taller means longer. Look for a bar that sticks up, then pause." },
+  { x: 0.0, y: 0.28, w: 0.50, h: 0.43, label: "Timeline", body: "The tasks inside the frames. Wider means longer. Hover a block to see its label and time." }
+]} alt="Roblox Studio with the MicroProfiler open over the viewport: a row of frame-time bars at the top and a timeline of labelled task blocks below.">
+The MicroProfiler paused during a drill. Bars along the top are frames; blocks below are the tasks inside them.
+</Shot>
+
+The workflow is always the same<Cite id="rbx-microprofiler" />:
+
+1. Play until the problem happens.
+2. Pause (`Ctrl+P` on Windows, `Cmd+P` on macOS) with the spike in view.
+3. Click the tall bar, then read the widest blocks in its timeline.
+4. Use `Ctrl+F` (macOS: `Cmd+F`) to jump to the slowest occurrence of a label.
+
+Decide the **side** first. A spike in the HUD is a client capture. A spike in the drone or a coin handler is server work: in Studio solo Play both sides share your machine, and for a live server you record from the Developer Console's MicroProfiler tab, which saves a server dump.
+
+<Ask id="capture-side" kind="mcq" skills={["performance", "client-server"]} data={{
+  prompt: "You suspect DroneService's Heartbeat step. Where should the capture come from?",
+  options: [
+    "The server, because DroneService runs in src/server",
+    "The client, because the drone is visible there",
+    "Either; they show the same tasks",
+    "Neither; the MicroProfiler cannot see scripts"
+  ],
+  answer: 0,
+  why: [
+    "A server capture shows the time spent stepping DroneService, because that is where the function runs.",
+    "A client capture can show drawing costs without showing the server's step.",
+    "The two sides do different work and a capture describes the side it came from.",
+    "The MicroProfiler can expose script work in the server frame you are investigating."
+  ],
+  hint: "Which side runs the script that moves the drone?",
+  explain: "The server steps the drone. The client only receives its new CFrame and draws it. A client capture shows rendering, not the server's step."
+}} />
+
+</Step>
+
+<Step id="every-frame" title="What Beacon Yard does every frame">
+
+Read the source before you guess. One server connection runs every frame for the whole life of the server:
+
+<Source at="m06-drone-wrench" file="game/src/server/DroneService.luau" start="local function stepDrone(dt: number)" end="touchNearby(drone)" />
+
+Outside a drill, `stepDrone` returns on its first line, so it costs almost nothing. During Active it moves one anchored model with `PivotTo` and checks who is near. `PivotTo` on a server part changes its CFrame, and that change replicates to every client, every frame, for as long as the drone exists.
+
+The HUD, by contrast, refreshes its clock about ten times a second, not every frame:
+
+<Source at="m06-drone-wrench" file="game/src/client/Hud.luau" start="while screen.Parent ~= nil do" end="task.wait(0.1)" />
+
+Text can wait a tenth of a second; nobody notices. A moving drone cannot, because its next position depends on the frame time `dt`.
+
+<Ask id="per-frame" kind="multi" skills={["performance"]} data={{
+  prompt: "Which of these run every frame during an Active drill?",
+  options: [
+    "DroneService's Heartbeat step",
+    "Replicating the drone's new CFrame to clients",
+    "The HUD clock text update",
+    "Saving the player's profile"
+  ],
+  answer: [0, 1],
+  hint: "The HUD waits 0.1 seconds between updates, and saves happen on leave.",
+  explain: "The drone step and its replication are per frame. The HUD updates about ten times a second, and DataService saves on leave and at shutdown, never on Heartbeat."
+}} />
+
+</Step>
+
+<Step id="every-second" title="What Beacon Yard spawns every second">
+
+Particles are the other steady cost. `MapBuilder` gives the crystal a `Motes` emitter at rate 10 and each of the six pads one at rate 4. `ExhibitService` adds a lamp emitter at rate 8.
+
+<Source at="m06-drone-wrench" file="game/src/server/MapBuilder.luau" start="motes(crystalAnchor, BEACON_COLOR, 10)" end="motes(pad, PAD_COLOR, 4)" />
+
+The server creates the emitters once and they replicate as objects. Each client then simulates and draws its own particles, so the cost lands on every player's device, during Idle as well as Active.
+
+<Ask id="particle-total" kind="number" skills={["performance", "luau-basics"]} data={{
+  prompt: "Crystal at 10, six pads at 4 each, and the lamp at 8. How many particles per second does the yard emit?",
+  answer: 42,
+  unit: "particles per second",
+  hint: "Multiply the pad rate by the number of pads.",
+  explain: "10 + 6 × 4 + 8 = 42. Forgetting the multiplier gives 22, which is the bug in this lesson's Level 3 challenge."
+}} />
+
+</Step>
+
+<Step id="memory" title="Memory: what keeps growing">
+
+Open the Developer Console (`F9` or `/console`) and switch from **Log** to **Memory** to view live megabytes by category. The categories that are yours are **PlaceMemory** (instances, terrain, assets you loaded) and **PlaceScriptMemory** (your scripts)<Cite id="rbx-memory-usage" />. CoreMemory and CoreScriptMemory belong to the engine.
+
+A leak is memory that grows and never comes back: a table that collects players and never removes them, a connection that is never disconnected, a sound that is never destroyed. Beacon Yard destroys every short sound twice over: when it ends, and again after 12 seconds if it somehow still exists.
+
+<Source at="m06-drone-wrench" file="game/src/client/SoundClient.luau" start="sound.Ended:Once(function()" end="		end" />
+
+The method: take a Luau heap snapshot, play ten rounds, take another, and compare. Flat frame bars can hide a heap that only grows, until the phone runs out.
+
+<Ask id="leak-sign" kind="mcq" skills={["performance"]} data={{
+  prompt: "Which pattern in the Memory tool suggests a leak?",
+  options: [
+    "PlaceScriptMemory rises a little after every round and never drops back",
+    "Memory jumps when the drill starts and falls when it ends",
+    "CoreMemory changes when a player joins",
+    "PlaceMemory is larger than PlaceScriptMemory"
+  ],
+  answer: 0,
+  why: [
+    "A rising baseline over repeated rounds suggests something allocated per round is being retained.",
+    "A temporary spike that falls again can be normal work for an active drill.",
+    "A join changes what the game is doing, so this single observation is weaker evidence than repeated round growth.",
+    "Different categories can have different totals, while a leak suspicion comes from continued growth over time."
+  ],
+  hint: "A leak is growth that does not come back.",
+  explain: "Rising and falling with the round is normal work. A staircase that only goes up means something is kept forever; take two heap snapshots to find it."
+}} />
+
+</Step>
+
+<Step id="memory-categories" title="Tag memory by system with debug.setmemorycategory">
+
+When a Luau heap snapshot shows growth, the **Memory Categories** view groups every allocation by the category that was active when that object was created<Cite id="rbx-memory-usage" />. By default, each script gets a category named after the script itself, which lumps shared helper modules and callbacks together. Calling `debug.setmemorycategory("DroneService")` tags every allocation made by the current thread from that point on under `"DroneService"` (and `debug.resetmemorycategory()` clears the tag, while `debug.getmemorycategory()` reads the active one).
+
+Tagging a service turns a wall of anonymous tables into one named row per system. Try it on `DroneService` in `m14-ship`, then revert the line afterwards. In Module 13, <XRef to="m13-engineering-at-scale/lifetimes-and-leaks" /> tags every Beacon Yard service and runs a 200-player join/leave leak test against those categories.
+
+<BuildAlong from="m14-ship" files={["src/server/DroneService.luau"]}>
+
+<Do expect="DroneService.luau sets its memory category before creating the drone model and state table.">
+
+Near the top of `src/server/DroneService.luau` (and at the start of `stepDrone` or the drone spawn function), add `debug.setmemorycategory("DroneService")` and save.
+
+</Do>
+
+<Do expect="The LuauHeap Memory Categories view lists a DroneService row with its allocated size and object count.">
+
+Press Play, start a drill at the beacon, press `F9`, open **LuauHeap**, switch to **Server**, click **Create Snapshot**, and open the **Memory Categories** view. Find `DroneService` in the table.
+
+</Do>
+
+<Do expect="git diff src/server/DroneService.luau is empty.">
+
+Stop Play and revert `src/server/DroneService.luau` with `git checkout -- src/server/DroneService.luau` so your working tree stays clean.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="memory-category-when" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "You call debug.setmemorycategory(\"DroneService\") after a table was already allocated at server boot. Which category owns that earlier table in LuauHeap's Memory Categories view?",
+  options: [
+    "Whatever category was active when the table was allocated, because the engine assigns categories at allocation time",
+    "DroneService, because setmemorycategory renames every existing table in the script",
+    "CoreMemory, because tables created at boot belong to the engine",
+    "Neither; tables only appear in the Graph view"
+  ],
+  answer: 0,
+  why: [
+    "Roblox records the active memory category when each object is allocated, so earlier allocations keep their original category.",
+    "setmemorycategory only affects allocations made after the call on that thread, not objects that already exist.",
+    "Script tables belong to Luau script memory, not CoreMemory.",
+    "The Memory Categories view lists sizes and counts for every Luau allocation grouped by category."
+  ],
+  hint: "When does the engine attach a memory category to an object?",
+  explain: "Categories are stamped at allocation time. Put debug.setmemorycategory at the top of a service or entry point before it builds tables and closures, so every allocation lands under that system's name."
+}} />
+
+</Step>
+
+<Step id="network" title="Network: what you replicate">
+
+Every property the server changes on a replicated instance is sent to every client that has it. The drone's per-frame `PivotTo` is the yard's biggest stream. Note which tool measures which kind of traffic: the Developer Console's **Network** tab only tracks HTTP/web calls (`HttpService` and `DataStoreService`), not instance replication. To measure replication traffic, use **Network Stats** (`Shift+F3` in the client, or `Ctrl+Shift+F3` / `Cmd+Shift+F3` in Studio) and look for the `ProcessPackets` and `Allocate Bandwidth and Run Senders` scopes in the MicroProfiler<Cite id="rbx-improve-performance" />.
+
+<Concept analogy="replication-broadcast">
+
+The server is broadcasting the match. Every property change is a frame of the broadcast, and every viewer receives it. A drone moving sixty times a second is sixty frames a second of footage sent to everyone.
+
+</Concept>
+
+<Analogy id="replication-broadcast" stage="use" />
+
+Cheaper options exist and each has a cost. Clients can animate the drone themselves from a target position the server sends a few times a second, or the server can stream positions over an `UnreliableRemoteEvent`. Both trade exactness for bandwidth, and both need the server to keep the real position for damage checks. Module 13's <XRef to="m13-engineering-at-scale/network-budget" /> measures Beacon Yard's real KB/s budget under load and replaces per-frame replication with packed snapshots.
+
+<Ask id="replication-cost" kind="mcq" skills={["performance", "client-server"]} data={{
+  prompt: "A second drone is added to the yard. What happens to the amount of drone position data that can be replicated during Active?",
+  options: [
+    "It can roughly double because there are two moving drones instead of one",
+    "Nothing; replication is free",
+    "It halves, because the drones share a frame",
+    "It only affects the server's CPU"
+  ],
+  answer: 0,
+  why: [
+    "A second drone adds another moving state to send to relevant clients, so the drone-motion traffic can grow roughly in proportion.",
+    "The second model creates additional updates for clients that receive it.",
+    "The two drones may move in one frame, but both have positions to replicate.",
+    "Extra moving state can cost network bandwidth as well as server time."
+  ],
+  hint: "Each pivoted model sends its own CFrame.",
+  explain: "Each moving model is its own stream. Profile the second drone before adding a third."
+}} />
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the broadcast picture breaks">
+
+<Analogy id="replication-broadcast" stage="break" />
+
+The broadcast picture suggests the server sends everything players see. Particles show where that breaks: the server sends the emitter once, and each client invents its own particles. That is why particles never show up as network traffic but do show up in a phone's frame time.
+
+<Ask id="particles-where" kind="mcq" skills={["performance"]} data={{
+  prompt: "The yard's 42 particles per second are expensive on a phone. Where does that cost appear?",
+  options: [
+    "On each client's CPU and GPU, because each client simulates and draws its own particles",
+    "On the server's network, one packet per particle",
+    "Only in the server's MicroProfiler",
+    "In the DataStore budget"
+  ],
+  answer: 0,
+  why: [
+    "Each receiving client simulates and draws the effect, so the device pays the frame-time cost.",
+    "The network can send the emitter, while the individual particles are simulated locally.",
+    "A slow particle effect is visible in client measurements where the effect is drawn.",
+    "Particles draw on rendering resources rather than DataStore requests."
+  ],
+  hint: "The emitter replicates once. Who makes the particles?",
+  explain: "Particles are simulated and rendered on each client. Reduce the rate, the lifetime or the number of emitters to save phone frame time."
+}} />
+
+</Step>
+
+<Step id="measure-first" title="Measure, change one thing, measure again">
+
+<Alternatives items={[
+  { name: "MicroProfiler", what: "Per-frame timeline of engine tasks, in Studio, the desktop client, mobile (web UI) and server dumps.", when: "Any hitch or low frame rate.", tradeoffs: "Dense; you need to know which labels are yours.", link: "https://create.roblox.com/docs/performance-optimization/microprofiler" },
+  { name: "Script Profiler", what: "CPU time by Luau function over a recording.", when: "Your scripts are the suspect.", tradeoffs: "Waiting threads look free, so it hides slow yields.", link: "https://create.roblox.com/docs/studio/optimization/scriptprofiler" },
+  { name: "Developer Console Memory and Luau heap", what: "Memory by category and snapshots of what scripts hold.", when: "Crashes on low-memory devices or slow growth over a session.", tradeoffs: "Snapshots are big; compare two, do not stare at one.", link: "https://create.roblox.com/docs/studio/optimization/memory-usage" },
+  { name: "Creator Hub Performance dashboard", what: "Frame rate, memory and crash data from real players' devices.", when: "After release, to find which devices suffer.", tradeoffs: "Aggregated and delayed; it tells you where, not why." }
+]} />
+
+<Pro>
+
+A professional writes down the side, the device and the scene before capturing, takes a baseline capture, changes one thing, and captures again. They never quote a millisecond they did not measure. Beacon Yard's repository has no MicroProfiler capture of the yard yet; the per-frame drone and the 42 particles are suspects from the source, not measured costs.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/server/DroneService.luau", "src/server/MapBuilder.luau"]}>
+
+<Do expect="The MicroProfiler bar graph appears over the viewport and keeps scrolling.">
+
+Press Play, start a drill at the beacon, and press `Ctrl+F6` (macOS: `Cmd+F6`).
+
+</Do>
+
+<Do expect="The graph freezes. Clicking a bar shows that frame's tasks; Heartbeat contains a small slice for the drone step during Active.">
+
+Press `Ctrl+P` (macOS: `Cmd+P`) while the drone is chasing you, click a bar and hover the blocks.
+
+</Do>
+
+<Do expect="Memory lists PlaceMemory and PlaceScriptMemory with sizes in MB. Note both numbers with the round phase.">
+
+Press F9, choose Memory, and expand PlaceScriptMemory.
+
+</Do>
+
+<Do expect="Your notes say which side you captured, during which phase, and the two memory numbers. No game code was changed.">
+
+Write the baseline down before you change any emitter rate or the drone step.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="profile-a-drill" title="Profile a drill on the finished game">
+
+The MicroProfiler told you which frame was slow. Now ask the Script Profiler which of your functions used the CPU. Use the finished game at `m14-ship`, where the server runs two enemies: the drone and the scrap crawler.
+
+They are scheduled differently. The drone steps on every `Heartbeat`. The crawler runs its own loop and sleeps between thinks:
+
+<Source at="m14-ship" file="game/src/server/CrawlerService.luau" start="while crawler.alive and model.Parent ~= nil do" end="task.wait(Config.CRAWLER_TICK_SECONDS)" />
+
+`CRAWLER_TICK_SECONDS` is 0.1, so the crawler thinks about ten times a second, while the drone steps sixty times a second. The Script Profiler lives in the Developer Console. It samples 1,000 times a second by default, and its **Callgraph** view groups functions by the frame task that ran them<Cite id="rbx-script-profiler" />.
+
+<BuildAlong from="m14-ship" files={["src/server/DroneService.luau", "src/server/CrawlerService.luau"]}>
+
+<Do expect="The Developer Console shows the ScriptProfiler tool with Server selected and a Start button.">
+
+Check out `m14-ship`, press Play, and press `F9`. Open the tools dropdown, choose **ScriptProfiler**, and switch the client-server dropdown to **Server**.
+
+</Do>
+
+<Do expect="The recording runs while the drone chases you and the crawler hunts, then stops and shows a table sorted by time.">
+
+Click **Start**, walk to the beacon and start a drill, survive it, then click **Stop**.
+
+</Do>
+
+<Do expect="Under Heartbeat you find the drone's step function from DroneService. The crawler's tick is not under Heartbeat; searching for tick finds it.">
+
+In **Callgraph**, expand the Heartbeat node. Then type `tick` in the search box.
+
+</Do>
+
+<Do expect="Your notes name the Beacon Yard function at the top of the Functions view, its time in ms, and how long the recording ran. No code was changed.">
+
+Switch to **Functions**, keep the unit in **ms**, and write down the top Beacon Yard function and its time. Then click **Export** to keep the session as JSON next to your notes.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="crawler-under-heartbeat" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "You expand Heartbeat in the Callgraph and find the drone's step, but no crawler code. Why?",
+  options: [
+    "The crawler loop wakes from task.wait every 0.1 seconds instead of connecting to Heartbeat, so its time sits under another task",
+    "The crawler runs on the client, so a server recording cannot see it",
+    "The Script Profiler only records functions that run every frame",
+    "The crawler uses PathfindingService, so it costs no CPU"
+  ],
+  answer: 0,
+  why: [
+    "CrawlerService calls tick in a loop that sleeps with task.wait(Config.CRAWLER_TICK_SECONDS), so its work is filed under the task that resumed it, not under Heartbeat.",
+    "CrawlerService lives in src/server and sets the crawler's network owner to the server, so a server recording is the right one.",
+    "The profiler samples whatever is running on the CPU, so a function that runs ten times a second still shows up.",
+    "Computing and following a path is CPU work on the server, even when the engine does part of it."
+  ],
+  hint: "Read the loop in the Source excerpt above.",
+  explain: "Callgraph groups functions by the frame task that ran them. The drone is connected to Heartbeat; the crawler wakes up from task.wait, so you find it by searching for tick, not by looking under Heartbeat."
+}} />
+
+</Step>
+
+<Step id="native" title="--!native: measure before and after">
+
+Luau can compile a script to machine code for the CPU instead of interpreting it. You ask for it with one comment, `--!native`, on the first line, or with `@native` above a single function. It only runs natively in server scripts and in client scripts on Android, and it helps code that does a lot of arithmetic in Luau itself, especially functions called many times<Cite id="rbx-native-codegen" />. It is not free: compiling adds server start time and memory, and a game has a limit on how much native code it may hold.
+
+The docs' advice is to time the code with and without it. That is this lesson's habit again: measure, change one thing, measure.
+
+<BuildAlong from="m14-ship" files={[]}>
+
+<Do expect="Output prints one line such as NativeBench: followed by a time in ms. Write the number down.">
+
+In Studio, add a **Script** named `NativeBench` to ServerScriptService (in Studio only, not in your `src` folder), paste this, delete the first line, and press Play.
+
+```luau
+--!native
+-- A throwaway timing script: layered waves over a grid, the math a terrain
+-- generator does. Delete it after you have your two numbers.
+local function height(x: number, z: number): number
+	local total, amplitude, frequency = 0, 1, 0.05
+	for _ = 1, 4 do
+		total += math.sin(x * frequency) * math.cos(z * frequency) * amplitude
+		amplitude *= 0.5
+		frequency *= 2
+	end
+	return total
+end
+
+local function field(size: number): number
+	local sum = 0
+	for x = 1, size do
+		for z = 1, size do
+			sum += height(x, z)
+		end
+	end
+	return sum
+end
+
+task.wait(8) -- time to start the Script Profiler first
+local start = os.clock()
+for _ = 1, 10 do
+	field(256)
+end
+print(string.format("NativeBench: %.0f ms", (os.clock() - start) * 1000))
+```
+
+</Do>
+
+<Do expect="A second time prints. Compare it with the first; on most machines the native run is faster, and you note by how much.">
+
+Stop, put `--!native` back as the first line, and press Play again.
+
+</Do>
+
+<Do expect="height and field appear with <native> next to their names. If they do not, a breakpoint in the script is the usual cause.">
+
+Press Play once more. Within eight seconds, start a **Server** session in the Script Profiler, stop it after the NativeBench line prints, and find the two functions.
+
+</Do>
+
+<Do expect="NativeBench is gone from ServerScriptService, and git status in the game repo shows no change.">
+
+Delete the `NativeBench` script.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="native-where" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "Which Beacon Yard code is the best first candidate for --!native?",
+  options: [
+    "A pure numeric function the server calls many times, such as a noise or grid generator",
+    "Hud.luau, the client script that updates the clock text",
+    "The top level of a server module that runs once at start",
+    "Every script, just in case"
+  ],
+  answer: 0,
+  why: [
+    "Native code pays off in Luau arithmetic that runs often, and a server script is a place where it always applies.",
+    "Native code only runs on the client on Android, and a clock that updates ten times a second is not where the time goes.",
+    "Top-level code runs once, so compiling it gains little and costs start time.",
+    "Native code costs start time and memory, and a game has a limit on how much of it can be compiled."
+  ],
+  hint: "Where does native code run, and what kind of code does it speed up?",
+  explain: "Pick server code that does heavy arithmetic many times, measure it with and without the comment, and keep --!native only where the numbers say it helps."
+}} />
+
+<Ask id="native-proof" kind="mcq" skills={["performance"]} data={{
+  prompt: "You added --!native to a module and the game feels the same. What do you check first?",
+  options: [
+    "Whether the Script Profiler shows the module's functions as native, and your before and after timings",
+    "Whether the module has a .native.luau extension",
+    "Whether the place is published",
+    "Whether the client has enabled native code in its settings"
+  ],
+  answer: 0,
+  why: [
+    "The profiler marks functions that run natively, and two timings show whether it changed anything.",
+    "The directive is a comment on the first line, so no special file name is involved.",
+    "Native code also runs in Studio playtests on the server, so publishing is not the switch.",
+    "Players have no setting for it; the script's directive and the device decide."
+  ],
+  hint: "Two things: is it native at all, and did the number change?",
+  explain: "A breakpoint, discouraged code or wrongly typed arguments can keep a function interpreted. The profiler's native marker tells you, and the timings tell you if it was worth it."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="perf-capture" level={1} start="m06-drone-wrench" criteria={[
+  "You pause a MicroProfiler capture during an Active drill",
+  "You say which side you recorded and point at Heartbeat in the timeline"
+]} hints={[
+  "Ctrl+F6 (macOS: Cmd+F6) opens it, Ctrl+P (macOS: Cmd+P) pauses it.",
+  "Use Ctrl+F (macOS: Cmd+F) and search for Heartbeat."
+]}>
+
+Pause one capture during a drill and label what you see.
+
+</Challenge>
+
+<Ask id="script-profiler-wait" kind="mcq" skills={["performance"]} data={{
+  prompt: "DataService.saveUser waits 1 second between retries. How does that wait appear in the Script Profiler?",
+  options: [
+    "It does not appear, because the profiler only records CPU time and the thread is sleeping",
+    "As one second of CPU time",
+    "As a red error",
+    "As four seconds of CPU time"
+  ],
+  answer: 0,
+  why: [
+    "The suspended thread consumes no CPU during its wait, so the profiler does not count that delay as work.",
+    "One second of elapsed delay does not mean one second of CPU time.",
+    "A planned retry delay is not automatically a runtime error.",
+    "Several retries can add elapsed time without counting their sleep time as CPU work."
+  ],
+  hint: "Read what the Script Profiler records.",
+  explain: "Waiting threads are not recorded. A slow save shows up as delay, not as CPU, so the Script Profiler alone would miss it."
+}} />
+
+<Challenge id="perf-memory" level={2} start="m06-drone-wrench" criteria={[
+  "Two Luau heap snapshots, one after the first round and one after the fifth",
+  "A sentence on whether any category grew between them, with the numbers"
+]} hints={[
+  "Use the LuauHeap tool in the Developer Console on the client and on the server.",
+  "Compare the same view in both snapshots."
+]}>
+
+Check whether the yard leaks across rounds.
+
+</Challenge>
+
+<Challenge id="performance" level={3} start="m06-drone-wrench" test="performance" criteria={[
+  "particlesPerSecond multiplies the pad rate by the pad count",
+  "Six pads give 42, one pad gives 22, a lamp alone gives 8",
+  "challenges/performance.luau prints TEST PASS yard_particles, one_pad and lamp_only"
+]} hints={[
+  "The signature already receives padCount.",
+  "Do not hard-code 42."
+]} solution={`function Work.particlesPerSecond(crystalRate: number, padCount: number, padRate: number, lampRate: number): number
+\treturn crystalRate + padCount * padRate + lampRate
+end`}>
+
+Fix the particle count in `challenges/performance_work.luau`. Grade the change on `m14-ship`: press Play and run this in the server command bar.
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("performance")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="replication-broadcast" stage="retire" />
+
+<Recap points={[
+  "60 FPS gives 16.67 ms per frame; consistent frame times matter more than the average.",
+  "MicroProfiler for one frame, Script Profiler for CPU by function, Memory and heap snapshots for growth. Pick the side first.",
+  "--!native compiles server scripts (and Android client scripts) to machine code. It helps heavy Luau arithmetic, costs start time and memory, and only counts once you have timed it both ways.",
+  "Read the source for per-frame and per-second work, measure a baseline, change one thing, measure again."
+]} analogies={["replication-broadcast"]} review={["tool-for-question", "capture-side", "per-frame", "crawler-under-heartbeat", "native-where", "script-profiler-wait"]} next="m10-testing-performance/parallel-luau" />
+
+<Narration>
+
+At sixty frames a second, every frame has sixteen and two thirds milliseconds. Scripts, physics, networking and drawing all share that slice. Go over, and the frame arrives late. Players feel late frames far more than they notice an average.
+
+So start with the question, then pick the tool. Why was this one frame slow? Open the MicroProfiler with Control F6, wait for a tall bar, and pause with Control P. Which functions used the CPU? That is the Script Profiler, and remember it ignores threads that are waiting. What keeps growing? That is the Memory tool and two Luau heap snapshots, taken some rounds apart.
+
+Before you capture anything, read the source. In Beacon Yard, one server connection runs every frame: the drone step. Outside a drill it returns at once. During a drill it moves the drone with PivotTo, and that new position is sent to every client, every frame. The HUD, by contrast, updates its clock ten times a second, because text can wait.
+
+Then there are particles. Ten on the crystal, four on each of six pads, eight on the lamp. Forty-two a second, all the time. The server sends each emitter once, and every phone makes its own particles. That cost never shows up as network traffic. It shows up as frame time on the weakest device.
+
+Last, the habit. Write down the side and the device. Capture a baseline. Change one thing. Capture again. And never quote a number you did not measure.
+
+</Narration>
+
+</Step>

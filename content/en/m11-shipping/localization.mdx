@@ -1,0 +1,427 @@
+---
+title: "Localization: reaching other languages"
+module: m11-shipping
+order: 4
+kind: tool
+minutes: 70
+prereqs:
+  - m11-shipping/publishing
+  - m5-ui-audio/ui
+objectives:
+  - Read a localization table by its columns and say what Source, Context and Key are for
+  - Turn on automatic text capture and automatic translation, and say what they will not translate
+  - Rewrite a dynamic string as a key with a parameter and format it through a Translator
+  - Test a second language with the Player Emulator, using Locale, Pseudolocalize and Elongate
+summary: Translate a Roblox game. Learn the localization table, automatic text capture and translation, parameters for dynamic text, Translator and FormatByKey in code, and how to test a second language in Studio.
+milestone: m06-drone-wrench
+---
+
+<Step id="hardcoded" title="English, written into the code">
+
+Open Beacon Yard's HUD in a game running for a French player. It says `Go to the beacon and hold E to start the drill`. The text is in the script:
+
+<Source at="m06-drone-wrench" file="game/src/client/Hud.luau" start="local IDLE_OBJECTIVE" end="objectiveLabel.Text = IDLE_OBJECTIVE" />
+
+Roblox players come from many countries and speak many languages<Cite id="rbx-localization" />. Every string above is English for all of them. Some lines are worse than they look: `Next drill in %ds` is built with `string.format`, so the finished sentence changes every second. A table of fixed sentences cannot hold it.
+
+<Shot src="/media/localization/hud-idle.webp" app="studio" hotspots={[
+  { x: 0.02, y: 0.115, w: 0.2, h: 0.05, label: "Coins  485", body: "Built by string.format. The word Coins is text to translate; the number is data." },
+  { x: 0.02, y: 0.16, w: 0.08, h: 0.04, label: "Idle", body: "A phase name the HUD sets from the phase value. Source text in English." },
+  { x: 0.02, y: 0.195, w: 0.33, h: 0.035, label: "Objective", body: "The IDLE_OBJECTIVE sentence from Hud.luau. During Cooldown it becomes Next drill in Ns." }
+]} alt="Beacon Yard's HUD at the top left of the viewport, reading Coins 485, Idle, and an objective sentence telling the player to hold E at the beacon.">
+The HUD in Idle. Every piece of readable text here is English, written by the script.
+</Shot>
+
+<Ask id="count-strings" kind="multi" skills={["localization"]} data={{
+  prompt: "Which pieces of the HUD in the picture are text a translator should handle?",
+  options: [
+    "Coins",
+    "Idle",
+    "Go to the beacon and hold E to start the drill",
+    "485"
+  ],
+  answer: [0, 1, 2],
+  hint: "A translator works on words, not on the number a script supplies.",
+  explain: "The three phrases are words in English. The 485 is data the game fills in, and it only needs correct number formatting, not translation."
+}} />
+
+</Step>
+
+<Step id="table" title="The localization table">
+
+Roblox's answer is a **localization table** stored on the cloud for your game<Cite id="rbx-manual-translations" />. Each row is one piece of text, with these columns:
+
+| Column | What it is |
+|---|---|
+| Source | The text in your source language. Required. |
+| Context | Optional. Names the object the text belongs to, so two uses of the same word can translate differently. |
+| Example | Optional note for translators. |
+| Key | Optional. A name your code can look up with `Translator:FormatByKey`. |
+| Location | Filled in for you when a string is captured automatically. |
+
+One rule keeps it sane: no two rows may share the same Source and Context, and no two may share a Key. You set one **source language** (Roblox supports one at a time) and pick the **supported languages** you want to add<Cite id="rbx-localization" />.
+
+<Analogy id="phrasebook-keys" stage="introduce" />
+
+<Concept analogy="phrasebook-keys">
+
+The table is a phrasebook with a key on every line. The game says "show me line 12 in Spanish" and the book gives back the Spanish sentence.
+
+</Concept>
+
+<Ask id="table-columns" kind="match" skills={["localization"]} data={{
+  prompt: "Match each column to its job.",
+  pairs: [
+    ["Source", "The text in your source language, required"],
+    ["Context", "Tells two uses of the same word apart"],
+    ["Key", "Lets code look an entry up by name"],
+    ["Location", "Shows where an automatically captured string was found"]
+  ],
+  hint: "One is mandatory, and one is filled in by the capture tool.",
+  explain: "Source is the only required field. Context separates identical sources, Key is for code lookups, and Location is written by automatic text capture."
+}} />
+
+</Step>
+
+<Step id="auto" title="Let Roblox collect and translate">
+
+You do not have to type the table by hand. **Automatic text capture** collects text from UI objects as players (or you, in Studio) see it, and adds it to the table. **Automatic translation** then fills in blank entries for the languages you turned on<Cite id="rbx-auto-translation" />.
+
+The steps:
+
+1. Creator Hub, your game, Audience, Localization: set the source language and add supported languages.
+2. Under Settings, turn on text capture, and turn on Use Translated Content.
+3. Under Languages, enable automatic translation for each language.
+
+Three things to know. Automatic translation only fills **blank** entries and never overwrites a human translation. Manual translations are always shown to players, whatever their own setting. And it has quotas, counted **per character and per language**: translating "hello" into 10 languages counts as 50 characters<Cite id="rbx-auto-translation" />.
+
+Capture only sees text objects whose `AutoLocalize` property is on. Switch it off on anything that must stay as written, such as a player name or a street sign<Cite id="rbx-auto-translation" />.
+
+<Ask id="quota-math" kind="number" skills={["localization"]} data={{
+  prompt: "How many characters of automatic-translation quota does it use to translate the string Idle into 3 languages?",
+  answer: 12,
+  unit: "characters",
+  hint: "Count the letters in the string, then multiply by the number of languages.",
+  explain: "Idle has 4 characters. 4 characters × 3 languages = 12."
+}} />
+
+</Step>
+
+<Step id="dynamic" title="Dynamic text needs a parameter">
+
+Capture works on strings it sees. `Next drill in 7s` and `Next drill in 6s` are different strings, so a naive table would need a row for every number, forever. The fix is a **parameter**: one row whose Source has a named slot, written in braces with an optional format specifier<Cite id="rbx-dynamic-content" />.
+
+| Key | Source | fr |
+|---|---|---|
+| `Hud_NextDrill` | `Next drill in {Seconds:int}s` | `Prochain exercice dans {Seconds:int} s` |
+
+`int` prints a whole number without separators. Other specifiers include `num` (two decimals with thousands separators, for example 1,234.50 or 1234,50 depending on the language) and `translate`, which looks up another string<Cite id="rbx-dynamic-content" />.
+
+The code asks for the key and passes the values. You can test the idea in plain Luau:
+
+<Run id="format-param" expect={`Next drill in 7s
+Prochain exercice dans 7 s`}>
+
+```luau
+local function format(template, args)
+	return (string.gsub(template, "{(%w+):?(%w*)}", function(name, kind)
+		local value = args[name]
+		if kind == "int" then
+			return string.format("%d", value)
+		end
+		return tostring(value)
+	end))
+end
+
+print(format("Next drill in {Seconds:int}s", { Seconds = 7 }))
+print(format("Prochain exercice dans {Seconds:int} s", { Seconds = 7 }))
+```
+
+</Run>
+
+This is a toy of what `FormatByKey` does for you, including every specifier. It also shows the real point: the number and the words travel separately, so each language can put them where it wants.
+
+<Ask id="param-order" kind="mcq" skills={["localization"]} data={{
+  prompt: "Why use one entry with {Seconds:int} instead of building the sentence in code and translating the pieces?",
+  options: [
+    "Languages order words differently, so the translator must control where the number goes",
+    "Parameters make the text load faster",
+    "Roblox cannot translate numbers",
+    "It saves a Luau variable"
+  ],
+  answer: 0,
+  why: [
+    "Languages order words differently, so a whole sentence with a slot lets the translator place the number.",
+    "Parameters are about word order, and they do not change how fast text loads.",
+    "Roblox handles numbers fine, and the parameter exists so each language can place the number.",
+    "Saving a variable is not the point, since the slot keeps English word order out of your code."
+  ],
+  hint: "Think of a language where the number comes before the noun.",
+  explain: "If code glues translated fragments together, it hard-codes English word order. A whole sentence with a slot lets each language place the number correctly."
+}} />
+
+</Step>
+
+<Step id="where-breaks" title="Where the phrasebook picture breaks">
+
+<Analogy id="phrasebook-keys" stage="use" />
+
+A phrasebook only has sentences someone wrote down. A game builds sentences while it runs.
+
+<Analogy id="phrasebook-keys" stage="break" />
+
+So a finished string like `Next drill in 7s` is not in the book, and neither is player-written text or a name. Free text needs a different tool: the real-time translation API, an Open Cloud call that translates a string on demand. The documentation marks it as early in development and subject to change<Cite id="rbx-realtime-translation" />.
+
+<Ask id="not-in-book" kind="mcq" skills={["localization"]} data={{
+  prompt: "Which of these can a localization table handle well?",
+  options: [
+    "The fixed sentence Go to the beacon and hold E to start the drill",
+    "A message a player types into a sign",
+    "A player's display name",
+    "Every possible countdown string such as Next drill in 7s"
+  ],
+  answer: 0,
+  why: [
+    "The table holds fixed strings you know ahead of time, and this sentence is one of them.",
+    "Text a player types is not known in advance and should not be translated through the table.",
+    "A display name is chosen by the player, so it is shown as it is.",
+    "A countdown varies every second, so it needs a parameter and not a table entry per value."
+  ],
+  hint: "The table holds strings you know in advance.",
+  explain: "Fixed sentences fit. Countdowns need a parameter, and player text and names should not be translated through the table at all."
+}} />
+
+</Step>
+
+<Step id="scripting" title="Translate in code">
+
+For text a script sets, ask for a `Translator`. `LocalizationService:GetTranslatorForPlayerAsync(player)` yields and can fail, so wrap it in `pcall` and keep an English fallback<Cite id="rbx-localize-scripting" />:
+
+```luau
+local LocalizationService = game:GetService("LocalizationService")
+local Players = game:GetService("Players")
+
+local ok, translator = pcall(function()
+	return LocalizationService:GetTranslatorForPlayerAsync(Players.LocalPlayer)
+end)
+
+local function nextDrillText(seconds: number): string
+	local whole = math.max(0, math.ceil(seconds))
+	local english = string.format("Next drill in %ds", whole)
+	if not ok then
+		return english
+	end
+	local good, text = pcall(function()
+		return translator:FormatByKey("Hud_NextDrill", { Seconds = whole })
+	end)
+	return if good then text else english
+end
+```
+
+Two more details. `FormatByKey` throws when the key is missing, so it needs its own `pcall` too. And when a player changes language mid-game, a script that cached the translator should listen to the translator's `LocaleId` change and redraw<Cite id="rbx-localize-scripting" />.
+
+<Ask id="fix-translator" kind="fix" skills={["localization", "pcall"]} data={{
+  prompt: "This HUD code can break the whole HUD for one player. Which line is the risk?",
+  lines: [
+    "local translator = LocalizationService:GetTranslatorForPlayerAsync(Players.LocalPlayer)",
+    "local function label(seconds)",
+    "\treturn translator:FormatByKey(\"Hud_NextDrill\", { Seconds = seconds })",
+    "end",
+    "objective.Text = label(5)"
+  ],
+  answer: 0,
+  fixed: "local ok, translator = pcall(function() return LocalizationService:GetTranslatorForPlayerAsync(Players.LocalPlayer) end)",
+  hint: "Which call yields over the network and can fail?",
+  explain: "GetTranslatorForPlayerAsync can fail, and without pcall the error stops the script. FormatByKey also needs a pcall and a fallback, but the first unprotected call is the first thing to break."
+}} />
+
+</Step>
+
+<Step id="test" title="Test a language without leaving Studio">
+
+You do not have to change your Roblox account language to see a translation. Studio's **Player Emulator** (Test menu, then turn on Enable Test Profile) has three options for this<Cite id="rbx-testing-modes" />:
+
+- **Locale** emulates a language while you playtest.
+- **Pseudolocalize** swaps letters for look-alikes, so `Bloxy Cola` becomes something like `ßℓôж¥ Çôℓá`. Any text that stays plain English is not going through the translation system.
+- **Elongate** lengthens strings by a percentage you choose, to show where a longer translation will overflow a button.
+
+<Shot id="player-emulator" src="/media/localization/player-emulator.webp" app="studio" hotspots="/media/localization/player-emulator.hotspots.json" alt="Studio's Player Emulator window opened from the Test menu with Enable Test Profile on, showing the Locale, Pseudolocalize and Elongate options.">
+The Player Emulator with the test profile on.
+</Shot>
+
+<BuildAlong from="m06-drone-wrench" files={["src/client/Hud.luau", "src/client/ShopGui.luau"]}>
+
+<Do expect="Output and the HUD look the same as before; Enable Test Profile shows as on.">
+
+Open the Player Emulator from the Test menu and turn on Enable Test Profile.
+
+</Do>
+
+<Do expect="The HUD labels and shop buttons now show look-alike letters. Any label still in plain English is not being translated.">
+
+Turn on Pseudolocalize and press Play.
+
+</Do>
+
+<Do expect="Shop buttons such as Speed or Shield, and the objective sentence, get longer. Note which ones clip or wrap badly.">
+
+Turn Pseudolocalize off, set Elongate to 50 percent, and press Play again.
+
+</Do>
+
+<Do expect="With a French translation entered for Idle, picking French (fr-fr) in Locale shows it in the HUD.">
+
+Add one French entry for the `Idle` phase and choose **French (fr-fr)** as the emulated Locale. For a published game, add the row under **Creator Hub, your game, Audience, Localization**; to test locally in Studio without touching the cloud table, insert a `LocalizationTable` under `LocalizationService` in Explorer and add a row with Source `Idle` and French translation `En attente`.
+
+</Do>
+
+</BuildAlong>
+
+<Shot id="hud-pseudolocalized" src="/media/localization/hud-pseudolocalized.webp" app="studio" hotspots="/media/localization/hud-pseudolocalized.hotspots.json" alt="Beacon Yard in Play with Pseudolocalize on: the Quartermaster shop title and buttons show look-alike letters, while the HUD at the top left still reads plain English Coins, Idle and the objective sentence.">
+With Pseudolocalize on, translated labels change. The plain English HUD text is not going through the translation system.
+</Shot>
+
+<Ask id="pseudo-meaning" kind="mcq" skills={["localization"]} data={{
+  prompt: "With Pseudolocalize on, the shop title shows look-alike letters, but the Coins label still reads plain Coins. What does that tell you?",
+  options: [
+    "The Coins label is not going through the translation system, perhaps because it is set in a way capture misses",
+    "The Coins label is already perfect",
+    "The shop title is broken",
+    "Pseudolocalize only works on titles"
+  ],
+  answer: 0,
+  why: [
+    "Plain text means it is not reaching the translation system, perhaps because of how the script sets it.",
+    "Staying plain English is a warning sign, because a localized label would show look-alike letters.",
+    "The title changed, which shows the title is working and the Coins label is the one missing.",
+    "Pseudolocalize marks any text that reaches the translation system, not only titles."
+  ],
+  hint: "Pseudolocalize marks text that reaches the translation system.",
+  explain: "Text that stays plain English is not being localized. Check its AutoLocalize property and how the script sets it."
+}} />
+
+</Step>
+
+<Step id="pro" title="How studios localize">
+
+<Alternatives items={[
+  { name: "Automatic text capture and translation", what: "Roblox collects strings and machine-translates blank entries.", when: "Early on, small teams, and long-tail languages.", tradeoffs: "Quality varies, monthly quotas apply, and it misses dynamic and player text.", link: "https://create.roblox.com/docs/production/localization/automatic-translations" },
+  { name: "Manual translations in the table", what: "You or translators add entries in the Translator Portal or by CSV upload.", when: "Your top languages and anything with tone, jokes or brand terms.", tradeoffs: "Slower and costs money or time; always shown to players.", link: "https://create.roblox.com/docs/production/localization/manual-translations" },
+  { name: "Work with translators", what: "Invite native speakers as collaborators on the localization table.", when: "Languages that matter to your audience.", tradeoffs: "Needs briefs, context notes and review.", link: "https://create.roblox.com/docs/production/localization/work-with-translators" },
+  { name: "Real-time translation API", what: "An Open Cloud call that translates a string on demand.", when: "Player-written or generated text, if you accept the preview status.", tradeoffs: "Early in development and subject to change; needs a server round trip.", link: "https://create.roblox.com/docs/production/localization/auto-translate-dynamic-content" }
+]} />
+
+<Pro>
+
+Professionals move strings out of code from the first week, give each one a stable key, add a note and context for the translator, avoid joining translated fragments, leave room in layouts for text that is longer than English, and test with Pseudolocalize and Elongate before any translator is hired. They translate the store page too: the name and description can be localized, and you can have one icon per language<Cite id="rbx-icons" />.
+
+</Pro>
+
+<Ask id="pro-first" kind="order" skills={["localization"]} data={{
+  prompt: "Order the localization work for a new game.",
+  items: [
+    "Move HUD strings into keys, with parameters for numbers",
+    "Check the layout with Pseudolocalize and Elongate",
+    "Turn on automatic capture and translation for a few languages",
+    "Replace machine translations in your top languages with human ones"
+  ],
+  hint: "Prepare, check, collect, improve.",
+  explain: "Fix the strings first, test the layout cheaply, let automation provide a first draft, then spend human effort where players are."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="loc-find" level={1} start="m06-drone-wrench" criteria={[
+  "A list of every English string the HUD and shop create",
+  "Each marked as a fixed sentence, a parameter string, or data only"
+]} hints={[
+  "Search Hud.luau and ShopGui.luau for quotation marks and string.format.",
+  "Names and numbers are data."
+]}>
+
+List what a translator would have to handle in the HUD and the shop.
+
+</Challenge>
+
+<Challenge id="loc-pseudo" level={2} start="m06-drone-wrench" criteria={[
+  "A screenshot or note for each of Pseudolocalize and Elongate at 50 percent",
+  "A list of every label that stayed English or clipped"
+]} hints={[
+  "Use the BuildAlong above.",
+  "Check the shop buttons: they combine a name and a price."
+]}>
+
+Run both emulator tests on the shop and write up what broke.
+
+</Challenge>
+
+<Ask id="elongate-why" kind="mcq" skills={["localization"]} data={{
+  prompt: "Why test with Elongate before you have a single translation?",
+  options: [
+    "Translations are often longer than English, so you find clipped buttons early",
+    "Elongate translates the text for you",
+    "It lowers the translation quota",
+    "It makes the HUD load faster"
+  ],
+  answer: 0,
+  why: [
+    "Translations are often longer than English, so Elongate shows clipped buttons before translators are involved.",
+    "Elongate only stretches your existing strings, and it does not translate anything.",
+    "Elongate has no effect on the translation quota.",
+    "Elongate is a layout test and has no effect on how fast the HUD loads."
+  ],
+  hint: "Think about the shop button that holds a name and a price.",
+  explain: "Elongate stretches strings to imitate longer translations, so layout problems show up before translators are involved."
+}} />
+
+<Challenge id="localization" level={3} start="m14-ship" test="localization" criteria={[
+  "nextDrillText asks the translator for Hud_NextDrill with a Seconds parameter rounded up",
+  "It falls back to the English line with no translator, and when FormatByKey throws",
+  "A late tick shows 0, never a negative number",
+  "challenges/localization.luau prints TEST PASS for all seven cases"
+]} hints={[
+  "Round up with math.ceil before you pass the value.",
+  "Wrap the FormatByKey call in pcall and return the English line on failure."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then make the countdown translatable in `challenges/localization_work.luau`. The test uses a fake translator, so no published table is needed.
+
+Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("localization")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="phrasebook-keys" stage="retire" />
+
+<Recap points={[
+  "The localization table has a row per string: Source, optional Context and Key, and Location from capture.",
+  "Automatic capture and translation give a quick first draft; human translations always win, quotas apply per character and language.",
+  "Use parameters for dynamic text, pcall every translator call, and test with Locale, Pseudolocalize and Elongate."
+]} analogies={["phrasebook-keys"]} review={["table-columns", "quota-math", "param-order", "not-in-book", "pseudo-meaning"]} next="m11-shipping/live-ops" />
+
+<Narration>
+
+Open Beacon Yard's HUD for a player in France and it says: Go to the beacon and hold E to start the drill. In English. The sentence is written into the script, and so is every other word on the screen.
+
+Roblox gives you a localization table. Each row holds one piece of text: the source, optional context, and an optional key your code can look up. Think of a phrasebook with a key on every line.
+
+You do not have to fill it by hand. Turn on automatic text capture and Roblox collects the text players see. Turn on automatic translation and it fills the blank rows. It never overwrites a human translation, and it has quotas, counted per character and per language.
+
+Then meet the problem. The cooldown says: Next drill in seven seconds. Next second, a different string. Do not make a row for every number. Make one row with a parameter, Seconds, and let each language place it. In code, ask a Translator for the key and pass the number. Wrap the calls in pcall, and fall back to English.
+
+The phrasebook breaks at text nobody wrote in advance, like what a player types.
+
+Last, test. In the Player Emulator, pseudolocalize makes any translated text look odd, so untranslated text stands out. Elongate stretches strings to show where a long translation will clip. Do that before you hire a single translator.
+
+</Narration>
+
+</Step>

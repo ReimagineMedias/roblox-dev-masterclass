@@ -1,0 +1,59 @@
+{
+  "glossary": [
+    {
+      "id": "feature-flag",
+      "term": "Feature flag",
+      "short": "A value your code reads that you can change without publishing a new version.",
+      "thinkOfItAs": "A light switch wired into the game.",
+      "body": "In Roblox the built-in version is an experience config read through ConfigService. A good flag has a safe default, so a failed load behaves like a normal day, and a removal date so dead switches do not pile up.",
+      "related": [
+        "experience-config"
+      ],
+      "docs": "https://create.roblox.com/docs/production/configs"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-content-updates",
+      "title": "Content updates",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/content-updates",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-datamodel-restart",
+      "title": "DataModel (ServerRestartScheduled)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/DataModel",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-data-store-best",
+      "title": "Best practices for data stores",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/best-practices",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-data-store-versions",
+      "title": "Data store versioning, listing, and caching",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/versioning-listing-and-caching",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-promo-events",
+      "title": "Experience events and updates",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/experience-events",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-liveops-planning",
+      "title": "LiveOps planning",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/liveops-planning",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

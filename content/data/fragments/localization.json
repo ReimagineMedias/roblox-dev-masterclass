@@ -1,0 +1,37 @@
+{
+  "glossary": [
+    {
+      "id": "localization-table",
+      "term": "Localization table",
+      "short": "A table stored in the cloud for your game with one row per piece of text and one column per language.",
+      "thinkOfItAs": "A phrasebook with a key on every line.",
+      "body": "Columns are Source (required), Context, Example, Key and Location. No two rows may share a Source and Context, and no two may share a Key. Automatic text capture and automatic translation fill it in; manual translations are always shown to players.",
+      "analogy": "phrasebook-keys",
+      "related": ["text-filtering"],
+      "docs": "https://create.roblox.com/docs/production/localization/manual-translations"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "phrasebook-keys",
+      "concept": "The localization table",
+      "says": "A phrasebook with a key on every line",
+      "side": "client",
+      "maps": [
+        { "analogy": "A line in the phrasebook", "real": "One row of the localization table" },
+        { "analogy": "The number beside the line", "real": "The Key that code looks up with FormatByKey" },
+        { "analogy": "The same line in another language", "real": "The column for a supported language" }
+      ],
+      "breaksWhen": "A phrasebook only holds sentences someone wrote in advance, but a game builds sentences while it runs, such as a countdown with a changing number, a player's name or text a player types, none of which are lines in the book",
+      "trueModel": "The table holds the strings you know ahead of time. Dynamic text uses a parameter slot in one entry so each language can place the value. Text players write or names should not go through the table; a real-time translation API exists for generated text and is in early development."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-localization", "title": "Localization", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/localization", "accessed": "2026-11-23" },
+    { "id": "rbx-manual-translations", "title": "Manual translations", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/localization/manual-translations", "accessed": "2026-11-23" },
+    { "id": "rbx-auto-translation", "title": "Automatic translation", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/localization/automatic-translations", "accessed": "2026-11-23" },
+    { "id": "rbx-dynamic-content", "title": "Translate dynamic content", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/localization/translate-dynamic-content", "accessed": "2026-11-23" },
+    { "id": "rbx-realtime-translation", "title": "Automatically translate dynamic content", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/localization/auto-translate-dynamic-content", "accessed": "2026-11-23" },
+    { "id": "rbx-localize-scripting", "title": "Localize with scripting", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/localization/localize-with-scripting", "accessed": "2026-11-23" }
+  ]
+}

@@ -1,0 +1,480 @@
+---
+title: "LiveOps: updates, events, feature flags, migrations"
+module: m11-shipping
+order: 5
+kind: concept
+minutes: 75
+prereqs:
+  - m11-shipping/publishing
+  - m6-data-multiplayer/datastores
+objectives:
+  - Restart only outdated servers, with a delay, and announce it to players with ServerRestartScheduled
+  - Explain why two versions of the game can write one DataStore key, and decide when old servers may stay up
+  - Version a saved profile and migrate it with a chain of small functions that never destroy data
+  - Switch a feature on or off without publishing, using ConfigService, and plan an update cadence and timed events
+summary: Run a Roblox game after launch. Restart servers safely, keep two game versions from corrupting saved data, migrate versioned profiles, flip feature flags with ConfigService, and plan events and an update cadence.
+milestone: m06-drone-wrench
+---
+
+<Step id="friday-update" title="Friday, 17:00, a breaking profile change">
+
+You decide to replace the boolean `speedOwned` with a numeric `speedTier` so players can buy two levels of speed instead of one. You publish. Players are in the game.
+
+Some of those players are in servers that started on Thursday. Those servers still run the old code, which expects a boolean `speedOwned` and knows nothing about `speedTier`. Other players joined a new server a minute ago, which saves `speedTier`. Both versions can write the same key for the same player over the next hour.
+
+That is a LiveOps problem. **LiveOps** is everything you do to a game after launch: updates, events, fixes, balance changes and the ops around them<Cite id="rbx-content-updates" />. The hard part is not shipping a change. It is that old and new versions run side by side.
+
+<Ask id="old-servers" kind="mcq" skills={["live-ops"]} data={{
+  prompt: "You publish a new version at 17:00. A server started at 16:00 still has players. Which code does it run?",
+  options: [
+    "The old version, until the server empties or you restart outdated servers",
+    "The new version, immediately",
+    "Both, mixed in one script",
+    "Neither; it shuts down at 17:00"
+  ],
+  answer: 0,
+  why: [
+    "Publishing leaves running servers alone, so the 16:00 server keeps the old code until it empties or you restart outdated servers.",
+    "Publishing changes only what new servers load, and running servers do not swap code mid-session.",
+    "A server runs a single version of its scripts, and two versions are never mixed in one script.",
+    "A publish never closes a server, and its players stay in it until it empties."
+  ],
+  hint: "Publishing does not touch running servers.",
+  explain: "Players are not removed from old versions when you publish. They move when their server empties, or when you restart outdated servers."
+}} />
+
+</Step>
+
+<Step id="restarts" title="Restarting servers on purpose">
+
+In the Creator Hub, open the game, then Configurations, Server management, choose the place and press **Restart Servers**. A dialog offers two options<Cite id="rbx-update-games" />:
+
+- **Restart only servers with outdated versions.** Servers already on the newest version are left alone. Roblox recommends always choosing this unless your update flow does not depend on the place version.
+- **Delay server restart**, from 1 to 60 minutes. Players get time to finish and leave on their own; this is often called bleeding off.
+
+After you restart, Roblox stops matchmaking into the servers marked for shutdown. Players can still reach them by invite or by joining a friend. When the time comes, each old server's players are sent together to a server on the new version. To shut a game down completely you must also revoke public access.
+
+<Clip src="/media/live-ops/server-management.mp4" poster="/media/live-ops/server-management-poster.jpg" transcript="/media/live-ops/server-management.vtt" title="Server management in the Creator Hub" beats={[
+  { t: 3, do: "Find the restart options in the experience menu before the caption names them." },
+  { t: 9, do: "Say why Restart Servers is disabled in this clip." }
+]}>
+Server management for a private game with no running servers, so nothing can be restarted. Nothing was restarted.
+</Clip>
+
+A delayed restart fires `DataModel.ServerRestartScheduled(restartTime, source, attributes)` on the affected servers. `source` is `DeveloperUpdate` for your restarts and `RobloxMaintenance` when Roblox restarts for infrastructure reasons, and `attributes` carries any note you attached<Cite id="rbx-datamodel-restart" />. Use it to warn players and save their progress.
+
+<Ask id="restart-options" kind="match" skills={["live-ops"]} data={{
+  prompt: "Match each setting to what it does.",
+  pairs: [
+    ["Restart only outdated servers", "Leaves servers on the newest version alone"],
+    ["Delay server restart", "Gives players 1 to 60 minutes to leave first"],
+    ["ServerRestartScheduled", "Tells a server in code that a restart is coming"],
+    ["Revoke public access", "Stops players returning after a full shutdown"]
+  ],
+  hint: "Two are dialog options, one is an event, one is an audience setting.",
+  explain: "The two options trim who restarts and when; the event lets your code react; and shutting a game down for good also needs the public audience turned off."
+}} />
+
+</Step>
+
+<Step id="save-on-close" title="What a server does when it closes">
+
+When a server closes, `game:BindToClose` gives scripts a short window to finish work. The m06 version of Beacon Yard, which wrote its own data code, used it to save every profile and release its session lock. This lesson reads that code because it shows the moving parts plainly:
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="game:BindToClose(function()" end="saveUser(entry.userId, entry.profile, true)" />
+
+Together with a delayed restart this is the safe path: warn players with `ServerRestartScheduled`, let them finish, and rely on the leave and close handlers to save. A crash can skip both, which is why the m06 session lock expired after 45 seconds instead of lasting forever.
+
+From `m10-memory` the game no longer does this by hand. ProfileStore holds the session lock, autosaves every few minutes, and saves on `EndSession` and on shutdown, and a server that asks for a locked profile waits and then takes the lock over. The restart plan above stays the same: the library takes over the saving, not the warning.
+
+<Ask id="what-saves" kind="multi" skills={["live-ops", "datastores"]} data={{
+  prompt: "Which of these save a player's profile in Beacon Yard's m06 data code when a server restarts?",
+  options: [
+    "PlayerRemoving, as players are moved off",
+    "BindToClose, for anyone still in the server",
+    "ServerRestartScheduled, because the event itself saves",
+    "Nothing, because the profile is only saved on a crash"
+  ],
+  answer: [0, 1],
+  hint: "Read the two save paths in DataService.",
+  explain: "In the m06 code the leave handler and BindToClose both call saveUser. ServerRestartScheduled is only a warning; the game does not save from it. At m14, ProfileStore's EndSession on leave and its shutdown save do the same jobs."
+}} />
+
+</Step>
+
+<Step id="two-versions" title="One key, two versions">
+
+Look at what the m06 save writes inside `UpdateAsync`. The `SavedRecord` is a fixed table of four fields (`coins`, `speedOwned`, `sessionJob`, `sessionAt`):
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="dataStore:UpdateAsync" end="end)" />
+
+<Concept analogy="datastore-vault">
+
+The DataStore is a bank vault in another city, and a player's record is one deposit box. Two branches can open the same box. Each puts back whatever it thinks the box should hold.
+
+</Concept>
+
+<Analogy id="datastore-vault" stage="use" />
+
+On `m06`'s hand-written saver, an old server keeps only the four fields it knows (`coins`, `speedOwned`, `sessionJob`, `sessionAt`) and drops anything else on save. From `m10-memory` onward, **ProfileStore** changes half of that story: `session:Reconcile()` only fills missing keys from the template and saves the whole table back, so simply **adding** a new optional field (like `shieldOwned`) is safe across versions while old servers stay up. What still breaks **every** store, including ProfileStore, is **renaming a field** or **changing a field's type or meaning** (such as changing `speedOwned` from a boolean to a `speedTier` number): old servers look for the old key, see it missing or the wrong type, and write a reset or broken value back. Last write wins. Module 15's <XRef to="m15-running-a-hit/incidents" /> spells out the full rollback table for ProfileStore.
+
+A change to a **number** in code, such as `COIN_VALUE` from 5 to 6, is milder: both versions still write a number into `coins`, so the stored shape is the same. The danger on ProfileStore is a **breaking shape change**: a renamed field, a moved field, or a changed type (and on a fixed-table saver like `m06`, even an added field).
+
+<Ask id="shape-or-value" kind="match" skills={["live-ops", "datastores"]} data={{
+  prompt: "Match each change to how risky it is for old servers on ProfileStore.",
+  pairs: [
+    ["COIN_VALUE from 5 to 6", "A gameplay mismatch that can wait for servers to empty"],
+    ["Adding an optional shieldOwned field with a default", "Safe on ProfileStore, because Reconcile preserves unknown keys"],
+    ["Renaming coins to gold, or changing speedOwned to a tier number", "A breaking shape change that needs a two-phase rollout or outdated servers restarted"],
+    ["Renaming BeaconYard_v1 to BeaconYard_v2", "Starts an empty store and leaves live data behind"]
+  ],
+  hint: "ProfileStore preserves unknown keys when adding a field; renaming or changing a type breaks old readers.",
+  explain: "Values can drift for a while, and adding an optional field is safe on ProfileStore because it saves the whole table. Renames and type changes break old servers, and a store rename leaves every existing key behind."
+}} />
+
+</Step>
+
+<Step id="vault-breaks" title="Where the vault picture breaks">
+
+<Analogy id="datastore-vault" stage="break" />
+
+The vault keeps only the last write, so the safe habit is not "lock the box". It is to make every version agree on the box's contents. That is a design rule for the stored record: **old code must be able to read and preserve what new code writes**, and new code must accept every old record.
+
+<Ask id="preserve-unknown" kind="mcq" skills={["live-ops", "datastores"]} data={{
+  prompt: "Which loading strategy lets an old server survive a new field?",
+  options: [
+    "Load the whole record, keep unknown fields as they are, change only the fields you own, save the whole record back",
+    "Load only the fields you know and save those",
+    "Delete unknown fields so the record stays clean",
+    "Ignore the record and write a fresh one"
+  ],
+  answer: 0,
+  why: [
+    "Keeping unknown fields and changing only your own means an old server never erases what newer code added.",
+    "Saving only the known fields drops anything newer code added, which erases that data.",
+    "Deleting unknown fields looks tidy, but it destroys data a newer server may need.",
+    "A fresh record overwrites the player's real progress, so it is never a safe way to save."
+  ],
+  hint: "What must happen to a field the code does not understand?",
+  explain: "Preserving unknown fields stops an old server from erasing a newer one's data. Beacon Yard's claim copies only the four fields it knows, which is why a shape change here needs a restart of outdated servers."
+}} />
+
+</Step>
+
+<Step id="versioned" title="Versioned profiles and migrations">
+
+Give every record a `version` number and keep a chain of small migration functions, one per step. When a profile loads, run it forward from its version to the current one<Cite id="rbx-data-store-best" />. Before pressing Run, predict what `migrate` prints for an unversioned v1 profile and for a v3 profile from a newer server.
+
+<Run id="migrate-profile" expect={`v2 coins=155 speedOwned=true shieldOwned=false
+refused: saved by a newer version`}>
+
+```luau
+local CURRENT = 2
+
+local migrations = {
+	-- version 1 -> 2: add the shield flag, default off
+	[1] = function(profile)
+		profile.shieldOwned = false
+		profile.version = 2
+	end,
+}
+
+local function migrate(profile)
+	local version = profile.version or 1
+	if version > CURRENT then
+		return nil, "saved by a newer version"
+	end
+	while version < CURRENT do
+		migrations[version](profile)
+		version = profile.version
+	end
+	return profile
+end
+
+local loaded = migrate({ coins = 155, speedOwned = true })
+print("v" .. loaded.version .. " coins=" .. loaded.coins .. " speedOwned=" .. tostring(loaded.speedOwned) .. " shieldOwned=" .. tostring(loaded.shieldOwned))
+
+local refused, reason = migrate({ coins = 155, version = 3 })
+print(if refused == nil then "refused: " .. reason else "loaded")
+```
+
+</Run>
+
+Three rules keep migrations safe:
+
+1. **Add, do not rewrite.** A new field gets a default. Renames are two releases: write both, then drop the old one.
+2. **Refuse the future.** A record with a newer version than your code must not be loaded and saved as if it were yours. Beacon Yard's save already refuses to overwrite a record locked by another server; a version number adds the same caution for the shape of the record.
+3. **Keep the key.** Never move to a new data store name to change the shape. Renaming starts an empty store.
+
+Roblox also keeps versioned backups of each key. They expire 30 days after a newer write overwrites them, and the latest version never expires<Cite id="rbx-data-store-versions" />. That is your safety net for a bad migration, so do not wait a month to notice one.
+
+<Ask id="migration-order" kind="order" skills={["live-ops", "datastores"]} data={{
+  prompt: "Order the rollout of a breaking profile shape change (such as renaming speedOwned to speedTier).",
+  items: [
+    "Write the migration and a test: a version 1 record loads as version 2 with the migrated value",
+    "Publish a compatible release that reads both shapes and keeps the new field, while still writing the old shape",
+    "Restart outdated servers and check that none still runs the old code",
+    "Switch on writing the new shape, with a config flag",
+    "In a later release, remove the old-shape code"
+  ],
+  hint: "No old writer may be live when the new shape starts being written.",
+  explain: "The compatible release teaches every server to read both shapes before anyone switches writes. The targeted restart removes old servers that cannot read the new shape. Only then does the flag start writing the new shape, so old and new writers are never live together. Cleanup waits until nothing needs the old shape."
+}} />
+
+</Step>
+
+<Step id="flags" title="Feature flags: change behaviour without publishing">
+
+Restarting is slow and disruptive. For many changes, you want to alter behaviour while servers keep running: turn a feature on for a weekend, raise a drop rate, or switch a broken feature off in a hurry. That is a **feature flag**: a value your code reads that you can change without publishing.
+
+Roblox's built-in tool is **experience configs**. Instead of hard-coding a constant, you read a value from `ConfigService`<Cite id="rbx-configs" />:
+
+```luau
+local ConfigService = game:GetService("ConfigService")
+
+local ok, snapshot = pcall(function()
+	return ConfigService:GetConfigAsync()
+end)
+
+local doubleCoins = ok and snapshot:GetValue("double_coins") == true
+
+if ok then
+	snapshot.UpdateAvailable:Connect(function()
+		snapshot:Refresh()
+	end)
+end
+```
+
+How it works, from the docs<Cite id="rbx-configs" />:
+
+- `ConfigService` is **server-only**. Calling its methods from a client script throws an error.
+- A config is a key with a string, number, boolean or JSON value. It starts **staged**, visible only in Studio test sessions. **Publish now** reaches players in roughly 15 seconds to a minute; **Publish over 15 min** rolls out gradually.
+- A snapshot is a point in time. It does not update by itself: connect `UpdateAvailable` and call `Refresh`.
+- `GetConfigAsync` can throw the first time if it never loaded, so wrap it in `pcall` and keep a default.
+- Use `ConfigService:GetConfigAsync()` for global values shared by everyone on the server. Conditional configs (by country, language, new or returning, and similar attributes) and **Experiments** (14 to 60 days) require `ConfigService:GetConfigForPlayerAsync(player)` instead, because `GetConfigAsync()` does not evaluate per-player targeting or enroll players in experiments<Cite id="rbx-experiments" />.
+- A config does nothing until your code reads it.
+
+Before running the cell below, predict what `coinValue` prints for an empty table, for `double_coins = true`, and for `nil` (a failed config load).
+
+<Run id="flag-default" expect={`5
+10
+5`}>
+
+```luau
+local function coinValue(base, flags)
+	if flags ~= nil and flags.double_coins == true then
+		return base * 2
+	end
+	return base
+end
+
+print(coinValue(5, {}))
+print(coinValue(5, { double_coins = true }))
+print(coinValue(5, nil))
+```
+
+</Run>
+
+Note the shape: a pure function with a safe default. When the config cannot load, the game behaves as normal, not as an event.
+
+<Ask id="flag-fails" kind="mcq" skills={["live-ops"]} data={{
+  prompt: "ConfigService cannot be reached when a new server starts. What should coinValue return?",
+  options: [
+    "The normal value of 5, because the flag defaults to off",
+    "10, to be generous",
+    "An error, so the problem gets noticed",
+    "0, to be safe"
+  ],
+  answer: 0,
+  why: [
+    "A failed flag falls back to normal behaviour, so a config outage never changes the economy.",
+    "A bonus on failure would turn an outage into an unannounced event for every player.",
+    "Throwing an error on a flag lookup would break the game for something players do not see.",
+    "Zero would make coins worth nothing, which is as surprising to players as a bonus."
+  ],
+  hint: "What does a player expect on a normal day?",
+  explain: "A flag that fails open turns an outage into an unannounced event. Default to the normal behaviour."
+}} />
+
+</Step>
+
+<Step id="events" title="Events and an update cadence">
+
+Creator Hub lets you schedule **events** for your game, with a thumbnail, a title, start and end times, and a place; you can have up to 10 ongoing or upcoming events at once. Players can find them on the game page, and you can announce updates to opted-in players with a notification<Cite id="rbx-promo-events" />.
+
+Pair an event with a flag. Schedule "Double Coin Weekend" in the Creator Hub so players see it, and use a config boolean so the weekend starts and ends without a publish.
+
+A **content cadence** is the regular release of small updates: items, maps, quests, pets, variants<Cite id="rbx-content-updates" />. Roblox's guidance is to build content from systems you already have, keep the effort under three weeks per release, and settle into a routine so players come back to see what is new. New systems turn a cadence release into an expansion, which is not sustainable on a short schedule.
+
+Studios put both **events** (temporary activities) and **content updates** (permanent additions) onto one 12-week calendar, naming each beat's target KPI, guardrail, communication channel and QA gate in advance<Cite id="rbx-liveops-planning" />. Start from Beacon Yard's shared sheet: [Download the 12-week LiveOps calendar template (CSV)](/downloads/beacon-yard-12-week-liveops-calendar.csv). Notice that its experiment spans two full quiet weeks (meeting Roblox's 14-day minimum) with no overlapping coin rush. In Module 15, <XRef to="m15-running-a-hit/liveops-calendar" /> builds the full season pipeline around this calendar and wires a config-driven Scrap Rush schedule with server clamp rules.
+
+<Alternatives items={[
+  { name: "Experience configs (ConfigService)", what: "Official key-value flags with staging, gradual rollout, targeting and experiments.", when: "Most flags: event switches, tuning numbers, kill switches.", tradeoffs: "Needs a snapshot refresh in code; each key does nothing until you read it.", link: "https://create.roblox.com/docs/production/configs" },
+  { name: "Attributes set by a server script", what: "A script sets workspace attributes on a timer or date check.", when: "A simple fixed schedule baked into the code.", tradeoffs: "Changing the schedule means publishing and restarting." },
+  { name: "A config DataStore plus MessagingService", what: "Your own flags in a DataStore, with a message telling servers to re-read them.", when: "Studios that built this before ConfigService existed.", tradeoffs: "You maintain the tooling, budgets and rollbacks yourself." },
+  { name: "Publish and restart", what: "Ship the change in a new version.", when: "Anything that is not a simple value or a toggle, such as new content or code fixes.", tradeoffs: "Slow, and old servers linger without a restart." }
+]} />
+
+<Pro>
+
+Professionals ship risky features dark, behind a flag defaulted to off, and flip them after the version is on every server. They write an owner and a removal date for each flag, test both states, version every saved record, keep a rollback plan (restore, publish, restart outdated servers), and put each release's note and ids in the repository. They avoid restarting for values and toggles that a config can change.
+
+</Pro>
+
+<Ask id="which-tool" kind="match" skills={["live-ops"]} data={{
+  prompt: "Match each change to the best tool.",
+  pairs: [
+    ["Turn on Double Coin Weekend for 48 hours", "A config flag"],
+    ["Rename a saved field or change its type", "A migration, a compatible publish, a restart, then the new writes"],
+    ["Warn players that servers will restart in 10 minutes", "ServerRestartScheduled"],
+    ["Rebalance the drone's speed without a restart", "A number in a config"]
+  ],
+  hint: "Flags and numbers can change live. Breaking shape changes need code and a rollout.",
+  explain: "Toggles and tuning values are config territory. Breaking shape changes (renames and type changes) need a migration and a phased rollout. The restart warning is an event your code listens for."
+}} />
+
+</Step>
+
+<Step id="checklist" title="A release you can roll back">
+
+At `m14-ship`, Beacon Yard wires its real event flag (`scrap_rush` and `scrap_rush_multiplier`) in `src/server/FlagService.luau` and pairs it with Jest-Lua tests for both `FlagService` and `DataMigration` (the legacy importer added in `m10-memory`).
+
+<BuildAlong from="m13-art-pass" to="m14-ship" files={["src/server/FlagService.luau", "src/server/CoinService.luau", "src/shared/Config.luau", "unit/specs/FlagService.spec.luau", "unit/specs/DataMigration.spec.luau"]}>
+
+<Do expect="DataMigration.spec.luau passes in Edit mode, proving legacy BeaconYard_v1 records import safely once and never overwrite newer coins.">
+
+Build `test.project.json` on `m14-ship`, open it in Studio Edit mode, and run `unit/run.server.luau` in the command bar. Read the `DataMigration.spec` pass lines alongside `src/server/DataMigration.luau` to verify how old records upgrade with defaults and guards.
+
+</Do>
+
+<Do expect="FlagService.spec.luau passes, proving effectiveMultiplier returns 1 when scrap_rush is off and clamps scrap_rush_multiplier between 1 and Config.EVENT_MAX_MULTIPLIER when on.">
+
+In the same Jest-Lua run, verify the `FlagService.spec` pass lines, then open `src/server/FlagService.luau` and confirm that `FlagService.start` loads `ConfigService:GetConfigAsync()` in its own thread so boot never blocks for 30 seconds in an unpublished place. In Play mode, run `event_flag_start_fast` via `RunGameTests:Invoke()` to prove boot stayed under a second.
+
+</Do>
+
+<Do expect="Studio Play shows boosted coins when scrap_rush is staged true. The playtest suite and FlagService.spec.luau still pass with the flag off.">
+
+Create the `scrap_rush` (boolean) and `scrap_rush_multiplier` (number) configs in the Creator Hub, leave them staged, and test in Studio.
+
+</Do>
+
+<Do expect="A restart note exists in your release notes: outdated servers only, delayed 10 minutes, with a ServerRestartScheduled message in chat.">
+
+Write the restart plan for the release: which option, which delay, and what players see.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="release-day" kind="mcq" skills={["live-ops"]} data={{
+  prompt: "You ship a release that renames a saved profile field and adds a Double Coin flag. Which action cannot wait for servers to empty?",
+  options: [
+    "Restarting outdated servers before switching on the new writes, because old code cannot read the renamed field",
+    "Turning the Double Coin flag on",
+    "Updating the store description",
+    "Posting the update announcement"
+  ],
+  answer: 0,
+  why: [
+    "Old servers do not understand the renamed field and can reset or corrupt it, so outdated servers have to restart as part of the rollout.",
+    "The flag does not depend on server versions, so it can go on whenever you choose.",
+    "A store description change does not touch any server code or data.",
+    "An announcement is communication only, so it can follow whenever servers catch up."
+  ],
+  hint: "Which of these involves two versions writing incompatible shapes to one key?",
+  explain: "Only the breaking shape change needs old code gone before new writes begin. The flag, the description and the announcement are independent of server versions."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="liveops-classify" level={1} start="m06-drone-wrench" criteria={[
+  "Five changes classified as value change, additive ProfileStore field, or breaking shape change",
+  "For each breaking shape change, the rollout and restart option you would choose"
+]} hints={[
+  "Compare how m06's fixed 4-field saver and ProfileStore handle a new optional field versus a rename or type change.",
+  "A number can drift; a renamed field or changed type breaks old readers on every store."
+]}>
+
+Classify these for a ProfileStore game: `COIN_VALUE` to 6, a new optional `shieldOwned` field, renaming `speedOwned` to `speedTier` (number), changing `DRONE_SPEED`, and renaming the data store.
+
+</Challenge>
+
+<Challenge id="liveops-flag" level={2} start="m06-drone-wrench" criteria={[
+  "A coinValue function that defaults to the normal value when the flag is missing or the config failed",
+  "A test for each of: flag true, flag false, no config",
+  "No change to Config.COIN_VALUE"
+]} hints={[
+  "Keep the function pure, taking the flags table as an argument.",
+  "A missing table is nil, not an empty table."
+]}>
+
+Write the Double Coin flag as a pure function with tests.
+
+</Challenge>
+
+<Ask id="migrate-future" kind="mcq" skills={["live-ops", "datastores"]} data={{
+  prompt: "An old server loads a profile whose version is 3, but its own code only knows version 2. What should it do?",
+  options: [
+    "Refuse to load or save it, so it cannot erase fields it does not understand",
+    "Load it and save it back with version 2",
+    "Delete the unknown fields",
+    "Reset the player to a blank profile"
+  ],
+  answer: 0,
+  why: [
+    "A version 3 record belongs to newer code, so version 2 code refuses to load or save it and cannot damage it.",
+    "Saving it back as version 2 would drop the fields version 2 does not understand.",
+    "Deleting the unknown fields is data loss, which is the exact harm the old server must avoid.",
+    "A blank profile throws away the player's progress when the real record is safe in the store."
+  ],
+  hint: "Which option can lose data?",
+  explain: "A record from a newer version belongs to newer code. Treat it as read-only for the old server, or keep the player out, rather than overwrite it."
+}} />
+
+<Challenge id="live-ops" level={3} start="m06-drone-wrench" test="live-ops" criteria={[
+  "safeToLeaveOldServers is true only when the old and new field sets are the same set of names",
+  "Order does not matter, an added or dropped field is false, and an empty list is false",
+  "challenges/live-ops.luau prints TEST PASS for all six cases"
+]} hints={[
+  "Count the names, then check every new name appears in the old list.",
+  "The current fields are coins, speedOwned, sessionJob and sessionAt."
+]}>
+
+Decide when old servers can stay up for `m06`'s fixed-table saver in `challenges/live_ops_work.luau` (where any added or dropped key breaks the four-field copy). Grade the change on `m14-ship`: press Play and run this in the server command bar.
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("live-ops")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Publishing does not move running servers. Restart only outdated servers, with a delay, and warn players with ServerRestartScheduled.",
+  "ProfileStore preserves unknown keys when you add a new optional field, while renames and type changes break old servers on every store. Roll out breaking shape changes in two phases: a compatible release, a restart of old servers, then the new writes. Version profiles, migrate forward, refuse the future and never rename the store.",
+  "Use ConfigService flags with safe defaults for toggles and tuning; keep a cadence of small releases and a rollback plan."
+]} analogies={["datastore-vault"]} review={["old-servers", "shape-or-value", "preserve-unknown", "flag-fails", "release-day"]} next="m11-shipping/exploit-ops" />
+
+<Narration>
+
+You replace the speedOwned boolean with a numeric speedTier so players can buy two levels of speed. You publish on a Friday afternoon. Players are in the game. What happens?
+
+Servers that started on Thursday keep running the old code until they empty or you restart them. So for a while, two versions of your game are saving the same player's record. With ProfileStore, simply adding a new optional field is safe because Reconcile preserves unknown keys. Renaming a field or changing its type still breaks every store: old servers expect the old key or type and save a broken record back. On a fixed-table saver like m06, even an added field gets dropped. The vault keeps only the last write.
+
+So roll out breaking shape changes in two phases. First publish a version that can read both shapes while still writing the old one, and restart the old servers. Only then switch on writing the new shape. Give every profile a version number. Write one small migration for each step, and run them forward when a profile loads. Add fields with defaults. Never rename the store. If a record is newer than your code, refuse to touch it.
+
+Then clear out the old code. In the Creator Hub, restart only outdated servers, with a delay so players can finish. Your code can listen for ServerRestartScheduled to warn them. Saves happen on leave and on close.
+
+For toggles, skip the restart. Read a flag from ConfigService, with a safe default if it cannot load. Double Coin Weekend becomes a switch, not a publish.
+
+Finally, keep a rhythm. Small updates, on a 12-week calendar, with a rollback plan: restore, publish, restart outdated servers.
+
+</Narration>
+
+</Step>

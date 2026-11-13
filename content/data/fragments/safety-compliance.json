@@ -1,0 +1,163 @@
+{
+  "glossary": [
+    {
+      "id": "content-ratings",
+      "term": "Content ratings",
+      "short": "The ratings a game gets from the content ratings questionnaire: IARC ratings by region and a Roblox content maturity rating.",
+      "thinkOfItAs": "The label on a film poster that decides who the cinema lets in.",
+      "body": "Roblox requires ratings before the public can play a game. The Roblox rating (Minimal, Mild, Moderate, Content May Vary or Restricted) sets the youngest account tier allowed in. Answers must follow the most mature content a player can meet, and must be updated when an update changes them. Earlier announcements called the form the Maturity and Compliance Questionnaire.",
+      "analogy": "age-rating-poster",
+      "related": [
+        "policy-service"
+      ],
+      "docs": "https://create.roblox.com/docs/production/promotion/content-ratings"
+    },
+    {
+      "id": "policy-service",
+      "term": "PolicyService",
+      "short": "A service that tells a server which regulated features each player may use, based on location, age group and platform.",
+      "thinkOfItAs": "A door sign that changes for each visitor.",
+      "body": "GetPolicyInfoForPlayerAsync returns booleans such as ArePaidRandomItemsRestricted and IsPaidItemTradingAllowed. It yields and can fail, so wrap it in pcall and fail closed: a missing answer means the feature stays off.",
+      "related": [
+        "content-ratings",
+        "pcall"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/PolicyService"
+    },
+    {
+      "id": "dmca",
+      "term": "DMCA",
+      "short": "The US Digital Millennium Copyright Act, which gives rights holders a notice and takedown process for infringing content.",
+      "thinkOfItAs": "A formal complaint slip that can take a file off the shelf, with a formal reply slip to contest it.",
+      "body": "A valid copyright notice makes Roblox remove content. The uploader may send a counter notice, and Roblox generally restores the content within 14 business days unless the reporter shows they have filed a lawsuit. Knowingly false notices are illegal. This is general information, not legal advice.",
+      "related": [
+        "content-ratings"
+      ],
+      "docs": "https://create.roblox.com/docs/production/publishing/ip-guidelines"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "age-rating-poster",
+      "concept": "Content ratings",
+      "says": "The rating label on a film poster",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The film board prints one label",
+          "real": "The questionnaire produces one rating for the game"
+        },
+        {
+          "analogy": "The cinema checks the label at the door",
+          "real": "Roblox only lets in account tiers the rating allows"
+        },
+        {
+          "analogy": "A film cut for another country",
+          "real": "IARC ratings show by region and PolicyService changes features per player"
+        }
+      ],
+      "breaksWhen": "A poster is printed once and never checked again, but Roblox audits answers against reports and moderator findings, so an update that adds content can make an old answer wrong, and the same game may need to behave differently for different players",
+      "trueModel": "The questionnaire answers describe the most mature content a player can reach. They must be updated whenever an update changes them. Features that depend on the individual player are gated in code with PolicyService, and a missing answer keeps the feature off."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-content-ratings",
+      "title": "Content ratings",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/content-ratings",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-kids-select",
+      "title": "Roblox Kids and Select",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/kids-and-select",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-safety",
+      "title": "How you can help us make Roblox safer",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/safety",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-policyservice",
+      "title": "PolicyService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/PolicyService",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-social-links",
+      "title": "Social media links",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/promotion/social-media-links",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-ip",
+      "title": "Intellectual Property Guidelines",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/ip-guidelines",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-rights-manager",
+      "title": "Rights Manager",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/rights-manager",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-community-standards",
+      "title": "Roblox Community Standards",
+      "publisher": "Roblox",
+      "url": "https://about.roblox.com/community-standards",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-age-restricted",
+      "title": "Age-Restricted Content on Roblox",
+      "publisher": "Roblox Support",
+      "url": "https://en.help.roblox.com/hc/en-us/articles/15869919570708-Age-Restricted-Content-on-Roblox",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-unrated",
+      "title": "Important Updates: Unrated Experiences and Changes to Experience Pages",
+      "publisher": "Roblox DevForum",
+      "url": "https://devforum.roblox.com/t/important-updates-unrated-experiences-and-changes-to-experience-pages/3899317",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-questionnaire",
+      "title": "Updates to Our Maturity & Compliance Questionnaire",
+      "publisher": "Roblox DevForum",
+      "url": "https://devforum.roblox.com/t/updates-to-our-maturity-compliance-questionnaire/3860056",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-moderation",
+      "title": "Updates to Content Maturity and Compliance Moderation Policies",
+      "publisher": "Roblox DevForum",
+      "url": "https://devforum.roblox.com/t/updates-to-content-maturity-and-compliance-moderation-policies/3709028",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "df-kids-select",
+      "title": "Roblox Kids and Select Global Launch: Upcoming Updates to Eligibility, Ads Manager, and Expedited Review",
+      "publisher": "Roblox DevForum",
+      "url": "https://devforum.roblox.com/t/roblox-kids-and-select-global-launch-upcoming-updates-to-eligibility-ads-manager-and-expedited-review/4685717",
+      "accessed": "2026-11-23"
+    },
+    {
+      "id": "rbx-players-ban-api",
+      "title": "Players:BanAsync",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Players#BanAsync",
+      "accessed": "2026-11-23"
+    }
+  ]
+}

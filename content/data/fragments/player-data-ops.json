@@ -1,0 +1,39 @@
+{
+  "citations": [
+    {
+      "id": "rbx-data-stores-manager",
+      "title": "Data Stores Manager",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/data-stores-manager",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-cloud-entry",
+      "title": "DataStoreEntry (Open Cloud reference)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud/reference/DataStoreEntry",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-rtbf-creators",
+      "title": "RTBF and creators",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/RTBF-and-creators",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-rtbf-webhook",
+      "title": "Automate right to erasure using webhooks",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud/webhooks/automate-right-to-erasure",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-rtbf-data-stores",
+      "title": "Data store right to be forgotten (RTBF)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/cloud-services/data-stores/right-to-be-forgotten",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

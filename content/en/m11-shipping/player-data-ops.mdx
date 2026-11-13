@@ -1,0 +1,524 @@
+---
+title: "Player data operations: support, restores and erasure"
+module: m11-shipping
+order: 3
+kind: concept
+minutes: 70
+prereqs:
+  - m11-shipping/safety-compliance
+  - m6-data-multiplayer/profilestore
+  - m9-pro-workflow/ecosystem-tools
+  - m9-pro-workflow/deploy
+objectives:
+  - Find a player's ProfileStore entry in the Data Stores Manager, read its version history and know which versions Roblox keeps
+  - Restore lost progress with a Lune tool that merges an old revision into the current profile, refuses while a server holds it, and keeps the entry's users
+  - Set up right-to-erasure deletion for every key named after a user, and handle the webhook for data the templates cannot reach
+  - Decide what player data a game may keep, log and send off Roblox, and when to ask a professional
+summary: Run player data support for a live Roblox game with Beacon Yard, from a lost-coins ticket through the Data Stores Manager, entry versions and a safe Lune restore tool, to right-to-erasure templates, the erasure webhook and the privacy rules for player data.
+milestone: m14-ship
+---
+
+<Narration>
+
+A support ticket arrives. A player had two hundred and forty coins yesterday, and today they have three. They are upset, and they are probably right.
+
+First, find their data. Beacon Yard keeps each profile in one data store entry, named Player and their user id. The Data Stores Manager in Creator Hub shows that entry, its value, and its version history. Roblox keeps one version per hour, the last write in that hour, for thirty days after it is replaced. So the version you want is the last good hour before the incident.
+
+Do not just press revert on the whole profile. A profile is more than coins. It holds purchase ids that stop a receipt paying twice, and a flag that stops old coins being imported again. Reverting everything takes those back too. A safer restore takes the old profile and merges it in: the higher coins, everything bought since, nothing taken away. And it never writes while a server holds the profile, because that server's next save would undo the fix.
+
+The other kind of request is the opposite: delete everything. When a player asks Roblox to erase their account, Roblox tells you, and you must delete their personal data. Templates let Roblox delete every key named after the user for you. Anything else, like old receipt rows, needs your own webhook or a sweep.
+
+Finally, collect less. Keep gameplay data, not chat, names or anything a player should not share. This lesson is not legal advice.
+
+</Narration>
+
+<Step id="ticket" title="A lost-coins ticket">
+
+The message reads: "I had 240 coins yesterday and now I have 3. I didn't buy anything." Beacon Yard at `m14-ship` keeps everything a player owns in one ProfileStore profile: `coins`, `speedOwned`, `legacyImported`, `onboardingStep` and `recentPurchaseIds`. It lives in the data store `BeaconYard_v2` under the key `Player_<UserId>`, wrapped in ProfileStore's envelope (`Data` for those fields, `MetaData` for ProfileStore's own bookkeeping).
+
+Support work starts with evidence, not with a gift. Adding 237 coins from an admin command feels kind, but it hides whatever went wrong, and it pays out again for every player who learns the trick of asking.
+
+<Ask id="first-step" kind="mcq" skills={["datastores", "live-ops"]} data={{
+  prompt: "What should the person handling the ticket do first?",
+  options: [
+    "Open the player's Player_<UserId> entry in BeaconYard_v2 and read its version history",
+    "Add 237 coins with an admin command and close the ticket",
+    "Ask the player for their password so you can log in and check",
+    "Delete the profile so it starts fresh"
+  ],
+  answer: 0,
+  why: [
+    "The entry's versions show when the coins changed, which tells you whether to restore and from when.",
+    "A gift without evidence can pay a false claim and hides a bug that may hit other players.",
+    "Never ask for a password. Users may not share passwords or tokens, and you never need them.",
+    "Deleting the profile throws away the 3 coins and everything else they own."
+  ],
+  hint: "Where is the history of their coins?",
+  explain: "The data store keeps versions of the entry. Read them first: they show whether the coins really dropped, when, and what to restore."
+}} />
+
+</Step>
+
+<Step id="manager" title="Find the key in the Data Stores Manager">
+
+The **Data Stores Manager** is in Creator Hub: pick the game, then **Configurations**, then **Data stores manager**. It lists your data stores with their size and key count. Select one to list its keys, filter them with a prefix that starts with the scope name (Beacon Yard uses the default scope, `global`), and open a key to see its value, metadata, version history, status and last update<Cite id="rbx-data-stores-manager" />.
+
+<Shot id="profile-versions" src="/media/player-data-ops/profile-versions.webp" app="Creator Hub (illustration)" hotspots="/media/player-data-ops/profile-versions.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: the Data Stores Manager with BeaconYard_v2 open, one Player key selected, its ProfileStore Data and MetaData objects, and two UTC-hour versions selected for Compare versions.">
+One profile entry, its ProfileStore envelope and its versions. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+Pick a version and press **Compare versions** to see it beside the current value. **Revert** writes a new version with the old value. The game owner has full access. In a group game, each role gets only what it needs: viewing the page, deleting keys, deleting whole data stores, or full access<Cite id="rbx-data-stores-manager" />. Give support staff the view role. Only the person who restores needs more.
+
+<Ask id="manager-role" kind="mcq" skills={["datastores", "team-workflow"]} data={{
+  prompt: "A new support volunteer joins Beacon Yard's group. They answer tickets and confirm what happened. Which Data Stores Manager access fits?",
+  options: [
+    "View only",
+    "Delete keys",
+    "Delete data stores",
+    "Full access, so they never get stuck"
+  ],
+  answer: 0,
+  why: [
+    "Reading values and comparing versions is all a ticket needs at first. Restores go to someone trusted with writes.",
+    "Deleting keys is a destructive power that confirming a ticket never needs.",
+    "Deleting a whole data store could wipe every player's profile.",
+    "Full access gives a volunteer the power to change or delete any player's data."
+  ],
+  hint: "Least privilege: what does the job need?",
+  explain: "Support reads; one trusted person writes. The same least-privilege rule applies to API keys."
+}} />
+
+</Step>
+
+<Step id="versions" title="Which versions Roblox keeps">
+
+Versions are not a full history. Roblox makes a versioned backup from the first write to a key in each UTC hour, and later writes in the same hour overwrite it. So each hour keeps only the last value written in it. A backup expires 30 days after a newer write replaces it, and the latest version never expires<Cite id="rbx-data-store-versions" />. ProfileStore saves while the player is online and when they leave, so one evening of play leaves one version per hour.
+
+Here is the player's day, in UTC. Run it to see what survived.
+
+<Run id="hourly-versions" expect={`13:00 hour keeps the 13:55 write: 240 coins
+14:00 hour keeps the 14:25 write: 3 coins`}>
+
+```luau
+-- Saves of Player_<id> on one day, in UTC, with the coins after each save.
+local writes = {
+	{ at = "13:05", coins = 230 },
+	{ at = "13:35", coins = 240 },
+	{ at = "13:55", coins = 240 },
+	{ at = "14:05", coins = 245 },
+	{ at = "14:20", coins = 3 },
+	{ at = "14:25", coins = 3 },
+}
+
+-- One version per UTC hour: a later write in the same hour replaces it.
+local kept, hours = {}, {}
+for _, write in writes do
+	local hour = string.sub(write.at, 1, 2)
+	if kept[hour] == nil then
+		table.insert(hours, hour)
+	end
+	kept[hour] = write
+end
+
+for _, hour in hours do
+	print(string.format("%s:00 hour keeps the %s write: %d coins", hour, kept[hour].at, kept[hour].coins))
+end
+```
+
+</Run>
+
+<Ask id="best-restore" kind="number" skills={["datastores"]} data={{
+  prompt: "The coins broke at 14:20. What is the highest coin value you can restore from these versions?",
+  answer: 240,
+  unit: "coins",
+  hint: "Which hour's version holds a value from before 14:20?",
+  explain: "The 14:00 hour's version holds the 14:25 write (3 coins), so the 245 from 14:05 is gone. The last good version is the 13:00 hour's, with 240. Hourly versions are a safety net, not a full history."
+}} />
+
+For updates that change how data is saved, there is a stronger net: the Snapshot Data Stores Open Cloud API takes a snapshot of every data store in the game, once a day. Take one right before such an update ships, and nothing written before it can be overwritten by the update's bugs<Cite id="rbx-data-store-versions" />.
+
+</Step>
+
+<Step id="revert-trap" title="Why a whole revert is the wrong fix">
+
+**Revert** puts back the whole entry: every field of `Data`, and ProfileStore's `MetaData` too. For a profile, that takes things away.
+
+- A Speed upgrade bought after 13:55 disappears.
+- Purchase ids recorded after 13:55 leave `recentPurchaseIds`, the list that stops a redelivered receipt from paying twice.
+- If the old version predates the import of the player's `BeaconYard_v1` record, `legacyImported` goes back to `false`, and the next session imports those old coins a second time.
+- The old `MetaData` may still name a server session that ended long ago.
+
+<Analogy id="session-lock-signout" stage="use" />
+
+The restore has a second trap. ProfileStore's sign-out sheet is `MetaData.ActiveSession`: it holds a table while a server has the profile, and it is empty once the session ends. If a tool writes the entry while the player is still in a server, that server's next save overwrites the restore with the broken values it holds in memory.
+
+<Analogy id="session-lock-signout" stage="break" />
+
+<Ask id="sheet-break" kind="mcq" skills={["datastores", "open-cloud"]} data={{
+  prompt: "Your Lune tool writes the restored profile through Open Cloud while the player is still playing. What stops the write?",
+  options: [
+    "Nothing, unless the tool itself reads MetaData.ActiveSession and refuses",
+    "ProfileStore blocks every write from outside the game",
+    "Open Cloud refuses to write a key that a server is using",
+    "The Data Stores Manager locks the key while it is open"
+  ],
+  answer: 0,
+  why: [
+    "The session lock is only a field. It works because every writer checks it, so an outside tool must check it too.",
+    "ProfileStore runs inside game servers. It never sees an Open Cloud request.",
+    "Open Cloud knows nothing about ProfileStore's session field, so it writes whatever you send.",
+    "The Manager does not lock keys, and the tool does not use the Manager anyway."
+  ],
+  hint: "Who enforces the sign-out sheet?",
+  explain: "Nobody enforces it. A tool that does not read ActiveSession writes over a live session, and that server's next save puts the broken values back."
+}} />
+
+</Step>
+
+<Step id="restore-tool" title="A restore tool that merges">
+
+The safe restore is a merge, done only while no server holds the profile. Keep the higher coins, keep Speed if either copy has it, keep `legacyImported` if either is true, keep the furthest onboarding step, and keep every purchase id from both copies, each once, at most 50. Those rules are pure functions, so they live in the challenge file `challenges/work/data_ops.luau` and the tool requires the same module.
+
+The Open Cloud data stores API has what the tool needs<Cite id="rbx-cloud-entry" />:
+
+| Step | Request | Scope |
+|---|---|---|
+| List revisions | `GET .../entries/Player_<id>:listRevisions` | `universe-datastores.versions:list` |
+| Read an old revision | `GET .../entries/Player_<id>@<revisionId>` | `universe-datastores.objects:read` |
+| Write the merge | `PATCH .../entries/Player_<id>` | `universe-datastores.objects:update` |
+
+Two details from the reference matter. A PATCH replaces the whole entry: if you leave out `users` or `attributes`, they are cleared, so send back the ones you read. And send the `etag` you read, so a write that raced yours fails instead of being overwritten<Cite id="rbx-cloud-entry" />. The `users` list is where `DataService` tags the entry with the player when their session starts:
+
+<Source file="game/src/server/DataService.luau" at="m14-ship" start="session:AddUserId(player.UserId)" end="session:Reconcile()" />
+
+```luau
+-- tools/restore.luau
+--   lune run tools/restore list 12345 2026-11-20T14:20:00Z
+--   lune run tools/restore apply 12345 <revisionId>
+local net = require("@lune/net")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+local DataOps = require("../challenges/work/data_ops")
+
+local apiKey = process.env.ROBLOX_API_KEY
+local universeId = process.env.ROBLOX_UNIVERSE_ID
+assert(apiKey and universeId, "Set ROBLOX_API_KEY and ROBLOX_UNIVERSE_ID first.")
+local command, userId, arg = process.args[1], process.args[2], process.args[3]
+assert(tonumber(userId) and arg, "Usage: list <userId> <incident> | apply <userId> <revisionId>")
+
+local entry = "https://apis.roblox.com/cloud/v2/universes/" .. universeId
+	.. "/data-stores/BeaconYard_v2/entries/Player_" .. userId
+
+local function call(method: string, url: string, body: any?)
+	local response = net.request({
+		url = url,
+		method = method,
+		headers = { ["x-api-key"] = apiKey, ["content-type"] = "application/json" },
+		body = if body then serde.encode("json", body) else nil,
+	})
+	assert(response.ok, "HTTP " .. response.statusCode .. ": " .. response.body)
+	return serde.decode("json", response.body)
+end
+
+if command == "list" then
+	local revisions = call("GET", entry .. ":listRevisions?maxPageSize=100").dataStoreEntries or {}
+	for _, r in revisions do
+		print(r.revisionCreateTime, r.revisionId, r.state)
+	end
+	print("Restore from:", DataOps.pickRevision(revisions, arg) or "nothing before the incident")
+elseif command == "apply" then
+	local current = call("GET", entry)
+	assert(DataOps.canWrite(current.value), "A server holds this profile. Ask the player to leave, then retry.")
+	local old = call("GET", entry .. "@" .. arg)
+	local value = table.clone(current.value)
+	value.Data = DataOps.restoredData(current.value.Data, old.value.Data)
+	call("PATCH", entry, {
+		value = value,
+		users = current.users,
+		attributes = current.attributes,
+		etag = current.etag,
+	})
+	print("Restored: " .. value.Data.coins .. " coins")
+end
+```
+
+<Ask id="patch-users" kind="mcq" skills={["open-cloud", "datastores"]} data={{
+  prompt: "A teammate trims the PATCH body to just { value = value }. What changes for Beacon Yard?",
+  options: [
+    "The entry's users list is cleared, so the player is no longer tagged on their own profile",
+    "Nothing; Open Cloud keeps fields you leave out",
+    "The write fails because etag is required",
+    "ProfileStore rejects the profile on the next join"
+  ],
+  answer: 0,
+  why: [
+    "The reference says partial updates are unsupported, and users or attributes left out of a value update are cleared. AddUserId's tag goes with them.",
+    "Leaving fields out clears them on this endpoint. It is not a partial update.",
+    "The etag protects against a race, but the reference does not make it required.",
+    "ProfileStore reads Data and MetaData from the value. The lost tag does not stop it loading."
+  ],
+  hint: "Read the PATCH notes in the step above.",
+  explain: "Send back users and attributes with every value update. The user tag is what ties the entry to the player for data requests."
+}} />
+
+</Step>
+
+<Step id="erasure" title="Right to erasure: delete what is theirs">
+
+The opposite ticket also comes. Privacy laws give people a **right to be forgotten**: when someone asks Roblox to delete their account, Roblox notifies the creators of games they played, so those creators can delete personal data they no longer need<Cite id="rbx-rtbf-creators" />. Roblox's docs treat data broadly: if a piece of data can be traced back to a user, it may be personal data, and they give user ids as an example<Cite id="rbx-rtbf-creators" /><Cite id="rbx-rtbf-webhook" />. Roblox sends you a message each day listing the requests that need action, and you stay responsible for deleting everything they cover.
+
+**Deletion templates** do most of it for you. You list where user data lives with a `{UserId}` token, and when Roblox processes a request it deletes the matching keys. A game can have up to 100 templates. The user id must be part of the data store name, key or scope, in a fixed pattern, in a standard or an ordered data store. The token is case-sensitive, and the scope defaults to `global`. Set them up in the Data Stores Manager's **RTBF Deletion** tab, or with the Configs API<Cite id="rbx-rtbf-data-stores" />.
+
+<Diagram id="erasure-paths" title="Where an erasure request reaches" desc="An erasure request box on the left splits into two paths: Roblox's deletion templates remove the three keys named after the user, and your webhook removes the r_ receipt rows that templates cannot match." width={480} height={200} caption="Templates match key names; anything else is your webhook's job.">
+<Node id="req" x={10} y={70} w={120} h={60} side="shared" label="Erasure request" sub="one UserId" />
+<Node id="tpl" x={200} y={10} w={130} h={60} side="data" label="Templates" sub="Roblox deletes" />
+<Node id="hook" x={200} y={130} w={130} h={60} side="server" label="Your webhook" sub="you delete" />
+<Node id="keys" x={350} y={10} w={120} h={60} side="data" label="Three keys" sub="named after the user" />
+<Node id="rows" x={350} y={130} w={120} h={60} side="server" label="r_ rows" sub="PlayerId in value" />
+<Edge from="req" to="tpl" side="data" />
+<Edge from="req" to="hook" side="server" />
+<Edge from="tpl" to="keys" side="data" />
+<Edge from="hook" to="rows" side="server" />
+</Diagram>
+
+<Ask id="templates" kind="multi" skills={["datastores", "safety-compliance"]} data={{
+  prompt: "Which Beacon Yard keys can a deletion template reach?",
+  options: [
+    "Player_<UserId> in BeaconYard_v2 (the profile)",
+    "<UserId> in BeaconYard_v1 (the old record from m09)",
+    "<UserId> in the ordered store BeaconYard_BestMatch (the leaderboard)",
+    "r_<purchaseId> rows in BeaconYard_v1, which store PlayerId inside the value"
+  ],
+  answer: [0, 1, 2],
+  hint: "A template matches names, not values.",
+  explain: "The first three keys contain the user id in a fixed pattern, so Player_{UserId}, {UserId} and {UserId} (ordered) cover them. The r_ rows are keyed by purchase id; the user id is only in the value, so no template can find them."
+}} />
+
+</Step>
+
+<Step id="webhook" title="The erasure webhook, for what templates miss">
+
+For data a template cannot match, add a webhook: **Configurations**, then **Webhooks**, with the **Right to Erasure Request** trigger. Roblox posts JSON with `NotificationId`, `EventType` (`RightToErasureRequest`), `EventTime` and an `EventPayload` holding the `UserId` and `GameIds`, the start place ids of the games involved<Cite id="rbx-cloud-webhooks" /><Cite id="rbx-rtbf-webhook" />. Your endpoint must answer with a 2xx within 5 seconds, Roblox retries a failed delivery 5 times, and the same `NotificationId` twice is a duplicate. With a secret set, verify the `roblox-signature` header first and reject old timestamps; Roblox's sample uses a 300-second window<Cite id="rbx-cloud-webhooks" />.
+
+Beacon Yard's handler deletes the user's `r_` rows. The checks before it are pure, so run them here:
+
+<Run id="erasure-parse" expect={`real request: 777
+other game: nil
+test response: nil
+bad id: nil`}>
+
+```luau
+local START_PLACES = { 4100 } -- your start place id
+
+local function userToErase(payload)
+	if payload.EventType ~= "RightToErasureRequest" then
+		return nil
+	end
+	local body = payload.EventPayload
+	if type(body) ~= "table" or type(body.UserId) ~= "number" then
+		return nil
+	end
+	if body.UserId < 1 or body.UserId % 1 ~= 0 or type(body.GameIds) ~= "table" then
+		return nil
+	end
+	for _, gameId in body.GameIds do
+		if table.find(START_PLACES, gameId) then
+			return body.UserId
+		end
+	end
+	return nil
+end
+
+local real = { EventType = "RightToErasureRequest", EventPayload = { UserId = 777, GameIds = { 9900, 4100 } } }
+local other = { EventType = "RightToErasureRequest", EventPayload = { UserId = 777, GameIds = { 9900 } } }
+local sample = { EventType = "SampleNotification", EventPayload = { UserId = 1 } }
+local broken = { EventType = "RightToErasureRequest", EventPayload = { UserId = 7.5, GameIds = { 4100 } } }
+
+print("real request: " .. tostring(userToErase(real)))
+print("other game: " .. tostring(userToErase(other)))
+print("test response: " .. tostring(userToErase(sample)))
+print("bad id: " .. tostring(userToErase(broken)))
+```
+
+</Run>
+
+<Ask id="duplicate-notification" kind="mcq" skills={["open-cloud", "safety-compliance"]} data={{
+  prompt: "Your endpoint took 7 seconds to delete the rows, so Roblox sent the same notification again. What should the second delivery do?",
+  options: [
+    "See the NotificationId was already handled and answer 2xx at once",
+    "Delete again and answer after the work finishes",
+    "Answer with an error so Roblox stops sending",
+    "Ignore it without answering"
+  ],
+  answer: 0,
+  why: [
+    "The docs say a repeated NotificationId is a duplicate. Recording handled ids makes the retry harmless, and a quick 2xx ends the retries.",
+    "Doing slow work before answering is what caused the retry. Answer quickly and do the work after.",
+    "An error makes Roblox retry, up to 5 times, and then treat the URL as broken.",
+    "No answer counts as a failure, so Roblox retries."
+  ],
+  hint: "Which field marks a duplicate, and what ends the retries?",
+  explain: "Store handled NotificationIds, answer 2xx within 5 seconds, and do slow deletions after replying. A retry then costs nothing."
+}} />
+
+</Step>
+
+<Step id="privacy" title="What you may keep, log and send">
+
+This section is not legal advice. Privacy law differs by country, and children's data gets extra protection in many places. If your game will store anything beyond gameplay data, ask a professional before you build it. What follows is what Roblox's own rules say, and what a careful team does anyway.
+
+- **Collect only gameplay data.** Beacon Yard's profile holds coins, an upgrade, a flag, a funnel step and purchase ids. Nothing in it describes the person.
+- **Never ask players for personal information.** Depending on their age, users may be barred from sharing or requesting email addresses, phone numbers, home addresses, full names, passwords and handles outside Roblox, so a game must not ask<Cite id="rbx-community-standards" />.
+- **No profiles for advertisers.** You may not share personally identifiable engagement data with advertisers, build personalized activity profiles of users, or personalize ads for anyone under 18<Cite id="rbx-community-standards" />.
+- **Logs are data too.** A strike log or support note that holds a user id is personal data that an erasure request covers. Keep chat text, display names and free-form notes about a person out of logs, and delete old logs on a schedule.
+- **Data you send off Roblox is still yours to delete.** A round summary posted to your own server keeps the same duty: send only what you need, and delete it when an erasure request arrives<Cite id="rbx-rtbf-creators" />.
+
+<Ask id="support-log" kind="multi" skills={["safety-compliance"]} data={{
+  prompt: "Which may go into Beacon Yard's support log for the lost-coins ticket?",
+  options: [
+    "The ticket id, the user id and the revision restored",
+    "Coins before and after the restore",
+    "The player's email address, so you can follow up",
+    "A copy of the player's chat messages from that session"
+  ],
+  answer: [0, 1],
+  hint: "Keep what explains the fix. Leave out what describes the person.",
+  explain: "The ticket, the user id, the revision and the coin values explain the restore, and all of them are deleted with the rest if an erasure request arrives. An email address is information a game must not request, and chat logs are personal content the ticket does not need."
+}} />
+
+</Step>
+
+<Step id="choices" title="Which restore, when">
+
+<Alternatives items={[
+  { name: "Data Stores Manager Revert", what: "Writes an old version of the whole entry back as a new version.", when: "Simple records with one field, or a whole store you broke in one update.", tradeoffs: "Puts back every field, including ProfileStore's MetaData; no merge, no live-session check.", link: "https://create.roblox.com/docs/cloud-services/data-stores/data-stores-manager" },
+  { name: "Open Cloud restore tool", what: "A Lune or Node script that reads a revision and writes a merge.", when: "Profiles, repeat tickets, anything a second person should be able to run the same way.", tradeoffs: "You must check ActiveSession, send back users and attributes, and guard the API key.", link: "https://create.roblox.com/docs/cloud/reference/DataStoreEntry" },
+  { name: "ProfileStore MessageAsync", what: "Sends a message to the profile, which the session owner handles in game code.", when: "Changes for a player who is online, such as a refund or a support grant.", tradeoffs: "You write and test a handler; nothing happens until a server loads the profile.", link: "https://madstudioroblox.github.io/ProfileStore/api/" },
+  { name: "ProfileStore VersionQuery in a server", what: "Reads past versions of a profile from Luau.", when: "An in-game admin panel that lists a player's history.", tradeoffs: "Runs inside a live server, so admin checks and audit logs are on you.", link: "https://madstudioroblox.github.io/ProfileStore/api/" }
+]} />
+
+<Pro>
+
+Studios write the restore rules down before the first ticket and make the tool enforce them: never take anything away, keep purchase ids, refuse a live session, log who restored what and why. Every restore is a ticket with the revision id and the before and after values, so a second person can check it. They set deletion templates up on launch day, test them end to end on a test game with a dummy account as Roblox suggests, and check the daily erasure message against what the templates and webhook removed. And when restores spike, they treat it as a bug report: three "lost coins" tickets in one hour usually mean a broken update, not three unlucky players.
+
+</Pro>
+
+<Ask id="pro-spike" kind="mcq" skills={["live-ops", "datastores"]} data={{
+  prompt: "Twelve lost-coins tickets arrive within an hour of an update. What does a professional team do?",
+  options: [
+    "Treat it as an incident: check the update's save code, roll back or hotfix, then restore the affected players from the last good hour",
+    "Restore each player as their ticket comes in and change nothing else",
+    "Ask the players to stop reporting until the weekend",
+    "Grant every player 500 coins as an apology"
+  ],
+  answer: 0,
+  why: [
+    "Many tickets at once point to the update. Stop the damage first, then restore everyone from versions before it.",
+    "Restoring one by one while the bug keeps running means each player can lose coins again.",
+    "Silencing reports hides the bug while it keeps breaking profiles.",
+    "A blanket grant inflates the economy and does not fix the broken saves."
+  ],
+  hint: "One ticket is a player. Twelve in an hour is a pattern.",
+  explain: "A spike after an update is an incident. Fix the cause, then restore the affected players from the version before the update, ideally from a snapshot taken before it shipped."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: restore and erasure for your test experience">
+
+Use your own published test copy of Beacon Yard and your own account only. Never practise a restore on a real player's data.
+
+<BuildAlong from="m14-ship" files={["challenges/work/data_ops.luau", "tools/restore.luau"]}>
+
+<Do expect="The player-data-ops test prints TEST PASS for all 25 checks and a pass code.">
+
+Make `challenges/work/data_ops.luau` pass first: play, then run `game.ServerScriptService.RunGameTests:Invoke("player-data-ops", "player-data-ops-tools")` in the server command bar.
+
+</Do>
+
+<Do expect="The Data Stores Manager shows Player_ followed by your user id in BeaconYard_v2, with at least two versions to compare.">
+
+Play the published test experience, collect some coins and leave. Play again in the next UTC hour and leave again. Open **Configurations**, **Data stores manager**, `BeaconYard_v2`, find your key, and compare the two versions.
+
+</Do>
+
+<Do expect="The RTBF Deletion tab lists three templates whose sample output shows your patterns with a user id in place of the token.">
+
+In the **RTBF Deletion** tab, create a Standard Key template for `BeaconYard_v2` with the key pattern `Player_{UserId}`, a Standard Key template for `BeaconYard_v1` with `{UserId}`, and an Ordered Key template for `BeaconYard_BestMatch` with `{UserId}`, each in the `global` scope.
+
+</Do>
+
+<Do expect="list prints your revisions and a revision id to restore from; apply refuses while you are in a server and restores after you leave.">
+
+Create an API key with only `universe-datastores.versions:list`, `universe-datastores.objects:read` and `universe-datastores.objects:update` on the test experience. Save the tool as `tools/restore.luau`, set `ROBLOX_API_KEY` and `ROBLOX_UNIVERSE_ID`, run `list` with your id and a time, then `apply` once while you are playing and once after you leave.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="player-data-ops-tools" level={3} start="m14-ship" test="player-data-ops" criteria={[
+  "pickRevision returns the newest revision strictly before the incident that is not DELETED, from a list in any order",
+  "restoredData keeps the higher coins, Speed if either copy owns it, legacyImported if either is true, the furthest onboarding step and every purchase id once (at most 50, newest kept), without changing its inputs",
+  "canWrite refuses while MetaData.ActiveSession is a table and refuses a missing entry",
+  "rtbfTemplates covers Player_{UserId}, {UserId} and the ordered {UserId} leaderboard; receiptRowBelongs reads PlayerId; parseErasure checks the type, the id and the start places",
+  "challenges/player-data-ops.luau prints TEST PASS for every check"
+]} hints={[
+  "Times in the same RFC 3339 UTC format compare correctly as strings, so revisionCreateTime < incident works.",
+  "Build a new purchase id list: the snapshot's ids, then the current ones, skipping any already seen, then drop from the front until 50 remain.",
+  "The token is {UserId} with a capital U and a capital I."
+]}>
+
+Fix `challenges/work/data_ops.luau` so the restore and erasure rules in this lesson hold. The test is `challenges/player-data-ops.luau` and the written solution is `challenges/solutions/player-data-ops.md`. It touches no data store.
+
+</Challenge>
+
+<Challenge id="player-data-ops-runbook" level={2} start="m14-ship" criteria={[
+  "A one-page support runbook: how to find the key, which versions exist, when to restore, when to escalate to an incident, and what goes in the ticket log",
+  "A data map listing every place Beacon Yard stores data about a player (three template keys, the r_ rows, any logs or backend copies) and how each one is erased",
+  "An end-to-end erasure test plan on a test game with a dummy account, as the RTBF docs suggest, with the date to check the result",
+  "The runbook says plainly that it is not legal advice and names who on the team decides legal questions"
+]} hints={[
+  "Start from the data map: list every key and row that holds a player id, then write one erase step per line.",
+  "For the runbook, answer in order: how to find the key, which versions exist, when to restore, and when to open an incident.",
+  "Run the erasure test on a dummy account in a test game, write down the date, and check the same keys again after that date."
+]}>
+
+Write Beacon Yard's player data runbook and data map in your copy's `docs/` folder. This is a self-check; no test grades it.
+
+</Challenge>
+
+<Ask id="r-rows-sweep" kind="mcq" skills={["datastores", "safety-compliance"]} data={{
+  prompt: "Beacon Yard's erasure webhook was down for a week, and several requests were missed. The templates still ran. What is left to delete?",
+  options: [
+    "The r_<purchaseId> rows of those users in BeaconYard_v1, found by listing keys with the r_ prefix and reading PlayerId",
+    "Nothing; the templates removed everything",
+    "Their profiles in BeaconYard_v2",
+    "Their leaderboard rows in BeaconYard_BestMatch"
+  ],
+  answer: 0,
+  why: [
+    "Only the r_ rows were the webhook's job. Use the daily erasure message to get the user ids, then sweep the rows.",
+    "Templates match key names, and the r_ keys contain a purchase id, not a user id.",
+    "The Player_{UserId} template covers the profile.",
+    "The ordered {UserId} template covers the leaderboard row."
+  ],
+  hint: "Which data did only the webhook handle?",
+  explain: "The templates cover every key named after the user. The r_ rows need the webhook or a sweep, and the daily message lists the requests you still owe."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "A lost-coins ticket starts in the Data Stores Manager: find Player_<UserId> in BeaconYard_v2 and read its versions. Roblox keeps the last write of each UTC hour, for 30 days after it is replaced.",
+  "Restore by merging, never by reverting a whole profile: higher coins, everything bought since, legacyImported kept, purchase ids kept. Refuse while MetaData.ActiveSession is set, and send back users, attributes and the etag.",
+  "Deletion templates erase every key named after a user (Player_{UserId}, {UserId}, the ordered {UserId}); the r_ rows need the erasure webhook or a sweep, and the daily message is your checklist.",
+  "Collect only gameplay data, never ask for personal information, keep names and chat out of logs, and get professional advice before storing more. This lesson is not legal advice."
+]} analogies={["session-lock-signout"]} review={["best-restore", "sheet-break", "templates", "support-log"]} next="m11-shipping/localization" />
+
+</Step>

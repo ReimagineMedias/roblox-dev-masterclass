@@ -1,0 +1,388 @@
+---
+title: "Publishing: versions, rollback, store page"
+module: m11-shipping
+order: 1
+kind: tool
+minutes: 70
+prereqs:
+  - m10-testing-performance/automated-tests
+  - m6-data-multiplayer/datastores
+  - m7-money-analytics/monetization
+objectives:
+  - Publish a place to a private game and say who can play it and why
+  - Tell publishing, releasing and restarting servers apart, and roll back with Version History
+  - "Prepare the game details page: name, description, genre, a 512 × 512 icon and 16:9 thumbnails"
+  - Record your universe, place and product ids in Ids.local.luau so tests and code agree
+summary: Publish a Roblox game the way studios do. Publish Beacon Yard privately, use Version History to save, restore and roll back, set up the icon and thumbnails, and learn what releasing to the public requires.
+milestone: m06-drone-wrench
+---
+
+<Step id="local-vs-cloud" title="From quick private publish to a release process">
+
+You already did a first private publish back in Module 4 (<XRef to="m4-gameplay/first-publish" />) because uploading custom animations (<XRef to="m4-gameplay/animation" />) and testing real DataStores (<XRef to="m6-data-multiplayer/datastores" />) both require a published place with Studio Access to API Services enabled. Before that bridge, everything ran locally on your machine and DataStore checks printed `TEST SKIP`.
+
+**Publishing** uploads the place's data model to Roblox, gives it a place id, and ties it to a game with a universe id<Cite id="rbx-publish-games" />. It does **not** let the public in. By default, a newly published game is playable only by you, people with Edit access, and group members with the right role. This lesson takes that private place and turns publishing into a proper studio process: version notes, rollbacks, the store page and release checks.
+
+<Ask id="publish-means" kind="mcq" skills={["publishing"]} data={{
+  prompt: "You publish Beacon Yard for the first time and save the game details. Who can join it?",
+  options: [
+    "You, collaborators with Edit access, and early testers you invite",
+    "Anyone who searches for its name",
+    "Only players aged 16 and over",
+    "Nobody until you press Play in Studio"
+  ],
+  answer: 0,
+  why: [
+    "Publishing stores the place in the cloud, so only you, editors and invited testers can join until you release it.",
+    "Public release is a separate action, so publishing alone does not make the game searchable.",
+    "No age limit comes from publishing, and release has its own requirements.",
+    "Publishing happens from Studio and does not depend on pressing Play there."
+  ],
+  hint: "Publishing and releasing are different steps.",
+  explain: "Publishing stores the place in the cloud. Release to the public is a separate action with its own requirements."
+}} />
+
+</Step>
+
+<Step id="three-words" title="Publish, release, restart">
+
+Three words get mixed up all the time:
+
+- **Publish** stores a new version of a place. Running servers keep the old version.
+- **Release** opens the game to an audience beyond you and your collaborators, after the release requirements are met<Cite id="rbx-publish-games" />.
+- **Restart servers** moves players from servers running old versions onto the new one<Cite id="rbx-update-games" />. That is the live-ops lesson.
+
+<Concept analogy="experience-campus">
+
+A game is a campus; each place is a building. Publishing hands the builders a new blueprint. Buildings already standing keep their old walls until they empty or you rebuild them.
+
+</Concept>
+
+<Analogy id="experience-campus" stage="use" />
+
+<Ask id="three-words-match" kind="match" skills={["publishing", "live-ops"]} data={{
+  prompt: "Match each action to what it does.",
+  pairs: [
+    ["Publish", "Stores a new place version in the cloud"],
+    ["Release", "Lets an audience beyond your collaborators join"],
+    ["Restart outdated servers", "Moves players onto the newest version"],
+    ["Restore a version", "Creates a new version from an old one, without publishing it"]
+  ],
+  hint: "Only one of these changes who may join.",
+  explain: "Publishing makes a version, releasing changes the audience, restarting moves players, and restoring makes a version you must still publish."
+}} />
+
+</Step>
+
+<Step id="publish-dialog" title="The first publish">
+
+The first **File, Publish** asks for the game details: a name, a description, a genre, and (in current Studio) an icon, a thumbnail and optional promotional text<Cite id="rbx-publish-games" />. The captures below are from an earlier Studio version, whose dialog asked for the name and description first and the audience second; the decisions are the same.
+
+<Shot src="/media/publishing/01-basic-info.png" app="studio" hotspots="/media/publishing/01-basic-info.hotspots.json" tour alt="Studio's first publish dialog with the name field, an empty description, device checkboxes and a Next button.">
+The first page of the publish dialog in an earlier Studio. Next creates the game; it does not release it.
+</Shot>
+
+Name and description matter more than they look. Roblox's discovery uses them, and the docs warn against renaming often, repeating words and stuffing keywords, all of which can demote a game<Cite id="rbx-publish-games" />. Summarise the game in the first sentence.
+
+<Ask id="good-description" kind="mcq" skills={["publishing", "marketing"]} data={{
+  prompt: "Which first sentence follows the description guidance best?",
+  options: [
+    "Hold the beacon, survive the drone and collect coins in a dusk-lit work yard, then spend them on speed and shields.",
+    "BEST GAME!!! coins coins coins obby tycoon simulator",
+    "Update 3 is out, read below.",
+    "This is my first game, please be nice."
+  ],
+  answer: 0,
+  why: [
+    "It says what a player does, in honest words, which is what the first sentence is for.",
+    "Repeated keywords and unrelated genres can get a game demoted.",
+    "An update note says nothing about what the game is, so it wastes the first sentence.",
+    "Asking for kindness gives a new player no idea what the game is."
+  ],
+  hint: "Summarise what a player does, with honest keywords.",
+  explain: "The first sentence should say what the game is. Repeated keywords and unrelated genres can get a game demoted."
+}} />
+
+</Step>
+
+<Step id="audience" title="Private on purpose">
+
+After the details, Studio asks about the audience. Beacon Yard stops here: private, available only to you and your collaborators.
+
+<Shot src="/media/publishing/04-permissions.png" app="studio" hotspots="/media/publishing/04-permissions.hotspots.json" tour alt="Studio's audience dialog saying the game is ready to test and only available to you and your collaborators, with an unused Release publicly option.">
+The audience step. Done keeps the game private; Release publicly is left alone.
+</Shot>
+
+From here you can invite up to 10 **early testers**, friends of a similar age, who play a preview with a watermark while Community Standards and reporting still apply<Cite id="rbx-publish-games" />. Release is a later, deliberate step, covered in the safety lesson: it requires an account at least 2 days old, an age check, and an answer to the first question of the Content Ratings Questionnaire.
+
+<Ask id="early-testers" kind="number" skills={["publishing"]} data={{
+  prompt: "How many early testers can you invite to preview an unreleased game?",
+  answer: 10,
+  unit: "testers",
+  hint: "It is in the Invite early testers section of the publishing docs.",
+  explain: "Up to 10 similar-aged friends or trusted friends. They see a preview watermark, and safety tools stay on."
+}} />
+
+</Step>
+
+<Step id="ids" title="Write the ids down where code can read them">
+
+A published game has three numbers your code and tests need: the **universe id**, the **place id**, and, once you create it, the **Coin Pack developer product id**. Beacon Yard keeps every account-bound id in one module with safe defaults of 0, and your own values go in a git-ignored override:
+
+<Source at="m06-drone-wrench" file="game/src/shared/Ids.local.example.luau" start="return {" end="}" />
+
+A 0 switches a feature off with one `[Ids]` warning instead of crashing. The publishing challenge checks that the record you write matches the ids you put in `Ids.local.luau`.
+
+Publishing also unlocks **Studio Access to API Services** in the game's settings, which lets Play in Studio use the real DataStores<Cite id="rbx-configure-games" />. Turn on only what you need: HTTP requests and third-party sales can stay off.
+
+Roblox warns that Studio reaches the same data stores as the live game, so a playtest with this switch on can overwrite production data<Cite id="rbx-data-stores" />. Keep it on only for a private staging game. Never leave it on for a live production game. If the experience you tested in is the one you are about to release, turn the toggle off in Security first, unless the live game truly needs it, or release from a separate production experience.
+
+<Shot src="/media/publishing/09-api-toggled.png" app="studio" hotspots="/media/publishing/09-api-toggled.hotspots.json" alt="Studio's game settings Security page with Enable Studio Access to API Services switched on and the other toggles off.">
+Security settings: one switch on, the rest left off.
+</Shot>
+
+<Ask id="why-ids-file" kind="mcq" skills={["publishing", "security"]} data={{
+  prompt: "Why does Beacon Yard keep ids in Ids.luau with a git-ignored Ids.local.luau, instead of in Config.luau?",
+  options: [
+    "Ids belong to one person's account; defaults of 0 keep a fresh clone working and keep personal ids out of the shared repo",
+    "Config.luau cannot hold numbers",
+    "Ids must be secret from players",
+    "Rojo cannot sync Config.luau"
+  ],
+  answer: 0,
+  why: [
+    "Ids belong to one person's account, and defaults of 0 keep a fresh clone working and personal ids out of the shared repo.",
+    "Config.luau can hold numbers fine, but the ids are personal and gameplay numbers are shared.",
+    "Players can see place ids anyway, so the point is keeping them out of the shared repo, not secrecy.",
+    "Rojo syncs Config.luau normally, so syncing is not the reason."
+  ],
+  hint: "Whose account do the numbers belong to?",
+  explain: "Gameplay numbers are the same for everyone. Universe, place and product ids differ for every learner, so each person supplies their own without committing them."
+}} />
+
+</Step>
+
+<Step id="versions" title="Version History and rollback">
+
+Every save to Roblox and every publish creates a numbered **place version**. Version History lists them, with notes, filters and who saved<Cite id="rbx-version-history" />. Notes are required when you publish, and **File, Save to Roblox with Notes** (Ctrl+Alt+S on Windows, Cmd+Option+S on macOS) adds a named checkpoint without publishing.
+
+<Clip src="/media/publishing/publish-flow.mp4" poster="/media/publishing/publish-flow-poster.jpg" transcript="/media/publishing/publish-flow.vtt" title="Settings after the first publish" beats={[
+  { t: 4, do: "Say which settings live in Studio and which have moved to the Creator Hub." },
+  { t: 12, do: "Name the audience the game has at the end of the clip." }
+]}>
+Game settings in an earlier Studio after the first publish: the basic info, the links to the Creator Hub, and the private audience.
+</Clip>
+
+A rollback is two steps, and the restore button lives in different places depending on where you work<Cite id="rbx-version-history" />:
+
+- **Creator Dashboard:** open **Creations**, pick your game, go to **Configurations, Places**, select the place, open **Version History**, and click **Restore** next to the last good version.
+- **Studio:** open **Window, Version History**, click the three-dots menu next to the version, choose **Open Local Copy**, and then use **File, Save to Roblox As** to overwrite the place.
+
+Either way, restoring creates a new version from the old one and does **not** publish it. Players keep the live version until you open the place in Studio, publish the restored version, and restart servers<Cite id="rbx-version-history" />.
+
+<Ask id="rollback-order" kind="order" skills={["publishing", "live-ops"]} data={{
+  prompt: "Version 41 broke Beacon Yard's shop. Put the rollback on the Creator Dashboard in order.",
+  items: [
+    "Open Version History for the place on the Creator Dashboard and find version 40, the last good one",
+    "Click Restore, which creates version 42 with version 40's content (or in Studio, Open Local Copy and Save to Roblox As)",
+    "Open the place in Studio and publish version 42 with a note saying why",
+    "Restart outdated servers so players move to it"
+  ],
+  hint: "Restoring does not publish, and publishing does not move running servers.",
+  explain: "Restore (on Creator Dashboard) or Save to Roblox As (from a local copy in Studio) creates a new version, publishing makes it live for new servers, and restarting moves everyone off the broken one."
+}} />
+
+</Step>
+
+<Step id="store-page" title="Icon and thumbnails">
+
+The game details page is your shop window. Two images carry most of it<Cite id="rbx-icons" /><Cite id="rbx-thumbnails" />:
+
+- **Icon**: square, at least **512 × 512**. It is often shown near 150 × 150, so preview it small; tiny text disappears. One icon per language.
+- **Thumbnails**: up to **10** images or videos. Images are **16:9**, ideally **1920 × 1080**, in JPG, GIF, PNG, TGA or BMP. Video thumbnails must show real gameplay and have a quota of 3 uploads a month.
+
+All images are moderated before others see them. Studio's free camera (Left Shift + P in a solo playtest) helps frame shots<Cite id="rbx-thumbnails" />.
+
+<Ask id="icon-size" kind="mcq" skills={["publishing", "marketing"]} data={{
+  prompt: "Which image is ready to upload as a thumbnail?",
+  options: [
+    "A 1920 × 1080 PNG of the drill at dusk, with the drone mid-chase",
+    "A 512 × 512 square of the beacon",
+    "A 1080 × 1920 portrait phone screenshot",
+    "A video edited to show a racing mode the game does not have"
+  ],
+  answer: 0,
+  why: [
+    "It is 16:9 at 1920 by 1080 and honestly shows the game, which is the target.",
+    "A square is the shape of an icon, so it is the wrong ratio for a thumbnail.",
+    "A portrait screenshot has the wrong ratio and would be cropped badly.",
+    "Misleading footage of a mode the game lacks is rejected."
+  ],
+  hint: "Thumbnails are 16:9 and must be honest.",
+  explain: "16:9 at 1920 × 1080 is the target. The square is an icon, a portrait shot is the wrong ratio, and misleading footage is rejected."
+}} />
+
+</Step>
+
+<Step id="where-campus-breaks" title="Where the campus picture breaks">
+
+<Analogy id="experience-campus" stage="break" />
+
+A campus has one copy of each building. Roblox runs many copies of the same place, one per server, and each copy loaded the version that was live when it started. After you publish, some servers run the new version and some run the old one at the same time. That is why the next lessons care about data that both versions might write.
+
+<Ask id="mixed-versions" kind="mcq" skills={["publishing", "live-ops"]} data={{
+  prompt: "You publish a new Beacon Yard version at 15:00. A yard server started at 14:30 is still full of players. Which version does it run?",
+  options: [
+    "The old one, until it empties or you restart outdated servers",
+    "The new one, immediately",
+    "Both, mixed",
+    "Neither; it shuts down at 15:00"
+  ],
+  answer: 0,
+  why: [
+    "Running servers keep the version they started with until they empty or are restarted.",
+    "Publishing does not swap running servers, and only new servers start on the new version.",
+    "A server runs one version of its code, so no mixing happens.",
+    "A publish never shuts a server down, and the players stay in it."
+  ],
+  hint: "Publishing does not touch running servers.",
+  explain: "Running servers keep the version they started with. New servers start on the new version."
+}} />
+
+</Step>
+
+<Step id="pro" title="How studios publish">
+
+<Alternatives items={[
+  { name: "Publish from Studio", what: "File, Publish with notes, by hand.", when: "Solo developers and small teams.", tradeoffs: "Easy to publish the wrong place or forget notes; nothing runs the tests first." },
+  { name: "Open Cloud place publishing from CI", what: "A pipeline builds the place with Rojo and uploads it through the Open Cloud API.", when: "Teams with a repository and tests; the deploy lesson builds this.", tradeoffs: "Needs an API key stored as a secret and a test place.", link: "https://create.roblox.com/docs/cloud/guides/usage-place-publishing" },
+  { name: "Staging and production games", what: "A separate private game for testing each build before the live one.", when: "Anything with real players or real money.", tradeoffs: "Two sets of ids, products and DataStores to keep in sync." }
+]} />
+
+<Pro>
+
+Studios treat publishing as a release process. They keep the place under 100 MB (Roblox's limit<Cite id="rbx-publish-games" />), publish to a private staging game first, run the playtests there with API access on, write a version note that says what changed and why, and only then publish production. They record ids in configuration the code reads, never in code comments, and keep the previous good version number handy for a rollback.
+
+</Pro>
+
+<BuildAlong from="m06-drone-wrench" files={["src/shared/Ids.local.luau", "challenges/publishing_record.luau"]}>
+
+<Do expect="The place tab shows your game's name, and the audience dialog says only you and your collaborators can play.">
+
+Open the built Beacon Yard place, choose File, Publish, give it a name and description, and finish without releasing it.
+
+</Do>
+
+<Do expect="On the Creator Hub, the game's overview shows its universe id; Places shows the start place id.">
+
+Open the Creator Hub, select the game, and copy the universe id and the start place id.
+
+</Do>
+
+<Do expect="Ids.local.luau returns your UNIVERSE_ID, PLACE_ID and COIN_PACK_PRODUCT_ID. The file is not listed by git status.">
+
+If you have not already copied `src/shared/Ids.local.example.luau` to `Ids.local.luau` in the Module 4 first-publish bridge and the monetization lesson, do so now and fill in all three ids: `UNIVERSE_ID`, `PLACE_ID` and `COIN_PACK_PRODUCT_ID`.
+
+</Do>
+
+<Do expect="In Play, datastore_roundtrip prints TEST PASS instead of TEST SKIP.">
+
+Turn on Studio Access to API Services in the game's Security settings, save, and run the playtest suite.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="publish-private" level={1} start="m06-drone-wrench" criteria={[
+  "Your Beacon Yard is published and private",
+  "You can say who is able to join it, quoting the audience dialog"
+]} hints={[
+  "Do not use the release option.",
+  "The Creator Hub shows the game's access on its overview."
+]}>
+
+Publish your yard privately and confirm its audience.
+
+</Challenge>
+
+<Ask id="restore-publishes" kind="mcq" skills={["publishing"]} data={{
+  prompt: "You restore version 40 in Version History. What do players see right away?",
+  options: [
+    "Nothing changes; the restore created a new version that is not published yet",
+    "Version 40, immediately, on every server",
+    "A loading screen while servers restart",
+    "Version 40 on new servers only"
+  ],
+  answer: 0,
+  why: [
+    "Restoring makes a new version that is not published yet, so players see nothing change.",
+    "Version 40 goes live only after you publish the restored version and restart servers.",
+    "Restoring does not restart any server, so there is no loading screen.",
+    "The restored version is not live on new servers either until it is published."
+  ],
+  hint: "Read the info box about restoring.",
+  explain: "Restoring creates a new version and does not publish it. Publish it, then restart servers, to replace the live version."
+}} />
+
+<Challenge id="publish-page" level={2} start="m06-drone-wrench" criteria={[
+  "A 512 × 512 icon that is still readable when shrunk to 150 × 150",
+  "Two 1920 × 1080 thumbnails taken in the yard with the free camera",
+  "A description whose first sentence says what the player does"
+]} hints={[
+  "Shrink your icon in an image editor to check it.",
+  "Left Shift + P toggles the free camera in a solo playtest.",
+  "Upload them on your private game; moderation still applies."
+]}>
+
+Make a store page for your private yard.
+
+</Challenge>
+
+<Challenge id="publishing" level={3} start="m06-drone-wrench" test="publishing" criteria={[
+  "Ids.local.luau holds your universe, place and Coin Pack product ids",
+  "challenges/publishing_record.luau reads those ids, says publicRelease = false, and its playersCanJoin() answers whether the general public can join, which is false for a private game",
+  "challenges/publishing.luau prints TEST PASS for all seven checks"
+]} hints={[
+  "Require Ids in the record instead of typing the numbers twice.",
+  "In this record, playersCanJoin() asks about the general public. Collaborators and invited testers can still play a private game, so return false."
+]}>
+
+Fill in the publish record for your private game. Grade it on `m14-ship`: press Play and run this in the server command bar.
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("publishing")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Recap points={[
+  "Publishing stores a place version in a private game; releasing to the public is a separate step with requirements.",
+  "Version History restores by creating a new version; you still publish it and restart servers to roll back.",
+  "A 512 × 512 icon, 16:9 1920 × 1080 thumbnails and an honest first sentence make the store page; ids go in Ids.local.luau."
+]} analogies={["experience-campus"]} review={["publish-means", "three-words-match", "rollback-order", "mixed-versions", "restore-publishes"]} next="m11-shipping/safety-compliance" />
+
+<Narration>
+
+You already did a quick private publish back in Module 4 so custom animations and DataStores could run. Now we turn that private place into a real studio release process.
+
+When you publish, Roblox stores your place in the cloud, gives it a place id, and puts it inside a game with a universe id. The game is still private. Only you, your collaborators and up to ten early testers can play it. Opening it to the public is a separate step called release, and it has its own requirements, which the next lesson covers.
+
+Keep three words apart. Publish makes a new version. Release changes who may join. Restarting servers moves players onto the new version, because servers that are already running keep the version they started with.
+
+Every save and every publish appears in Version History. If an update breaks the shop, restore the last good version from the Creator Dashboard, or open a local copy in Studio and save over the place. That creates a new version, but it does not publish it. Publish it, then restart the servers.
+
+Write your universe, place and Coin Pack product ids down where code can read them. Beacon Yard keeps them in a local file that git ignores, with zero as a safe default.
+
+Last, the shop window. A square icon, at least five hundred and twelve pixels, that still reads when it is tiny. Wide thumbnails, nineteen twenty by ten eighty, showing real gameplay. And a first sentence that says what the player does.
+
+</Narration>
+
+</Step>

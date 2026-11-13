@@ -1,0 +1,500 @@
+---
+title: "Safety and compliance: ratings, age checks, policies"
+module: m11-shipping
+order: 2
+kind: concept
+minutes: 75
+prereqs:
+  - m11-shipping/publishing
+  - m3-client-server/security
+objectives:
+  - Say what you must complete before a game reaches the public and how its content rating decides who can play it
+  - Answer the content ratings questionnaire from the most mature content a player can meet, and keep it current after updates
+  - Gate a feature on PolicyService and fail closed when the answer is missing
+  - Run server-side bans with Players:BanAsync behind an admin check, monitor abuse reports, and follow link and IP rules
+summary: Learn what Roblox requires before a game goes public. Cover Community Standards, the content ratings questionnaire, age checks and Kids and Select, PolicyService gates, server-side bans with BanAsync and abuse reports, social links, and copyright notices.
+milestone: m06-drone-wrench
+---
+
+<Step id="release-wall" title="The wall between private and public">
+
+Beacon Yard is published and private. Press Release in the publish flow and Studio does not just flip a switch. It stops you with a question: does your game contain age-restricted content? You cannot skip it<Cite id="rbx-publish-games" />.
+
+That question is the first page of the **content ratings questionnaire**. Answer No and the game gets a *Content May Vary* rating and opens only to age-checked players aged 16 and over. Answer Yes and you complete the whole questionnaire. Either way, a game without ratings cannot be played by the public<Cite id="rbx-content-ratings" />.
+
+<Shot src="/media/safety-compliance/04-permissions.png" app="studio" hotspots="/media/safety-compliance/04-permissions.hotspots.json" tour alt="Studio's audience dialog for an unreleased game, saying it is only available to you and your collaborators, with an unused Release publicly option.">
+The audience step in an earlier Studio. Today the Release flow adds the ratings question before the game opens.
+</Shot>
+
+This lesson is about what stands behind that wall: the rules, the forms and the code. It is not legal advice. Roblox changes these requirements often, so every claim here points at the page that states it, and you should read that page again before you ship.
+
+<Ask id="release-gate" kind="mcq" skills={["safety-compliance", "publishing"]} data={{
+  prompt: "You press Release on Beacon Yard and answer No to the age-restricted content question. What happens?",
+  options: [
+    "The game gets Content May Vary and opens only to age-checked players aged 16 and over",
+    "The game opens to every player, including children",
+    "The release is blocked until you pay a fee",
+    "Nothing; the question is optional"
+  ],
+  answer: 0,
+  why: [
+    "Answering No gives Content May Vary, which opens the game to age-checked players 16 and over.",
+    "A rating that excludes younger players applies, so the game does not open to children.",
+    "The release is not blocked by a fee, and the rating is applied after the answer.",
+    "The question is not optional, since the answer decides the rating the game receives."
+  ],
+  hint: "The rating that follows No is named in the release steps.",
+  explain: "No gives Content May Vary, and that rating limits the game to age-checked players 16 and over. To reach younger players you must complete the whole questionnaire and meet more requirements."
+}} />
+
+</Step>
+
+<Step id="standards" title="Rules that apply before any form">
+
+Two documents sit above everything else: the **Community Standards** and the **Age-Restricted Content Policy**<Cite id="rbx-community-standards" /><Cite id="rbx-age-restricted" />. Your game and every asset you upload must follow them, whatever rating you answer. The ratings docs say it plainly: realistic or excessive violence, blood, crude humour or romantic themes in uploaded images, meshes or audio may be moderated regardless of your questionnaire<Cite id="rbx-content-ratings" />.
+
+Roblox also asks creators to design for safety from the start<Cite id="rbx-safety" />:
+
+- Think about how any player-made content (text, outfits, builds) could be abused, and limit it before launch.
+- Do not design spaces for younger players that happen mostly in private rooms such as bedrooms or bathrooms.
+- Use the Ban API (`Players:BanAsync`) to remove disruptive players, and `Player:IsVerified()` if you want to gate a feature to identity-verified players.
+- Filter all player-written text with `TextService:FilterStringAsync`. Roblox may remove a game that does not<Cite id="rbx-text-filtering" />.
+
+Beacon Yard passes the last point by having nothing to filter: players cannot type anything other players see. `AnnounceService` only shows system messages the server wrote. The moment you add a "name your yard" box, filtering becomes a requirement.
+
+<Ask id="filter-needed" kind="multi" skills={["safety-compliance"]} data={{
+  prompt: "Which of these features in a Beacon Yard update would require text filtering?",
+  options: [
+    "A sign on the wall where a player can type a message",
+    "A pet name that other players see above the pet",
+    "The HUD showing Coins 85 to the player who owns them",
+    "The server announcing Drill started to everyone"
+  ],
+  answer: [0, 1],
+  hint: "Filtering is for text a player writes that someone else sees.",
+  explain: "Signs and pet names are player-written and shown to others. The coin count and the announcement are written by the game, so there is nothing to filter."
+}} />
+
+</Step>
+
+<Step id="questionnaire" title="The content ratings questionnaire">
+
+The form has had more than one name. In 2025 announcements it is the *Maturity and Compliance Questionnaire*, and creators were told that unrated experiences became unplayable after 30 September 2025<Cite id="df-unrated" /><Cite id="df-questionnaire" />. The documentation today calls it the **Content Ratings Questionnaire**, found under Publish settings, Content ratings for your game on the Creator Hub<Cite id="rbx-content-ratings" />.
+
+What it does, from the current docs:
+
+- Asks what type of app you built (a game, a social or communication app, or neither; only games are supported).
+- Asks IARC questions, the international age-rating system, and Roblox's own questions.
+- Produces two things: IARC ratings that display by region, and a Roblox **content maturity rating**.
+- Takes between 15 minutes and an hour.
+
+The rule that matters most: base every answer on the **most mature or extreme content a player can meet** in your game. And it is not one-off. If an update changes any answer, you must update the questionnaire, and Roblox reviews answers against abuse reports. Repeated wrong answers can reduce a game's visibility and get an account suspended<Cite id="df-moderation" />.
+
+<Deeper title="Why the most mature content, not the average">
+
+Ratings protect the player who meets the strongest thing in your game. If a rare boss fight is rated as if it were the average minute, a young player can reach it in a game labelled for them. Answering from the extreme case is what keeps the label honest.
+
+</Deeper>
+
+<Ask id="most-mature" kind="mcq" skills={["safety-compliance"]} data={{
+  prompt: "Beacon Yard gains a late-game boss drone that appears only after hour three, with more intense violence than the rest of the game. How do you answer the violence questions?",
+  options: [
+    "Describe the boss fight, because answers follow the most intense content a player can reach",
+    "Describe the average minute of play",
+    "Leave the boss fight out because few players reach it",
+    "Answer after the next update"
+  ],
+  answer: 0,
+  why: [
+    "Answers follow the most mature content a player can reach, so the boss fight must be described.",
+    "The average minute of play understates the boss, and the answers must cover the most extreme content.",
+    "Leaving out content few players reach makes the rating wrong for those who do reach it.",
+    "Waiting for a later update leaves the rating wrong in the meantime, because the answers must be right when the content is live."
+  ],
+  hint: "Read the sentence that starts with base your answers.",
+  explain: "The docs say to base answers on the most mature or extreme content players can encounter, not the typical or the common."
+}} />
+
+</Step>
+
+<Step id="who-plays" title="Rating decides who can play">
+
+Roblox sorts accounts into three tiers by age, and your rating decides which tiers may enter<Cite id="rbx-kids-select" />:
+
+| Rating | Who can play |
+|---|---|
+| Minimal or Mild | Standard Roblox accounts (16 and over), plus Roblox Kids (5 to 8) and Roblox Select (9 to 15) once the extra requirements below are met |
+| Moderate (9+) | Standard Roblox accounts (16 and over), plus Roblox Select (9 to 15) once the extra requirements below are met |
+| Content May Vary | Age-checked players 16 and over |
+| Restricted | Players age-verified as 18 and over |
+
+<Analogy id="age-rating-poster" stage="introduce" />
+
+<Concept analogy="age-rating-poster">
+
+A rating is the label on a film poster. The board looks at the film once and prints one label; the cinema uses the label to decide who is let in.
+
+</Concept>
+
+<Ask id="rating-audience" kind="match" skills={["safety-compliance"]} data={{
+  prompt: "Match each rating to the audience it reaches.",
+  pairs: [
+    ["Content May Vary", "Age-checked players 16 and over"],
+    ["Restricted", "Players age-verified as 18 and over"],
+    ["Minimal or Mild", "Standard 16+ accounts, plus Kids and Select once eligible"],
+    ["Moderate (9+)", "Standard 16+ accounts, plus Select once eligible"]
+  ],
+  hint: "Higher ratings narrow the audience to older players, and under-16 access also needs the extra publishing requirements.",
+  explain: "Standard 16+ accounts can play Minimal, Mild and Moderate games right away (including during the trial phase). Reaching Kids (5 to 8) or Select (9 to 15) also requires passing the under-16 requirements."
+}} />
+
+</Step>
+
+<Step id="kids-select" title="Reaching players under 16">
+
+A suitable rating is necessary for children but not enough. Kids (5 to 8) accepts only Minimal or Mild games. Select (9 to 15) accepts Minimal, Mild or Moderate (9+). To release to either group you must also<Cite id="rbx-kids-select" />:
+
+- keep your account in good standing and complete the whole questionnaire;
+- verify your account (facial age estimation if you are under 18, government ID if 18 or over) and turn on 2-step verification;
+- either hold a Roblox Plus or Premium subscription for two months in a row, or pay a one-time refundable publishing fee per game;
+- pass an **evaluation**: the game starts open only to age-checked players 16 and over (the trial phase), Roblox measures play from "highly engaged" players, and the game is reviewed for age-suitability. As the documentation reads today, the benchmark is 100 unique plays by highly engaged, age-checked users in a 60-day window, tracked under **Creator Hub, your game, Publish Settings, Manage Audience**.
+
+Treat any number here as perishable. While this lesson was being written, the same page changed its benchmark from 250 to 100 unique plays, and a DevForum update says Roblox is adjusting the definition of a highly engaged player and the threshold over time<Cite id="df-kids-select" />. Check **Publish Settings, Manage Audience** for your game rather than trusting a number in a lesson.
+
+Beacon Yard is not rated and has not been released. The questionnaire decides whether it would earn Minimal, Mild or Moderate. You can practise the process, which the first challenge asks.
+
+<Ask id="kids-fee" kind="mcq" skills={["safety-compliance", "publishing"]} data={{
+  prompt: "You want children under 16 to be able to play Beacon Yard. Which is NOT a requirement?",
+  options: [
+    "A published game with at least 1,000 Robux in sales",
+    "A verified account with 2-step verification on",
+    "Either a two-month Plus or Premium subscription or the refundable publishing fee",
+    "Passing the Kids and Select evaluation"
+  ],
+  answer: 0,
+  why: [
+    "Nothing requires sales, so a Robux sales total is the one item that is not a requirement.",
+    "Account verification is a requirement for reaching players under 16.",
+    "A two-month subscription or the refundable publishing fee is one of the requirements.",
+    "The Kids and Select evaluation is one of the requirements."
+  ],
+  hint: "Look for the item that is about earnings.",
+  explain: "Nothing requires sales. The requirements are account verification, 2-step verification, a subscription or fee, the whole questionnaire and the evaluation."
+}} />
+
+</Step>
+
+<Step id="policyservice" title="Policy in code: PolicyService">
+
+Ratings are decided once, for the game. Some rules depend on the **player**: where they are, how old they are, what platform they are on. `PolicyService:GetPolicyInfoForPlayerAsync(player)` returns a dictionary of booleans for that player<Cite id="rbx-policyservice" />. Fields include `ArePaidRandomItemsRestricted`, `IsPaidItemTradingAllowed`, `AreAdsAllowed`, `IsContentSharingAllowed`, `IsEligibleToPurchaseSubscription` and `IsSubjectToChinaPolicies`. Each is only "required for" an experience that uses that feature.
+
+The call yields, can fail, and the docs say to wrap it in `pcall`. Beacon Yard already does that, and stores the answer it cares about as an attribute:
+
+<Source at="m06-drone-wrench" file="game/src/server/PolicyProbe.luau" start="local function probe" end="ATTRIBUTE, restricted)" />
+
+Read what it does when the call fails: nothing. The attribute stays unset. Whoever reads the attribute later must decide what unset means. The safe answer for a compliance gate is **no**: only an explicit yes opens the feature. That is called failing closed.
+
+<Run id="fail-closed">
+
+```luau
+local function canOfferPaidRandomItem(policy)
+	return policy ~= nil and policy.ArePaidRandomItemsRestricted == false
+end
+
+print(canOfferPaidRandomItem({ ArePaidRandomItemsRestricted = false }))
+print(canOfferPaidRandomItem({ ArePaidRandomItemsRestricted = true }))
+print(canOfferPaidRandomItem(nil))
+print(canOfferPaidRandomItem({}))
+```
+
+</Run>
+
+<Ask id="unset-attribute" kind="mcq" skills={["safety-compliance", "attributes"]} data={{
+  prompt: "PolicyProbe could not reach PolicyService for a player, so PolicyArePaidRandomItemsRestricted is unset. A future paid-crate feature reads it. What should it do?",
+  options: [
+    "Hide the crate, because only an explicit false allows it",
+    "Show the crate, because unset is not true",
+    "Show it and warn in Output",
+    "Kick the player"
+  ],
+  answer: 0,
+  why: [
+    "Only an explicit false allows the crate, so an unset value fails closed and hides it.",
+    "Unset is not the same as allowed, and showing it could expose the feature to a restricted player.",
+    "A warning in Output does nothing for the player who is shown a restricted feature.",
+    "Kicking a player over a missing check is too harsh when hiding the feature is enough."
+  ],
+  hint: "Which mistake is worse: hiding a feature, or offering one that is restricted?",
+  explain: "A gate that fails open offers a restricted feature to exactly the players it must protect. Fail closed: hide until the answer is an explicit yes."
+}} />
+
+</Step>
+
+<Step id="gates-in-design" title="Gate it, or design it out">
+
+<Alternatives items={[
+  { name: "PolicyService gate", what: "Ask the policy for each player and switch the feature on or off.", when: "Features some players may legally use and others may not, such as paid random items or trading.", tradeoffs: "Every code path needs a closed state; the call can fail.", link: "https://create.roblox.com/docs/reference/engine/classes/PolicyService" },
+  { name: "Do not build the feature", what: "Design the game without paid random items, trading or user content.", when: "Small teams, young audiences, and anything that is not core to the fun.", tradeoffs: "Gives up some monetisation and social depth. Beacon Yard takes this route today." },
+  { name: "Identity gate with Player:IsVerified", what: "Allow a feature only for identity-verified accounts.", when: "Ranked play, trading and anything where scams or cheating pay off.", tradeoffs: "Shrinks the audience; it is not a rating or a legal control.", link: "https://create.roblox.com/docs/safety" },
+  { name: "Hard-coded region lists", what: "Your own country list in code.", when: "Almost never.", tradeoffs: "Goes out of date quietly. PolicyService is the maintained source." }
+]} />
+
+<Pro>
+
+Professionals decide at design time which regulated features a game will have, because each one adds a rating question, a PolicyService gate with a closed state, a test, and a re-check of the questionnaire whenever it changes. They write the gate as one small pure function, unit test the failure path, keep the questionnaire answers in the repository next to the code, and add "does this change an answer?" to the pull request template.
+
+</Pro>
+
+<Ask id="design-out" kind="mcq" skills={["safety-compliance", "game-design"]} data={{
+  prompt: "Beacon Yard's team wants a Mystery Crate that costs Robux and gives a random item. What is the full set of consequences?",
+  options: [
+    "Update the questionnaire, add a PolicyService gate with a closed state, and test the failure path",
+    "Nothing; crates are always allowed",
+    "Only add the product in the Creator Hub",
+    "Only change the icon"
+  ],
+  answer: 0,
+  why: [
+    "Paid random items need an updated questionnaire, a gate with a closed state and a test for the failure path.",
+    "Paid random items are restricted for some players, so crates are not always allowed.",
+    "The product is only one part, because the gate and the questionnaire must change too.",
+    "An icon change does nothing about the rules for paid random items."
+  ],
+  hint: "Think about the ratings form, the code and the test.",
+  explain: "Paid random items are restricted for some players, so the gate is required, and a new feature can change questionnaire answers. A test keeps the closed state from regressing."
+}} />
+
+</Step>
+
+<Step id="moderation" title="Moderation: bans, admin checks and abuse reports">
+
+Preventing abuse is step one. Every live game also needs a way to remove disruptive players and respond to abuse reports. `player:Kick(reason)` only disconnects someone from the current server. For persistent bans across your experience, Roblox provides the server-only **Ban API**: `Players:BanAsync(config)`, `Players:UnbanAsync(config)` and `Players:GetBanHistoryAsync(userId)`<Cite id="rbx-players-ban-api" /><Cite id="rbx-players" />. Enable `Players.BanningEnabled` in Studio's Properties window first (scripts cannot toggle it).
+
+Ban only from the server, after checking that the caller is an admin (a list of user ids or a group rank check in a server module), and wrap the call in `pcall`: it is an HTTP request that can fail or throttle. <XRef to="m11-shipping/exploit-ops" /> builds the whole flow on Beacon Yard, with the config table, an admin check you test in plain Luau, ban lengths that grow with history, and appeals.
+
+Two rules apply to every ban<Cite id="rbx-players" /><Cite id="rbx-bans" />. First, publish your game rules where players can read them, enforce them fairly, and give players a way to appeal. Second, `DisplayReason` is text-filtered and must never contain direct URLs, handles or personal details ("Visit the Discord on our game page" is allowed; pasting an invite link is not).
+
+<Ask id="ban-api-check" kind="multi" skills={["safety-compliance", "security"]} data={{
+  prompt: "You add a moderation remote that calls Players:BanAsync on the server. Which checks and rules must hold?",
+  options: [
+    "Verify on the server that the calling player is an admin before banning",
+    "Wrap Players:BanAsync in pcall and pass a positive integer Duration or -1 for permanent",
+    "Keep direct Discord invite links and personal handles out of DisplayReason",
+    "Call Players:BanAsync directly from a LocalScript so the admin UI responds faster"
+  ],
+  answer: [0, 1, 2],
+  hint: "BanAsync is a server-only HTTP call whose DisplayReason is shown to players.",
+  explain: "BanAsync is server-only and throws on a client. Always check admin permissions on the server, wrap the call in pcall, use positive integer seconds or -1 (never 0), and follow the ban messaging rules."
+}} />
+
+Handle **abuse reports** proactively too: players report misconduct through Roblox's Report menu, and you track trends under **Creator Hub, your game, Safety, Overview**<Cite id="rbx-safety" />. Watch **Abuse report submitters per 1,000 playtime hours** (shown once your game reaches 1,000+ daily playtime hours over the past week, with automated insights above the 90th percentile) and **Total abuse reports per category**, filtered by channel (Avatar, Chat, Voice, Experience, Audio). If reports spike after an update, investigate that channel, roll back or tighten safeguards, and review ban history (`Players:GetBanHistoryAsync` or **Moderation, Bans**) before escalating or unbanning.
+
+</Step>
+
+<Step id="social-links" title="Links and promotion rules">
+
+Players love a Discord link. Roblox has rules about where it may appear<Cite id="rbx-social-links" />:
+
+- You can add **up to three** social links to your game details page if you are age-verified as at least 16.
+- Only players age-verified as at least 16 can see them.
+- The Community Standards allow social links on the game details page only. You cannot share them **inside the game**, on a sign, in chat or in a menu.
+- You may point to them: "Follow us for updates. Links on our game page" is allowed. Writing a handle or a URL is not.
+
+<Deeper title="Why links stay off the in-game screen">
+
+A link inside a game reaches every player, including the youngest, and a conversation that moves to another site leaves Roblox's moderation. Putting links on the details page, visible only to age-verified players of 16 and over, keeps that choice behind an age check<Cite id="rbx-social-links" />.
+
+</Deeper>
+
+<Ask id="link-allowed" kind="match" skills={["safety-compliance", "marketing"]} data={{
+  prompt: "Match each in-game sign to whether it is allowed.",
+  pairs: [
+    ["Join our community. Links on our game page.", "Allowed"],
+    ["Follow us on social media for merch. Links on our game's page.", "Allowed"],
+    ["Join our Discord: discord.gg/abc123", "Not allowed"],
+    ["Send bug reports to team@example.com", "Not allowed"]
+  ],
+  hint: "The sign may mention that links exist, but must not contain one.",
+  explain: "Pointing to the game page is allowed. Writing a handle, a URL or an email address inside the game is not."
+}} />
+
+</Step>
+
+<Step id="copyright" title="Copyright, trademarks and DMCA">
+
+Copyright protects an original work, such as a song, a picture or a model. You can infringe it even if you did not earn money, credited the creator, or downloaded the file from the internet<Cite id="rbx-ip" />. A trademark protects a name or logo. Roblox removes content that uses someone else's IP without permission, and may suspend accounts that infringe repeatedly.
+
+How a takedown works, in short<Cite id="rbx-ip" />:
+
+1. A rights holder sends a **copyright notice** (under the US Digital Millennium Copyright Act, **DMCA**) to Roblox. Rights holders can also use Rights Manager<Cite id="rbx-rights-manager" />.
+2. If Roblox finds it valid, it takes the content down and tells the uploader why.
+3. If you believe the removal was a mistake, such as you had permission or fair use applies, you may send a **counter notice**. If it is valid, Roblox forwards it, and generally restores the content in 14 business days unless the reporter provides evidence they have gone to court.
+4. A knowingly false notice or counter notice is illegal under section 512(f) of the DMCA.
+
+For your own game: upload only what you made or have a licence for, and keep the licence with the file. Beacon Yard ships its art under CC BY 4.0, which asks for credit and a statement of changes, and its code under MIT. The textures from ambientCG are CC0. Writing those down in the repository is the habit.
+
+<Ask id="who-sends" kind="order" skills={["safety-compliance"]} data={{
+  prompt: "Put a copyright dispute in order.",
+  items: [
+    "A rights holder files a copyright notice with Roblox",
+    "Roblox finds it valid and removes the content",
+    "The uploader believes it was a mistake and sends a counter notice",
+    "Roblox forwards a valid counter notice to the reporter",
+    "The content is generally restored unless the reporter proves legal action"
+  ],
+  hint: "A counter notice can only answer a takedown that already happened.",
+  explain: "Notice, takedown, counter notice, forwarding, then restoration within about 14 business days unless the reporter takes legal action."
+}} />
+
+</Step>
+
+<Step id="poster-breaks" title="Where the poster picture breaks">
+
+<Analogy id="age-rating-poster" stage="use" />
+
+For Beacon Yard, that poster is the maturity label Roblox generates from your questionnaire answers before the experience goes public. It holds only while the game stays unchanged.
+
+<Analogy id="age-rating-poster" stage="break" />
+
+A film poster is printed once and never checked again. Roblox ratings are audited against what moderators and players find, so an update that adds content can make an old answer wrong. A poster is also the same everywhere; a Roblox game shows different IARC ratings by region and may need to behave differently for different players, which is why PolicyService exists.
+
+<Ask id="rating-stale" kind="mcq" skills={["safety-compliance"]} data={{
+  prompt: "You ship a Beacon Yard update that gives the drone a gory design. Your questionnaire answers were filled in months ago. What should you do?",
+  options: [
+    "Update and resubmit the questionnaire, because the update changed an answer",
+    "Nothing; the rating is permanent",
+    "Wait for moderators to notice",
+    "Delete the old questionnaire"
+  ],
+  answer: 0,
+  why: [
+    "An update that changes an answer means you update and resubmit the questionnaire.",
+    "A rating is not permanent, since the answers have to match what the game contains.",
+    "Roblox compares answers with reports and moderator findings, so waiting invites trouble.",
+    "Deleting the old questionnaire does not give an accurate rating and leaves the game without answers."
+  ],
+  hint: "Read the warning in the generate-ratings steps.",
+  explain: "The docs require you to update and resubmit when an update changes any answer. Roblox compares answers against reports and moderator findings."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<BuildAlong from="m06-drone-wrench" files={[]}>
+
+<Do expect="You have a list of the content in Beacon Yard a player can meet: robot enemy, wrench swings, health damage, dusk lighting, no player text, no trading, no paid random items.">
+
+Play one full drill and write down everything a player can see or do.
+
+</Do>
+
+<Do expect="Your draft answers name the most intense content (the drone hits for 15 damage; the wrench destroys the drone) and say there are no player-written messages.">
+
+Read the questionnaire guidance for violence in the current docs and draft your answers on paper first.
+
+</Do>
+
+<Do expect="The questionnaire page opens for your private game under Publish settings, Content ratings. Do not click Send unless you intend to rate the game.">
+
+On the Creator Hub, open your game and find Content ratings.
+
+</Do>
+
+</BuildAlong>
+
+<Challenge id="safety-draft" level={1} start="m06-drone-wrench" criteria={[
+  "A written list of what a player can see or do in Beacon Yard",
+  "For each questionnaire category, a yes or no with the most intense example",
+  "A note saying which answers would change if a Mystery Crate were added"
+]} hints={[
+  "Use the BuildAlong above.",
+  "Remember the answers follow the most extreme content."
+]}>
+
+Draft the questionnaire answers for Beacon Yard without submitting.
+
+</Challenge>
+
+<Challenge id="safety-fields" level={2} start="m06-drone-wrench" criteria={[
+  "A table of every PolicyService field with whether Beacon Yard uses the feature it governs",
+  "For each used field, the closed state the feature should show"
+]} hints={[
+  "The fields are listed on the PolicyService reference page.",
+  "Beacon Yard has no ads, trading, subscriptions or player-made content today."
+]}>
+
+Audit PolicyService for the yard.
+
+</Challenge>
+
+<Ask id="links-who-sees" kind="mcq" skills={["safety-compliance", "marketing"]} data={{
+  prompt: "A 14-year-old opens Beacon Yard's game details page. Which social links do they see?",
+  options: [
+    "None, because social links are visible only to players age-verified as at least 16",
+    "All three",
+    "Only the Discord link",
+    "Only links you wrote in the description"
+  ],
+  answer: 0,
+  why: [
+    "Social links show only to users age-verified as at least 16, so a 14 year old sees none.",
+    "None of the links is visible to a younger player, regardless of how many you added.",
+    "The Discord link follows the same rule as the others, so it is hidden too.",
+    "Links in the description are separate from social links, and the visibility rule is about the social links."
+  ],
+  hint: "Read the visibility section of the social links page.",
+  explain: "Social links are visible only to users who have verified their age as at least 16. Younger players see none."
+}} />
+
+<Challenge id="safety-compliance" level={3} start="m14-ship" test="safety-compliance" criteria={[
+  "canOfferPaidRandomItem is true only when ArePaidRandomItemsRestricted is explicitly false",
+  "canTradePaidItems is true only when IsPaidItemTradingAllowed is explicitly true",
+  "A nil policy and a missing field both fail closed",
+  "challenges/safety-compliance.luau prints TEST PASS for all eight cases"
+]} hints={[
+  "Check that the policy table exists before reading a field.",
+  "Compare to the explicit value, not to nil."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then make both gates fail closed in `challenges/safety_compliance_work.luau`.
+
+Press Play and run this in the server command bar:
+
+```luau
+game.ServerScriptService.RunGameTests:Invoke("safety-compliance")
+```
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="age-rating-poster" stage="retire" />
+
+<Recap points={[
+  "A game needs content ratings before the public can play it. Answer from the most mature content a player can meet, and update when an update changes an answer.",
+  "The rating sets which account tiers can play; reaching under 16s needs verification, a subscription or fee, and an evaluation tracked under Publish Settings, Manage Audience.",
+  "Gate regulated features on PolicyService and fail closed. Run Players:BanAsync on the server behind an admin check, monitor abuse reports under Safety, Overview, and keep social links off the in-game screen."
+]} analogies={["age-rating-poster"]} review={["release-gate", "most-mature", "unset-attribute", "ban-api-check", "rating-stale"]} next="m11-shipping/player-data-ops" />
+
+<Narration>
+
+Beacon Yard is published and private. When you press Release, Studio stops you with one question: does your game contain age-restricted content? That is page one of the content ratings questionnaire. A game without ratings cannot be played by the public.
+
+Behind it are rules. The Community Standards and the age-restricted content policy apply to your game and to every image, mesh and sound you upload. Any text a player writes for others to see must pass the text filter.
+
+The questionnaire has one big rule. Answer from the most mature content a player can reach, not the average minute. And it is not a one-time form. If an update changes an answer, resubmit. Roblox checks answers against reports.
+
+The rating decides which account tiers may enter. Minimal, Mild and Moderate open to standard sixteen-plus accounts during the trial phase. Kids takes only Minimal or Mild, Select takes Minimal, Mild or Moderate, and reaching either also needs a verified account, a subscription or a refundable fee, and an evaluation. Those numbers change, so check Publish Settings, Manage Audience for your game, not a lesson.
+
+Some rules depend on the player, not the game. That is PolicyService. Wrap it in pcall, and when the answer is missing, fail closed. Only an explicit yes opens a restricted feature.
+
+For moderation, call Players BanAsync on the server behind an admin check, wrapped in pcall, with no direct links in the display reason. Watch abuse report trends on the Safety Overview dashboard and respond when a channel spikes.
+
+Two more rules. Social links go on the game page, never inside the game. And only upload what you made or may license. A copyright notice takes content down. A counter notice can bring it back. A false one is illegal.
+
+</Narration>
+
+</Step>

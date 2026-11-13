@@ -1,0 +1,98 @@
+{
+  "citations": [
+    { "id": "rbx-publish-games", "title": "Create and publish games and places", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/publishing/publish-games-and-places", "accessed": "2026-11-23" },
+    { "id": "rbx-update-games", "title": "Release game updates", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/update-games", "accessed": "2026-11-23" },
+    { "id": "rbx-version-history", "title": "Version History", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/version-history", "accessed": "2026-11-23" },
+    { "id": "rbx-icons", "title": "Icons", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/publishing/experience-icons", "accessed": "2026-11-23" },
+    { "id": "rbx-thumbnails", "title": "Thumbnails", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/publishing/thumbnails", "accessed": "2026-11-23" },
+    { "id": "rbx-configure-games", "title": "Configure games and places", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/projects/configure-games", "accessed": "2026-11-23" }
+  ],
+  "quizReview": [
+    {
+      "id": "m11-review-command-bar-cache",
+      "lesson": "m10-testing-performance/debugging",
+      "kind": "mcq",
+      "skills": ["debugging", "luau-modules"],
+      "data": {
+        "prompt": "During Play, why do you call ServerScriptService.RunGameTests:Invoke() instead of requiring DataService directly from the server command bar?",
+        "options": [
+          "The command bar has its own require cache, so requiring DataService there creates a second, empty copy",
+          "The command bar cannot read ServerScriptService",
+          "DataService deletes itself after the first player joins",
+          "BindableFunctions run faster than ModuleScripts"
+        ],
+        "answer": 0,
+        "hint": "Remember the two-caches trap from debugging.",
+        "explain": "Invoking RunGameTests runs inside the live server script's require cache, where real player profiles and services live."
+      }
+    },
+    {
+      "id": "m11-review-open-cloud-deploy",
+      "lesson": "m9-pro-workflow/deploy",
+      "kind": "mcq",
+      "skills": ["deploy", "ci"],
+      "data": {
+        "prompt": "In an Open Cloud deployment pipeline, why publish a new build to a staging place before production?",
+        "options": [
+          "To verify the built place and live Roblox services on real servers before players receive the update",
+          "Because Open Cloud refuses to publish straight to production",
+          "Because staging places do not need an API key",
+          "To reset every player's DataStore before each release"
+        ],
+        "answer": 0,
+        "hint": "What can fail on Roblox servers that never showed up in an offline local build?",
+        "explain": "Staging catches asset, permission, DataStore and runtime issues in a real Roblox server without breaking live players."
+      }
+    },
+    {
+      "id": "m11-review-streaming-client",
+      "lesson": "m10-testing-performance/mobile-budgets",
+      "kind": "mcq",
+      "skills": ["mobile-budgets", "streaming"],
+      "data": {
+        "prompt": "With Workspace.StreamingEnabled turned on, why can a LocalScript crash if it immediately indexes workspace.Yard.Beacon?",
+        "options": [
+          "Parts outside the client's streaming radius may not exist on that client yet, so WaitForChild is needed",
+          "StreamingEnabled removes Workspace from the client completely",
+          "StreamingEnabled only streams parts on the server",
+          "Beacon is always stored in ServerStorage"
+        ],
+        "answer": 0,
+        "hint": "Think of stage sets built as you walk near them.",
+        "explain": "Under StreamingEnabled, instances stream in and out with distance, so client code must wait for or guard against missing instances."
+      }
+    },
+    {
+      "id": "m11-review-predict-unit-spend",
+      "lesson": "m10-testing-performance/unit-tests",
+      "kind": "predict",
+      "skills": ["unit-tests", "security"],
+      "data": {
+        "prompt": "What does this pure trySpend rule (tested by Beacon Yard's Jest-Lua suite) print?",
+        "code": "local function trySpend(coins, amount)\n\tif amount <= 0 or coins < amount then\n\t\treturn false, coins\n\tend\n\treturn true, coins - amount\nend\nprint(trySpend(30, -5))",
+        "options": ["false 30", "true 35", "true 25", "false -5"],
+        "answer": 0,
+        "hint": "Check the first condition in the if statement.",
+        "explain": "amount <= 0 catches negative or zero amounts and returns false with the balance unchanged, stopping a negative purchase from adding coins."
+      }
+    },
+    {
+      "id": "m11-review-first-publish-api",
+      "lesson": "m4-gameplay/first-publish",
+      "kind": "mcq",
+      "skills": ["publishing", "datastores"],
+      "data": {
+        "prompt": "You published a private test copy of Beacon Yard, but DataStore calls still warn that API access is unavailable in Studio. Which setting did you miss?",
+        "options": [
+          "Experience Settings > Security > Enable Studio Access to API Services",
+          "Workspace.StreamingEnabled",
+          "StarterPlayer.AutoJumpEnabled",
+          "Rojo's port number in default.project.json"
+        ],
+        "answer": 0,
+        "hint": "Studio blocks live DataStore writes until you opt in per experience.",
+        "explain": "Publishing creates the cloud place, and turning on Enable Studio Access to API Services under Security allows Studio Play sessions to read and write DataStores."
+      }
+    }
+  ]
+}

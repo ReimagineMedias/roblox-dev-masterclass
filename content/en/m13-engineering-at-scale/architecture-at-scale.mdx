@@ -1,0 +1,708 @@
+---
+title: "Architecture for a big codebase: lifecycles, dependencies, frameworks"
+module: m13-engineering-at-scale
+order: 1
+kind: lab
+minutes: 80
+prereqs:
+  - m3-client-server/boot-order
+  - m2-luau/luau-modules
+  - m10-testing-performance/unit-tests
+objectives:
+  - Split every service into an init phase that builds its own state and a start phase that may use others
+  - Let each service declare its dependencies and have a loader order them, refuse cycles and boot a role from one table
+  - Hand a service its dependencies so a test can pass a fake one
+  - Judge plain modules, Knit, Nevermore, Flamework and an ECS for a codebase like Beacon Yard
+summary: "Replace Beacon Yard's 24 hand-ordered requires with a loader: init and start phases, declared dependencies, cycle errors, roles from one table, injected fakes for tests, tags as components, and an honest look at Knit, Nevermore, Flamework and jecs."
+milestone: m14-ship
+---
+
+<Narration>
+
+Open the file that boots a Beacon Yard server and count. Twenty-four requires. Then twenty start calls, in an order that lives partly in comments and partly in one person's memory. The wrench must exist before the first character spawns. The data service before analytics. The flag service before coins.
+
+That works for one developer. Now picture five people adding services every week. Someone puts a new quest service in the wrong place, and players spawn with no wrench, or coins pay before the profile has loaded. Nothing tells them why.
+
+Studios solve this the same way, whatever framework they use. Every service gets two phases. In init it builds its own state and calls nobody. In start it may use other services. And every service writes down which others it needs. A small loader reads those lists, works out the order, and refuses to boot when two services wait on each other.
+
+Those same lists give you a gift for testing. If a service receives its dependencies instead of fetching them, a test can hand it a fake data service and check a payout in a few milliseconds, with no Studio and no profile.
+
+You will build that loader for Beacon Yard, with a test that shuffles the service list and expects the same order every time. Then you will look at the frameworks people mention, Knit, Nevermore, Flamework and entity component systems, and decide what this game actually needs.
+
+</Narration>
+
+<Step id="twenty-four" title="Twenty-four requires and an order nobody wrote down">
+
+This is the top of the only script that boots a Beacon Yard server, at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/init.server.luau" start="local Remotes = require(script.Remotes)" end="local MatchService = require(script.MatchService)" />
+
+Then the yard branch starts the services one by one:
+
+<Source at="m14-ship" file="game/src/server/init.server.luau" start="-- The wrench has to exist before the first character spawns." end="PolicyProbe.start()" />
+
+<XRef to="m3-client-server/boot-order" /> taught why this order matters: `MapBuilder.build` and `DataService.start` can yield, and the wrench must sit in `StarterPack` before then. That knowledge lives in a comment. The rest of the order lives nowhere: `Analytics` after `DataService`, `FlagService` before `CoinService`, because `CoinService` reads the Scrap Rush multiplier.
+
+<Ask id="count-starts" kind="number" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "On a Solo server (no lobby, no match), how many init, start and build calls does init.server.luau make? Count the three before the role check plus the yard branch.",
+  answer: 20,
+  tolerance: 0,
+  unit: "calls",
+  hint: "Remotes.init, SettingsService.start and WorldLook.start, then every call in the else branch except MatchService, which only a Match runs.",
+  explain: "3 shared calls plus 17 in the yard branch. Each one sits where it does for a reason, and only a few of those reasons are written down."
+}} />
+
+### What goes wrong when the team grows
+
+Three things get worse with every service you add.
+
+1. **The order is tribal knowledge.** A new `QuestService` that pays coins must start after `DataService`. Nothing says so until a player loses a reward.
+2. **Every change touches one shared file in two places**, the require list and a role branch, so two people adding services on the same day get a merge conflict.
+3. **Some dependencies are hidden.** `CombatService` does not appear to need `CrawlerService` at boot, yet it requires it at the top of its file to deal wrench damage:
+
+<Source at="m14-ship" file="game/src/server/CombatService.luau" start='local CrawlerService = require(childModule(serverFolder, "CrawlerService")) :: {' end="}" />
+
+<Ask id="quest-misplaced" kind="mcq" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "A teammate adds QuestService.start() right after CombatService.start(), before DataService.start(). QuestService pays 20 coins for the first drill through DataService.addCoins. What is the likely result?",
+  options: [
+    "It boots without an error, and early rewards go to profiles that have not loaded yet, so some vanish",
+    "Luau refuses to run the script because the order is wrong",
+    "DataService starts itself the first time addCoins is called",
+    "Roblox reorders start calls by their dependencies"
+  ],
+  answer: 0,
+  why: [
+    "Nothing checks the order. The bug shows up as missing coins in play, far from the line that caused it.",
+    "Luau only sees function calls. It has no idea one service needs another to be started.",
+    "DataService.start loads profiles as players join. Calling addCoins first does not run it.",
+    "The engine runs your calls in the order you wrote them, nothing more."
+  ],
+  hint: "Who in this file knows that QuestService needs DataService?",
+  explain: "Nobody does, which is the problem. A loader that reads declared dependencies turns this silent bug into an error at boot."
+}} />
+
+</Step>
+
+<Step id="phases" title="Two phases: init builds, start connects">
+
+Every serious Roblox codebase splits a service's life into phases. The names vary; the rule does not:
+
+- **init**: build your own state. Create your folder, your tables, your tool. Call no other service and never yield.
+- **start**: now everyone has finished init. Connect events, read other services, load data. Yielding is allowed.
+
+Run every init, then every start. Beacon Yard's boot problem disappears: `CombatService.init` puts the wrench in `StarterPack`, and because no init yields, it is there before anything else can spawn a character. The comment about order becomes a rule the loader enforces.
+
+<Analogy id="site-trades" stage="introduce" />
+
+<Concept analogy="site-trades">
+
+Think of a building site. Before work begins, every crew unloads its own tools and sets up its own corner, and nobody needs anyone else for that. Then the foreman reads each crew's note, "we need the walls up first", and builds the day's schedule from those notes. Crews are services, setting up is init, the notes are dependencies, and the foreman is the loader.
+
+</Concept>
+
+The client boots too. At `m15-scale`, `init.client.luau` still starts its modules by hand: the `Store` first, because every screen reads the player's state from it, then `Accessibility`, then the HUD and the rest. A client loader would follow the same rules. Mount UI only after the store has its first snapshot, and keep per-character controllers apart from per-player ones, since a character is replaced on every respawn.
+
+<Ask id="init-no-yield" kind="mcq" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "Why must an init never yield, for example with WaitForChild or a DataStore call?",
+  options: [
+    "A yield lets the engine run other work, such as spawning a character, before every init has finished, so the wrench might not be in StarterPack yet",
+    "init runs on the client, where yielding is not allowed",
+    "Luau throws an error when a function named init yields",
+    "Yielding in init makes the service start twice"
+  ],
+  answer: 0,
+  why: [
+    "That is the exact bug boot-order fixed by hand. With no yields, all inits finish in one go, before the engine gets a turn.",
+    "The loader here runs on the server. At m15-scale the client still starts its modules by hand in init.client.luau.",
+    "The name means nothing to Luau. It is a team rule the loader relies on.",
+    "Yielding only pauses the thread. The loader still calls start once."
+  ],
+  hint: "Think back to the player who spawned with an empty hotbar.",
+  explain: "Inits are the part of boot that runs without a break. Anything that can wait, such as profiles, the map or HTTP, belongs in start."
+}} />
+
+</Step>
+
+<Step id="declare" title="Each service says what it needs">
+
+Instead of one person ordering twenty calls, each service declares its dependencies next to its code:
+
+```luau
+local CoinService = {}
+CoinService.deps = { "Analytics", "DataService", "FlagService", "MapBuilder", "Remotes" }
+
+function CoinService.start(deps)
+	local pads = deps.MapBuilder.handles().pads
+	-- ...
+end
+```
+
+The loader collects every service's list and sorts them so each comes after everything it needs. This is a topological sort, and the simplest version is Kahn's algorithm: repeatedly start a service whose dependencies have all started. When several are ready at once, take the one whose name sorts first. That last rule matters: the order then depends only on the names and their lists, never on the order of the files. Before you run it on six of the yard's real services, predict one position.
+
+<Ask id="topo-predict" kind="number" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "CoinService needs Analytics, DataService, FlagService and Remotes. Analytics needs DataService. FlagService needs Remotes. DataService needs DataMigration and Remotes. Remotes and DataMigration need nothing. The loader places one ready service at a time, the one whose name sorts first. In which position, 1 to 6, does FlagService land?",
+  answer: 5,
+  tolerance: 0,
+  hint: "FlagService is ready as soon as Remotes is placed. Which ready names sort before it after that?",
+  explain: "DataMigration, Remotes, DataService, Analytics, FlagService, CoinService. FlagService is ready from the third pick, but DataService and then Analytics win the tie on name. Run the cell to check."
+}} />
+
+<Run id="topo-order" expect="DataMigration Remotes DataService Analytics FlagService CoinService">
+
+```luau
+-- Six Beacon Yard services and the modules each one requires at m14-ship.
+local services = {
+	{ name = "CoinService", deps = { "Analytics", "DataService", "FlagService", "Remotes" } },
+	{ name = "Analytics", deps = { "DataService" } },
+	{ name = "FlagService", deps = { "Remotes" } },
+	{ name = "DataService", deps = { "DataMigration", "Remotes" } },
+	{ name = "Remotes", deps = {} },
+	{ name = "DataMigration", deps = {} },
+}
+
+local function order(list)
+	local byName, left, result = {}, {}, {}
+	for _, service in list do
+		byName[service.name] = service
+		left[service.name] = true
+	end
+	while next(left) ~= nil do
+		local ready = {}
+		for name in left do
+			local blocked = false
+			for _, dep in byName[name].deps do
+				if left[dep] then
+					blocked = true
+				end
+			end
+			if not blocked then
+				table.insert(ready, name)
+			end
+		end
+		if #ready == 0 then
+			return nil, "cycle"
+		end
+		table.sort(ready)
+		left[ready[1]] = nil
+		table.insert(result, ready[1])
+	end
+	return result
+end
+
+print(table.concat(order(services), " "))
+```
+
+</Run>
+
+<Diagram id="yard-deps" title="Who needs whom among six yard services" desc="Two rows of three boxes. Top row: CoinService, Analytics, DataService, with arrows from CoinService to Analytics and from Analytics to DataService. Bottom row: FlagService, Remotes, DataMigration. CoinService points down to FlagService, FlagService points to Remotes, and DataService points down to DataMigration and diagonally to Remotes." width={480} height={300} caption="An arrow means needs. CoinService also needs DataService and Remotes directly; those arrows are left out to keep it readable.">
+<Node id="coin" x={10} y={10} w={130} h={50} side="server" label="CoinService" />
+<Node id="analytics" x={175} y={10} w={130} h={50} side="server" label="Analytics" />
+<Node id="data" x={340} y={10} w={130} h={50} side="data" label="DataService" />
+<Node id="flag" x={10} y={240} w={130} h={50} side="server" label="FlagService" />
+<Node id="remotes" x={175} y={240} w={130} h={50} side="shared" label="Remotes" />
+<Node id="migration" x={340} y={240} w={130} h={50} side="data" label="DataMigration" />
+<Edge from="coin" to="analytics" side="server" />
+<Edge from="analytics" to="data" side="server" />
+<Edge from="coin" to="flag" side="server" />
+<Edge from="flag" to="remotes" side="server" />
+<Edge from="data" to="migration" side="data" />
+<Edge from="data" to="remotes" side="data" />
+</Diagram>
+
+<Ask id="topo-first" kind="mcq" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "In the output, why does DataMigration come before Remotes, even though Remotes is in more lists?",
+  options: [
+    "Both were ready at the start and DataMigration sorts first by name",
+    "DataMigration has more dependencies",
+    "Remotes depends on DataMigration",
+    "The loader starts the service listed last first"
+  ],
+  answer: 0,
+  why: [
+    "Neither needs anything, so both are ready in round one, and the name breaks the tie. That makes the order stable.",
+    "DataMigration needs nothing at all.",
+    "Remotes has an empty list.",
+    "The input order does not matter: shuffle the list and the output is the same."
+  ],
+  hint: "Which services have empty deps?",
+  explain: "Ties are broken by name, so the result depends only on what each service needs. That is what lets five people add services without fighting over a file."
+}} />
+
+</Step>
+
+<Step id="cycles" title="Cycles: two crews waiting on each other">
+
+What if `RoundService` needed `DroneService` to switch the drone on, and `DroneService` needed `RoundService` to know whether a drill is running? Neither can go first. The loader in the cell above returns `"cycle"`; a good loader names the loop, such as `cycle: DroneService -> RoundService -> DroneService`, and boots nothing.
+
+Luau has its own guard one level down: if two ModuleScripts require each other while loading, `require` stops with `Requested module was required recursively`<Cite id="rbx-reuse-code" />. The loader catches the start-order version of the same mistake, which no require ever sees.
+
+<Analogy id="site-trades" stage="use" />
+
+Beacon Yard already avoided this cycle. Look at how the boot script hands `RoundService` a way to switch both enemies:
+
+<Source at="m14-ship" file="game/src/server/init.server.luau" start="RoundService.start({" end="})" />
+
+<Ask id="callback-not-require" kind="mcq" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "RoundService gets a setDroneActive function at start instead of requiring DroneService and CrawlerService. What does that buy?",
+  options: [
+    "RoundService needs neither enemy module, so the enemies can depend on the round without a cycle, and a test can pass a function that only records calls",
+    "The drone moves faster because a callback skips a require",
+    "Callbacks replicate to clients, so the HUD can switch the drone",
+    "It is required because ModuleScripts cannot call each other"
+  ],
+  answer: 0,
+  why: [
+    "Passing a function points the dependency the other way. The round says on or off; whoever booted it decides what that means.",
+    "A require runs once and is cached. Speed is not the point.",
+    "Functions do not cross the network. A function sent through a remote arrives as nil.",
+    "ModuleScripts call each other all the time; CoinService calls DataService."
+  ],
+  hint: "Who knows about the drone in this design?",
+  explain: "When two services want each other, pass one of them a function or a signal. The cycle disappears and both get easier to test."
+}} />
+
+</Step>
+
+<Step id="fakes" title="Hand in the dependencies, and tests get easy">
+
+Notice that `start(deps)` can receive its dependencies instead of requiring them. That is <Term id="dependency-injection">dependency injection</Term>, and it pays for itself the first time you test. The real `DataService` needs ProfileStore, a player and a live session. A test only needs something with an `addCoins` function:
+
+<Run id="fake-data" expect="tester+5 tester+10">
+
+```luau
+local CoinService = {}
+
+function CoinService.start(deps)
+	local DataService = deps.DataService
+	function CoinService.pay(player, amount)
+		return DataService.addCoins(player, amount)
+	end
+end
+
+-- A fake DataService: no ProfileStore, no Player, just a log of calls.
+local paid = {}
+local fakeData = {
+	addCoins = function(player, amount)
+		table.insert(paid, player .. "+" .. amount)
+		return amount
+	end,
+}
+
+CoinService.start({ DataService = fakeData })
+CoinService.pay("tester", 5)
+CoinService.pay("tester", 10)
+print(table.concat(paid, " "))
+```
+
+</Run>
+
+Be clear about how far Beacon Yard goes. At `m15-scale` most services still `require` their dependencies at the top of the file, because that gives the type checker their types. Only handles that exist after another service's start arrive through `deps`, such as the pads `CoinService` reads from `MapBuilder`:
+
+<Source at="m15-scale" file="game/src/server/CoinService.luau" start="function CoinService.start(deps" end="for _, pad in deps.MapBuilder.handles().pads do" />
+
+So a spec could fake `DataService` this way only once `CoinService` takes it through `deps`. Today the Jest-Lua specs from <XRef to="m10-testing-performance/unit-tests" /> fake whole modules instead: `Loader.spec.luau` hands `Loader.boot` fake services that only record their init and start calls.
+
+<Ask id="fake-why" kind="mcq" skills={["architecture", "testing"]} data={{
+  prompt: "What can a spec with a fake DataService check that one using the real DataService cannot do quickly?",
+  options: [
+    "That a pickup asks for exactly 5 coins, in milliseconds, with no player, no ProfileStore session and no Studio",
+    "That ProfileStore saves the coins to Roblox's servers",
+    "That the HUD shows the new balance",
+    "That an exploiter cannot fake a pickup"
+  ],
+  answer: 0,
+  why: [
+    "The fake isolates CoinService's own rule. That is what a unit test is for.",
+    "A fake saves nothing. Saving needs an integration test against the real store.",
+    "The HUD is client code, and the fake is a server dependency.",
+    "Security checks need the server's distance rule. The fake only replaces data."
+  ],
+  hint: "What does the fake remove from the picture?",
+  explain: "Fakes test one service's rules in isolation. Keep a few slower tests that use the real pieces together, too."
+}} />
+
+</Step>
+
+<Step id="roles" title="Roles from one table">
+
+Beacon Yard boots three kinds of server from one script: Lobby, Match and Solo. At `m14-ship` that is an `if` with two long branches. With declared dependencies, a role is a short list of the services it wants, and the loader adds what they need:
+
+<Source at="m15-scale" file="game/src/server/init.server.luau" start="local ROLES:" end="table.insert(ROLES.Match," />
+
+In the Lobby, `PassService` brings in `DataService`. Its module requires `DataMigration`, a helper with no startup phase. A service lists only the services it needs the loader to start.
+
+<Diagram id="role-closure" title="Two roots and what the loader adds" desc="A gold box labelled Roots, holding PassService and SettingsService, has an arrow to a copper box labelled Loader, which has an arrow to an ink box labelled Booted, listing eight services including DataService, PlayerState and Remotes." width={480} height={120} caption="The roots name what the server is for. The loader adds what those services need. The real Lobby has 7 roots and boots 14 services.">
+<Node id="list" x={10} y={30} w={130} h={64} side="data" label="Roots" sub="2 services" />
+<Node id="loader" x={175} y={30} w={130} h={64} side="server" label="Loader" sub="adds deps" />
+<Node id="booted" x={340} y={30} w={130} h={64} side="shared" label="Booted" sub="8 services" />
+<Edge from="list" to="loader" side="data" />
+<Edge from="loader" to="booted" side="server" />
+</Diagram>
+
+<Ask id="lobby-closure" kind="multi" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "This is a pure graph walk. PlayerState, NetMeter, PlayerScopes and RemoteGuard are services you add later in this module; for now they are just names. At m15-scale, PassService needs DataService and Remotes. DataService needs PlayerState and Remotes. PlayerState needs NetMeter, PlayerScopes, RemoteGuard and Remotes. SettingsService needs PlayerScopes, RemoteGuard and Remotes. Which services boot for the roots PassService and SettingsService?",
+  options: ["PassService", "SettingsService", "DataService", "Remotes", "PlayerState", "NetMeter", "PlayerScopes", "RemoteGuard", "DataMigration", "MapBuilder"],
+  answer: [0, 1, 2, 3, 4, 5, 6, 7],
+  hint: "Follow every arrow from the two roots, and the arrows from those.",
+  explain: "The two roots and their transitive dependencies make eight services. DataMigration is loaded by require and has no boot phase."
+}} />
+
+</Step>
+
+<Step id="components" title="Tags as components">
+
+Services handle systems. Many things in a game are instances that share behaviour: every crawler, every coin, every scrap pile. Beacon Yard already marks them with CollectionService <Term id="tag">tags</Term>. At `m14-ship`, `CombatService` asks for everything tagged `Drone` or `Crawler` and casts its ray only at those parts, so the tag is the component and the raycast is the system. (From <XRef to="m13-engineering-at-scale/network-budget" /> on, the drone is data in a table with no server part, and only crawlers keep the tag.)
+
+The next step is a binder: when a tag is added, build a small object for that instance; when it is removed or destroyed, clean the object up. `CollectionService:GetTagged`, `GetInstanceAddedSignal` and `GetInstanceRemovedSignal` are all you need<Cite id="rbx-collectionservice" />. A tagged crawler that the server spawns gets its brain the moment the tag lands, and a crawler a designer drops into the map in Studio gets one too. Beacon Yard has no binder at `m15-scale`, so here is one in miniature. The fake `CollectionService` below stands in for the real one so the cell runs anywhere:
+
+<Run id="tag-binder" expect="bind Crawler1 bind Crawler2 unbind Crawler1 brains 1">
+
+```luau
+-- A stand-in for CollectionService with the three calls a binder uses.
+local tagged, added, removed = {}, {}, {}
+local Tags = {
+	GetTagged = function(_, tag) return table.clone(tagged[tag] or {}) end,
+	GetInstanceAddedSignal = function(_, tag)
+		return { Connect = function(_, fn) added[tag] = fn end }
+	end,
+	GetInstanceRemovedSignal = function(_, tag)
+		return { Connect = function(_, fn) removed[tag] = fn end }
+	end,
+}
+local log = {}
+
+-- The binder: one object per tagged instance, cleaned up when the tag goes.
+local function bind(tag, make)
+	local objects = {}
+	local function add(instance)
+		objects[instance] = make(instance)
+	end
+	for _, instance in Tags:GetTagged(tag) do
+		add(instance)
+	end
+	Tags:GetInstanceAddedSignal(tag):Connect(add)
+	Tags:GetInstanceRemovedSignal(tag):Connect(function(instance)
+		local object = objects[instance]
+		objects[instance] = nil
+		if object then
+			object.destroy()
+		end
+	end)
+	return objects
+end
+
+tagged.Crawler = { "Crawler1" } -- placed in Studio before the server starts
+local brains = bind("Crawler", function(name)
+	table.insert(log, "bind " .. name)
+	return { destroy = function() table.insert(log, "unbind " .. name) end }
+end)
+added.Crawler("Crawler2") -- the server spawns another one
+removed.Crawler("Crawler1") -- the first one is destroyed
+
+local count = 0
+for _ in brains do
+	count += 1
+end
+print(table.concat(log, " ") .. " brains " .. count)
+```
+
+</Run>
+
+An <Term id="ecs">entity component system</Term> (ECS) takes the idea further: entities are plain ids, components are tables of data, and systems loop over every entity with a given set of components each frame. It shines with thousands of entities and many combinations of state (burning, stunned, shielded, slowed). Beacon Yard has one drone and one crawler type; tags and a binder are plenty.
+
+<Ask id="ecs-when" kind="mcq" skills={["architecture"]} data={{
+  prompt: "Which change would make an ECS such as jecs worth adopting in Beacon Yard?",
+  options: [
+    "Hundreds of crawlers, drones and pets on screen, each with any mix of status effects that systems update every frame",
+    "Adding a third button to the shop",
+    "Moving the HUD to React",
+    "Saving one more field in the player profile"
+  ],
+  answer: 0,
+  why: [
+    "Many entities times many combinations is where an ECS beats classes and tags: data is packed and each system touches only what it needs.",
+    "A shop button is UI, not entity behaviour.",
+    "React already manages the HUD's state; an ECS is for simulation.",
+    "Profile fields are data storage, unrelated to how entities update."
+  ],
+  hint: "ECS pays off with scale and combinations.",
+  explain: "Adopt an ECS when entity count and state combinations hurt, not because a framework is popular. Measure first."
+}} />
+
+</Step>
+
+<Step id="frameworks" title="Frameworks: what they give you, and what Beacon Yard needs">
+
+Everything in this lesson is what frameworks package. Here is what the common ones are, with their status today:
+
+<Alternatives title="How studios structure a Roblox codebase" items={[
+  { name: "Plain modules plus a small loader", what: "Services are ModuleScripts with deps, init and start; a loader of about 100 lines orders and boots them.", when: "Beacon Yard and most teams writing Luau. You can read every line.", tradeoffs: "You own the loader and its conventions; there is no client-server bridge built in." },
+  { name: "Knit (archived)", what: "Services and controllers with KnitInit and KnitStart, plus automatic remotes between them. MIT licence.", when: "Reading older codebases. The repository is archived and its last change was in July 2024.", tradeoffs: "No fixes or updates. Teach its Init/Start pattern, never install it in new code.", link: "https://github.com/Sleitnick/Knit" },
+  { name: "Nevermore", what: "A large MIT-licensed collection of packages; ServiceBag finds, initialises and starts services and their dependencies.", when: "Teams that want many ready-made packages from one actively maintained source (updated this month).", tradeoffs: "Big surface and its own conventions; installed through npm packages.", link: "https://github.com/Quenty/NevermoreEngine" },
+  { name: "Flamework", what: "A framework for roblox-ts (TypeScript) with decorators, dependency injection and lifecycle events. MIT licence.", when: "Teams already writing roblox-ts.", tradeoffs: "Requires TypeScript; maintained but slow, with the last change in September 2025.", link: "https://github.com/rbxts-flamework/core" },
+  { name: "jecs (ECS)", what: "A fast entity component system for Luau, MIT licence, actively maintained.", when: "Many entities with many component combinations, measured to be a bottleneck.", tradeoffs: "A different way of thinking; overkill for a handful of enemy types.", link: "https://github.com/Ukendio/jecs" }
+]} />
+
+<Pro>
+
+Studios keep the loader boring and loud. It logs each service's init and start time at boot, so a slow `start` shows up in the first playtest. It fails hard in Studio on a cycle or an unknown dependency, naming both services. Teams also decide which failures may stop a boot. Beacon Yard's loader has no `pcall`, so a `start` that throws stops the whole server. That is right for `DataService`, and too harsh for `Analytics` or `PolicyProbe`, which a studio would wrap so the game boots without them and logs the error. Services stay thin: the decisions live in pure modules with no Roblox calls, as `CrawlerBrain`, `MatchRules` and `ReceiptRules` already do in Beacon Yard, so most tests need no fakes at all. And whatever framework a studio picks, new hires are expected to explain the lifecycle underneath it.
+
+</Pro>
+
+<Ask id="knit-request" kind="mcq" skills={["architecture", "ecosystem-tools"]} data={{
+  prompt: "A new teammate wants to install Knit in Beacon Yard because a tutorial used it. What do you answer?",
+  options: [
+    "Knit is archived and gets no fixes; we keep its init and start idea in our own small loader",
+    "Install it: archived means finished and stable",
+    "Install it, but only on the client",
+    "Knit is required for remotes to work"
+  ],
+  answer: 0,
+  why: [
+    "The pattern is good. A dependency nobody maintains is a liability when the engine changes.",
+    "Archived means read-only: no bug fixes and no updates for engine changes such as deferred events.",
+    "The client has the same lifecycle needs and the same maintenance risk.",
+    "Remotes are an engine feature. Beacon Yard's Remotes.luau creates them without any framework."
+  ],
+  hint: "Read the top of Knit's README.",
+  explain: "Learn frameworks for their ideas. Depend only on what is maintained, or on code small enough to own."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: the yard loader">
+
+You build this in your own copy of the finished game. First pass the level 3 challenge below. Use its `order` and `boot` functions as the starting point for `src/server/Loader.luau`. The challenge uses the older dependency graph.
+
+<Shot id="loader-boot-log" src="/media/architecture-at-scale/loader-boot-log.webp" app="studio" hotspots={[]} alt="Roblox Studio's Output window after pressing Play, listing Loader lines for each service in dependency order with an init and start time, then a final line saying the Solo role booted.">
+The loader's boot log: one line per service, in dependency order, with timings.
+</Shot>
+
+<Ask id="flaky-wrench" kind="mcq" skills={["architecture", "debugging"]} data={{
+  prompt: "After a merge, about one playtest in five spawns a player with no wrench. Nothing errors. The diff shows a teammate added ReplicatedStorage:WaitForChild(\"Assets\") to the top of TeamService.init. What is the most likely cause?",
+  options: [
+    "The WaitForChild yields when Assets has not replicated yet, so the engine can spawn a character before CombatService.init has put the wrench in StarterPack",
+    "WaitForChild is deprecated, so the call fails silently",
+    "TeamService and CombatService now form a cycle",
+    "StarterPack is cleared whenever any init yields"
+  ],
+  answer: 0,
+  why: [
+    "It only yields when the folder is late, which is why the bug is intermittent. Move the wait into start, or into a later phase that may yield.",
+    "WaitForChild is current and does not fail silently; it waits, and warns after 5 seconds.",
+    "A cycle stops the boot every time with a named loop. This bug comes and goes.",
+    "StarterPack keeps its contents. The wrench is just not there yet."
+  ],
+  hint: "Which phase is allowed to yield?",
+  explain: "Intermittent missing-at-spawn bugs usually mean something yields in a phase that promised not to. A loader can catch this in Studio by timing each init and warning when one takes more than a frame."
+}} />
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/server/Loader.luau", "src/server/init.server.luau", "src/server/CombatService.luau", "src/server/DroneService.luau", "src/server/TestHooks.luau", "tests/scale.luau", "scripts/lune/check-boot.luau", ".github/workflows/ci.yml"]}>
+
+<Do expect="Every boot dependency points to a service that must start first.">
+
+Declare `deps` on the services. Follow the needed startup order. `CombatService` lists `DroneService`, and `DroneService` lists `MapBuilder`. A helper such as `DataMigration` can be required without a place in the boot graph.
+
+</Do>
+
+<Do expect="CombatService.init builds the wrench before any start runs. CombatService.start registers Swing.">
+
+Call `createWrench()` in `CombatService.init`. Keep the `started` guard in `start`, which connects `Swing` through `RemoteGuard`. All init calls finish before any start, so the wrench needs no separate ordering rule.
+
+</Do>
+
+<Do expect="Booting the yard prints an error naming the role if ROLES has no entry for it, and specs lists every sibling module that has deps.">
+
+Discover the services. Read `PlaceRole.current()` and pick the roots from `ROLES`. Then loop over the script's ModuleScript children, require each one, and keep those with a `deps` list: add `{ name, deps }` to `specs` and the module to `modules`.
+
+</Do>
+
+<Do expect="Solo, Lobby and Match each log one Loader line per service with init and start times.">
+
+Wrap each phase so it is timed and runs under the service's own memory category. This is the helper from the tag:
+
+<Source at="m15-scale" file="game/src/server/init.server.luau" start="local function timed(" end="-- require through a variable" />
+
+Then call `Loader.boot(specs, modules, roots)`, print one `Loader:` line per service in order, set the `BootOrder` attribute, and call `TestHooks.install(script)`.
+
+</Do>
+
+<Do expect="The boot check runs in CI, and the Studio test checks the wrench and both services.">
+
+Run `lune run scripts/lune/check-boot`, the check in the `specs` CI job. In the test place, `boot_order` in `tests/scale.luau` checks that `BootOrder` has more than ten entries and includes `CombatService` and `MapBuilder`, and that `StarterPack` contains `Wrench`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the building-site picture breaks">
+
+<Ask id="site-breaks" kind="mcq" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "On a real site, two crews stuck waiting on each other talk it out and one starts early. What does a loader do with a cycle, and how is it fixed?",
+  options: [
+    "It boots nothing and names the loop; you fix the code, for example by passing a callback as RoundService gets setDroneActive",
+    "It starts the service with the shorter name first",
+    "It starts both at once in separate threads",
+    "It waits until one of them finishes start"
+  ],
+  answer: 0,
+  why: [
+    "A loader cannot negotiate. A cycle is a design fault: split a service, or point one dependency the other way with a function or signal.",
+    "Breaking a cycle by guessing would hide the design fault and fail at random later.",
+    "Two starts that each need the other started still see a half-ready service.",
+    "Neither can finish, because each one waits on the other."
+  ],
+  hint: "What did the boot script do for RoundService?",
+  explain: "Crews negotiate; code cannot. Point one dependency the other way and the loop is gone."
+}} />
+
+<Analogy id="site-trades" stage="break" />
+
+The picture breaks a second way. A crew finishes and leaves the site. A service never leaves: it runs for the whole life of the server, and players come and go around it. Everything it creates for a player has to be cleaned up when that player goes, which is the next lesson.
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+Fix `closure` in this cell. It is meant to return the roots plus everything they need, but it stops one level down.
+
+<Run id="closure-fix">
+
+```luau
+local deps = {
+	Remotes = {},
+	DataMigration = {},
+	DataService = { "DataMigration", "Remotes" },
+	PassService = { "DataService", "Remotes" },
+	SettingsService = { "Remotes" },
+	WorldLook = {},
+}
+
+local function closure(roots)
+	-- Bug: adds each root's direct deps, but not the deps of those deps.
+	local keep = {}
+	for _, root in roots do
+		keep[root] = true
+		for _, dep in deps[root] do
+			keep[dep] = true
+		end
+	end
+	local names = {}
+	for name in keep do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return table.concat(names, " ")
+end
+
+print(closure({ "PassService" }))
+```
+
+```luau tests
+assert(closure({ "PassService" }) == "DataMigration DataService PassService Remotes", "PassService needs DataMigration through DataService")
+assert(closure({ "SettingsService", "WorldLook" }) == "Remotes SettingsService WorldLook", "two roots and one shared dep")
+assert(closure({ "Remotes" }) == "Remotes", "a root with no deps is alone")
+```
+
+</Run>
+
+<Challenge id="arch-closure-fix" level={1} runId="closure-fix" start="m14-ship" criteria={[
+  "closure follows deps of deps, however deep",
+  "Each name appears once, sorted",
+  "All three assertions in closure-fix pass"
+]} hints={[
+  "Keep a stack of names still to visit and push each new dep onto it.",
+  "Skip a name already in keep, or a shared dep is visited twice."
+]} solution={`local deps = {
+	Remotes = {},
+	DataMigration = {},
+	DataService = { "DataMigration", "Remotes" },
+	PassService = { "DataService", "Remotes" },
+	SettingsService = { "Remotes" },
+	WorldLook = {},
+}
+
+local function closure(roots)
+	local keep = {}
+	local stack = table.clone(roots)
+	while #stack > 0 do
+		local name = table.remove(stack)
+		if not keep[name] then
+			keep[name] = true
+			for _, dep in deps[name] do
+				table.insert(stack, dep)
+			end
+		end
+	end
+	local names = {}
+	for name in keep do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return table.concat(names, " ")
+end
+
+print(closure({ "PassService" }))`}>
+
+Fix `closure` in the `closure-fix` cell so all three tests pass.
+
+</Challenge>
+
+<Ask id="boot-sequence" kind="order" skills={["architecture", "beacon-yard"]} data={{
+  prompt: "Put one boot of a Solo yard server with the loader in order.",
+  items: [
+    "Read PlaceRole and pick the Solo list from ROLES",
+    "Add every dependency of the listed services and sort them, refusing a cycle",
+    "Call init on each service in that order, so the wrench is in StarterPack",
+    "Call start on each service with a table of its declared dependencies",
+    "Players join and spawn holding the wrench"
+  ],
+  hint: "Nothing runs until the order is known and safe.",
+  explain: "Pick the role, resolve and check the order, run every init without a yield, then every start. Spawns can only happen once something yields."
+}} />
+
+<Challenge id="arch-roles" level={2} start="m14-ship" criteria={[
+  "Every service the boot script starts declares deps that match its requires, plus MapBuilder where it reads map parts",
+  "ROLES lists Lobby, Solo and Match; Match is Solo plus MatchService",
+  "The Lobby role boots no MapBuilder, CombatService or enemies, and the Output shows its order",
+  "Solo plays a full drill: wrench in hand on first spawn, coins pay, the shop sells"
+]} hints={[
+  "Print the order the loader returns before booting, and compare it with the old start list.",
+  "If the first spawn has no wrench, something in an init yields."
+]}>
+
+Finish the build-along in your copy and boot all three roles. There is no Luau test for this one: the proof is a lobby without a yard and a Solo drill that plays as before.
+
+</Challenge>
+
+<Challenge id="arch-loader" level={3} start="m14-ship" test="architecture-at-scale" criteria={[
+  "order puts every dependency before its dependents and ignores the order of the input list",
+  "Ties go to the name that sorts first, picked one at a time",
+  "A cycle returns nil and 'cycle: ...' naming only the services in the loop; an unknown dependency names both services",
+  "With roots, order returns only the roots and what they need",
+  "boot runs every init, then every start with exactly its declared deps, and runs nothing on an error",
+  "challenges/architecture-at-scale.luau prints TEST PASS for every check"
+]} hints={[
+  "Kahn's algorithm: each round, collect the names whose deps have all been placed, sort them, place the first.",
+  "When no name is ready but some are left, every one left is stuck behind another: walk from the first stuck name through stuck deps until a name repeats.",
+  "Check unknown dependencies before anything else."
+]}>
+
+Write `order` and `boot` in `challenges/work/service_loader.luau`. The test uses the yard's real dependency lists and shuffles them. The written solution is `challenges/solutions/architecture-at-scale.md`. In Play, run `game.ServerScriptService.RunGameTests:Invoke("architecture-at-scale", "arch-loader")` and paste the pass code here.
+
+</Challenge>
+
+<Analogy id="site-trades" stage="retire" />
+
+<Recap points={[
+  "Beacon Yard boots 24 modules with 20 hand-ordered calls; the order's reasons live in comments and memory.",
+  "Split every service into init (own state, no calls to others, no yields) and start (connect, read others, may yield); run every init before any start.",
+  "Each service declares deps; a loader sorts them with Kahn's algorithm, breaks ties by name, refuses unknown deps and names a cycle.",
+  "Break a cycle by passing a function or signal, as RoundService receives setDroneActive.",
+  "start(deps) can inject dependencies so tests pass fakes; at m15-scale only handles such as MapBuilder arrive that way. Roles are short lists; the loader adds what they need.",
+  "Tags are components for many similar instances; an ECS pays off only with many entities and combinations. Knit is archived: keep the pattern, not the package."
+]} analogies={["site-trades"]} review={["quest-misplaced", "init-no-yield", "callback-not-require", "fake-why", "lobby-closure"]} next="m13-engineering-at-scale/lifetimes-and-leaks" />
+
+</Step>

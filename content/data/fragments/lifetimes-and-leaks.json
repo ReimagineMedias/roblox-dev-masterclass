@@ -1,0 +1,63 @@
+{
+  "glossary": [
+    {
+      "id": "memory-leak",
+      "term": "Memory leak",
+      "short": "Memory a program keeps holding after it can no longer use it, so usage grows over time even when the load stays the same.",
+      "thinkOfItAs": "A coat check that never gives coats back: the rack fills even though the room is not busier.",
+      "body": "Luau frees a value only when nothing references it any more. A table entry keyed by a Player who left, or a connection whose function mentions an object, keeps that value alive. On Roblox servers, rising LuaHeap or InstanceCount at steady player counts is the usual sign; Luau heap snapshots compared by memory category show where.",
+      "related": ["cleanup-scope", "memory-category"],
+      "docs": "https://create.roblox.com/docs/performance-optimization/improve"
+    },
+    {
+      "id": "cleanup-scope",
+      "term": "Cleanup scope (Trove, Janitor, Maid)",
+      "short": "An object that collects everything created for one lifetime (connections, instances, table entries, threads) and cleans it all up in one call when that lifetime ends.",
+      "thinkOfItAs": "A hotel room's checkout list: everything the guest started is written down, and checkout works through the list.",
+      "body": "Add an item when you create it; Clean disconnects, destroys or calls each one. Register cleanup once where the lifetime starts, never on every update, or the scope itself grows. RbxUtil's Trove, Janitor and Nevermore's Maid are common libraries; the pattern fits in about 40 lines.",
+      "related": ["memory-leak"],
+      "docs": "https://github.com/Sleitnick/RbxUtil"
+    },
+    {
+      "id": "memory-category",
+      "term": "Memory category",
+      "short": "A label the Developer Console's memory tools use to group Luau allocations, by default the script's name.",
+      "thinkOfItAs": "A name tag on every box in a storage room, so you can see whose boxes are piling up.",
+      "body": "debug.setmemorycategory(name) tags what the current thread allocates from then on, and debug.resetmemorycategory() restores the default. The Luau heap tool's Memory Categories view groups a snapshot by these labels, which makes per-service growth visible when many modules run under one script.",
+      "related": ["memory-leak"],
+      "docs": "https://create.roblox.com/docs/studio/optimization/memory-usage"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "checkout-list",
+      "concept": "Cleaning up per-player and per-object state",
+      "says": "A hotel room's checkout list: every key card, tab and booking the guest starts is written down, and checkout works through the list",
+      "side": "server",
+      "maps": [
+        { "analogy": "A guest checking in", "real": "PlayerAdded, or a crawler spawning" },
+        { "analogy": "Writing the key card and minibar tab on the room's list", "real": "scope:Add a connection, scope:Track a table entry" },
+        { "analogy": "Housekeeping working through the list at checkout", "real": "PlayerRemoving calls scope:Clean" },
+        { "analogy": "A key card nobody deactivated", "real": "CombatService.lastSwing keeping an entry for every player who ever swung" }
+      ],
+      "breaksWhen": "A hotel's night audit notices a room with no guest; Luau never reports what it could not free, so you need heap snapshots and leak tests. A checkout list has one line per thing the guest did, but a scope gets a line per Add call, so adding on every swing makes the list itself grow. And one stray reference anywhere keeps the whole guest checked in",
+      "trueModel": "Every lifetime (player, object, round) owns a scope; code registers each cleanup once, where the thing is created, and the scope is cleaned where the lifetime ends. The engine setting PlayerCharacterDestroyBehavior handles connections on the Player itself; your tables are yours to clear."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-player-destroy-behavior",
+      "title": "Workspace.PlayerCharacterDestroyBehavior",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Workspace#PlayerCharacterDestroyBehavior",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbxutil-trove",
+      "title": "RbxUtil Trove module (source and API)",
+      "publisher": "Sleitnick/RbxUtil on GitHub",
+      "url": "https://github.com/Sleitnick/RbxUtil/tree/main/modules/trove",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

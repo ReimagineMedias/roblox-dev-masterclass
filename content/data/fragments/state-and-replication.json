@@ -1,0 +1,47 @@
+{
+  "glossary": [
+    {
+      "id": "source-of-truth",
+      "term": "Single source of truth",
+      "short": "One place that owns a piece of state; every other copy is read-only and comes from it.",
+      "thinkOfItAs": "The official scorebook: radios and scoreboards repeat it, but only the scorer writes in it.",
+      "body": "In Beacon Yard's PlayerState design the server owns one table per player. Clients keep a copy in a store and send requests, never writes. Splitting the same state across attributes, values and remotes creates several sources that can disagree, especially for players who join late.",
+      "related": ["state-diff", "replication"],
+      "docs": "https://create.roblox.com/docs/projects/client-server"
+    },
+    {
+      "id": "state-diff",
+      "term": "State diff",
+      "short": "A list of only the changes that turn one version of a state table into the next, sent instead of the whole table.",
+      "thinkOfItAs": "A radio call saying what just changed, instead of reading out the whole scoreboard.",
+      "body": "Each op names a dotted path and a new value, or marks a removal. Diffs carry a sequence number so the receiver can apply them in order, ignore old ones and notice a missing one; a snapshot of the whole state starts a new client off. Charm's charm-sync sends the same kind of delta-compressed patches.",
+      "related": ["source-of-truth"],
+      "docs": "https://create.roblox.com/docs/scripting/events/remote"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "scorebook",
+      "concept": "Server-owned state replicated as numbered diffs",
+      "says": "A stadium's official scorebook, a radio that reads out each numbered play, and a late fan who checks the scoreboard first",
+      "side": "server",
+      "maps": [
+        { "analogy": "The official scorer, the only one who writes in the book", "real": "PlayerState on the server, the only code that changes a player's state" },
+        { "analogy": "The radio reading out \"play 41: home team scores\"", "real": "A diff with seq 41 and only the fields that changed" },
+        { "analogy": "A late fan reading the scoreboard before following the radio", "real": "The snapshot a player gets on join, with its seq" },
+        { "analogy": "Hearing play 43 right after 41 and checking the board again", "real": "The store answering gap and asking for a fresh snapshot" }
+      ],
+      "breaksWhen": "A stadium has one broadcast in one order; a Roblox client hears attribute changes, property changes and several remotes with no order between them, so the play numbers only mean something when all related state travels on one channel. And a fan's notes are harmless, while a client's copy can be edited by an exploiter, so the server never reads it back",
+      "trueModel": "The server owns one state table per player and changes it only in server code; changes leave as numbered diffs on one RemoteEvent, a snapshot starts each client, and the client store applies only the next number, ignores stale ones and resyncs on a gap. Events that matter once stay on their own remotes."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-studio-attributes",
+      "title": "Properties and attributes: instance attributes",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/studio/properties#instance-attributes",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

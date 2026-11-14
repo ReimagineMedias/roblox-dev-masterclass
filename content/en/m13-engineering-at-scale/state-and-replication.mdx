@@ -1,0 +1,542 @@
+---
+title: "One source of truth: replicated state"
+module: m13-engineering-at-scale
+order: 3
+kind: lab
+minutes: 75
+prereqs:
+  - m13-engineering-at-scale/lifetimes-and-leaks
+  - m3-client-server/remotes
+  - m5-ui-audio/ui-react-2
+objectives:
+  - Find where Beacon Yard's player state travels today and why a player who joins mid-drill sees the wrong phase
+  - Keep one server-owned state per player and send it as small numbered diffs, with a snapshot for late joiners
+  - Feed the HUD, shop and settings from one client store, and keep events separate from state
+  - Choose between attributes, remotes, a hand-rolled store, Charm, Replica and Reflex
+summary: "Give Beacon Yard one source of truth: a server-owned PlayerState sent as numbered diffs with a snapshot for late joiners, one client store for the HUD, shop and settings, the costs of attributes and remotes, and Charm, Replica and Reflex compared."
+milestone: m14-ship
+---
+
+<Narration>
+
+Join a Beacon Yard server in the middle of a drill. The drone is chasing you, the gates are open, the lights are red. And your screen says Idle, with a hint telling you to go and start the drill. For up to forty seconds, the HUD is simply wrong.
+
+The reason is how the round's state reaches you. The server fires a message to every player in the server when the phase changes. You were not there for that message, so you never got it.
+
+That is one symptom of a bigger habit. The yard's state travels five different ways: coins through leaderstats, the shield and the speed pass as attributes, settings as attributes too, the round as a message. Each screen subscribes to each one on its own. It works, but every new feature adds another channel and another chance to get a late joiner wrong.
+
+Studios fix this with one source of truth. The server owns one state table per player. When something changes, it sends only what changed, numbered in order. A player who joins gets the whole table first, then the numbered changes after it. On the client, one store holds that copy, and every screen reads from it.
+
+You will build the two pieces that make this safe: a diff that sends only changes, and a client store that refuses to guess when a change goes missing. Then you will look at the libraries that do this for you, and when they are worth it.
+
+</Narration>
+
+<Step id="late-joiner" title="Join mid-drill and the HUD says Idle">
+
+This is how the round reaches clients, in `RoundService`:
+
+<Source at="m14-ship" file="game/src/server/RoundService.luau" start="local function publish(phase: RoundPhase, endsAt: number)" end='workspace:SetAttribute("RoundEndsAt", endsAt)' />
+
+The HUD starts with `phase = "Idle"` and `endsAt = 0`, and this is the only code that changes them:
+
+<Source at="m14-ship" file="game/src/client/Hud.luau" start='local roundState = remoteEvent("RoundState")' end="end)" />
+
+`FireAllClients` delivers to the players who are in the server at that moment. A player who joins during a drill missed the `Active` message, so the HUD keeps its starting value until the next phase change. The workspace attributes carry the right value, because an attribute is part of the instance and arrives with it, but the HUD never reads them.
+
+<Ask id="late-hud" kind="mcq" skills={["replication", "beacon-yard"]} data={{
+  prompt: "A player joins 10 seconds into a 40-second drill. What does their HUD show, and until when?",
+  options: [
+    "Idle with the start-the-drill hint, until Cooldown begins about 30 seconds later",
+    "Active with the right countdown, because RemoteEvents queue messages for new players",
+    "Nothing at all until they respawn",
+    "Active, because the HUD reads the RoundPhase attribute on join"
+  ],
+  answer: 0,
+  why: [
+    "Its starting values are Idle and 0, and the next RoundState message is the switch to Cooldown.",
+    "The queue only holds messages sent to that client while no handler was connected. A message sent before the player joined was never sent to them.",
+    "The HUD is built at once; only its text is wrong.",
+    "The attribute is correct, but the HUD never reads it."
+  ],
+  hint: "Who received the Active message?",
+  explain: "Messages are moments; late joiners need state. Every piece of state needs a way to reach someone who was not there when it changed."
+}} />
+
+</Step>
+
+<Step id="channels" title="Five channels for one player's state">
+
+Here is everything a Beacon Yard client shows about its player, and how each reaches it at `m14-ship`:
+
+| State | Travels as | Read by |
+|---|---|---|
+| Coins | `leaderstats.Coins` IntValue | `Hud`, `ShopApp` (each waits for it and subscribes) |
+| Shield | `ShieldCharges` attribute on the Player | the shop and damage code |
+| Speed Pass | `SpeedPass` attribute on the Player | `ShopApp` |
+| Settings | `ReducedMotion`, `LargeText` attributes on the Player | `Accessibility`, `SettingsGui` |
+| Round | `RoundState` remote, plus workspace attributes | `Hud` (remote only) |
+
+Each channel has its own rules. An attribute holds one simple value (a string, number, boolean, `Vector3`, `Color3` and a few more), never a table<Cite id="rbx-studio-attributes" />, and a late joiner gets its current value. A RemoteEvent carries tables but only reaches who is there. And between channels there is no order: if the server changes an attribute and then fires a remote, the client may see either one first. Two changes of the same kind, such as two attribute changes, generally arrive in order<Cite id="rbx-attributes" />.
+
+<Ask id="channel-order" kind="mcq" skills={["replication", "beacon-yard"]} data={{
+  prompt: "ShopService sets ShieldCharges to 1 and then fires Feedback(\"buy\", \"Shield\") to the same player. On the client, a toast handler reads ShieldCharges when the Feedback message arrives. What can it see?",
+  options: [
+    "Either 1 or the old value: an attribute change and a RemoteEvent have no guaranteed order between them",
+    "Always 1, because the attribute was set first",
+    "Always the old value, because remotes are faster",
+    "An error, because attributes cannot be read in a remote handler"
+  ],
+  answer: 0,
+  why: [
+    "The replication guide says exactly this: a property change and a remote fired after it can arrive in either order.",
+    "Order in your server code does not survive across different channels.",
+    "Neither channel is guaranteed to win; that is the problem.",
+    "Attributes can be read anywhere on the client."
+  ],
+  hint: "Are these the same kind of change?",
+  explain: "Mixing channels for related state invites races. One channel for all of a player's state removes the question."
+}} />
+
+</Step>
+
+<Step id="one-truth" title="One state, owned by the server">
+
+The design studios use has three parts:
+
+1. **The server owns one state table per player**: `{ coins, round, settings, items }`. Only server code changes it, through one module, `PlayerState`.
+2. **Changes travel as numbered diffs** on one RemoteEvent: only the fields that changed, each message with a sequence number one higher than the last.
+3. **A player who joins gets a snapshot first**: the whole table and its current number. Diffs after that continue from it.
+
+<Analogy id="scorebook" stage="introduce" />
+
+<Concept analogy="scorebook">
+
+Think of a stadium. The official scorer keeps the scorebook, and only the scorer writes in it. The radio reads out each change with a play number: "Play 41: home team scores." A fan who arrives in the third quarter first looks at the scoreboard for the whole picture, then follows the radio from the next play. If they hear play 43 right after 41, they know they missed one and look at the board again.
+
+</Concept>
+
+<Diagram id="state-flow" title="One state, one channel, one store" desc="A copper box labelled PlayerState on the server sends an arrow labelled seq diffs down to a cyan box labelled Store on the client. The store has arrows down to three cyan boxes: Hud, ShopApp and SettingsGui." width={480} height={420} caption="The server writes; the client store copies; every screen reads the store.">
+<Node id="server" x={165} y={10} w={150} h={60} side="server" label="PlayerState" sub="server owns it" />
+<Node id="store" x={165} y={140} w={150} h={60} side="client" label="Store" sub="client copy" />
+<Node id="hud" x={20} y={360} w={130} h={50} side="client" label="Hud" />
+<Node id="shop" x={175} y={360} w={130} h={50} side="client" label="ShopApp" />
+<Node id="settings" x={330} y={360} w={130} h={50} side="client" label="SettingsGui" />
+<Edge from="server" to="store" side="server" label="seq diffs" />
+<Edge from="store" to="hud" side="client" />
+<Edge from="store" to="shop" side="client" />
+<Edge from="store" to="settings" side="client" />
+</Diagram>
+
+<Ask id="client-writes" kind="mcq" skills={["replication", "security"]} data={{
+  prompt: "Should the client be allowed to change its store and send the change back, for example when the player toggles Large text?",
+  options: [
+    "No: the client sends a request (SetSetting, as today), the server checks it and changes PlayerState, and the diff comes back like any other",
+    "Yes, for settings only, since they are harmless",
+    "Yes, as long as the client also sends the sequence number",
+    "No, because RemoteEvents only go from server to client"
+  ],
+  answer: 0,
+  why: [
+    "Requests up, state down. The server already rate-limits SetSetting; the store just reflects the result.",
+    "Once one field can be written by clients, the next one will be too. Keep one rule.",
+    "An exploiter can send any number they like.",
+    "RemoteEvents go both ways; SetSetting is client to server today."
+  ],
+  hint: "Who writes in the scorebook?",
+  explain: "The client store is a read-only copy. Every change starts as a request the server can refuse."
+}} />
+
+</Step>
+
+<Step id="diffs" title="Send only what changed">
+
+A coin pickup changes one number. Sending the whole state each time wastes bandwidth and makes every listener re-check everything. A diff compares the old and new tables and lists the changes, going inside nested tables so a setting change names its full path:
+
+<Run id="diff-cell" expect="-items.Speed coins=105 settings.LargeText=true">
+
+```luau
+local function diff(old, new, prefix, ops)
+	prefix = prefix or ""
+	ops = ops or {}
+	for key, value in new do
+		local path = prefix .. key
+		if type(old[key]) == "table" and type(value) == "table" then
+			diff(old[key], value, path .. ".", ops)
+		elseif old[key] ~= value then
+			table.insert(ops, path .. "=" .. tostring(value))
+		end
+	end
+	for key in old do
+		if new[key] == nil then
+			table.insert(ops, "-" .. prefix .. key)
+		end
+	end
+	table.sort(ops)
+	return ops
+end
+
+local before = { coins = 100, settings = { LargeText = false, ReducedMotion = false }, items = { Speed = true } }
+local after = { coins = 105, settings = { LargeText = true, ReducedMotion = false }, items = {} }
+print(table.concat(diff(before, after), " "))
+```
+
+</Run>
+
+The real version returns ops as tables, `{ path = "coins", value = 105 }` and `{ path = "items.Speed", remove = true }`, in an array. At `m15-scale` the module is `src/shared/StateDiff.luau`, and `PlayerState` requires it as `State`. `StateDiff.diff` replaces a changed array as one value and descends into dictionaries, and `StateDiff.copy` makes deep copies. The op shape works on the wire because RemoteEvents turn non-string keys into strings, drop functions and metatables, and lose data in mixed tables or arrays with `nil` holes<Cite id="rbx-remote-events" />.
+
+<Ask id="nil-removal" kind="mcq" skills={["replication", "remotes"]} data={{
+  prompt: "Why not send changes as one dictionary keyed by path, such as { coins = 105, [\"items.Speed\"] = nil }?",
+  options: [
+    "Setting a key to nil removes it from the table, so the removal of items.Speed would never be sent",
+    "Dictionaries cannot be sent through RemoteEvents",
+    "Keys with dots are not allowed in Luau tables",
+    "It would be too many bytes"
+  ],
+  answer: 0,
+  why: [
+    "A table cannot hold nil as a value. That is why removals are their own op with remove = true.",
+    "Dictionaries with string keys travel fine.",
+    "Any string can be a key, dots included.",
+    "Size is not the problem; losing the change is."
+  ],
+  hint: "What does t[k] = nil do to a table?",
+  explain: "Design the message so every change is something that exists in it. A remove op is data; a nil is an absence."
+}} />
+
+</Step>
+
+<Step id="numbers" title="Numbered diffs and the late joiner">
+
+RemoteEvents are reliable and ordered, even across different RemoteEvent instances, on one connection in one direction<Cite id="rbx-remote-events" />. So why number the diffs? Because the client can still get them out of step with its base. The snapshot a late joiner asks for and the diffs fired around the same moment can cross, and when nothing is connected yet, the engine queues messages only up to a limit before dropping them. A number turns those cases from silent corruption into something the client can detect.
+
+The client store follows three rules: a snapshot newer than what it has replaces everything; a diff numbered exactly one more than the last applies; anything older is **stale** and ignored; anything that skips a number, or arrives before the first snapshot, is a **gap** and changes nothing. Run it:
+
+<Run id="store-cell" expect="gap applied stale applied gap 105 Active">
+
+```luau
+local state, seq = nil, 0
+
+local function receive(message)
+	if message.kind == "snapshot" then
+		if state ~= nil and message.seq <= seq then
+			return "stale"
+		end
+		state, seq = table.clone(message.state), message.seq
+		return "applied"
+	end
+	if state == nil or message.seq > seq + 1 then
+		return "gap"
+	end
+	if message.seq <= seq then
+		return "stale"
+	end
+	for key, value in message.set do
+		state[key] = value
+	end
+	seq = message.seq
+	return "applied"
+end
+
+local results = {
+	receive({ kind = "diff", seq = 6, set = { coins = 95 } }),
+	receive({ kind = "snapshot", seq = 7, state = { coins = 100, phase = "Active" } }),
+	receive({ kind = "diff", seq = 7, set = { coins = 1 } }),
+	receive({ kind = "diff", seq = 8, set = { coins = 105 } }),
+	receive({ kind = "diff", seq = 10, set = { phase = "Cooldown" } }),
+}
+print(table.concat(results, " "), state.coins, state.phase)
+```
+
+</Run>
+
+<Analogy id="scorebook" stage="use" />
+
+<Ask id="after-gap" kind="mcq" skills={["replication", "beacon-yard"]} data={{
+  prompt: "The store just answered gap for diff 10 (it is at 8). What should the client do?",
+  options: [
+    "Ask the server for a fresh snapshot (a StateSync request) and apply it; diffs keep being checked against the new number",
+    "Apply diff 10 anyway; it is probably fine",
+    "Wait for diff 9 forever",
+    "Kick the player"
+  ],
+  answer: 0,
+  why: [
+    "Like the fan looking back at the board. A snapshot costs one message and puts the client right.",
+    "Diff 10 may build on a change from 9 the client never saw, such as a purchase.",
+    "If 9 was dropped it will never come.",
+    "A missed message is a network event, not misbehaviour."
+  ],
+  hint: "What does the fan do after hearing play 43 right after 41?",
+  explain: "Detect, then resync. Never guess at state you did not receive."
+}} />
+
+</Step>
+
+<Step id="store" title="One store for every screen">
+
+On the client, one `Store` module holds the copy, answers `get("coins")`, and lets screens `subscribe("coins", fn)`. A subscriber hears only the key it asked for, so toggling Large text does not redraw the coin label.
+
+Today `ShopApp` has four effects that subscribe to the outside world. With a store, a small `useStore(key)` hook replaces the ones that read **state**:
+
+<Source at="m14-ship" file="game/src/client/ShopApp.luau" start="-- Coins live in leaderstats, which may arrive after the shop does." end="end, {})" />
+
+Not everything belongs in the store. `ShopOpen` says "open the shop now" and `Feedback` says "play the coin sound now": they are **events**, moments that matter once. Coins and the round phase are **state**: they have a current value a late joiner needs. Events stay on their remotes; state moves into the store. And `leaderstats` stays too, because Roblox's built-in player list reads it.
+
+<Ask id="state-or-event" kind="multi" skills={["replication", "ui", "beacon-yard"]} data={{
+  prompt: "Which of these should move into the client store as state? Pick every one.",
+  options: [
+    "Coins",
+    "The round phase and its end time",
+    "Owning the Speed Pass",
+    "The ShopOpen message",
+    "The Feedback toast for a coin pickup"
+  ],
+  answer: [0, 1, 2],
+  hint: "Would a player who joins later need its current value?",
+  explain: "Coins, round and pass ownership have a value right now, so they are state. ShopOpen and Feedback are events: a late joiner should not see an old toast or have the shop pop open."
+}} />
+
+</Step>
+
+<Step id="costs" title="What it costs on the wire">
+
+Each diff is one RemoteEvent message to one player. Changes that happen in the same frame should go together: collect them and send one diff per player per frame at most. When a drill ends, for example, the survival bonus and the phase change land in the same moment.
+
+Attributes are not free either: every change replicates on its own, and a value that changes every frame (a timer, a position) costs bandwidth for every player who can see the instance. That is why the round sends `endsAt` once and each client computes the countdown from `workspace:GetServerTimeNow()`, instead of a seconds-left value ticking down. <XRef to="m13-engineering-at-scale/network-budget" /> measures these costs per system.
+
+<Ask id="drill-end-ops" kind="number" skills={["replication", "beacon-yard"]} data={{
+  prompt: "A drill ends. In the same frame the server adds the 10-coin survival bonus to a player and the round moves to Cooldown with a new endsAt. With per-frame batching, how many ops are in that player's one diff?",
+  answer: 3,
+  tolerance: 0,
+  unit: "ops",
+  hint: "Count the fields that changed in that player's state table.",
+  explain: "coins, round.phase and round.endsAt: three ops in one message, instead of three channels firing at different moments."
+}} />
+
+<Alternatives title="Ways to replicate state" items={[
+  { name: "Attributes and values", what: "SetAttribute or IntValues on the Player and workspace, as Beacon Yard does today.", when: "A handful of simple values, no tables.", tradeoffs: "One channel per value, no tables, no order with remotes; late joiners do get current values." },
+  { name: "Hand-rolled PlayerState", what: "A diff, a numbered remote and a client store, about 200 lines, like this lesson's challenge.", when: "You want to read every line and control the wire format.", tradeoffs: "You own the edge cases and the tests." },
+  { name: "Charm with charm-sync", what: "Reactive signals and atoms; charm-sync sends delta-compressed patches of the signals you choose to each client on an interval. MIT, actively maintained (v0.11.1, October 2026).", when: "Teams that want reactive state on both sides with little code.", tradeoffs: "A new mental model; mind its remote-argument caveats.", link: "https://github.com/littensy/charm" },
+  { name: "Replica", what: "Server-created replicas that chosen players subscribe to, with change listeners on the client. Apache-2.0, maintained quietly (last change August 2025).", when: "Per-player or per-group state with fine control over who sees what.", tradeoffs: "Its own API to learn; slower release cadence.", link: "https://github.com/MadStudioRoblox/Replica" },
+  { name: "Reflex", what: "Producers and actions, Rodux-style, usable on server and client. MIT, maintained (last change December 2025).", when: "roblox-ts teams that like actions and selectors.", tradeoffs: "TypeScript-first documentation; you add the syncing layer.", link: "https://github.com/littensy/reflex" }
+]} />
+
+<Pro>
+
+Studios split state by owner and by audience: per-player state, shared world state such as the round, and private server-only state that never replicates. The types live in one shared module, so a renamed field breaks the build on both sides at once. Diffs are batched per frame and logged by size in development, and every state module has a snapshot function a test can call. Beacon Yard keeps the round inside each player's state. With the 50-player servers of <XRef to="m13-engineering-at-scale/server-at-scale" />, send shared state once to everyone instead.
+
+</Pro>
+
+<Ask id="pick-replication" kind="mcq" skills={["replication", "ecosystem-tools"]} data={{
+  prompt: "A teammate proposes putting the whole player state in one attribute as a JSON string. What is the main problem?",
+  options: [
+    "Every change re-sends the whole string, and every listener has to decode and compare it, so you lose the point of diffs",
+    "Attributes cannot hold strings",
+    "JSON cannot represent numbers",
+    "Late joiners would not receive it"
+  ],
+  answer: 0,
+  why: [
+    "It works, but a coin pickup now costs the size of the entire state, and every screen re-renders on every change.",
+    "Strings are one of the supported attribute types.",
+    "JSON handles numbers fine.",
+    "Attributes do reach late joiners; that part would work."
+  ],
+  hint: "What travels when one coin changes?",
+  explain: "Snapshots on join, diffs after: you only pay for what changed."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: PlayerState and the client store">
+
+You build this in your own copy of the finished game. First pass the level 3 challenge below, then copy `challenges/work/player_state.luau` to `src/shared/StateDiff.luau`.
+
+<Shot id="late-join-hud" src="/media/state-and-replication/late-join-hud.webp" app="studio" hotspots="/media/state-and-replication/late-join-hud.hotspots.json" alt="Two Roblox Studio client windows side by side during a Server and Clients test. Both HUDs show the drill as Active with the same countdown, including the client that joined after the drill started.">
+A client that joined mid-drill (right) shows the same Active countdown as one that was there from the start (left).
+</Shot>
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/shared/StateDiff.luau", "src/shared/Types.luau", "src/server/PlayerState.luau", "src/server/DataService.luau", "src/server/Remotes.luau", "src/server/RemoteGuard.luau", "src/client/Store.luau", "src/client/Hud.luau", "src/client/ShopApp.luau", "src/client/SettingsGui.luau", "src/client/init.client.luau"]}>
+
+<Do expect="Each dirty player with a snapshot can receive at most one diff per Heartbeat.">
+
+Register `State` and `StateSync`. Use `StateDiff.diff` in the `PlayerState` flush, with the last-sent copy and the current table. Leave a player out of that flush until `sendSnapshot` has established a baseline. Clean the per-player tables through `PlayerScopes`.
+
+</Do>
+
+<Do expect="The snapshot includes coins, speedOwned, speedPass, shieldCharges, settings, round and zone.">
+
+Send the snapshot after the profile loads and on a permitted, argument-free `StateSync` request. `DataService` writes coins and speed ownership directly. `PlayerState` mirrors settings, shield, pass and round attributes, and keeps the existing `leaderstats` for the player list.
+
+</Do>
+
+<Do expect="The HUD watches round and coins. The shop watches coins and speedPass.">
+
+Start `Store` on the client. Have it request `StateSync` at startup and on a sequence gap. Expose `get` and `subscribe` plus `read`, `watch`, `view` and `subscribeMany`. Change the HUD, shop and settings to read the store. `RoundState` still fires. The HUD reads `State`, and `ShopOpen` and `Feedback` stay on their own remotes.
+
+</Do>
+
+<Do expect="A second client joining mid-drill should show Active and the same countdown.">
+
+Start a Server & Clients test with one client and start a drill. While it is active, add a second client and compare the phase and countdown.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the scorebook picture breaks">
+
+<Ask id="scorebook-breaks" kind="mcq" skills={["replication", "beacon-yard"]} data={{
+  prompt: "In a stadium everyone hears one broadcast in one order. Why does Beacon Yard still need to move every piece of player state onto the one State remote, instead of numbering only the RoundState messages?",
+  options: [
+    "Play numbers only work within one ordered channel; attribute changes and other remotes have no order relative to it, so state split across channels can still disagree",
+    "Numbers cannot be sent through attributes",
+    "RoundState is an UnreliableRemoteEvent",
+    "Roblox limits a game to one RemoteEvent"
+  ],
+  answer: 0,
+  why: [
+    "Numbering one channel tells you nothing about another. One channel for related state keeps the numbers meaningful.",
+    "Attributes hold numbers fine; the problem is ordering between channels.",
+    "RoundState is a normal, reliable RemoteEvent.",
+    "Beacon Yard already has six RemoteEvents."
+  ],
+  hint: "Is there one radio station or several?",
+  explain: "One ordered channel per piece of related state. And unlike a fan's notebook, the client's copy can be edited by an exploiter, so the server never reads it back."
+}} />
+
+<Analogy id="scorebook" stage="break" />
+
+There is a second break. A fan's notes are harmless; nobody acts on them. The client's store is a copy an exploiter can edit at will, which is fine only because the server never trusts it: purchases, damage and rewards all check `PlayerState` on the server.
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+This `apply` treats every path as one flat key and ignores remove ops. Fix it so nested paths reach inside tables and a remove op deletes the key.
+
+<Run id="apply-fix">
+
+```luau
+local function apply(state, ops)
+	for _, op in ops do
+		-- Bug: "settings.LargeText" becomes one flat key, and a remove op
+		-- (which has no value) writes nil to a key that does not exist.
+		state[op.path] = op.value
+	end
+	return state
+end
+
+local state = { coins = 100, settings = { LargeText = false }, items = { Speed = true } }
+apply(state, {
+	{ path = "coins", value = 105 },
+	{ path = "items.Speed", remove = true },
+	{ path = "settings.LargeText", value = true },
+})
+print(state.coins, state.items.Speed, state.settings.LargeText)
+```
+
+```luau tests
+assert(state.coins == 105, "a top-level change still applies")
+assert(state.items.Speed == nil, "the remove op deletes items.Speed")
+assert(state.settings.LargeText == true, "the nested path reaches settings.LargeText")
+assert(state["settings.LargeText"] == nil, "no flat key with a dot in it")
+```
+
+</Run>
+
+<Challenge id="state-apply-fix" level={1} runId="apply-fix" start="m14-ship" criteria={[
+  "string.split(op.path, \".\") walks into nested tables",
+  "A remove op sets the last key to nil; any other op sets the value",
+  "All four assertions in apply-fix pass"
+]} hints={[
+  "Walk every part but the last, then set or clear the last part on the table you reached.",
+  "Create a table on the way if a part is missing."
+]} solution={`local function apply(state, ops)
+	for _, op in ops do
+		local parts = string.split(op.path, ".")
+		local node = state
+		for i = 1, #parts - 1 do
+			if type(node[parts[i]]) ~= "table" then
+				node[parts[i]] = {}
+			end
+			node = node[parts[i]]
+		end
+		if op.remove then
+			node[parts[#parts]] = nil
+		else
+			node[parts[#parts]] = op.value
+		end
+	end
+	return state
+end
+
+local state = { coins = 100, settings = { LargeText = false }, items = { Speed = true } }
+apply(state, {
+	{ path = "coins", value = 105 },
+	{ path = "items.Speed", remove = true },
+	{ path = "settings.LargeText", value = true },
+})
+print(state.coins, state.items.Speed, state.settings.LargeText)`}>
+
+Fix `apply` in the `apply-fix` cell.
+
+</Challenge>
+
+<Ask id="join-sequence" kind="order" skills={["replication", "beacon-yard"]} data={{
+  prompt: "Put a mid-drill join in order once the build-along is done.",
+  items: [
+    "The player joins and DataService loads their profile",
+    "PlayerState sends a snapshot with round.phase = Active and its seq",
+    "The client store applies the snapshot and the HUD shows the countdown",
+    "A coin pickup sends a diff numbered one higher, which the store applies",
+    "The drill ends and the next diff moves round.phase to Cooldown"
+  ],
+  hint: "Snapshot first, then diffs that continue from its number.",
+  explain: "The snapshot gives the late joiner the present; numbered diffs keep them current from there."
+}} />
+
+<Challenge id="state-late-join" level={2} start="m14-ship" criteria={[
+  "The build-along is done in your copy: PlayerState, the State and StateSync remotes, and the client Store",
+  "In a Server & Clients test, a client added during an Active drill shows Active and the right countdown within a second",
+  "Forcing a gap (skip one seq on the server for a test) makes the client fire StateSync and recover",
+  "Hud and ShopApp no longer read leaderstats or the RoundState remote"
+]} hints={[
+  "To force a gap, add 2 to the seq for one diff behind a test flag, then remove the flag.",
+  "Print the store's answer for each message while you test."
+]}>
+
+Prove the late-joiner bug is gone and the store recovers from a gap. There is no Luau test for this one: the proof is the two-client test and the recovery in the Output.
+
+</Challenge>
+
+<Challenge id="state-diff-store" level={3} start="m14-ship" test="state-and-replication" criteria={[
+  "diff sends only changes, with dotted paths, remove ops without a value, copied values and sorted output",
+  "apply(old, diff(old, new)) equals new, including tables replaced by numbers and the other way round",
+  "The store applies a newer snapshot, then only the next seq; older is stale, a skipped seq or a diff before any snapshot is a gap, and neither changes anything",
+  "subscribe calls a listener only when its key changed and stops after unsubscribing",
+  "challenges/state-and-replication.luau prints TEST PASS for every check"
+]} hints={[
+  "Recurse only when both sides hold a table at the same key.",
+  "Copy tables when you put them in an op, when you apply an op, and when you keep a snapshot.",
+  "To know whether a key changed for listeners, diff the old and new value of just that key."
+]}>
+
+Write `diff`, `apply` and `newStore` in `challenges/work/player_state.luau`. The written solution is `challenges/solutions/state-and-replication.md`. In Play, run `game.ServerScriptService.RunGameTests:Invoke("state-and-replication", "state-diff-store")` and paste the pass code here.
+
+</Challenge>
+
+<Analogy id="scorebook" stage="retire" />
+
+<Recap points={[
+  "At m14-ship the HUD learns the round only from FireAllClients, so a player who joins mid-drill sees Idle until Cooldown.",
+  "Player state travels five ways today; attributes reach late joiners but hold no tables, remotes carry tables but only reach who is there, and there is no order between channels.",
+  "One server-owned state per player, changed only by server code; clients send requests, never writes.",
+  "Send numbered diffs on one remote and a snapshot on join; the client store ignores stale diffs and resyncs on a gap.",
+  "One client store feeds every screen; events such as ShopOpen and Feedback stay events. Batch diffs per frame.",
+  "Charm with charm-sync, Replica and Reflex package the same ideas; pick by team language and how much you want to own."
+]} analogies={["scorebook"]} review={["late-hud", "channel-order", "nil-removal", "after-gap", "state-or-event"]} next="m13-engineering-at-scale/data-driven-content" />
+
+</Step>

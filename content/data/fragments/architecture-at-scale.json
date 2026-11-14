@@ -1,0 +1,39 @@
+{
+  "glossary": [
+    {
+      "id": "dependency-injection",
+      "term": "Dependency injection",
+      "short": "Handing a module the other modules it uses, instead of letting it fetch them itself, so a test can hand it fakes.",
+      "thinkOfItAs": "A crew that works with whatever tools the foreman gives it, so a trainee can practise with toy ones.",
+      "body": "In Beacon Yard's loader, each service's start receives a table of exactly the services it declared in deps. Production passes the real modules; a unit test passes small fakes, such as a DataService whose addCoins only records the call. Passing a function, as RoundService receives setDroneActive, is the same idea and also breaks dependency cycles.",
+      "related": ["ecs"],
+      "docs": "https://create.roblox.com/docs/scripting/module"
+    },
+    {
+      "id": "ecs",
+      "term": "Entity component system (ECS)",
+      "short": "A way to structure a simulation where entities are plain ids, components are data attached to them, and systems update every entity that has a given set of components.",
+      "thinkOfItAs": "A spreadsheet with one row per thing and one column per kind of data, where each system works down the columns it cares about.",
+      "body": "ECS keeps data packed by component, so systems that run every frame over thousands of entities stay fast, and new combinations of state need no new classes. jecs and Matter are Luau ECS libraries. CollectionService tags are a lighter version of the same idea: the tag marks the component, and a script that handles every tagged instance is the system.",
+      "related": ["tag", "dependency-injection"],
+      "docs": "https://github.com/Ukendio/jecs"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "site-trades",
+      "concept": "Service lifecycles and dependencies",
+      "says": "Crews on a building site: each sets up its own corner, then the foreman schedules the work from every crew's note of who must finish first",
+      "side": "server",
+      "maps": [
+        { "analogy": "A crew", "real": "A service module such as CoinService" },
+        { "analogy": "Unloading its own tools before work begins", "real": "init: build its own state, call nobody, never yield" },
+        { "analogy": "The note saying which crews must finish first", "real": "The service's deps list" },
+        { "analogy": "The foreman building the schedule", "real": "The loader sorting services so each starts after its deps" },
+        { "analogy": "Two crews each waiting for the other", "real": "A dependency cycle, which the loader refuses with the loop's names" }
+      ],
+      "breaksWhen": "Crews stuck on each other negotiate and one starts early; a loader cannot, so a cycle is a design fault fixed in code by splitting a service or passing a callback. And a crew finishes and leaves, while a service runs for the life of the server and must clean up after every player who leaves",
+      "trueModel": "Each service has an init phase that only builds its own state and a start phase that may use others; it declares its deps, and a loader orders them with a stable topological sort, refuses unknown deps and cycles, and hands each start its deps so tests can pass fakes."
+    }
+  ]
+}

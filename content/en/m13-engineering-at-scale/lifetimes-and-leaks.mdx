@@ -1,0 +1,673 @@
+---
+title: "Lifetimes: signals, Trove and leak hunting"
+module: m13-engineering-at-scale
+order: 2
+kind: lab
+minutes: 80
+prereqs:
+  - m13-engineering-at-scale/architecture-at-scale
+  - m2-luau/events-and-tasks
+  - m10-testing-performance/performance
+objectives:
+  - Find the per-player tables and connections in Beacon Yard that outlive the player
+  - Write a Signal and a cleanup scope, and give every player and object one scope that owns what it creates
+  - Tag memory by system and read a Luau heap snapshot for growth
+  - Prove a fix with a test that joins and removes 200 players and expects nothing left behind
+summary: "Hunt memory leaks in Beacon Yard: the lastSwing table that never forgets a player, Player objects the engine keeps by default, a hand-written Signal, a cleanup scope per player and per object with Trove as the library choice, memory categories, and a 200-player leak test."
+milestone: m14-ship
+---
+
+<Narration>
+
+A Beacon Yard server can stay up for a whole weekend. Players arrive, swing the wrench, collect coins and leave. Thousands of them. And every one of those players leaves something behind in a table inside the combat service: the time of their last swing. Nobody ever removes it.
+
+One entry is nothing. Thousands are a server that slowly gets heavier, until it runs out of memory or slows down for everyone still playing. That is a memory leak, and it is the most common way a game that works perfectly in a ten-minute playtest fails on a busy weekend.
+
+There is a second surprise. When a player leaves, the engine does not destroy their Player object unless you turn that on. So every connection you made to that player stays alive too.
+
+The cure is a habit, not a tool. Everything a player causes you to create, a table entry, a connection, a loop, goes into one cleanup bag that belongs to that player. When they leave, you empty the bag. Libraries such as Trove and Janitor give you the bag; the habit is yours.
+
+In this lesson you will find every per-player table in the game, write a signal and a cleanup scope yourself, tag memory by service so the heap tool shows who owns what, and prove the fix with a test that sends two hundred players through the yard and expects nothing left behind.
+
+</Narration>
+
+<Step id="weekend" title="The table that remembers every player">
+
+`CombatService` refuses a swing that comes less than 0.4 seconds after the last one. To know when the last one was, it keeps a table keyed by player:
+
+<Source at="m14-ship" file="game/src/server/CombatService.luau" start="local lastSwing: { [Player]: number } = {}" end="local lastSwing: { [Player]: number } = {}" />
+
+<Source at="m14-ship" file="game/src/server/CombatService.luau" start="local previousSwing = lastSwing[player]" end="lastSwing[player] = now" />
+
+Search the file for anything that removes an entry. There is nothing. Every player who ever swings stays in `lastSwing` until the server shuts down, and a key in a table keeps the whole `Player` object it points to in memory, with everything that object references.
+
+<Ask id="weekend-count" kind="number" skills={["performance", "beacon-yard"]} data={{
+  prompt: "A Solo server stays up from Friday evening to Sunday night. 3,000 different players visit and each swings the wrench at least once. On Sunday night 12 players are online. How many entries does lastSwing hold?",
+  answer: 3000,
+  tolerance: 0,
+  unit: "entries",
+  hint: "Which line in CombatService ever sets an entry to nil?",
+  explain: "None does, so all 3,000 stay: 12 for the players still there and 2,988 for players long gone. That is a memory leak: memory the code can never use again but never releases."
+}} />
+
+</Step>
+
+<Step id="audit" title="Audit the yard: who cleans up and who forgets">
+
+Most of Beacon Yard's services already clean up. `SettingsService` keeps a per-player cooldown too, and drops it the moment the player leaves:
+
+<Source at="m14-ship" file="game/src/server/SettingsService.luau" start="Players.PlayerRemoving:Connect(function(player: Player)" end="end)" />
+
+Every module-level table keyed by `Player` at `m14-ship`, checked against its `PlayerRemoving` handler:
+
+| Table | Service | Cleared when the player leaves? |
+|---|---|---|
+| `lastSwing` | CombatService | No |
+| `tried` | BadgeAwards | Yes |
+| `sessions`, `memoryOnly`, `coinStats` | DataService | Yes, in `onPlayerRemoving` |
+| `loading` | DataService | Yes, when the profile load ends |
+| `hits` on each drone and crawler | DroneService, CrawlerService | Yes |
+| `waiting` | QueueService | Yes |
+| `lastChange` | SettingsService | Yes |
+
+`CoinService` has a `seen` table too, but it is created inside each coin's function and dies with the coin, so it lives exactly as long as it should.
+
+Tables are half the story. The performance guide warns that after a player leaves, the engine does **not** destroy their `Player` object or character by default, so connections to them, such as `CharacterAdded`, keep their functions and everything those functions reference in memory<Cite id="rbx-improve-performance" />. `CombatService` and `DataService` both connect to `CharacterAdded` for every player who joins:
+
+<Source at="m14-ship" file="game/src/server/CombatService.luau" start='game:GetService("Players").PlayerAdded:Connect(function(player: Player)' end="end)" />
+
+The guide's fix is one setting: turn on `Workspace.PlayerCharacterDestroyBehavior`, and the engine destroys old characters and the `Player` object when the player leaves, which disconnects every event on them<Cite id="rbx-player-destroy-behavior" />. Beacon Yard's project file does not set it.
+
+<Ask id="destroy-not-enough" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "You enable PlayerCharacterDestroyBehavior and change nothing else. Is the lastSwing leak fixed?",
+  options: [
+    "No: destroying a Player disconnects its events, but lastSwing still holds a key that points to it, so the entry and the object stay",
+    "Yes: a destroyed Player is removed from every table automatically",
+    "Yes: tables keyed by Instances are weak in Roblox",
+    "No, because the setting only affects characters, never Player objects"
+  ],
+  answer: 0,
+  why: [
+    "Destroy cuts connections and the parent link. A reference you hold in a table is yours to remove.",
+    "Luau never edits your tables. A key stays until your code sets it to nil.",
+    "Ordinary tables hold strong references, whatever the key type.",
+    "The setting destroys both the old character and the Player object when the player leaves."
+  ],
+  hint: "What does Destroy do, and what does it not do?",
+  explain: "You need both: the setting for connections on the player, and cleanup code for every table entry you made."
+}} />
+
+</Step>
+
+<Step id="signals" title="Your own events: a Signal in twenty lines">
+
+Roblox events (`RBXScriptSignal`) cover engine things. Between your own modules you want the same shape: `Connect`, `Fire`, `Disconnect`. A Signal is a list of functions. Here is a working one:
+
+<Run id="signal-basic" expect={`hud 1
+analytics 1
+analytics 2
+listeners 1`}>
+
+```luau
+local function newSignal()
+	local handlers = {}
+	local signal = {}
+	function signal:Connect(fn)
+		local entry = { fn = fn, connected = true }
+		table.insert(handlers, entry)
+		return {
+			Disconnect = function()
+				entry.connected = false
+				local index = table.find(handlers, entry)
+				if index then
+					table.remove(handlers, index)
+				end
+			end,
+		}
+	end
+	function signal:Fire(...)
+		-- Loop over a copy, so handlers that connect or disconnect
+		-- during this Fire cannot shift the list under us.
+		for _, entry in table.clone(handlers) do
+			if entry.connected then
+				entry.fn(...)
+			end
+		end
+	end
+	function signal:Count()
+		return #handlers
+	end
+	return signal
+end
+
+local roundEnded = newSignal()
+local hud = roundEnded:Connect(function(n)
+	print("hud", n)
+end)
+roundEnded:Connect(function(n)
+	print("analytics", n)
+end)
+roundEnded:Fire(1)
+hud.Disconnect()
+roundEnded:Fire(2)
+print("listeners", roundEnded:Count())
+```
+
+</Run>
+
+Every `Connect` adds a function to a list that lives as long as the signal. A handler you forget to disconnect is a leak of exactly the kind `lastSwing` is. One difference from engine events: this Signal calls handlers immediately, while a place with `Workspace.SignalBehavior` set to `Deferred` runs engine handlers at the next resumption point<Cite id="rbx-deferred-events" />, as <XRef to="m2-luau/events-and-tasks" /> showed. GoodSignal and RbxUtil's Signal behave like this cell.
+
+<Ask id="signal-copy" kind="mcq" skills={["luau", "events"]} data={{
+  prompt: "Why does Fire loop over table.clone(handlers) and check entry.connected?",
+  options: [
+    "A handler may disconnect itself or another one, or connect a new one, while Fire is looping; the copy keeps the loop stable and the flag skips handlers already disconnected",
+    "table.clone makes the handlers run in parallel",
+    "Luau cannot loop over a table that holds functions",
+    "It stops the handlers from seeing the arguments"
+  ],
+  answer: 0,
+  why: [
+    "Removing from a list while walking it shifts later items into the current slot and one gets skipped. The practice cell at the end has exactly that bug.",
+    "Handlers still run one after another on the same thread.",
+    "Tables of functions loop like any other table.",
+    "The arguments are passed to every handler unchanged."
+  ],
+  hint: "What happens to the list when a Once handler removes itself?",
+  explain: "Fire must survive handlers that change the list. Copying it is the simple, safe answer."
+}} />
+
+</Step>
+
+<Step id="bag" title="One bag per lifetime">
+
+The fix for every leak above is the same habit: whatever you create because something exists, register its cleanup in a bag owned by that thing, and empty the bag when it goes. Libraries call the bag a Trove, Janitor or Maid; this lesson calls it a <Term id="cleanup-scope">scope</Term>.
+
+<Analogy id="checkout-list" stage="introduce" />
+
+<Concept analogy="checkout-list">
+
+Think of a hotel room's checkout list. When a guest checks in and takes a key card, opens a minibar tab or books a wake-up call, the front desk writes it on the room's list. At checkout, housekeeping works through the list: deactivate the card, close the tab, cancel the call. Nobody has to remember what this particular guest did, because it is all on the list.
+
+</Concept>
+
+A scope needs three moves: `Add` an item (a function to call, a connection to disconnect, an instance to destroy), `Track` a table entry so it is set now and cleared later, and `Clean`. This one cleans newest first, because later items often depend on earlier ones:
+
+<Run id="player-scope" expect={`swing 12.5
+after leave nil nil`}>
+
+```luau
+local function newScope()
+	local items = {}
+	return {
+		Add = function(_, item)
+			table.insert(items, item)
+			return item
+		end,
+		Track = function(self, map, key, value)
+			map[key] = value
+			self:Add(function()
+				map[key] = nil
+			end)
+		end,
+		Clean = function(_)
+			while #items > 0 do
+				local item = table.remove(items)
+				if type(item) == "function" then
+					item()
+				elseif item.Disconnect then
+					item:Disconnect()
+				end
+			end
+		end,
+	}
+end
+
+local lastSwing = {}
+local scopes = {}
+
+local function onJoin(player)
+	scopes[player] = newScope()
+	scopes[player]:Track(lastSwing, player, 0)
+end
+
+local function onSwing(player, now)
+	lastSwing[player] = now -- only writes: the cleanup was registered once, at join
+end
+
+local function onLeave(player)
+	scopes[player]:Clean()
+	scopes[player] = nil
+end
+
+local tester = { Name = "YardTester1" }
+onJoin(tester)
+onSwing(tester, 12.5)
+print("swing", lastSwing[tester])
+onLeave(tester)
+print("after leave", lastSwing[tester], scopes[tester])
+```
+
+</Run>
+
+<Ask id="track-every-swing" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "A teammate writes scope:Track(lastSwing, player, now) inside trySwing, on every swing, instead of once at join. What happens?",
+  options: [
+    "The table is cleaned at leave, but the scope gains one cleanup function per swing, so the bag itself grows all session",
+    "Nothing: Track replaces the previous cleanup",
+    "The swing gap stops working",
+    "Luau throws because the key already exists"
+  ],
+  answer: 0,
+  why: [
+    "Each Track adds a new item. A player who swings 2,000 times holds 2,000 closures until they leave: a leak inside the cure.",
+    "Track always adds; it does not look for an earlier entry for the same key.",
+    "The value is still written, so the gap check still reads the latest swing.",
+    "Assigning to an existing key is ordinary Luau."
+  ],
+  hint: "What does Track add to the scope each time?",
+  explain: "Register cleanup once, where the lifetime starts. Writes during the lifetime are plain assignments."
+}} />
+
+</Step>
+
+<Step id="objects" title="Objects have lifetimes too">
+
+Players are one lifetime. Every crawler, drone, coin and round is another. `Instance:Destroy()` disconnects the events of that instance and its descendants, so a crawler's own `Humanoid` and `Path` connections go with it<Cite id="rbx-improve-performance" />. What does **not** go with it is a connection the crawler made to something that outlives it, such as `RunService.Heartbeat` or `Players.PlayerRemoving`. That connection keeps its function, and the function keeps the crawler's table, alive.
+
+At `m14-ship`, each crawler loop stops when its `alive` flag goes false. A crawler scope would make that rule visible: whatever a crawler connects or spawns goes into its scope, and the scope is cleaned when the model is destroyed. Trove's `AttachToInstance` does that last step for you<Cite id="rbxutil-trove" />. Beacon Yard has no crawler scope yet, even at `m15-scale`, so try it as an extension once the player scopes below work.
+
+<Ask id="object-leak" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "A new crawler type connects these when it spawns. Which one still runs, and keeps the crawler's data in memory, after the crawler's model is destroyed?",
+  options: [
+    "RunService.Heartbeat:Connect(function() ... crawler.root ... end)",
+    "crawler.humanoid.Died:Connect(...)",
+    "crawler.path.Blocked:Connect(...)",
+    "crawler.root.Touched:Connect(...)"
+  ],
+  answer: 0,
+  why: [
+    "RunService is never destroyed, so the connection lives on and its function keeps referencing the crawler. It belongs in the crawler's scope.",
+    "The Humanoid is inside the model, so destroying the model disconnects its events.",
+    "The Path is the crawler's own object; ending the crawler should destroy it, which disconnects Blocked.",
+    "The root part is destroyed with the model, and its connections with it."
+  ],
+  hint: "Which of these objects is still there after the model is gone?",
+  explain: "Destroy cleans connections on the object and its descendants. Connections to longer-lived things need a scope."
+}} />
+
+</Step>
+
+<Step id="measure" title="See it: memory categories and heap snapshots">
+
+You cannot fix what you cannot see. In a live or test server, the Developer Console's **Memory** tool shows three numbers worth watching: **LuaHeap** growing over time suggests a leak, **InstanceCount** growing suggests instances your code still references, and **PlaceScriptMemory** breaks memory down by script<Cite id="rbx-improve-performance" />.
+
+The **Luau heap** tool goes deeper. **Create Snapshot** records what Luau has allocated; take one, let twenty players join and leave, take another, and compare. Its **Memory Categories** view groups memory by category, which defaults to the script's name. `debug.setmemorycategory("CombatService")` tags what the current thread allocates from then on with a name you choose, and `debug.resetmemorycategory()` puts it back<Cite id="rbx-memory-usage" /><Cite id="rbx-debug-library" />. Every Beacon Yard service is a ModuleScript under one boot script, so tagging each service's work by name is what turns one big row into one row per service.
+
+The catch is the word **thread**. A category belongs to the thread that set it, not to the module. The `m15-scale` boot script tags each service's `init` and `start`, but an event handler runs in a new thread the engine starts, so it falls back to the script's name. `lastSwing` is written by the `Swing` handler, so a wrapper around `start` alone would put its growth under the boot script's row, not under CombatService. That is why `m15-scale` tags inside the handler too:
+
+<Source at="m15-scale" file="game/src/server/CombatService.luau" start="-- Memory a swing allocates shows under CombatService" end="debug.resetmemorycategory()" />
+
+`DroneService` does the same inside its own loop.
+
+The rule: set the category at the top of every long-lived loop or handler whose memory you want to see, and reset it at the end.
+
+<Shot id="heap-categories" src="/media/lifetimes-and-leaks/heap-categories.webp" app="studio" hotspots="/media/lifetimes-and-leaks/heap-categories.hotspots.json" alt="The Developer Console's Luau heap tool in Roblox Studio showing the Memory Categories view of a snapshot, with rows named after Beacon Yard services such as CombatService, DataService and CrawlerService, each with a size and a count.">
+The Luau heap's Memory Categories view, with a row per tagged service.
+</Shot>
+
+<Ask id="leak-signals" kind="multi" skills={["performance"]} data={{
+  prompt: "Which readings suggest a leak on a server whose player count stays steady at about 12?",
+  options: [
+    "LuaHeap climbs a little every hour and never comes back down",
+    "InstanceCount keeps rising across rounds",
+    "One memory category grows between two Luau heap snapshots taken an hour apart",
+    "LuaHeap jumps when a drill starts and drops back when it ends",
+    "PlaceMemory is larger than PlaceScriptMemory"
+  ],
+  answer: [0, 1, 2],
+  hint: "A leak grows with time or with players who have left, not with what is happening now.",
+  explain: "Steady load with steady growth is the signature. A rise during a drill that falls afterwards is normal work, and the relative size of two categories says nothing about growth."
+}} />
+
+</Step>
+
+<Step id="prove" title="Prove it: a leak test">
+
+A leak fix without a test comes back the next time someone adds a table. The test is simple: send many fake players through join and leave, then count what is left. Real `Player` objects cannot be created in a test, but the services only use them as table keys, so a plain table stands in:
+
+<Run id="leak-count" expect="leaky 200 fixed 0">
+
+```luau
+-- 200 fake players join, swing once and leave, on two versions of the gap check.
+local leakyLastSwing = {}
+local fixedLastSwing = {}
+
+local function leakySwing(player, now)
+	leakyLastSwing[player] = now
+end
+
+local function fixedSwing(player, now)
+	fixedLastSwing[player] = now
+end
+
+local function fixedLeave(player)
+	fixedLastSwing[player] = nil
+end
+
+local function count(map)
+	local n = 0
+	for _ in map do
+		n += 1
+	end
+	return n
+end
+
+for i = 1, 200 do
+	local player = { Name = "YardTester" .. i }
+	leakySwing(player, i)
+	fixedSwing(player, i)
+	fixedLeave(player) -- the leaky version has no leave handler at all
+end
+print("leaky", count(leakyLastSwing), "fixed", count(fixedLastSwing))
+```
+
+</Run>
+
+The level 3 challenge does this properly: fake players join a fake `CombatService` with a swing map, a hit map and a `CharacterAdded` connection each, some leave while others are still joining, and at the end every table must be empty and every connection gone.
+
+<Ask id="test-key" kind="mcq" skills={["testing", "beacon-yard"]} data={{
+  prompt: "Why can a plain table such as { Name = \"YardTester1\" } stand in for a Player in this test?",
+  options: [
+    "lastSwing and the scopes only use the player as a table key and never call Player methods",
+    "Luau turns tables into Players when a test runs",
+    "Roblox allows Instance.new(\"Player\") in tests",
+    "The test only checks names, so any string would do"
+  ],
+  answer: 0,
+  why: [
+    "A key is a key. Code that only stores and clears entries does not care what kind of value the key is.",
+    "No conversion happens; the test works because nothing needs a real Player.",
+    "Scripts cannot create Player objects; the engine makes them when someone joins.",
+    "Distinct tables matter: two players with the same name are still two keys."
+  ],
+  hint: "What does the code under test actually do with the player?",
+  explain: "Keep the bookkeeping in code that only needs keys, and it becomes testable without Studio. The same idea made CrawlerBrain testable."
+}} />
+
+</Step>
+
+<Step id="tools" title="Pick your bag">
+
+<Alternatives title="Cleanup helpers studios use" items={[
+  { name: "Trove (RbxUtil)", what: "Add, Connect, Clean, Destroy, Extend for child troves, AttachToInstance. Wally sleitnick/trove 1.8.0, MIT, actively maintained (changed this week).", when: "A small, well-known bag with good docs; the build-along installs it.", tradeoffs: "Cleans in the order items were added and runs cleanup functions with task.spawn, so do not rely on order.", link: "https://github.com/Sleitnick/RbxUtil" },
+  { name: "Janitor", what: "A cleanup bag with keyed items, so you can replace or remove one entry by name. MIT, maintained (last change July 2026).", when: "You often swap one item, such as the current round's connection, without cleaning the rest.", tradeoffs: "A larger API than Trove.", link: "https://github.com/howmanysmall/Janitor" },
+  { name: "Maid (Nevermore)", what: "The original pattern, part of the Nevermore packages. MIT, actively maintained.", when: "Codebases already on Nevermore.", tradeoffs: "Comes with Nevermore's install route and conventions.", link: "https://github.com/Quenty/NevermoreEngine" },
+  { name: "Your own scope", what: "About 40 lines: Add, Track, Clean, like the cells in this lesson.", when: "You want exact control of order and no dependency.", tradeoffs: "You maintain it and its tests." },
+  { name: "PlayerCharacterDestroyBehavior", what: "An engine setting that destroys old characters and the Player object when a player leaves.", when: "Every game: it removes a whole class of connection leaks.", tradeoffs: "Does nothing for entries in your own tables.", link: "https://create.roblox.com/docs/reference/engine/classes/Workspace#PlayerCharacterDestroyBehavior" }
+]} />
+
+<Pro>
+
+Studio engineers register cleanup on the same line that creates the thing, so a reviewer sees both at once. Every service owns a scope per player and per object, created in one place and cleaned in one place. Leak tests run in CI next to the unit tests, and a soak test (<XRef to="m13-engineering-at-scale/testing-at-scale" />) runs a server for half an hour of fake joins and leaves and fails if the heap keeps climbing. When a live server's memory creeps up, the first move is two heap snapshots an hour apart, compared by category, before anyone guesses.
+
+</Pro>
+
+<Ask id="pick-bag" kind="mcq" skills={["performance", "ecosystem-tools"]} data={{
+  prompt: "Your round code swaps the current round's connections every drill but keeps the rest of the player's scope. Which helper fits that best?",
+  options: [
+    "Janitor, because its keyed items let you replace one entry by name",
+    "No helper: disconnect everything by hand",
+    "PlayerCharacterDestroyBehavior",
+    "A memory category"
+  ],
+  answer: 0,
+  why: [
+    "Replacing one named item without cleaning the rest is what keyed entries are for. A child Trove made with Extend works too.",
+    "Hand-written cleanup is how lastSwing happened.",
+    "That setting only acts when a player leaves.",
+    "Memory categories label memory; they clean nothing."
+  ],
+  hint: "Which helper lets you address one item by a key?",
+  explain: "Pick the bag by how you use it. For most code, Trove or your own scope is plenty."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: a scope for every player">
+
+You build this in your own copy of the finished game. First pass the level 3 challenge below.
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["wally.toml", "wally.lock", "default.project.json", "src/server/PlayerScopes.luau", "src/server/CombatService.luau", "src/server/init.server.luau", "tests/scale.luau"]}>
+
+<Do expect="wally install finishes and Packages contains Trove.">
+
+Add `Trove = "sleitnick/trove@1.8.0"` under `[dependencies]` and run `wally install` to update the lockfile. `PlayerScopes` requires Trove the first time it needs to create one.
+
+</Do>
+
+<Do expect="For returns one Trove per player. The leave handler defers its cleanup one step.">
+
+Index Troves by player in `PlayerScopes.For`. Implement `release` to remove and destroy the Trove, and `count` to count live Troves. In `start`, connect `PlayerRemoving` and call `task.defer(PlayerScopes.release, player)` so profile and strike saves can see the entries before cleanup. Services that use scopes list `PlayerScopes` in `deps`.
+
+</Do>
+
+<Do expect="CombatService registers one lastSwing cleanup and one scoped CharacterAdded connection per join.">
+
+Use `PlayerScopes.For(player)` in `onPlayerAdded`. Register a cleanup with `scope:Add` and connect `CharacterAdded` with `scope:Connect`. Keep cleanup registration outside `trySwing`. The boot wrapper sets the memory category for each service's `init` and `start` only, so wrap the `trySwing` call in the `Swing` handler with `debug.setmemorycategory("CombatService")` and `debug.resetmemorycategory()`.
+
+</Do>
+
+<Do expect="Workspace shows PlayerCharacterDestroyBehavior set to Enabled after Rojo sync.">
+
+Add `"PlayerCharacterDestroyBehavior": "Enabled"` to Workspace's `$properties` in `default.project.json`. Verify the value in Studio.
+
+</Do>
+
+<Do expect="The leak_scope test runs 200 cleanups and finishes with its original Trove count.">
+
+In `tests/scale.luau`, use a different fake player for each of 200 iterations. Add a cleanup through `For`, call `release`, and compare `count` before and after the loop. Then take a Studio server heap snapshot before and after real clients leave, and check that the CombatService category no longer grows.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the checkout picture breaks">
+
+<Ask id="checkout-breaks" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "A hotel's night audit spots a room still marked occupied with no guest. What tells you that a Beacon Yard server is holding on to players who left?",
+  options: [
+    "Nothing, unless you measure: memory grows quietly, so you need heap snapshots, the console's LuaHeap trend, or a leak test",
+    "Roblox prints a warning when a Player is kept after leaving",
+    "The server restarts itself when a table gets too big",
+    "Players.PlayerRemoving fires a second time"
+  ],
+  answer: 0,
+  why: [
+    "Luau frees only what nothing references, and it never reports what it could not free. You have to look.",
+    "There is no such warning; lastSwing has been growing silently since m06.",
+    "A server that runs out of memory fails for everyone; it does not tidy up first.",
+    "PlayerRemoving fires once per player."
+  ],
+  hint: "Who in Luau is doing the night audit?",
+  explain: "No one is, so you add the audit yourself, as a test and as a habit of reading heap snapshots."
+}} />
+
+<Analogy id="checkout-list" stage="break" />
+
+The picture breaks in a second place. A hotel list has one line per thing the guest did. A scope has one line per `Add` call, so code that adds on every swing makes the list itself grow, as the `track-every-swing` question showed. And one stray reference anywhere, a single key in a table or a closure in a live connection, keeps the whole guest checked in.
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+This Signal skips a handler. Fire the drill twice: the tutorial hint should show once and the HUD should update both times. Fix `Fire` so all three tests pass.
+
+<Run id="once-fix">
+
+```luau
+local function newSignal()
+	local handlers = {}
+	local signal = {}
+	function signal:Connect(fn)
+		table.insert(handlers, fn)
+		return {
+			Disconnect = function()
+				local index = table.find(handlers, fn)
+				if index then
+					table.remove(handlers, index)
+				end
+			end,
+		}
+	end
+	function signal:Once(fn)
+		local conn
+		conn = self:Connect(function(...)
+			conn.Disconnect()
+			fn(...)
+		end)
+		return conn
+	end
+	function signal:Fire(...)
+		-- Bug: loops over the live list, so a handler that removes itself
+		-- shifts the next one into its slot and that one is skipped.
+		for i = 1, #handlers do
+			local fn = handlers[i]
+			if fn then
+				fn(...)
+			end
+		end
+	end
+	return signal
+end
+
+local log = {}
+local drillStarted = newSignal()
+drillStarted:Once(function()
+	table.insert(log, "tutorial")
+end)
+drillStarted:Connect(function()
+	table.insert(log, "hud")
+end)
+drillStarted:Fire()
+local afterFirst = table.concat(log, " ")
+drillStarted:Fire()
+print(table.concat(log, " "))
+```
+
+```luau tests
+assert(log[1] == "tutorial", "the tutorial hint shows on the first drill")
+assert(afterFirst == "tutorial hud", "the HUD also updates on the first drill")
+assert(table.concat(log, " ") == "tutorial hud hud", "the hint shows once, the HUD twice")
+```
+
+</Run>
+
+<Challenge id="leaks-once-fix" level={1} runId="once-fix" start="m14-ship" criteria={[
+  "Fire calls every handler connected when it started, even if one removes itself",
+  "The Once handler runs on the first Fire only",
+  "All three assertions in once-fix pass"
+]} hints={[
+  "Loop over table.clone(handlers) instead of the live list.",
+  "The bug is the same one the signal-basic cell avoids."
+]} solution={`local function newSignal()
+	local handlers = {}
+	local signal = {}
+	function signal:Connect(fn)
+		table.insert(handlers, fn)
+		return {
+			Disconnect = function()
+				local index = table.find(handlers, fn)
+				if index then
+					table.remove(handlers, index)
+				end
+			end,
+		}
+	end
+	function signal:Once(fn)
+		local conn
+		conn = self:Connect(function(...)
+			conn.Disconnect()
+			fn(...)
+		end)
+		return conn
+	end
+	function signal:Fire(...)
+		for _, fn in table.clone(handlers) do
+			fn(...)
+		end
+	end
+	return signal
+end
+
+local log = {}
+local drillStarted = newSignal()
+drillStarted:Once(function()
+	table.insert(log, "tutorial")
+end)
+drillStarted:Connect(function()
+	table.insert(log, "hud")
+end)
+drillStarted:Fire()
+local afterFirst = table.concat(log, " ")
+drillStarted:Fire()
+print(table.concat(log, " "))`}>
+
+Fix `Fire` in the `once-fix` cell.
+
+</Challenge>
+
+<Ask id="leave-order" kind="order" skills={["performance", "beacon-yard"]} data={{
+  prompt: "Put one player's lifetime in order once the build-along is done.",
+  items: [
+    "PlayerAdded: PlayerScopes.For(player) creates the player's Trove",
+    "CombatService adds one cleanup for lastSwing and connects CharacterAdded through the scope",
+    "Swings write lastSwing[player] without adding anything to the scope",
+    "PlayerRemoving defers release one step so save handlers can still see the entries. Release clears lastSwing and disconnects CharacterAdded"
+  ],
+  hint: "Register at the start, write in the middle, clean at the end.",
+  explain: "The scope is born with the player, collects one cleanup per thing created, and is emptied when they leave. The engine also destroys the Player object because PlayerCharacterDestroyBehavior is on; the docs do not say whether that comes before or after the deferred release, so code must not rely on either."
+}} />
+
+<Challenge id="leaks-heap-diff" level={2} start="m14-ship" criteria={[
+  "Two Luau heap snapshots from a Studio Server & Clients test, before and after the same join-and-leave cycles, on the m14-ship game",
+  "A note naming the category or object type that grew, and lastSwing as the cause",
+  "The same two snapshots after the build-along, with no growth in the CombatService category"
+]} hints={[
+  "Studio lets you change the number of test clients during a Server & Clients test; drop to 1 and back to 3 several times, swinging the wrench in each new client.",
+  "Categories follow the thread. At m14-ship nothing tags the Swing handler, so the growth shows under the boot script's name; after the build-along the handler runs under CombatService."
+]}>
+
+Find the leak with the heap tool before you fix it, then show it gone. There is no Luau test for this one: the proof is the pair of snapshot comparisons.
+
+</Challenge>
+
+<Challenge id="leaks-scopes" level={3} start="m14-ship" test="lifetimes-and-leaks" criteria={[
+  "newSignal connects in order, disconnects once, supports Once, and survives changes made while it fires",
+  "newScope adds functions, connections and destroyables, tracks table keys, cleans newest first and only once",
+  "newPlayerScopes gives one scope per player and releases it safely",
+  "After 200 fake players join and leave, every per-player table is empty and every connection is gone",
+  "challenges/lifetimes-and-leaks.luau prints TEST PASS for every check"
+]} hints={[
+  "In Fire, loop over a copy of the handler list and skip entries whose connection is no longer connected.",
+  "Clean with while #items > 0 do local item = table.remove(items) ... end, which takes the newest first.",
+  "In Release, remove the scope from the table before cleaning it."
+]}>
+
+Write the three tools in `challenges/work/player_scope.luau`. The written solution is `challenges/solutions/lifetimes-and-leaks.md`. In Play, run `game.ServerScriptService.RunGameTests:Invoke("lifetimes-and-leaks", "leaks-scopes")` and paste the pass code here.
+
+</Challenge>
+
+<Analogy id="checkout-list" stage="retire" />
+
+<Recap points={[
+  "CombatService.lastSwing never removes a player, so a long-running server keeps every player who ever swung; the other per-player tables at m14-ship are cleared on PlayerRemoving.",
+  "By default the engine does not destroy a Player who leaves, so connections to it stay alive; Workspace.PlayerCharacterDestroyBehavior fixes connections but not your table entries.",
+  "A Signal is a list of functions: loop over a copy in Fire, and every Connect needs a matching Disconnect.",
+  "Give every lifetime (player, crawler, round) a scope: register cleanup once where the lifetime starts, clean it where it ends. Trove, Janitor and Maid are ready-made scopes.",
+  "Watch LuaHeap and InstanceCount and compare Luau heap snapshots by memory category. debug.setmemorycategory tags a thread, so set it inside every long-lived loop or handler, not only around init and start.",
+  "Prove the fix with a test that joins and removes many fake players and expects every table empty."
+]} analogies={["checkout-list"]} review={["destroy-not-enough", "signal-copy", "track-every-swing", "object-leak", "leak-signals"]} next="m13-engineering-at-scale/state-and-replication" />
+
+</Step>

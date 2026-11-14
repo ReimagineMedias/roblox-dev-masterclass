@@ -1,0 +1,23 @@
+{
+  "glossary": [
+    {
+      "id": "percentile",
+      "term": "Percentile (p50, p95)",
+      "short": "The value below which a given share of samples fall: p95 is the time 95 of every 100 frames beat.",
+      "thinkOfItAs": "Judging a bus line by how late it is on its worst days, not on an average day.",
+      "body": "Frame times are judged by high percentiles because players feel the slow frames. Beacon Yard's frame budget uses the nearest-rank rule: sort a copy of the samples and take rank ceil(p / 100 * n). Twenty frames of mostly 1 ms with two at 6 and 9 ms average 1.65 ms but have a p95 of 6 ms.",
+      "related": [
+        "frame-budget"
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-stats-heartbeat",
+      "title": "Stats.HeartbeatTime",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Stats#HeartbeatTime",
+      "accessed": "2026-11-27"
+    }
+  ]
+}

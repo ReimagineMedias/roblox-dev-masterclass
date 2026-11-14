@@ -1,0 +1,66 @@
+{
+  "glossary": [
+    {
+      "id": "interest-management",
+      "term": "Interest management",
+      "short": "Deciding which players receive which updates, so each one gets what matters to them instead of everything.",
+      "thinkOfItAs": "Walkie-talkies with a channel per zone and a limited range.",
+      "body": "Roblox's instance streaming does this for parts in Workspace. Your own remotes are not streamed: FireAllClients reaches everyone. For a stream such as Beacon Yard's drone snapshots, the server picks recipients by zone links and ground-plan distance, with a hysteresis band, and sends each player a packet with only their entities. Server-wide messages (round state, announcements, leaderboards) stay global.",
+      "related": ["instance-streaming", "hysteresis", "network-budget"]
+    },
+    {
+      "id": "hysteresis",
+      "term": "Hysteresis",
+      "short": "Using a different threshold to switch something on than to switch it off, so a value near the line does not flicker.",
+      "thinkOfItAs": "A thermostat that heats below 19 degrees and stops at 21, instead of clicking on and off at 20.",
+      "body": "Beacon Yard starts sending a drone to a player at 120 studs and stops at 140. A player pacing at 130 studs keeps whatever state they had, so the drone does not appear and vanish on every step.",
+      "related": ["interest-management"]
+    }
+  ],
+  "analogies": [
+    {
+      "id": "walkie-range",
+      "concept": "Interest management for your own streams",
+      "says": "Walkie-talkies with a channel per zone and a limited range",
+      "side": "server",
+      "maps": [
+        { "analogy": "A drone's walkie-talkie", "real": "That drone's snapshots in the server's stream" },
+        { "analogy": "One channel per zone, linked zones share", "real": "Recipients only in the drone's zone or a linked zone" },
+        { "analogy": "Limited range", "real": "Ground-plan distance up to ENTER_RANGE" },
+        { "analogy": "Keep hearing a little further once tuned in", "real": "Keep receiving up to LEAVE_RANGE (hysteresis)" }
+      ],
+      "breaksWhen": "Something far away is big enough to see or hear over the wall, such as a huge explosion: players off the channel never get it, though they could see it",
+      "trueModel": "Relevance is a cheap stand-in for what each player can perceive. Large, loud or server-wide events need a wider rule or a global message."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-streaming-integrity",
+      "title": "StreamingIntegrityMode enum",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/enums/StreamingIntegrityMode",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-player-class",
+      "title": "Player class reference",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Player",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-slim",
+      "title": "SLIM (Scalable Lightweight Interactive Models)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/workspace/streaming/slim",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-streaming-techniques",
+      "title": "Streaming techniques",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/workspace/streaming/techniques",
+      "accessed": "2026-11-26"
+    }
+  ]
+}

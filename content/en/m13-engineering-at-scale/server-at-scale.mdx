@@ -1,0 +1,473 @@
+---
+title: "A 50-player server: budgets, Parallel Luau and native code"
+module: m13-engineering-at-scale
+order: 8
+kind: lab
+minutes: 75
+prereqs:
+  - m13-engineering-at-scale/big-worlds
+  - m10-testing-performance/parallel-luau
+objectives:
+  - Give every server system a millisecond budget and judge it by its 95th percentile
+  - Load a test server with simulated players and crawlers, and say what that load cannot show
+  - Profile the server with the Script Profiler, server MicroProfiler dumps and custom labels
+  - Move crawler sensing to Actors with serial writes, prove it matches the serial result, and use --!native only where it measurably helps
+summary: "Run Beacon Yard with 50 simulated players and 40 crawlers. Set a per-system millisecond budget, profile the server, move crawler sensing onto Actors with results that match serial, and add --!native only where the Script Profiler shows a gain."
+milestone: m14-ship
+---
+
+<Narration>
+
+Every number in this course so far was measured with one player and one drone. A live server is different. Fifty players, forty crawlers, three zones, and the server has one sixtieth of a second to do everything, every frame. Roblox caps the server's heartbeat at sixty steps a second, so when a frame takes longer than about seventeen milliseconds, the game slows down for everyone and ping climbs.
+
+Studios handle this the same way they handle network traffic: with a budget. Each system gets a number of milliseconds per frame, and it is judged by its slow frames, the ninety-fifth percentile, not by its average, because players feel the hitches.
+
+In this lesson you build the load first: simulated players and forty crawlers on a test server, with an honest list of what simulated players cannot tell you. Then you measure with the server's Script Profiler, the MicroProfiler and your own labels.
+
+When crawler sensing turns out to be a big line, you move it onto Actors, so it can run on several cores at once, while every change to the world stays in the serial phase. Serial and parallel sensing share one target function that breaks ties on the lower player id, so you can compare their answers before claiming a speed-up. You can also try native code generation in a local copy and keep it if the profiler shows a gain.
+
+</Narration>
+
+<Step id="fifty-players" title="Fifty players, forty crawlers">
+
+Each crawler at `m14-ship` runs its own loop, ten times a second:
+
+<Source at="m14-ship" file="game/src/server/CrawlerService.luau" start="	task.spawn(function()" end="			task.wait(Config.CRAWLER_TICK_SECONDS)" />
+
+Every `tick` calls `findTarget`, which walks every player and measures a distance. With one player that is nothing. With fifty players and forty crawlers, it is a real amount of work, and sensing is only the start: a chasing crawler also computes paths and moves.
+
+The server's frame has a hard edge. Server heartbeat is capped at 60 frames per second, so one frame has 16.67 ms. You can watch it in the Developer Console: in **Server Jobs**, expand **Heartbeat** and read **Steps Per Sec**. When the server cannot finish its work in time, heartbeat drops and ping rises, because network data waits for the frame to end<Cite id="rbx-perf-identify" />.
+
+<Ask id="checks-per-second" kind="number" skills={["performance", "beacon-yard"]} data={{
+  prompt: "40 crawlers each tick every Config.CRAWLER_TICK_SECONDS = 0.1 s, and each tick measures the distance to every one of 50 players. How many distance checks does the server do per second?",
+  answer: 20000,
+  tolerance: 0,
+  unit: "checks per second",
+  hint: "Crawlers x ticks per second x players.",
+  explain: "40 x 10 x 50 = 20,000 a second. Distances are cheap; a line-of-sight raycast per check is not, which is when sensing becomes worth moving."
+}} />
+
+<Ask id="heartbeat-45" kind="mcq" skills={["performance"]} data={{
+  prompt: "During a full drill, Server Jobs shows Heartbeat at about 45 Steps Per Sec. What does that tell you?",
+  options: [
+    "Frames take longer than 16.67 ms on average, so the server simulates and answers players late",
+    "The server is idle and saving CPU",
+    "Players' devices are running at 45 FPS",
+    "Nothing; 45 is the normal cap for servers"
+  ],
+  answer: 0,
+  why: [
+    "The cap is 60; at 45, each step takes about 22 ms, and network processing waits for each one.",
+    "An idle server would hold the 60 cap easily.",
+    "Server Jobs measures the server, not clients.",
+    "The cap is 60 for all games."
+  ],
+  hint: "What is the cap, and what does a lower number mean per frame?",
+  explain: "1,000 / 45 is about 22 ms per step. Find which system takes the extra 5 ms before changing anything."
+}} />
+
+</Step>
+
+<Step id="budget" title="A millisecond budget per system">
+
+A frame budget is a table like the network budget: one row per system, a number of milliseconds per frame, and the measurement next to it. Leave headroom: the engine's own work (physics, replication, Humanoids) shares the same 16.67 ms. And judge each system by a high <Term id="percentile">percentile</Term>, not its average. A system that takes 1 ms on most frames and 9 ms on a few has a fine average and still makes players feel a hitch.
+
+<Analogy id="parallel-workbenches" stage="use" />
+
+The workshop has a closing time every 16.67 ms. A budget is how much of that time each job may take, measured on the busiest days.
+
+<Ask id="avg-vs-p95" kind="predict" skills={["performance", "luau"]} data={{
+  prompt: "Twenty CrawlerService frame times in ms. What does this print?",
+  code: "local ms = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 9 }\nlocal total = 0\nfor _, v in ms do total += v end\nlocal sorted = table.clone(ms)\ntable.sort(sorted)\nprint(total / #ms, sorted[math.ceil(0.95 * #ms)])",
+  options: [
+    "1.65 6",
+    "1.65 9",
+    "1 6",
+    "6 1.65"
+  ],
+  answer: 0,
+  why: [
+    "33 / 20 = 1.65. Rank ceil(0.95 x 20) = 19 in the sorted list is 6.",
+    "9 is rank 20, the maximum; p95 of 20 samples is rank 19.",
+    "1 is the median, not the average: the two slow frames pull the average up.",
+    "The order is average first, then p95."
+  ],
+  hint: "Sum is 33. Rank 19 of 20.",
+  explain: "The average says 1.65 ms and looks fine against a 3 ms budget. The p95 says 6 ms and is twice over. Budgets use the percentile."
+}} />
+
+Write the percentile. The game repo's check uses the same nearest-rank rule.
+
+<Run id="percentile-cell">
+
+```luau
+local function percentile(samples: { number }, p: number): number
+	-- Nearest rank: sort a copy, take rank ceil(p / 100 * n), clamped to 1..n.
+	-- 0 for no samples. Do not reorder the caller's table.
+	local total = 0
+	for _, s in samples do
+		total += s
+	end
+	return if #samples > 0 then total / #samples else 0
+end
+
+local ms = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 9 }
+print(percentile(ms, 50), percentile(ms, 95))
+```
+
+```luau tests
+assert(percentile(ms, 50) == 1, "the median is 1")
+assert(percentile(ms, 95) == 6, "p95 of these 20 frames is 6")
+assert(percentile(ms, 100) == 9, "p100 is the slowest frame")
+assert(percentile({}, 95) == 0, "no samples give 0")
+local t = { 5, 1, 3 }
+percentile(t, 50)
+assert(t[1] == 5 and t[2] == 1 and t[3] == 3, "sort a copy, not the caller's table")
+```
+
+</Run>
+
+</Step>
+
+<Step id="load" title="Make the load">
+
+Studio's **Server & Clients** test runs up to eight clients, and `StudioTestService` can start a server with up to eight simulated clients from a script<Cite id="rbx-testing-modes" />. Neither gives you fifty. So the load has two parts.
+
+On the server, a **load harness** stands in for the rest: forty crawlers from `CrawlerService.spawnForTest` (it already exists for tests, and chases a fixed point set in a `TestTarget` attribute), plus about fifty bot characters that walk set routes and count as targets. For network and client numbers, you still need real clients: eight in Studio, then a private playtest with real people before launch.
+
+<Ask id="bots-cannot" kind="mcq" skills={["performance", "testing"]} data={{
+  prompt: "Fifty server-side bot characters walk around the yard during a load test. What can this NOT tell you?",
+  options: [
+    "How much each real player's device receives per second and how it renders",
+    "How long CrawlerService takes per frame with fifty targets",
+    "Whether server heartbeat stays near 60 during a drill",
+    "Which server system is the biggest line in the Script Profiler"
+  ],
+  answer: 0,
+  why: [
+    "Bots have no client: no replication to them, no rendering, no device. That needs real clients.",
+    "The crawlers do the same server work for a bot target as for a player.",
+    "Heartbeat measures the server's own work, which the bots and crawlers create.",
+    "The Script Profiler in Server mode records server scripts, bots included."
+  ],
+  hint: "What is missing when there is no device on the other end?",
+  explain: "Server-side load answers server questions. Network and client questions need real clients, so a load plan uses both."
+}} />
+
+</Step>
+
+<Step id="measure" title="Measure the server">
+
+Three tools look at the server, all from the Developer Console (Ctrl+F9) on a server you can edit:
+
+- The **Script Profiler** records CPU time per function. Choose **Server** before you start, and 1 kHz or the more precise and more costly 10 kHz<Cite id="rbx-script-profiler" />.
+- The **MicroProfiler** page has a **Server** tab: capture up to 60 frames, after a delay of up to 4 seconds, into a dump file<Cite id="rbx-microprofiler" />.
+- Your own labels: wrap a block in `debug.profilebegin("CrawlerSense")` and `debug.profileend()`, and it appears by name in the MicroProfiler timeline.
+
+<Shot id="script-profiler-server" src="/media/server-at-scale/script-profiler-server.webp" app="studio" alt="The Developer Console's Script Profiler in Server mode after a 10-second recording during a load test, with CrawlerService functions at the top of the callgraph.">
+The Script Profiler in Server mode during the load test: the top lines are where the milliseconds go.
+</Shot>
+
+<Ask id="tool-for-question" kind="match" skills={["performance", "profiling"]} data={{
+  prompt: "Match each question to the tool that answers it.",
+  pairs: [
+    ["Which server function used the most CPU over 10 seconds?", "Script Profiler, Server"],
+    ["What exactly ran during the slow server frame at 12:01?", "MicroProfiler Server tab dump"],
+    ["How long does crawler sensing take inside each frame?", "debug.profilebegin and profileend labels"],
+    ["Is the server keeping up right now?", "Server Jobs, Heartbeat, Steps Per Sec"]
+  ],
+  hint: "Totals, one frame, one block, or a live rate?",
+  explain: "The Script Profiler sums CPU per function, a MicroProfiler dump shows individual frames, labels name your own blocks in that timeline, and Heartbeat steps tell you live whether the server keeps up."
+}} />
+
+</Step>
+
+<Step id="parallel-sensing" title="Crawler sensing on Actors">
+
+Suppose the profiler shows crawler sensing at the top: each crawler finds the nearest living player. That work only **reads** the world, so it can run in parallel.
+
+Be honest about how much work that is in Beacon Yard. At `m15-scale` a crawler senses by distance alone, with no line-of-sight ray, and that is deliberate: crawlers path around walls and scrap stacks anyway, so a ray would add cost without changing where they go. Distance checks are cheap, so this is exactly the case where parallel can lose (the `parallel-slower` question below). `docs/perf-budget.md` still says "Not measured yet". The tag ships the Actors so you can measure both paths; keep them in your game only if your measurement wins. A game whose enemies must see their target, through a raycast that is Safe to call in parallel, has far more reason to parallelise. Changing the world (moving a crawler, computing a path, setting an attribute) stays serial. The <XRef to="m10-testing-performance/parallel-luau" /> lesson has the rules: scripts under different Actors can run at the same time, `task.desynchronize` enters the parallel phase, `task.synchronize` leaves it, and an API with no thread-safety tag is Unsafe<Cite id="rbx-parallel-luau" />.
+
+<Source at="m15-scale" file="game/src/server/SenseWorker.server.luau" start="local actor = script:GetActor()" end='actor:SetAttribute("Ready", true)' />
+
+The scheduler takes a snapshot ten times a second, sends each ready Actor its batch, and reads `targets` on the next tick. If a crawler has no usable result, it can sense in serial. The `busy` flag keeps a second step from starting while path computation yields. A `SharedTable` is not copied when sent to another Actor, and its updates are visible to all of them<Cite id="rbx-parallel-luau" />. The cost is one tick of delay: a crawler acts on what it sensed 0.1 s ago.
+
+<Diagram id="sense-phases" title="Serial, parallel, serial" desc="A copper serial box snapshots players and sends batches to a shared parallel box of eight Actors, which returns targets to a copper serial box that moves the crawlers." width={480} height={140} caption="Read in parallel, write in serial, with one tick between sensing and acting.">
+<Node id="snap" x={10} y={40} w={130} h={60} side="server" label="Snapshot" sub="serial, 10 Hz" />
+<Node id="actors" x={175} y={40} w={130} h={60} side="shared" label="8 Actors" sub="sense in parallel" />
+<Node id="apply" x={340} y={40} w={130} h={60} side="server" label="Act" sub="serial: path, move" />
+<Edge from="snap" to="actors" side="server" label="batches" />
+<Edge from="actors" to="apply" side="shared" label="targets" />
+</Diagram>
+
+<Ask id="parallel-ops" kind="multi" skills={["parallel-luau", "beacon-yard"]} data={{
+  prompt: "Which crawler operations may run in the parallel phase?",
+  options: [
+    "Measuring the ground-plan distance to each player in a snapshot table",
+    "workspace:Raycast for line of sight to the chosen target",
+    "PathfindingService path:ComputeAsync to the target",
+    "humanoid:MoveTo toward the next waypoint",
+    "Setting the crawler's Health attribute after a bite"
+  ],
+  answer: [0, 1],
+  hint: "Reads and Safe calls go parallel; anything that changes the world goes serial.",
+  explain: "Plain maths on your own tables and WorldRoot:Raycast (Thread Safety: Safe) can run in parallel. ComputeAsync is Unsafe, and MoveTo and attribute writes change the world, so they wait for the serial phase."
+}} />
+
+There is one trap. Different Actors may see the players in a different order. If two players are exactly as near, "keep the first one found" picks a different player in parallel than in serial, and the crawlers chase someone else for no reason anyone can reproduce.
+
+<Ask id="tie-break" kind="predict" skills={["parallel-luau", "luau"]} data={{
+  prompt: "Players 1 and 2 are both 10 studs from the crawler. What does this print?",
+  code: "local function nearest(list)\n\tlocal best, bestD = nil, math.huge\n\tfor _, p in list do\n\t\tif p.d < bestD then best, bestD = p.id, p.d end\n\tend\n\treturn best\nend\nlocal a = { { id = 1, d = 10 }, { id = 2, d = 10 } }\nlocal b = { { id = 2, d = 10 }, { id = 1, d = 10 } }\nprint(nearest(a), nearest(b))",
+  options: [
+    "1 2",
+    "1 1",
+    "2 2",
+    "2 1"
+  ],
+  answer: 0,
+  why: [
+    "Strict less-than keeps the first of two equal distances, so the answer follows the list order.",
+    "That is what a tie-break on the lower id would give, which this code does not have.",
+    "Each call keeps whichever player comes first in its own list.",
+    "The first list starts with player 1, so the first call returns 1."
+  ],
+  hint: "Does 10 < 10?",
+  explain: "Order-dependent answers break the promise that parallel equals serial. Add a tie-break: on equal distance, the lower id wins."
+}} />
+
+With the tie-break, the answer no longer depends on the order:
+
+<Run id="tie-fixed">
+
+```luau
+local function nearest(list)
+	local best, bestD = nil, math.huge
+	for _, p in list do
+		if p.d < bestD or (p.d == bestD and p.id < best) then
+			best, bestD = p.id, p.d
+		end
+	end
+	return best
+end
+
+local a = { { id = 1, d = 10 }, { id = 2, d = 10 } }
+local b = { { id = 2, d = 10 }, { id = 1, d = 10 } }
+print(nearest(a), nearest(b))
+```
+
+</Run>
+
+</Step>
+
+<Step id="native" title="Native code, where it helps">
+
+`--!native` at the top of a script compiles its functions to machine code instead of bytecode. It works for server scripts (and for client scripts only on Android), behaves exactly the same, and helps most in scripts that do a lot of maths on tables and buffers, called many times. It also costs something: compile time at server start, extra memory, and a limit on the total amount of native code in a game. The docs say to measure each function with and without it in the Script Profiler, which marks natively running functions, and to annotate `Vector3` parameters so the compiler can specialise<Cite id="rbx-native-codegen" />.
+
+<Ask id="native-candidate" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "Which Beacon Yard module is the best first candidate for --!native?",
+  options: [
+    "DronePacket: bit packing with buffer.writebits for every drone, ten times a second, on the server",
+    "RoundService: a phase change every few seconds",
+    "ShopService: a purchase a few times per session",
+    "The client's SettingsGui, so menus open faster on iPhone"
+  ],
+  answer: 0,
+  why: [
+    "Tight maths on buffers, called constantly, on the server: exactly the docs' description of a good candidate.",
+    "Rare state changes spend their time in engine calls, not Luau maths.",
+    "A few calls a session gain nothing measurable.",
+    "Native code runs only on Android clients, and UI code is mostly engine calls."
+  ],
+  hint: "Lots of Luau maths, called many times, on the server.",
+  explain: "Start with the hottest pure-maths module, measure before and after in the Script Profiler, and keep it only if the number moves."
+}} />
+
+</Step>
+
+<Step id="build-load" title="Build it: load, measure, parallelise">
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/server/LoadHarness.luau", "src/server/TestHooks.luau", "src/server/CrawlerService.luau", "src/shared/FrameBudget.luau", "src/server/SenseWorker.server.luau", "src/shared/Config.luau", "docs/perf-budget.md"]}>
+
+<Do expect="The test place runs 50 bots and 40 crawlers for 20 seconds, then prints a report and cleans up.">
+
+From the server command bar, run `game.ServerScriptService.RunLoadTest:Invoke(50, 40, 20)`. `TestHooks` installs this bindable in the test build. The harness sets `LoadTest`, builds R15 bots with `CreateHumanoidModelFromDescriptionAsync` (requires network access), and unpins the targets of the test crawlers so they sense the bots.
+
+</Do>
+
+<Do expect="ServerScriptService.SenseActors contains eight Actors. Each worker sets Ready after binding Sense.">
+
+Have `CrawlerService` create the Actors and clone `SenseWorker` under each. Send batches only to ready workers. Read the shared results the next tick, use serial sensing when needed, and guard each crawler with `busy` while a step can yield.
+
+</Do>
+
+<Do expect="The report shows p50 and p95 against the configured budgets, with Frame judged against 16.70 ms and a FrameInterval line marked info with no budget.">
+
+Use `Config.FRAME_BUDGETS_MS` and `FrameBudget.report`. On every Heartbeat, record `Frame` from `FrameBudget.frameSample(Stats.HeartbeatTime, dt)`: the server's own task scheduler time for that frame<Cite id="rbx-stats-heartbeat" />, in milliseconds. Record the Heartbeat `dt` too, as `FrameInterval`, and pass `{ FrameInterval = true }` as the third argument of `report` so that line has no budget and is never over. If the stat cannot be read, `frameSample` falls back to `dt` and the Frame line says "(interval, not server work)". Follow `docs/perf-budget.md` to record the server Script Profiler and MicroProfiler. The tagged table leaves the measurement columns blank. Fill them with your Studio results.
+
+</Do>
+
+</BuildAlong>
+
+To compare serial and parallel sensing, add a temporary comparison to a local copy and give both paths the same snapshot. The milestone has a serial fallback and no comparison flag. If you try `--!native` on `DronePacket`, record both versions with the same load. The tagged module uses ordinary Luau.
+
+The `Frame` line needs care. The time between two Heartbeats is about 16.7 ms on an idle server too, because the server is capped at 60 steps a second, so the interval measures pacing, not your code. `Frame` is the work the server did inside the frame, and that is what the 16.70 ms budget judges. The interval is printed beside it as `FrameInterval`, for information only.
+
+<Ask id="frame-vs-interval" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "An idle test server prints FrameInterval p95 16.7 ms and Frame p95 2.1 ms. Which line tells you whether the server's code fits its budget?",
+  options: [
+    "Frame: it is Stats.HeartbeatTime, the server's own work per frame, judged against 16.70 ms",
+    "FrameInterval: it is the real length of a frame, so it is the one to keep under 16.70 ms",
+    "Neither: frame budgets can only be read in the MicroProfiler",
+    "Both must be under 16.70 ms, so this server is already over on FrameInterval"
+  ],
+  answer: 0,
+  why: [
+    "Right. Frame is the time the task scheduler spent working in the frame. That is the number your code adds to.",
+    "At a 60 Hz cap the gap between frames sits near 16.7 ms even when the server does nothing, so it cannot show your code's cost.",
+    "The harness reads the same scheduler time the profilers show, and the report judges it every run.",
+    "FrameInterval has no budget and is never over. It is printed for information only."
+  ],
+  hint: "Which number would stay near 16.7 ms on a server with no players at all?",
+  explain: "Judge the work, not the wait. The interval only grows past 16.7 ms once the work no longer fits, so by then Frame has already told you."
+}} />
+
+<Ask id="native-everywhere" kind="mcq" skills={["performance"]} data={{
+  prompt: "A teammate adds --!native to every server script 'in case it helps'. What is the strongest reason not to?",
+  options: [
+    "Native code costs compile time at server start, extra memory and part of a game-wide limit, and most scripts gain nothing",
+    "Native scripts behave differently, so tests stop being valid",
+    "Native code does not run on servers",
+    "It disables the Script Profiler"
+  ],
+  answer: 0,
+  why: [
+    "The docs list those three drawbacks and recommend measuring and using @native where it helps.",
+    "Behaviour is exactly the same; only speed differs.",
+    "Servers are where it is supported for every script.",
+    "The Script Profiler supports native functions and marks them."
+  ],
+  hint: "What does native compilation cost, even when it does not speed anything up?",
+  explain: "Treat --!native like any optimisation: find the hot function, measure with and without, and keep it where the number moves."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+<Alternatives items={[
+  { name: "Do less work", what: "Lower the tick rate, put crawlers far from every player to sleep, sense only every few ticks.", when: "First, always: the cheapest frame is the one with less to do.", tradeoffs: "Can make crawlers react a little later; tune and playtest." },
+  { name: "Parallel Luau", what: "Read-only work on Actors, writes in the serial phase.", when: "Large batches of independent, read-heavy work such as sensing with raycasts.", tradeoffs: "Message and scheduling overhead; small batches can be slower than serial." },
+  { name: "--!native or @native", what: "Machine code for hot Luau functions.", when: "Maths-heavy functions on tables and buffers, called often, on the server.", tradeoffs: "Compile time, memory and a game-wide limit." },
+  { name: "Extended Services for Compute", what: "Reserve more server CPU from Roblox.", when: "Heartbeat stays low after you have optimised.", tradeoffs: "Costs money and hides problems if used first.", link: "https://create.roblox.com/docs/cloud-services/extended-services" }
+]} />
+
+<Pro>
+
+Studios keep the frame budget next to the network budget in the repository, rerun the load harness before each release, and fail the release when a system's p95 grows past its budget. They add a named profiler label to every per-frame loop when they write it, not when it is already slow. They parallelise last: after doing less work, after fixing the hottest function, and only with a test that proves the parallel answer matches the serial one.
+
+</Pro>
+
+<Analogy id="parallel-workbenches" stage="break" />
+
+<Ask id="parallel-slower" kind="mcq" skills={["parallel-luau", "beacon-yard"]} data={{
+  prompt: "Sensing with distances only (no raycasts) for 40 crawlers moves to 8 Actors, and CrawlerService's p95 goes up. Why is that plausible?",
+  options: [
+    "Twenty thousand cheap distance checks a second are tiny next to the cost of messages, scheduling and phase changes; more benches do not guarantee a speed-up",
+    "Actors always run slower than scripts outside Actors",
+    "Distance maths is not allowed in the parallel phase",
+    "The SharedTable copies the data eight times"
+  ],
+  answer: 0,
+  why: [
+    "Parallel work pays a fixed overhead. With little work per batch, the overhead wins.",
+    "Actors can be much faster for big batches; the size of the work decides.",
+    "Plain maths is fine in parallel.",
+    "A SharedTable is not copied when sent to another Actor."
+  ],
+  hint: "Compare the work per batch with the cost of handing it out.",
+  explain: "That is where the workbench picture breaks: a bench is not a free worker. Measure, and keep the parallel version only when the profiler says it wins, typically once each batch does real work such as raycasts."
+}} />
+
+<Challenge id="server-at-scale-budget" level={1} start="m14-ship" criteria={[
+  "A Server and Clients test with eight clients ran a full drill",
+  "You recorded Heartbeat Steps Per Sec from Server Jobs and a 10-second Script Profiler recording in Server mode",
+  "You wrote the three most expensive server functions and a budget for each"
+]} hints={[
+  "Developer Console (Ctrl+F9), then Server Jobs and Script Profiler.",
+  "Choose Server in the Script Profiler before pressing Start."
+]}>
+
+Measure Beacon Yard's server at `m14-ship` with eight clients and write its first frame budget.
+
+</Challenge>
+
+<Challenge id="server-at-scale-percentile" level={2} runId="percentile-cell" start="m14-ship" criteria={[
+  "percentile sorts a copy with table.clone",
+  "It returns the value at rank ceil(p / 100 * n), clamped to 1..n, and 0 for no samples",
+  "Every test in percentile-cell passes"
+]} hints={[
+  "local sorted = table.clone(samples) then table.sort(sorted).",
+  "math.clamp(math.ceil(p / 100 * n), 1, n) is the rank."
+]} solution={`local function percentile(samples: { number }, p: number): number
+	local n = #samples
+	if n == 0 then
+		return 0
+	end
+	local sorted = table.clone(samples)
+	table.sort(sorted)
+	return sorted[math.clamp(math.ceil(p / 100 * n), 1, n)]
+end
+
+local ms = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 9 }
+print(percentile(ms, 50), percentile(ms, 95))`}>
+
+Fix `percentile` in the `percentile-cell` Run above.
+
+</Challenge>
+
+<Ask id="budget-fail" kind="mcq" skills={["performance", "beacon-yard"]} data={{
+  prompt: "Your report shows CrawlerService at p95 6 ms against a 3 ms budget, and CombatService with no budget line. What should the release gate do?",
+  options: [
+    "Fail on both: CrawlerService is over, and a system without a budget counts as over until someone sets one",
+    "Pass, because the average is under budget",
+    "Fail only on CombatService, because CrawlerService is close",
+    "Pass, because budgets only matter after launch"
+  ],
+  answer: 0,
+  why: [
+    "That is how FrameBudget.report classifies rows. The release gate in this question would use its result.",
+    "Budgets are judged at p95; the average hides the hitches.",
+    "6 ms is twice the budget.",
+    "Fixing frame time after launch means players already felt it."
+  ],
+  hint: "What is each system judged by, and what about a system with no line?",
+  explain: "A budget nobody enforces is a wish. Every system gets a line, and the gate reads p95."
+}} />
+
+<Challenge id="server-at-scale" level={3} start="m14-ship" test="server-at-scale" criteria={[
+  "challenges/work/frame_budget.luau computes nearest-rank percentiles and a report sorted by p95, with missing budgets counted as over",
+  "sense uses ground-plan distance, skips dead players and breaks ties on the lower id",
+  "splitBatches makes contiguous, fair batches with no empty ones",
+  "The server-at-scale challenge prints TEST PASS for all nineteen checks, including parallel_matches"
+]} hints={[
+  "Sort the report with table.sort and a comparison on p95, slowest first.",
+  "On equal distance, keep the player with the lower id.",
+  "Use min(count, actors) batches; the first count % batches get one extra."
+]}>
+
+Write the budget and sensing rules in the game repo's `challenges/work/frame_budget.luau`, then run the `server-at-scale` challenge through the Course Runner.
+
+</Challenge>
+
+<Analogy id="parallel-workbenches" stage="retire" />
+
+<Recap points={[
+  "Server heartbeat is capped at 60, so a frame has 16.67 ms; Server Jobs Heartbeat Steps Per Sec shows whether the server keeps up, and ping rises when it does not.",
+  "Give every system a millisecond budget and judge it at p95; a system without a budget counts as over.",
+  "Server-side bots and test crawlers load the server; network and device questions still need real clients, up to eight in Studio and then a private playtest.",
+  "Profile with the Script Profiler in Server mode, MicroProfiler Server dumps and debug.profilebegin labels.",
+  "Parallelise read-only work on Actors with serial writes and a deterministic tie-break, keep --!native where the profiler shows a gain, and do less work first."
+]} analogies={["parallel-workbenches"]} review={["checks-per-second", "avg-vs-p95", "parallel-ops", "tie-break"]} next="m13-engineering-at-scale/security-at-scale" />
+
+</Step>

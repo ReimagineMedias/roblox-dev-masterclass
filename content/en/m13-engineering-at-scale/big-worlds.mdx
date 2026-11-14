@@ -1,0 +1,502 @@
+---
+title: "Big worlds: streaming, LOD and interest management"
+module: m13-engineering-at-scale
+order: 7
+kind: lab
+minutes: 75
+prereqs:
+  - m13-engineering-at-scale/network-budget
+  - m10-testing-performance/mobile-budgets
+objectives:
+  - Choose a ModelStreamingMode for each kind of model in a three-zone yard, and the Workspace streaming settings around them
+  - Keep players out of unloaded areas with StreamingIntegrityMode and pre-fetch destinations with RequestStreamAroundAsync
+  - Use SLIM level of detail where it applies, and budget draw calls per zone with instancing in mind
+  - Send your own streams only to players who need them, with zones and a hysteresis band
+summary: "Grow Beacon Yard to three zones without growing every player's bill. Pick streaming modes per model, integrity modes and pre-fetching, SLIM level of detail, a per-zone draw-call budget, and interest management for the drone stream."
+milestone: m14-ship
+---
+
+<Narration>
+
+Beacon Yard started as one walled square. The design module grows it into three zones: the west apron, the central yard and the north vault. A bigger world costs three things. Memory on every phone, draw calls on every graphics chip, and network traffic for every player.
+
+Roblox already solves part of this with instance streaming. Each player's device only receives the parts near them, and you choose how each model streams: in pieces, all at once, or always. You also choose what happens if a player runs faster than the world loads, and you can ask the server to load a destination before a player is moved there.
+
+For things far away, level of detail keeps the world looking complete. SLIM, Roblox's newest system, swaps distant models for lightweight composite meshes. It has rules, though, and Beacon Yard's code-built map breaks one of them.
+
+The part the engine does not do for you is your own streams. A broadcast would deliver every drone to every player. In this lesson you write the rule that selects who gets each drone. A viewer has to be in the same zone or a linked one, and close enough to see it. The distance to stop sending is a little bigger than the distance to start, so a drone stays visible when the viewer moves around at the edge. At this milestone the yard is one zone. Measure its draw calls first, then repeat the capture for each zone in the design milestone.
+
+</Narration>
+
+<Step id="three-zones" title="The yard grows to three zones">
+
+At `m14-ship` the yard is one walled square, and streaming is already on. The project file sets it on `Workspace`:
+
+<Source at="m14-ship" file="game/default.project.json" start='      "$className": "Workspace",' end='        "StreamingTargetRadius": 512' />
+
+<Term id="instance-streaming">Instance streaming</Term> sends each client only part of `Workspace`. Parts inside `StreamingMinRadius` of the player stream in first and never stream out. Parts out to `StreamingTargetRadius` stream in when there is room. The docs recommend the defaults of 64 and 1,024 studs for most games, and say the space between the two acts as a buffer if new content stops arriving for a moment<Cite id="rbx-streaming" />. Beacon Yard chose 128 and 512 because the whole square fits inside 128.
+
+<Shot id="streaming-debug" src="/media/big-worlds/streaming-debug.webp" app="studio" alt="Studio Play of Beacon Yard at m14-ship with the camera pulled far back, the Streaming panel of the Network Stats overlay open, and coloured regions around the character marking the minimum and target streaming radii.">
+The Streaming debug view (Shift+Ctrl+F3, then Shift+1 until the fourth panel): the coloured regions are the minimum and target radii around you.
+</Shot>
+
+The design module's blockout grows the map to three zones linked in a line: `WestApron`, `CentralYard` and `NorthVault` (see <XRef to="m14-design-craft/prototype-and-blockout" />). Now the radii start to matter, and so does everything else in this lesson.
+
+<Ask id="min-radius" kind="mcq" skills={["streaming", "beacon-yard"]} data={{
+  prompt: "With Beacon Yard's StreamingMinRadius of 128, a scrap stack 100 studs from your character has streamed in. Can it stream out while you stand still?",
+  options: [
+    "No: regions inside StreamingMinRadius never stream out",
+    "Yes: anything can stream out when memory is low",
+    "Yes: parts stream out after 60 seconds unused",
+    "No: nothing streams out while StreamingEnabled is on"
+  ],
+  answer: 0,
+  why: [
+    "The minimum radius is the always-kept core around the replication focus.",
+    "Low memory can stream out regions beyond the minimum radius, never inside it.",
+    "There is no timer; stream-out is driven by distance and memory (or the Opportunistic setting).",
+    "Streaming out is half of what StreamingEnabled does."
+  ],
+  hint: "What does the minimum radius promise?",
+  explain: "Inside StreamingMinRadius content streams in first and stays. A bigger minimum radius costs memory and server bandwidth for every player, which is why the docs suggest 64."
+}} />
+
+</Step>
+
+<Step id="stream-modes" title="Choose a streaming mode per model">
+
+Each `Model` chooses how it streams with `ModelStreamingMode`<Cite id="rbx-streaming" />:
+
+| Mode | What happens | Use it for |
+|---|---|---|
+| Nonatomic (default) | Parts stream in and out on their own. With `Workspace.ModelStreamingBehavior` set to Improved, the model arrives with its first eligible part | Scenery: scrap piles, walls, crates |
+| Atomic | Every original descendant arrives together and leaves together | Things a client script reads as a unit, such as a crawler's root and health bar |
+| Persistent | Sent after join, never streamed out | Very rare: a few parts client code must always reach |
+| PersistentPerPlayer | Persistent for players added with `AddPersistentPlayer`, Atomic for others | A personal object only its owner must always see |
+
+Two more rules from the docs change Beacon Yard's choices. Instances a **client script creates** are exempt from streaming out unless they sit under a server-created instance, so the client-built drones from the network budget lesson never stream out by themselves; `DroneClient` must remove them. And atomic grouping only applies to the first replication: parts added to an atomic model later stream normally.
+
+<Ask id="pick-modes" kind="match" skills={["streaming", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard model in the three-zone yard to the streaming mode that fits.",
+  pairs: [
+    ["A crawler: the client reads its root part and health attribute together", "Atomic"],
+    ["Forty scrap crates scattered across the north vault", "Nonatomic"],
+    ["The beacon pedestal the first-minute guide beam points at from anywhere", "Persistent"],
+    ["A drone model DroneClient builds from the stream", "None: client-created, so DroneClient removes it"]
+  ],
+  hint: "Who created the model, and does a script read it as a whole?",
+  explain: "Atomic for units a script reads, Nonatomic for scenery, Persistent only for the rare part every client must reach (wait for Workspace.PersistentLoaded before reading it), and client-created models are yours to clean up."
+}} />
+
+</Step>
+
+<Step id="integrity" title="Outrunning the stream">
+
+A player can move faster than content arrives: a speed boost down a long corridor, or a gate that moves them into another zone. `StreamingIntegrityMode` decides what happens then<Cite id="rbx-streaming-integrity" />:
+
+- **Disabled**: never pause. The player can fall through a floor that has not arrived.
+- **MinimumRadiusPause**: pause all client simulation until content up to the minimum radius has streamed in.
+- **PauseOutsideLoadedArea**: pause the player only when part of their bounding box is outside the loaded area. The docs recommend this one.
+
+When the server knows where a player is about to go, it can ask for that area first with `Player:RequestStreamAroundAsync(position, timeOut)`<Cite id="rbx-player-class" />. It yields while it works, so call it before moving the character:
+
+<Diagram id="gate-flow" title="Request, then move" desc="A cyan gate box leads to a copper request box that pre-fetches the vault, which leads to a copper move box that pivots the character." width={480} height={130} caption="Ask for the destination first; the integrity mode then rarely has to pause anyone.">
+<Node id="gate" x={10} y={35} w={130} h={60} side="client" label="Gate" sub="player steps in" />
+<Node id="req" x={175} y={35} w={130} h={60} side="server" label="Request" sub="stream the vault" />
+<Node id="move" x={340} y={35} w={130} h={60} side="server" label="Move" sub="PivotTo" />
+<Edge from="gate" to="req" side="server" label="server" />
+<Edge from="req" to="move" side="server" label="then" />
+</Diagram>
+
+```luau
+-- Server: the zone gate into NorthVault.
+local function sendThroughGate(player: Player, target: CFrame)
+	player:RequestStreamAroundAsync(target.Position, 2)
+	local character = player.Character
+	if character and character.Parent then
+		character:PivotTo(target)
+	end
+end
+```
+
+`Player:AddReplicationFocus()` keeps an extra area loaded until you remove it, but each focus costs the server streaming work: one player with nine moving foci can cost as much as ten players<Cite id="rbx-streaming" />. Turning on `Workspace.PredictiveStreamingMode` lets the engine pre-fetch likely spawn points and places a player just left, on top of your own requests.
+
+<Ask id="gate-order" kind="predict" skills={["streaming", "beacon-yard"]} data={{
+  prompt: "Two versions of the NorthVault gate, with StreamingIntegrityMode set to PauseOutsideLoadedArea. What does the player see?",
+  code: "-- Version A\ncharacter:PivotTo(target)\nplayer:RequestStreamAroundAsync(target.Position, 2)\n\n-- Version B\nplayer:RequestStreamAroundAsync(target.Position, 2)\ncharacter:PivotTo(target)",
+  options: [
+    "A: a pause screen while the vault streams in. B: usually no pause, because the area was requested first",
+    "A and B look the same, because PivotTo waits for streaming",
+    "A: the player falls through the floor. B: a pause screen",
+    "B pauses longer, because the request yields first"
+  ],
+  answer: 0,
+  why: [
+    "Moving first lands the player outside the loaded area, so the integrity mode pauses them. Requesting first usually has the area ready on arrival.",
+    "PivotTo moves the character at once; it does not wait for content.",
+    "Falling through is what Disabled allows; PauseOutsideLoadedArea pauses instead.",
+    "The request's wait happens before the move, while the player still stands in a loaded area."
+  ],
+  hint: "Where is the player when the vault is not loaded yet?",
+  explain: "Request, then move. The docs show the same order for a teleport by CFrame: pre-fetch the destination so the integrity mode rarely has to pause anyone."
+}} />
+
+</Step>
+
+<Step id="lod" title="Level of detail and SLIM">
+
+Streaming leaves holes in the distance. `Model.LevelOfDetail` fills them with lightweight stand-ins. Its newest option, **SLIM** (Scalable Lightweight Interactive Models), sends the model to a cloud service that builds composite meshes at several levels of detail; clients draw those when the real model has streamed out, or when the composite is cheaper to draw. It cuts draw calls, triangles and memory<Cite id="rbx-slim" />.
+
+SLIM has prerequisites and limits, all from the docs:
+
+- `StreamingEnabled` on, the place **saved to Roblox** (not a local file) and **Team Create** on.
+- Static models only: adding or removing parts, changing materials or animating at runtime stops SLIM from drawing the model correctly.
+
+A separate tip from the streaming techniques page helps both streaming and SLIM: group parts that belong together, such as all the parts of a stack, and keep the spatial extent of each model under about 64 cubic studs, so the whole model is more likely to stream in together<Cite id="rbx-streaming-techniques" />.
+
+That second rule matters for Beacon Yard. `MapBuilder` builds the yard in code when the server starts. A model created at runtime is not in the saved place for the cloud service to process, so the new zones' scenery has to be authored as models in the place (the team tooling lesson's plugin can build them in Edit mode from the zone data) before SLIM can help.
+
+<Ask id="slim-mapbuilder" kind="mcq" skills={["streaming", "beacon-yard"]} data={{
+  prompt: "Why won't setting LevelOfDetail to SLIM inside MapBuilder.luau, on scrap models it creates when the server starts, give Beacon Yard SLIM stand-ins?",
+  options: [
+    "SLIM builds its composites in the cloud from models saved in the place; models created at runtime are not there to process",
+    "SLIM only works on avatars",
+    "LevelOfDetail can only be set by a LocalScript",
+    "SLIM needs StreamingEnabled, which Beacon Yard has off"
+  ],
+  answer: 0,
+  why: [
+    "Generation happens on publish or play from the saved place; the docs also call runtime changes unsupported.",
+    "SLIM works on world models too; avatars have their own EnableSLIMAvatars setting.",
+    "It is a model property you set in Studio's Properties window on saved models.",
+    "Streaming is on at m14-ship, as the project file shows."
+  ],
+  hint: "Where does SLIM build its meshes, and from what?",
+  explain: "Author static zone scenery as models in the place, set LevelOfDetail to SLIM there, and keep runtime-built parts for things that change."
+}} />
+
+</Step>
+
+<Step id="draw-calls" title="A draw-call budget per zone">
+
+A draw call is one set of instructions from the engine to the graphics chip, and each has real overhead, so fewer per frame is cheaper. The engine **instances** identical meshes: MeshParts with the same `MeshContent` share one draw call when their `SurfaceAppearance` is identical, or (with none) their `TextureContent` is identical, or (with neither) their material is identical. You can see the current count under **Render Stats > Timing** in Studio, or with Shift+F2 in a client<Cite id="rbx-improve-performance" />.
+
+So a zone's scenery has a cost you can estimate before you build it: count the instancing groups.
+
+<Run id="draw-groups">
+
+```luau
+-- One entry per kind of scrap prop planned for the north vault.
+local props = {
+	{ mesh = "Crate", surface = "Rust", count = 30 },
+	{ mesh = "Crate", surface = "RustRed", count = 10 },
+	{ mesh = "Pipe", texture = "PipeTex", count = 12 },
+	{ mesh = "Pipe", texture = "PipeTexDirty", count = 8 },
+	{ mesh = "Barrel", material = "Metal", count = 25 },
+	{ mesh = "Barrel", material = "Metal", count = 5 },
+}
+
+local groups, total = {}, 0
+for _, p in props do
+	local look = p.surface or p.texture or p.material
+	local key = p.mesh .. "|" .. look
+	groups[key] = (groups[key] or 0) + p.count
+	total += p.count
+end
+
+local n = 0
+for key, count in groups do
+	n += 1
+end
+print(string.format("%d props, %d instancing groups", total, n))
+```
+
+</Run>
+
+This counts one part of the cost (lights, shadows and transparency add work of their own), and it is the part you control while placing props. Studios set a draw-call budget per zone on their weakest target phone and check it with Render Stats while standing in each zone.
+
+<Ask id="groups-count" kind="number" skills={["rendering", "beacon-yard"]} data={{
+  prompt: "In the cell above, how many instancing groups do the 90 props make?",
+  answer: 5,
+  tolerance: 0,
+  unit: "groups",
+  hint: "Two crate looks, two pipe textures, and the barrels all share one material.",
+  explain: "Crate|Rust, Crate|RustRed, Pipe|PipeTex, Pipe|PipeTexDirty and Barrel|Metal: five groups. Merging the two pipe textures into one would save a group without changing the count of props."
+}} />
+
+</Step>
+
+<Step id="interest" title="Your own streams need interest management">
+
+Streaming covers instances. It does not cover your remotes. If you broadcast the drone stream with `FireAllClients`, a player in the north vault receives updates for a drone in the west apron. At `m15-scale` every drone and viewer uses `CentralYard`. At `m16-design-pass`, `DroneService` picks the nearest `ZoneLayout` box and uses its zone links. Deciding who receives what is <Term id="interest-management">interest management</Term>, and for your own streams you write it.
+
+<Analogy id="walkie-range" stage="introduce" />
+
+<Concept analogy="walkie-range">
+
+Give every drone a walkie-talkie. Each zone has its own channel, and linked zones can hear each other. A player hears a drone only on a channel they can reach and within range. Once they can hear it, they keep hearing it a little further out, so a player standing right on the edge does not hear it cut in and out.
+
+</Concept>
+
+<Diagram id="relevance-zones" title="Who hears the drone" desc="A copper drone box in CentralYard sends to a cyan WestApron player box through a linked zone, while a shared NorthVault box far away receives nothing." width={480} height={150} caption="Linked zone and in range: send. Same map, wrong zone or too far: do not.">
+<Node id="west" x={10} y={45} w={130} h={60} side="client" label="WestApron" sub="100 studs: send" />
+<Node id="drone" x={175} y={45} w={130} h={60} side="server" label="Drone" sub="CentralYard" />
+<Node id="vault" x={340} y={45} w={130} h={60} side="shared" label="NorthVault" sub="150 studs: no" />
+<Edge from="drone" to="west" side="server" label="snapshot" />
+</Diagram>
+
+The band between starting and stopping is <Term id="hysteresis">hysteresis</Term>. Beacon Yard starts sending a drone at 120 studs and stops at 140, on the ground plan, so height does not count.
+
+<Analogy id="walkie-range" stage="use" />
+
+On the walkie-talkie, ENTER is the range where you start hearing a drone and LEAVE is the range where you lose it. A player walking out from 125 to 135 studs keeps hearing the drone they already had, while a player who walks in from far away only picks it up at 120. Write it:
+
+<Run id="recipients-cell" env="roblox-lite">
+
+```luau
+local ENTER, LEAVE = 120, 140
+
+-- viewers: { id, position }. current: ids that received the last update.
+local function recipients(dronePos: Vector3, viewers, current)
+	local result = {}
+	for _, v in viewers do
+		-- Flat distance; ENTER to start, LEAVE to keep.
+		if (v.position - dronePos).Magnitude <= ENTER then
+			result[v.id] = true
+		end
+	end
+	return result
+end
+
+local drone = Vector3.new(0, 4, 0)
+local viewers = {
+	{ id = 1, position = Vector3.new(30, 3, 0) },
+	{ id = 3, position = Vector3.new(0, 3, 130) },
+	{ id = 4, position = Vector3.new(0, 3, 150) },
+	{ id = 5, position = Vector3.new(10, 154, 0) },
+}
+local set = recipients(drone, viewers, { [3] = true, [4] = true })
+local ids = {}
+for id in set do
+	table.insert(ids, id)
+end
+table.sort(ids)
+print(table.concat(ids, " "))
+```
+
+```luau tests
+local s = recipients(drone, viewers, { [3] = true, [4] = true })
+assert(s[1], "player 1 is 30 studs away")
+assert(s[3], "player 3 was receiving and is inside LEAVE")
+assert(not s[4], "player 4 is beyond LEAVE")
+assert(s[5], "height does not count: player 5 is 10 studs away on the ground plan")
+local fresh = recipients(drone, viewers, {})
+assert(not fresh[3], "player 3 does not start at 130 studs")
+```
+
+</Run>
+
+<Ask id="who-stays-global" kind="multi" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Which Beacon Yard messages should still go to every player, whatever zone they are in?",
+  options: [
+    "RoundState: the drill phase and its timer",
+    "A drone snapshot",
+    "An AnnounceService message about a live event",
+    "A hit spark where a crawler took damage",
+    "A leaderboard refresh"
+  ],
+  answer: [0, 2, 4],
+  hint: "Does a player far away need it to understand the game?",
+  explain: "The round, announcements and the leaderboard are about the whole server, so they stay global. A snapshot and a spark only matter to players who can see them."
+}} />
+
+</Step>
+
+<Step id="build-zones" title="Build it: streaming and drone relevance">
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["default.project.json", "src/server/CrawlerService.luau", "src/shared/StreamingPlan.luau", "src/shared/Relevance.luau", "src/server/DroneService.luau", "src/client/DroneClient.luau", "unit/specs/Relevance.spec.luau"]}>
+
+<Do expect="Workspace has Improved, PauseOutsideLoadedArea and Opportunistic after Rojo sync.">
+
+Set `ModelStreamingBehavior`, `StreamingIntegrityMode` and `StreamOutBehavior` in the Workspace properties in `default.project.json`. Check the synced values in Studio.
+
+</Do>
+
+<Do expect="A crawler appears as a complete model on the client.">
+
+Apply `StreamingPlan.apply(model)` when building the crawler. `StreamingPlan` maps `Crawler` to `Enum.ModelStreamingMode.Atomic`.
+
+</Do>
+
+<Do expect="Viewers more than 140 studs from the drone receive no packet for it.">
+
+Use `Relevance.recipients` to refresh each drone's recipient set in `sendSnapshots`. Use `CentralYard` for drones and viewers and pass an empty link list. Enter at 120 studs and leave beyond 140 using horizontal distance. Send one packet per viewer only when it contains a drone. Check linked and unlinked zones separately with `unit/specs/Relevance.spec.luau`.
+
+</Do>
+
+<Do expect="A client removes a drone after half a second of silence for that track and can draw it again when packets resume.">
+
+Expire each track using its last arrival time in `DroneClient`. Discard the sequence baseline on the next packet after more than half a second with no accepted packet.
+
+</Do>
+
+<Do expect="You have a measured draw-call baseline for CentralYard.">
+
+Read draw calls from Render Stats > Timing at the yard's centre and record them beside the network budget. Repeat per zone once `m16-design-pass` supplies the larger yard.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="per-player-cost" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Sending one packet per player with FireClient replaces one FireAllClients call. Why is that usually a win for the drone stream?",
+  options: [
+    "Each player's packet holds only the drones they can reach, so the total bytes sent drop as the world grows, even though there are more calls",
+    "FireClient is free, while FireAllClients counts against a limit",
+    "FireClient packets skip the 1,000-byte limit",
+    "It lets the client choose which drones it receives"
+  ],
+  answer: 0,
+  why: [
+    "With three zones, most players need a fraction of the drones; the bytes that matter shrink with them.",
+    "Both cost; the saving is in what each packet carries.",
+    "The UnreliableRemoteEvent limit applies to every packet.",
+    "The server decides recipients; the client never asks."
+  ],
+  hint: "Count bytes per player, not calls.",
+  explain: "More calls, fewer bytes. Measure both: if every player can see every drone, per-player packets cost more CPU for no saving, and FireAllClients is fine."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+<Alternatives items={[
+  { name: "Instance streaming alone", what: "The engine sends nearby parts; your remotes broadcast.", when: "Small maps where every player can see most of the action, like the yard at m14-ship.", tradeoffs: "No code; your own streams still cost every player full price." },
+  { name: "Zones plus distance with hysteresis", what: "This lesson's rule for your own streams.", when: "A few large zones with clear links, such as Beacon Yard's three.", tradeoffs: "Cheap to compute for tens of players and entities; you keep the zone links up to date." },
+  { name: "Spatial grid", what: "Bucket entities and players into grid cells and check only nearby cells.", when: "Hundreds of entities and players where checking every pair costs real server time.", tradeoffs: "More code and edge cases at cell borders; only worth it when profiling says so." }
+]} />
+
+<Pro>
+
+Studios decide streaming modes per asset type in a short written table, not per model by feel, and test with the Streaming debug view (Shift+Ctrl+F3 in Studio, then Shift+1 until the Streaming panel appears) and the Network Simulator, the Network button on the Device Simulator toolbar (Test > Device Simulator). They keep scenery static so level of detail works, keep Persistent models to a handful, and give each zone a draw-call budget measured on the weakest phone they support. For their own remotes they log bytes sent per player per system, so a new feature that broadcasts to everyone shows up in the numbers before players feel it.
+
+</Pro>
+
+<Analogy id="walkie-range" stage="break" />
+
+<Ask id="walkie-break" kind="mcq" skills={["networking", "game-design"]} data={{
+  prompt: "A drone in NorthVault explodes in a huge flash that players in WestApron should see over the wall. Under the walkie-talkie rule, what goes wrong?",
+  options: [
+    "WestApron players are not on the drone's channel, so they never get the event, even though they could see it",
+    "Everyone receives the flash twice",
+    "The drone keeps sending to WestApron after it explodes",
+    "Nothing; distance rules always match what players can see"
+  ],
+  answer: 0,
+  why: [
+    "Relevance is a stand-in for visibility. A big, visible event breaks the stand-in, so it needs its own wider rule or a global message.",
+    "The rule sends at most once per recipient.",
+    "Recipients are recomputed every send; an exploded drone has no more sends.",
+    "That is exactly the assumption that breaks for large or loud events."
+  ],
+  hint: "Is 'in range on a reachable channel' the same as 'can see it'?",
+  explain: "Interest management guesses what matters to each player. Big events, sounds and anything players can see from far away need their own, wider rule."
+}} />
+
+<Challenge id="big-worlds-streaming-view" level={1} start="m14-ship" criteria={[
+  "You opened the Streaming debug panel in a Studio test (Shift+Ctrl+F3, then Shift+1 until the fourth panel shows)",
+  "You noted the streaming settings it reports and which coloured regions appear around you",
+  "You wrote down the draw calls from Render Stats at the spawn pad and at the beacon"
+]} hints={[
+  "Raise StarterPlayer.CameraMaxZoomDistance in Edit mode to see the regions from far out.",
+  "Render Stats > Timing shows draw calls in Studio."
+]}>
+
+Look at streaming and rendering at `m14-ship` before you change anything.
+
+</Challenge>
+
+<Challenge id="big-worlds-recipients" level={2} runId="recipients-cell" start="m14-ship" criteria={[
+  "Distance is measured on the ground plan, ignoring height",
+  "A viewer starts receiving inside ENTER and keeps receiving inside LEAVE",
+  "Every test in recipients-cell passes"
+]} hints={[
+  "Build a Vector3 with Y set to 0 from the difference, or use X and Z directly.",
+  "local limit = if current[v.id] then LEAVE else ENTER"
+]} solution={`local ENTER, LEAVE = 120, 140
+
+local function recipients(dronePos: Vector3, viewers, current)
+	local result = {}
+	for _, v in viewers do
+		local dx, dz = v.position.X - dronePos.X, v.position.Z - dronePos.Z
+		local limit = if current[v.id] then LEAVE else ENTER
+		if math.sqrt(dx * dx + dz * dz) <= limit then
+			result[v.id] = true
+		end
+	end
+	return result
+end
+
+local drone = Vector3.new(0, 4, 0)
+local viewers = {
+	{ id = 1, position = Vector3.new(30, 3, 0) },
+	{ id = 3, position = Vector3.new(0, 3, 130) },
+	{ id = 4, position = Vector3.new(0, 3, 150) },
+	{ id = 5, position = Vector3.new(10, 154, 0) },
+}
+local set = recipients(drone, viewers, { [3] = true, [4] = true })
+local ids = {}
+for id in set do
+	table.insert(ids, id)
+end
+table.sort(ids)
+print(table.concat(ids, " "))`}>
+
+Fix `recipients` in the `recipients-cell` Run above.
+
+</Challenge>
+
+<Ask id="hysteresis-why" kind="mcq" skills={["networking"]} data={{
+  prompt: "Why use two ranges (120 to start, 140 to stop) instead of one 130-stud range?",
+  options: [
+    "A player standing near 130 studs would cross the line back and forth, and the drone would appear and vanish on every small step",
+    "Two ranges send fewer bytes than one",
+    "The engine requires a minimum and a target radius",
+    "So players in different zones get different ranges"
+  ],
+  answer: 0,
+  why: [
+    "The gap means a small step back and forth never changes the answer.",
+    "Bytes depend on how many players are in range; the band is about stability.",
+    "Those are engine streaming settings; this rule is your own.",
+    "Zones are a separate rule; the band is the same everywhere."
+  ],
+  hint: "Picture someone pacing on the border.",
+  explain: "Hysteresis trades a few extra studs of sending for no flicker. Streaming's minimum and target radii work in a similar spirit."
+}} />
+
+<Challenge id="big-worlds" level={3} start="m14-ship" test="big-worlds" criteria={[
+  "challenges/work/relevance.luau treats zone links as undirected and blocks unlinked zones",
+  "recipients uses ground-plan distance with a 120 to 140 stud hysteresis band and returns a new set",
+  "The big-worlds challenge prints TEST PASS for all twelve checks"
+]} hints={[
+  "zonesTouch: true for the same zone, or for a link with a and b in either order.",
+  "Never write into current; build a fresh table and return it."
+]}>
+
+Write the relevance rules in the game repo's `challenges/work/relevance.luau`, then run the `big-worlds` challenge through the Course Runner.
+
+</Challenge>
+
+<Analogy id="walkie-range" stage="retire" />
+
+<Recap points={[
+  "Instance streaming sends each client the parts near it; StreamingMinRadius is the always-kept core, and Beacon Yard sets 128 and 512 in its project file.",
+  "Pick ModelStreamingMode per kind of model: Nonatomic for scenery, Atomic for units a script reads, Persistent only for a rare must-have; client-built models are yours to remove.",
+  "PauseOutsideLoadedArea keeps players out of unloaded areas, and RequestStreamAroundAsync before a move makes that pause rare.",
+  "SLIM gives distant static models cheap composite stand-ins, but only for models saved in a Team Create place, not parts built at runtime.",
+  "Budget draw calls per zone with instancing in mind, and send your own streams only to players in a reachable zone and range, with a hysteresis band."
+]} analogies={["walkie-range"]} review={["min-radius", "gate-order", "slim-mapbuilder", "groups-count"]} next="m13-engineering-at-scale/server-at-scale" />
+
+</Step>

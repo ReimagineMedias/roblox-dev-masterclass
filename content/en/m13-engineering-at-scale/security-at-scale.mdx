@@ -1,0 +1,458 @@
+---
+title: "Security at scale: one validation layer, shared bans, device trust"
+module: m13-engineering-at-scale
+order: 9
+kind: project
+minutes: 70
+prereqs:
+  - m11-shipping/exploit-ops
+  - m3-client-server/remotes
+  - m3-client-server/security
+  - m6-data-multiplayer/memorystore-messaging
+objectives:
+  - Use one server-side validation layer for incoming requests, then see where the live milestone adds rule kill switches
+  - Persist recent strikes across servers with StrikeService, UpdateAsync and MessagingService
+  - Gate sensitive features on the server with the Device Trust API while handling Unknown, Pending and Studio playtests safely
+  - Separate real server-side containment (Script Capabilities and validation) from client-side obfuscation myths
+summary: "Move Beacon Yard from one-server anti-cheat to checks that hold across servers: one remote wrapper with token buckets, cross-server ExploitWatch strike sync, rule kill switches, Device Trust gating and Script Capabilities."
+milestone: m14-ship
+---
+
+<Narration>
+
+At m14 ship, the yard already checks whether a player can swing the wrench, change a setting, or buy an item. Each service wires its own listener. The checks work, but a reviewer has to open several files to find out what the server accepts.
+
+At m15 scale, those requests go through Remote Guard. Each remote has a rule that says how often it can run and what arguments it takes. Some rules also check game state before calling the service. For a purchase, the guard checks that the player has a loaded profile. The purchase handler still decides what the player can buy.
+
+You will also follow what happens after a strike. Strike Service saves recent evidence through Update Async so two servers can merge their records. It sends each new strike to other servers over Messaging Service. The scoring rules live in Exploit Watch, and the game logs verdicts before anyone turns on enforcement.
+
+Then you will compare the open trust policy for trading with the stricter policy for the leaderboard. Studio can exercise these features even when the engine reports the device check as pending. The rule-level kill switch comes later, at m17 live season. That is where the shop can pause a request before it reaches the purchase code, after the guard has checked the rate and the arguments.
+
+</Narration>
+
+<Step id="scattered-checks" title="Why per-service checks fail at scale">
+
+Open `src/server/Remotes.luau` at `m14-ship`. It creates six `RemoteEvent` instances in one folder, then hands them straight back to whichever service calls `Remotes.get`. Each service wires its own `OnServerEvent` listener and invents its own checks.
+
+<Source file="game/src/server/Remotes.luau" at="m14-ship" start="local REMOTE_NAMES" end="local cache:" />
+
+Now compare how the three client-to-server remotes guard themselves today. `CombatService` keeps a `lastSwing` map with `SWING_GAP = 0.4`. `SettingsService` keeps a `lastChange` map with `MIN_GAP_SECONDS = 0.1`. `ShopService` connects straight to `ShopBuy` with no rate limit at all.
+
+<Source file="game/src/server/ShopService.luau" at="m14-ship" start='Remotes.get("ShopBuy").OnServerEvent:Connect' end="end)" />
+
+With six remotes, missing one check is easy. With sixty remotes in a large game, scattered checks make a missed rate limit or an unchecked table argument on update day likely.
+
+<Analogy id="security-bouncer-gate" stage="introduce" />
+
+<Concept analogy="security-bouncer-gate">
+
+Think of a stadium with one turnstile. Every guest goes through the same gate, where a clicker counts how fast people come through and a scanner checks each ticket the same way, whoever the guest is. Nobody has to remember which side door has a guard, because there are no side doors. In the game, the turnstile is one remote wrapper, the clicker is a per-player token bucket, and the scanner is the schema and permission checks.
+
+</Concept>
+
+<Ask id="missing-rate-limit" kind="mcq" skills={["security", "remotes", "beacon-yard"]} data={{
+  prompt: "At m14-ship, Beacon Yard has three client-to-server remotes: Swing, SetSetting and ShopBuy. Which one has no per-player rate limit in its server listener?",
+  options: [
+    "ShopBuy in ShopService.luau",
+    "Swing in CombatService.luau",
+    "SetSetting in SettingsService.luau",
+    "None of them; Remotes.luau rate-limits every remote"
+  ],
+  answer: 0,
+  why: [
+    "ShopService.start passes every ShopBuy event straight to ShopService.purchase with no timestamp map or token bucket.",
+    "CombatService.trySwing checks lastSwing[player] against SWING_GAP (0.4 seconds).",
+    "SettingsService.start checks lastChange[player] against MIN_GAP_SECONDS (0.1 seconds).",
+    "At m14-ship, Remotes.luau only creates and caches the RemoteEvents without wrapping OnServerEvent."
+  ],
+  hint: "Check the ShopService excerpt right above.",
+  explain: "ShopService validates the item name and checks coins, but it has no rate limit at m14-ship. A flooding client can hammer ShopBuy up to Roblox's shared ~500 requests per second ceiling."
+}} />
+
+</Step>
+
+<Step id="remote-wrapper" title="One validation layer in Remotes.luau">
+
+At `m15-scale`, services register handlers with `RemoteGuard.connect(name, handler)`. `RemoteGuard.RULES` supplies the rate, schema and optional permission check. `RemoteGuard.SERVER_ONLY` marks `RoundState`, `State`, `Feedback` and `ShopOpen` as directional <Term id="honeypot">honeypots</Term><Cite id="rbx-server-side-detection" />.
+
+<Diagram id="remote-pipeline" title="Central remote validation pipeline" desc="Four boxes in a row: Client fires RemoteEvent into Token Bucket, then Schema and Permission checks, then Service Handler. Rejected calls go down to RemoteGuard, which logs them and can pass a strike to StrikeService for ExploitWatch to score." width={480} height={214} caption="Every client-to-server call runs the same cheap checks before gameplay logic executes.">
+<Node id="client" x={10} y={18} w={95} h={56} side="client" label="Client" sub="FireServer" />
+<Node id="rate" x={130} y={18} w={105} h={56} side="server" label="Token bucket" sub="rate" />
+<Node id="schema" x={260} y={18} w={100} h={56} side="server" label="Schema & Auth" sub="types + perms" />
+<Node id="handler" x={385} y={18} w={85} h={56} side="server" label="Handler" sub="game logic" />
+<Node id="watch" x={130} y={148} w={230} h={50} side="data" label="RemoteGuard rejects" sub="log, optional strike" />
+<Edge from="client" to="rate" side="client" />
+<Edge from="rate" to="schema" side="server" />
+<Edge from="schema" to="handler" side="server" />
+<Edge from="rate" to="watch" side="data" dashed={true} label="reject" />
+<Edge from="schema" to="watch" side="data" dashed={true} label="bad shape" />
+</Diagram>
+
+The guard takes a token first, validates arguments with `ArgSchema.check`, then calls the optional permission check. A swing requires a living character. A shop purchase requires a loaded profile. At `m17-live-season`, `RemoteGuard` also checks a rule's optional `feature` switch, after the schema check and before the permission check.
+
+<Analogy id="security-bouncer-gate" stage="use" />
+
+The clicker comes before the scanner for a reason. Counting a guest costs nothing; reading a ticket takes time. So a crowd rushing the gate is stopped at the clicker before anyone spends time scanning.
+
+<Ask id="wrapper-order" kind="mcq" skills={["security", "architecture"]} data={{
+  prompt: "Why does RemoteGuard.check take a token from the bucket before it runs the schema check?",
+  options: [
+    "Taking a token is a cheap lookup and subtraction, so a flood is dropped before the guard walks large nested tables",
+    "Luau cannot check typeof() until a token bucket runs",
+    "Roblox drops RemoteEvents automatically if schema checks run first",
+    "The schema check changes the player's coins, so it must run last"
+  ],
+  answer: 0,
+  why: [
+    "Once their bucket is empty, an exploiter sending a 500-key table 400 times a second costs one subtraction per call instead of a full walk of every table.",
+    "Luau can run typeof() anywhere; ordering is about CPU cost and abuse resistance.",
+    "Roblox does not care what order your listener checks arguments.",
+    "A schema check only reads the arguments; it never touches currency."
+  ],
+  hint: "Imagine a client sending a 500-key nested table 400 times a second.",
+  explain: "Cheap checks go first. The m17 feature switch sits after the schema check, so a paused feature still counts calls and still rejects bad payloads the same way."
+}} />
+
+</Step>
+
+<Step id="token-bucket" title="Token buckets beat fixed cooldowns">
+
+Roblox caps client-to-server remote calls at roughly 500 requests per second per client shared across all remotes of the same type; excess `RemoteEvent` calls are delayed in order<Cite id="rbx-remote-events" />. Your game's limit should sit far lower, tuned to each action.
+
+A fixed gap like `SettingsService`'s `0.1` seconds feels fine for toggles, yet breaks natural bursts. In Beacon Yard's shop, a player with 65 coins might click **Speed** and **Shield** 0.2 seconds apart. A 0.5-second fixed cooldown denies the second legitimate click. A <Term id="token-bucket">token bucket</Term> gives each player a small burst `capacity` (say 3 clicks) that refills steadily at `refillRate` (say 1 token per second). Short human bursts pass; sustained macros hit the wall.
+
+<Run id="token-bucket-sim" expect={`t=10.0 ok=true tokens=2.0
+t=10.1 ok=true tokens=1.1
+t=10.2 ok=true tokens=0.2
+t=10.3 ok=false tokens=0.3
+t=11.0 ok=true tokens=0.0`}>
+
+```luau
+type Bucket = { capacity: number, refillRate: number, tokens: number, lastRefill: number }
+
+local function consume(bucket: Bucket, now: number, cost: number): boolean
+	if now > bucket.lastRefill then
+		local elapsed = now - bucket.lastRefill
+		bucket.tokens = math.min(bucket.capacity, bucket.tokens + elapsed * bucket.refillRate)
+		bucket.lastRefill = now
+	end
+	if bucket.tokens >= cost then
+		bucket.tokens -= cost
+		return true
+	end
+	return false
+end
+
+local shopBucket: Bucket = { capacity = 3, refillRate = 1, tokens = 3, lastRefill = 10.0 }
+for _, t in { 10.0, 10.1, 10.2, 10.3, 11.0 } do
+	local ok = consume(shopBucket, t, 1)
+	print(string.format("t=%.1f ok=%s tokens=%.1f", t, tostring(ok), shopBucket.tokens))
+end
+```
+
+</Run>
+
+Notice the `math.min(bucket.capacity, ...)` clamp. Without it, a player who sits idle for ten minutes would stockpile 600 tokens and fire a 600-call burst that stalls the server. Always clean up each player's bucket table on `Players.PlayerRemoving` so disconnected players never leak memory.
+
+<Ask id="bucket-predict" kind="predict" skills={["security", "remotes"]} data={{
+  prompt: "Starting right after the Run cell above (tokens = 0.0 at t = 11.0, capacity = 3, refillRate = 1), what does consume(shopBucket, 50.0, 1) return, and how many tokens remain?",
+  code: "local ok = consume(shopBucket, 50.0, 1)\nprint(ok, shopBucket.tokens)",
+  options: [
+    "true and 2.0 tokens",
+    "true and 38.0 tokens",
+    "false and 0.0 tokens",
+    "true and 3.0 tokens"
+  ],
+  answer: 0,
+  why: [
+    "After 39 seconds idle, refill clamps at capacity (3.0), then spending 1 leaves 2.0.",
+    "Without the capacity clamp it would be 38.0, which is the stockpile bug math.min prevents.",
+    "39 seconds is far more than enough time to refill at 1 token per second.",
+    "Refill caps at 3.0 before the call, then the call spends 1 token."
+  ],
+  hint: "Clamp to capacity first, then subtract the cost of 1.",
+  explain: "math.min(3, 0 + 39 * 1) gives 3.0 tokens, and consuming 1 leaves 2.0. The clamp guarantees an idle player never exceeds the configured burst size."
+}} />
+
+</Step>
+
+<Step id="cross-server-strikes" title="Persisted strikes, cross-server sync and audit logs">
+
+In <XRef to="m11-shipping/exploit-ops" />, the `ExploitWatch` challenge scores in-memory records. At `m15-scale`, `ExploitWatch` supplies the weights, 600-second window and verdicts. `StrikeService` gives those strikes a life beyond one server.
+
+At scale, two mechanisms stop a player from escaping their strikes by joining another server:
+
+- **Persisted strike window in a DataStore.** `StrikeService` saves active strikes under `u_<userId>` in `BeaconYard_Strikes` with `UpdateAsync`, merging the server's new strikes with whatever another server wrote and dropping strikes older than `WINDOW_SECONDS` (600 s). Never use `SetAsync`, or two servers finishing a round will overwrite each other's evidence<Cite id="rbx-data-store-best" />.
+- **Cross-server sync via MessagingService.** `StrikeService` publishes each new strike on `ExploitStrikes`. `StrikeLedger.encodeMessage` sends `{ u, i, k, t, s }` for user id, strike id, kind, time and origin server. The strike id is a GUID from `HttpService:GenerateGUID`, so the same strike seen twice is easy to spot. A receiving server merges a valid strike for a player already there<Cite id="rbx-messaging-service" />.
+
+At `m15-scale`, `EconomyAudit` records coin grants of at least 50. Each in-memory entry holds `{ at, userId, amount, balance, sku }`. The module keeps the most recent 200 entries and uses the analytics callback for the corresponding custom event.
+
+<Run id="strike-merge-sim" expect={`count=3 score=6
+s4 750 speed
+s2 820 teleport
+s3 900 swing_origin`}>
+
+```luau
+type Strike = { id: string, kind: string, weight: number, at: number }
+
+local function mergeStrikes(a: { Strike }, b: { Strike }, now: number, window: number): { Strike }
+	local seen: { [string]: boolean } = {}
+	local out: { Strike } = {}
+	for _, list in { a, b } do
+		for _, s in list do
+			local age = now - s.at
+			if age >= 0 and age < window and not seen[s.id] then
+				seen[s.id] = true
+				table.insert(out, s)
+			end
+		end
+	end
+	table.sort(out, function(x, y)
+		return if x.at ~= y.at then x.at < y.at else x.id < y.id
+	end)
+	return out
+end
+
+local srvA = {
+	{ id = "s1", kind = "speed", weight = 1, at = 350 },
+	{ id = "s2", kind = "teleport", weight = 3, at = 820 },
+	{ id = "s3", kind = "swing_origin", weight = 2, at = 900 },
+}
+local srvB = {
+	{ id = "s2", kind = "teleport", weight = 3, at = 820 },
+	{ id = "s4", kind = "speed", weight = 1, at = 750 },
+}
+local merged = mergeStrikes(srvA, srvB, 1000, 600)
+local total = 0
+for _, s in merged do
+	total += s.weight
+end
+print(string.format("count=%d score=%d", #merged, total))
+for _, s in merged do
+	print(s.id, s.at, s.kind)
+end
+```
+
+</Run>
+
+<Ask id="why-update-async-strikes" kind="mcq" skills={["security", "datastores"]} data={{
+  prompt: "A player teleports on Server A (strike s2, weight 3), leaves, and triggers a speed strike on Server B (strike s4, weight 1) ten seconds later. Why should the strike service merge each save with UpdateAsync?",
+  options: [
+    "UpdateAsync reads the latest stored strike list and merges both servers' strikes by id, whereas SetAsync lets the second server overwrite the first server's strike",
+    "SetAsync cannot store tables with string keys",
+    "UpdateAsync automatically bans the player when the score hits 10",
+    "SetAsync only works in Studio, not on live servers"
+  ],
+  answer: 0,
+  why: [
+    "Both servers may flush near the same moment; UpdateAsync transforms the latest saved array so neither s2 nor s4 is lost.",
+    "SetAsync stores tables fine; the risk is lost updates under concurrency.",
+    "DataStore writes never ban players; your code reads the merged score and calls Players:BanAsync.",
+    "SetAsync works on live servers, which is why racing SetAsync calls cause real data loss in production."
+  ],
+  hint: "Think about what happens if Server B saves before Server A's flush finishes.",
+  explain: "Merging inside UpdateAsync preserves distinct strikes across overlapping server sessions. In the game each strike carries a GUID and the merge dedupes on it; strikes saved before ids existed get one from StrikeLedger.legacyId(kind, at, server)."
+}} />
+
+</Step>
+
+<Step id="rule-kill-switches" title="Rule kill switches and where the turnstile breaks">
+
+A live kill switch can pause a faulty rule while you investigate it. At `m15-scale`, strike verdicts use the `Config.STRIKES_ENFORCE` setting. The later remote feature switches use `FlagService`.
+
+The same applies to remotes: the `shop` feature switch (`shop_enabled = false`) at `m17-live-season` lets you freeze a buggy purchase path during an incident while players keep playing drills.
+
+<Analogy id="security-bouncer-gate" stage="break" />
+
+The single validation gate guarantees that no remote skips rate limits or shape checks, yet it cannot save a broken game rule inside the handler. If `ShopService` forgot to check `profile.speedOwned` before charging coins, a completely valid `ShopBuy("Speed")` request passes every gate and still drains the player's balance. Worse, if a single buggy check inside the shared wrapper throws or rejects valid arguments, it locks out honest players across every remote that shares it.
+
+<Ask id="gate-breaks" kind="mcq" skills={["security", "beacon-yard"]} data={{
+  prompt: "Beacon Yard routes ShopBuy through RemoteGuard with a token bucket and schema check. Which bug can STILL happen inside ShopService even when the wrapper works perfectly?",
+  options: [
+    "A valid ShopBuy(\"Speed\") request arrives within rate limits, and a logic bug inside the Speed purchase path charges coins twice because it forgot to check profile.speedOwned",
+    "A client sends a Vector3 instead of a string to ShopBuy and crashes buySpeed",
+    "A client fires ShopBuy 400 times in one second and runs the purchase handler 400 times",
+    "A client fires an unregistered remote name through the wrapper"
+  ],
+  answer: 0,
+  why: [
+    "The wrapper validates shape, rate and permissions, not domain invariants like whether the player already owns Speed.",
+    "The schema validator in the wrapper rejects non-string arguments before the purchase handler runs.",
+    "The per-player token bucket blocks bursts above capacity.",
+    "The wrapper drops unknown remote names before dispatching."
+  ],
+  hint: "What can a valid ticket holder still do once they pass the turnstile?",
+  explain: "A shared wrapper eliminates missing rate limits and malformed types across every remote, while each service still owns its game-rule invariants."
+}} />
+
+</Step>
+
+<Step id="device-trust" title="Device Trust: gating sensitive features safely">
+
+Roblox's <Term id="device-trust">Device Trust</Term> API tells the server how strongly Roblox can verify that a player's device is physical, untampered and running an unmodified Roblox app<Cite id="rbx-device-trust" />. Roblox takes no action on it automatically; your server decides what to do via `Player.DeviceTrustLevel` and the `IntegrityService.EvaluatePlayerDeviceTrust` callback.
+
+| `Enum.PlayerDeviceTrustLevel` | Meaning |
+|---|---|
+| `Pending` | Check is still running on join; every player starts here |
+| `Unknown` | Unsupported platform (or Roblox-side error); cannot tell whether trusted |
+| `None` | Failed check, or unverifiable platform (such as Web browser) |
+| `Standard` | Passed some checks; mostly secure |
+| `Full` | Passed every check |
+
+Check platform coverage before writing a strict rule: as documented today, Android, Chromebook and Meta Quest report `None`, `Standard` or `Full`; Web browser reports `None`; iOS, macOS and Windows are marked coming soon and report `Unknown`<Cite id="rbx-device-trust" />. That is why Roblox warns bluntly that **`Unknown` does not mean untrusted**.
+
+<Shot id="device-trust-dashboard" src="/media/security-at-scale/device-trust-dashboard.webp" app="browser" hotspots="/media/security-at-scale/device-trust-dashboard.hotspots.json" alt="The Creator Hub Safety Anti-cheat page showing, for each Device Trust level, the average daily users, the share of daily users and the Robux spent." />
+
+Before gating any feature, inspect **Safety > Anti-cheat** in Creator Hub to see what share of your real audience sits in each bucket<Cite id="rbx-device-trust" />. Then apply the lightest policy that fits: let everyone play the core yard, gate high-risk features like trading to `{ Unknown, Standard, Full }` (or `{ Standard, Full }` for competitive ranked queues), and only reject `None` on join as a last resort.
+
+Two traps catch teams in production:
+
+1. **Never enforce trust on the client.** Read `player.DeviceTrustLevel` on the server, send the allowed feature flags down for UI, and re-check on the server before executing the trade or queue join.
+2. **Never trust `measures` alone.** A measure in `EvaluatePlayerDeviceTrust` reports `true` when unavailable on that device, so check `DeviceTrustLevel` first. And in Studio playtests, Roblox never checks devices: `DeviceTrustLevel` stays `Pending` and the callback never runs, so keep your policy in a pure function and allow `RunService:IsStudio()` during local playtests while unit-testing every enum value<Cite id="rbx-device-trust" />.
+
+<Ask id="device-trust-unknown" kind="mcq" skills={["security", "live-ops"]} data={{
+  prompt: "You gate a new Beacon Yard trading booth to only Standard and Full devices, blocking Unknown. What happens to honest players on Windows, macOS and iOS today?",
+  options: [
+    "They are all blocked from trading, because unsupported platforms report Unknown rather than Standard or Full",
+    "Nothing; desktop players automatically report Full",
+    "Roblox upgrades them to Standard after five minutes",
+    "They bypass the server check because DeviceTrustLevel only applies to Android"
+  ],
+  answer: 0,
+  why: [
+    "The Device Trust docs list Windows, macOS and iOS as coming soon, reporting Unknown. Blocking Unknown locks out every player on those platforms.",
+    "Desktop platforms report Unknown until supported, not Full.",
+    "Unsupported platforms stay Unknown; only Pending transitions once a supported check finishes.",
+    "Your server code reads Player.DeviceTrustLevel for every player regardless of platform."
+  ],
+  hint: "Check what the docs say Windows, macOS and iOS report today.",
+  explain: "Unknown means Roblox could not check that platform, not that the device failed. Always inspect Creator Hub's Safety > Anti-cheat breakdown and decide explicitly how each feature treats Unknown."
+}} />
+
+</Step>
+
+<Step id="client-myths-capabilities" title="Obfuscation myths and Script Capabilities">
+
+New teams often buy a Luau obfuscator hoping to hide remotes or combat math inside `LocalScripts`. That does not protect game logic. Anything sent to the client lives in the client's memory, and an exploiter can still inspect every `RemoteEvent:FireServer` call and replay it with forged arguments. Obfuscation only makes your own crash stack traces unreadable and slows down debugging. Keep secrets and authority on the server.
+
+Where Roblox *does* offer real isolation is <Term id="script-capabilities">Script Capabilities</Term><Cite id="rbx-script-capabilities" />. They are experimental and available as a client beta: turn them on by setting `Workspace.SandboxedInstanceMode` to `Experimental`. On a container such as a `Model` or `Folder`, enabling `Sandboxed` and picking explicit `Capabilities` restricts every script inside it:
+
+- Leave `AccessOutsideWrite` off so sandboxed scripts cannot reach `script.Parent.Parent` or read instances outside their container (even `Touched` events pass `nil` for outside parts).
+- Leave `DataStore`, `Consequences` and `LoadUnownedAsset` off so a third-party prop or user-created plugin script inside a sandboxed model can never touch player profiles, ban players or require external assets.
+- Leave `RunServerScript` off on decorative models so a hidden server `Script` inside an imported prop refuses to start with a clear warning in Output.
+
+<Alternatives title="Choosing your remote validation and security layers" items={[
+  { name: "Central wrapper + hand-written guards", what: "One Remotes wrapper with token buckets, kill switches and plain Luau type checks.", when: "Most games up to medium scale, including Beacon Yard, where remotes are few and strict Luau types already exist.", tradeoffs: "Zero external dependencies; you write each remote's argument validator yourself." },
+  { name: "Central wrapper + t (osyrisrblx/t)", what: "Composable runtime type validators (t.interface, t.numberConstrained) inside the wrapper. MIT licence, stable (last push 2025-03-11), Wally osyrisrblx/t@3.1.1.", when: "Large games with dozens of complex nested remote payloads.", tradeoffs: "Small runtime cost per call; adds a shared dependency.", link: "https://github.com/osyrisrblx/t" },
+  { name: "Schema-generated net layer (Blink / Zap)", what: "Generates binary serializers and server validators from one IDL file. Blink (MIT, active 2026-11) and Zap (MIT, active 2026-06).", when: "High-bandwidth games that also want compact buffers and generated type checks together.", tradeoffs: "Adds a code-generation step to your build workflow.", link: "https://github.com/1Axen/blink" },
+  { name: "Client obfuscation", what: "Rewrites LocalScript bytecode or variable names to look unreadable.", when: "Rarely worth it; at most mild friction against casual script readers.", tradeoffs: "Never prevents remote spoofing or memory inspection; breaks your own Error Report stack traces." }
+]} />
+
+<Pro>
+
+Teams that run large games measure three numbers after every release: rejected remote calls per minute by remote name, strike rate per detection rule, and the Device Trust audience split in Creator Hub. Whenever an exploit is patched, they add a regression test for the exact payload that slipped through, keep a kill switch on every new rule, and, where the Script Capabilities beta fits their release, sandbox third-party models before they enter `Workspace`.
+
+</Pro>
+
+<Ask id="capabilities-vs-obfuscation" kind="multi" skills={["security"]} data={{
+  prompt: "Which two practices genuinely reduce security risk in a large Roblox codebase?",
+  options: [
+    "Setting Sandboxed with minimal Capabilities on third-party models so hidden scripts cannot access DataStore or instances outside their container",
+    "Validating every remote argument, rate limit and permission inside one server-side wrapper",
+    "Obfuscating CombatClient.luau so exploiters cannot call the Swing remote",
+    "Checking Player.DeviceTrustLevel inside a LocalScript and trusting it on the server"
+  ],
+  answer: [0, 1],
+  hint: "Which two run under server or engine enforcement rather than relying on client honesty?",
+  explain: "Script Capabilities enforce real engine boundaries on untrusted containers, and a central server wrapper enforces uniform validation. Obfuscation and client-only trust checks are both bypassed by anyone controlling the client."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: harden Beacon Yard's server boundary">
+
+Use the level 3 challenge to practise the policy in isolation. Then compare it with the game modules that first appear at `m15-scale`.
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/server/Remotes.luau", "src/server/RemoteGuard.luau", "src/shared/TokenBucket.luau", "src/shared/ArgSchema.luau", "src/server/ExploitWatch.luau", "src/server/StrikeService.luau", "src/server/StrikeLedger.luau", "src/shared/DeviceTrust.luau", "src/server/DeviceTrustService.luau", "src/server/EconomyAudit.luau"]}>
+
+<Do expect="A guarded request reaches its service only after rate, shape and permission checks.">
+
+Define `RemoteGuard.RULES` for `Swing`, `ShopBuy`, `SetSetting` and `StateSync`. Connect the handlers through `RemoteGuard.connect`. Register the directional checks for server-only remotes and the separate `GrantCoins` honeypot. Add bucket and logging cleanup to `PlayerScopes`.
+
+</Do>
+
+<Do expect="StrikeService shares new strikes and saves a merged record. Verdicts only act when enforcement is enabled.">
+
+Use `ExploitWatch` for scoring and `StrikeLedger` for merge and message shapes. Save with `UpdateAsync` and publish on `ExploitStrikes`. Inspect `StrikeService.save` and `StrikeService.receive` for the persistence and cross-server paths. `EconomyAudit` records high-value coin events through `Analytics`.
+
+</Do>
+
+<Do expect="Device Trust policy is testable for every level. Studio permits the playtest.">
+
+Put the policy in `DeviceTrust.allowFeature`. The leaderboard permits Standard and Full; trading permits Unknown, Standard and Full, as the docs suggest for trade hangouts. `DeviceTrustService.allows` applies the policy on a published server and permits the feature in Studio. When an Unknown device sets a best score, the server prints `[Leaderboard] score from <id> not recorded: device trust` and the player keeps playing as normal.
+
+</Do>
+
+</BuildAlong>
+
+The rule-level kill switch arrives in the live milestone.
+
+<BuildAlong from="m16-design-pass" to="m17-live-season" files={["src/server/RemoteGuard.luau"]}>
+
+<Do expect="With shop_enabled off, a purchase shows the toast Shop is paused for maintenance and plays the deny sound. The server prints that the shop is switched off and gives no strike.">
+
+In `RemoteGuard.RULES`, add the optional `feature` field where the rule needs a live kill switch. At `m17-live-season`, `ShopBuy` uses `"shop"`. `RemoteGuard.check` takes the token and checks the arguments first, then consults `FlagService.enabled`. When the feature is paused it fires `Feedback` with the deny sound and the pause text from `LiveFlags.pausedMessage`, prints `[Guard] ShopBuy from <id> rejected: shop is switched off` at most once every 10 seconds per player, and returns `"off"`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="security-at-scale-audit" level={2} start="m14-ship" criteria={[
+  "A table listing all 6 Beacon Yard remotes (RoundState, Feedback, ShopOpen, ShopBuy, Swing, SetSetting) with their allowed direction",
+  "Exact argument schema, token-bucket capacity and refill rate for every client-to-server remote",
+  "Directional honeypot action for every server-to-client remote if fired by a client",
+  "Kill-switch Experience Config key name for each remote and detection rule"
+]} hints={[
+  "Check Remotes.luau line 11 for the exact list of six remote names.",
+  "Set Swing's refill rate near 1 / 0.4 = 2.5 tokens/s with capacity 2 so normal swings never drop on jitter.",
+  "RoundState, Feedback and ShopOpen are server-to-client at m14-ship; a client firing one is a directional honeypot hit."
+]}>
+
+Write a one-page Remote Security Contract (`docs/remote-security-contract.md` in your copy of Beacon Yard) covering all six remotes in `src/server/Remotes.luau`. This is a design self-check; no automated test grades it.
+
+</Challenge>
+
+<Challenge id="security-at-scale-guard" level={3} start="m14-ship" test="security-at-scale" criteria={[
+  "consume refills tokens by elapsed time * refillRate clamped to capacity, and never leaves tokens negative",
+  "newDispatcher enforces RemoteGuard's order: unknown remote, per-player token bucket, schema validate, kill switch disabled, optional authorize",
+  "mergeStrikes unions two server lists, deduplicates by id, drops out-of-window and future timestamps, and sorts ascending by at (tie-break id)",
+  "allowFeature allows all levels for play, Unknown/Standard/Full for trade, and Standard/Full for ranked",
+  "challenges/security-at-scale.luau prints TEST PASS for all 15 checks"
+]} hints={[
+  "Guard refill with `if now > bucket.lastRefill then` so out-of-order timestamps never subtract tokens.",
+  "Create each player's bucket lazily on first dispatch for that remote using spec.capacity and spec.refillRate.",
+  "In mergeStrikes, keep a `seen[entry.id]` map and only insert entries where `age >= 0 and age < windowSeconds`."
+]}>
+
+Complete `challenges/work/security_guard.luau` so the shared remote wrapper, cross-server strike merger and Device Trust policy pass every check. Run `game.ServerScriptService.RunGameTests:Invoke("security-at-scale", "security-at-scale-guard")` in Studio (or test in the pure Luau runner). Written solution: `challenges/solutions/security-at-scale.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="security-bouncer-gate" stage="retire" />
+
+<Recap points={[
+  "RemoteGuard checks rate, schema and permission in order. The optional feature switch arrives at m17-live-season and runs after the schema check, before permission. Server-only remotes act as directional honeypots.",
+  "Token buckets allow natural short bursts while capping sustained floods far below Roblox's ~500 requests/second shared remote limit; always clamp refill to capacity and clear buckets on PlayerRemoving.",
+  "StrikeService merges recent strikes with DataStore UpdateAsync and shares new strikes on ExploitStrikes. ExploitWatch scores the record.",
+  "Use Device Trust on the server as one layer alongside validation, handle Unknown and Studio Pending explicitly, and rely on Script Capabilities rather than client obfuscation for containment."
+]} analogies={["security-bouncer-gate"]} review={["missing-rate-limit", "bucket-predict", "why-update-async-strikes", "device-trust-unknown"]} next="m13-engineering-at-scale/testing-at-scale" />
+
+</Step>

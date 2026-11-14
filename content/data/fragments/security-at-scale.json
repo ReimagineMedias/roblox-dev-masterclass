@@ -1,0 +1,62 @@
+{
+  "glossary": [
+    {
+      "id": "token-bucket",
+      "term": "Token bucket",
+      "short": "A rate limiter that lets short bursts through up to a cap while holding sustained traffic to a steady refill rate.",
+      "thinkOfItAs": "A ticket dispenser that refills two tickets a second and holds at most five.",
+      "body": "Each player gets a bucket per remote. A valid request spends one token, and tokens refill at a fixed rate up to the bucket's capacity. Unlike a rigid per-call cooldown, a token bucket lets an honest player click two shop buttons in a row while blocking a flood of automated requests.",
+      "related": ["remote-event", "server-validation"],
+      "docs": "https://create.roblox.com/docs/scripting/events/remote"
+    },
+    {
+      "id": "device-trust",
+      "term": "Device Trust",
+      "short": "A Roblox signal reporting how strongly the platform can verify that a player's device and Roblox app have not been tampered with.",
+      "thinkOfItAs": "An airport security badge on the device, not a judgment on the person holding it.",
+      "body": "Roblox exposes Device Trust through IntegrityService.EvaluatePlayerDeviceTrust and Player.DeviceTrustLevel (Pending, Unknown, None, Standard, Full). Roblox takes no automatic action on the level; your server decides whether to route players, gate features like trading, or reject joins.",
+      "related": ["server-validation", "suspicion-score"],
+      "docs": "https://create.roblox.com/docs/scripting/security/device-trust"
+    },
+    {
+      "id": "script-capabilities",
+      "term": "Script Capabilities",
+      "short": "Container-level sandbox permissions that restrict what scripts inside a model or folder can access.",
+      "thinkOfItAs": "Keycard doors that keep a guest contractor out of the vault.",
+      "body": "Setting Sandboxed and Capabilities on an instance container limits descendant scripts to specific engine capabilities, such as Basic or Audio, while blocking DataStore, Consequences or AccessOutsideWrite. Use it to contain untrusted or third-party scripts rather than relying on obfuscation.",
+      "related": ["backdoor", "server-validation"],
+      "docs": "https://create.roblox.com/docs/scripting/capabilities"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "security-bouncer-gate",
+      "concept": "A shared remote validation wrapper",
+      "says": "A single stadium turnstile with one ticket scanner and one clicker counter",
+      "side": "server",
+      "maps": [
+        { "analogy": "The turnstile", "real": "One Remotes wrapper every client-to-server handler registers through" },
+        { "analogy": "The clicker counter", "real": "Per-player token buckets that absorb short bursts and stop floods" },
+        { "analogy": "The ticket scanner", "real": "Schema validation, permission checks and rule kill switches before gameplay logic runs" }
+      ],
+      "breaksWhen": "A guest with a real ticket still exploits a rule bug inside the stadium, or a faulty scanner locks out honest visitors across every gate",
+      "trueModel": "A single wrapper guarantees every remote enforces rate limits, shapes, permissions and logging consistently, but it still depends on sound game rules inside handlers and a kill switch to disable a misfiring check."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-device-trust",
+      "title": "Device trust",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/scripting/security/device-trust",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "gh-osyris-t",
+      "title": "t: A Runtime Typechecker for Roblox",
+      "publisher": "Osyris (GitHub)",
+      "url": "https://github.com/osyrisrblx/t",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

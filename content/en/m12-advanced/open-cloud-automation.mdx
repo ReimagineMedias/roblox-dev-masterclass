@@ -1,0 +1,487 @@
+---
+title: "Open Cloud automation: APIs, webhooks, data tools"
+module: m12-advanced
+order: 4
+kind: tool
+minutes: 75
+prereqs:
+  - m6-data-multiplayer/datastores
+  - m9-pro-workflow/deploy
+objectives:
+  - Name the Open Cloud APIs for data stores, messaging, assets and place publishing, Luau execution and webhooks, and what each is for
+  - Create a least-privilege API key, and know when an app needs OAuth 2.0 instead
+  - Build a small Lune admin tool that reads a player's Beacon Yard profile without opening Studio
+  - Avoid the write that a live server will silently overwrite
+summary: Use Roblox Open Cloud from outside the game, with API keys, OAuth, data stores, messaging, place publishing, Luau execution and webhooks, and build a Lune tool that reads a Beacon Yard profile.
+milestone: m06-drone-wrench
+---
+
+<Step id="a-support-ticket" title="A support ticket on a Sunday">
+
+A player writes in: "I had 85 coins yesterday and now I have 10." You are at home, without Studio. To answer, you need to read what Beacon Yard saved for them. At `m14-ship` that profile belongs to ProfileStore (<XRef to="m6-data-multiplayer/profilestore" />). It lives in a data store named `BeaconYard_v2` (`Config.PROFILE_STORE_NAME`), under the key `Player_` plus the user id. ProfileStore wraps the game's own fields in an envelope. Your fields sit under `Data`, and `MetaData` says who holds the profile. `MetaData.ActiveSession` is set while a server holds it and is missing once the profile is released. The fields under `Data` come from the template:
+
+<Source at="m14-ship" file="game/src/server/DataMigration.luau" start="function DataMigration.template(): ProfileData" end="onboardingStep = 0," />
+
+Until `m09-react-shop` the game wrote a flat record to `BeaconYard_v1` instead, under the plain user id. That store still holds older profiles, and the Coin Pack receipt rows (`r_<purchaseId>`) that `m12-money` and `m13-art-pass` wrote. A player who joined after `m10-memory` has no profile there. From `m14-ship` the Coin Pack's purchase id is saved inside the profile (`Data.recentPurchaseIds`), next to the coins, and the `r_` rows are only read as a fallback. The level 3 grader at the end of this lesson reads the profile envelope, and it rejects a flat `BeaconYard_v1` record.
+
+<Term id="open-cloud">Open Cloud</Term> is Roblox's set of web APIs at `apis.roblox.com`. Any program that can send an HTTPS request (a script, a dashboard, a CI job) can read that record, publish a message to live servers, upload a place or run Luau in one, without Studio<Cite id="rbx-open-cloud" />.
+
+<Ask id="which-entry" kind="mcq" skills={["open-cloud", "beacon-yard"]} data={{
+  prompt: "Which data store and key hold the profile of the player with user id 42?",
+  options: [
+    "Data store BeaconYard_v2, key \"Player_42\"",
+    "Data store BeaconYard_v1, key \"42\"",
+    "Data store BeaconYard_v1, key \"r_42\"",
+    "The leaderstats folder of player 42"
+  ],
+  answer: 0,
+  why: [
+    "ProfileStore's store is Config.PROFILE_STORE_NAME, which is BeaconYard_v2, and DataService builds the key as Player_ plus the user id.",
+    "BeaconYard_v1 with the plain user id is the flat record the game wrote until m09, so a newer player gets a 404 there and an older player gets a stale copy.",
+    "Keys that start with r_ are old purchase receipt rows from m12 and m13, not profiles.",
+    "Leaderstats is a live display folder in a running server, so the saved profile is not stored there."
+  ],
+  hint: "DataService.profileKey builds the key, and Config.PROFILE_STORE_NAME names the store.",
+  explain: "At m14-ship the profile is in BeaconYard_v2 under Player_ plus the user id. BeaconYard_v1 keeps the older flat records, imported once, and the old receipt rows: keys starting with r_ were written by the m12 and m13 handler. From m14-ship the purchase id is saved in the profile itself."
+}} />
+
+</Step>
+
+<Step id="the-apis" title="What Open Cloud can do">
+
+The APIs you will meet most:
+
+- **Data stores** read, list, create, update and delete entries, including old revisions<Cite id="rbx-cloud-data-stores" />.
+- **Messaging** publishes a message to a topic that live servers subscribe to with `MessagingService`<Cite id="rbx-cloud-messaging" />.
+- **Assets** upload and update models, images, audio and places. Place publishing now goes through it: `PATCH /assets/v1/assets/{placeId}` with `published` set to true, then poll the returned operation<Cite id="rbx-cloud-place-publishing" />. The older `POST /universes/v1/{universeId}/places/{placeId}/versions` is still in the API reference on 2026-11-25, and older tools use it, but the guide teaches the Assets API.
+- **Luau execution** runs a script inside a real server of a place version and returns its output and logs<Cite id="rbx-luau-execution" />.
+- **Webhooks** go the other way: Roblox calls your URL when something happens, such as a refund<Cite id="rbx-cloud-webhooks" />.
+
+<Ask id="api-match" kind="match" skills={["open-cloud"]} data={{
+  prompt: "Match each job to the Open Cloud feature that does it.",
+  pairs: [
+    ["Read player 42's coins from a laptop", "Data stores"],
+    ["Tell every live server to show an announcement", "Messaging"],
+    ["Push a tested place file from CI", "Assets (place publishing)"],
+    ["Run the game's tests in a real server", "Luau execution"],
+    ["Hear about a Coin Pack refund", "Webhooks"]
+  ],
+  hint: "Only one of these is Roblox calling you rather than you calling Roblox.",
+  explain: "Data stores read and write saved data, Messaging reaches live servers, Assets uploads and publishes places, Luau execution runs code in a server, and webhooks push events to your endpoint."
+}} />
+
+</Step>
+
+<Step id="keys-and-oauth" title="API keys vs OAuth 2.0">
+
+For your own scripts and CI jobs, use an <Term id="api-key">API key</Term> in the `x-api-key` header, following the least-privilege, secret-storage and 60-day expiry rules from <XRef to="m9-pro-workflow/deploy" /><Cite id="rbx-cloud-api-keys" />. For the support tool in this lesson, grant only `universe-datastores.objects:read` on your single experience (never write scopes unless the tool truly writes).
+
+**OAuth 2.0** solves a different problem: apps that act on behalf of *other* creators without ever asking for their API keys<Cite id="rbx-cloud-oauth" />. For example, a web dashboard where a studio owner signs in with Roblox and grants your app permission to read their experience's data stores:
+
+- **How it works**: your app redirects the user to Roblox's consent screen listing the exact scopes; if they approve, Roblox redirects back with a short-lived code your server exchanges for access and refresh tokens.
+- **Who can use it**: registering and publishing an OAuth 2.0 app requires a verified ID, and the creator authorizing it must have a 13+ account.
+- **Why not for your own scripts**: if only you or your CI pipeline calls Open Cloud for your own experience, an API key is simpler and needs no sign-in flow.
+
+<Shot id="api-key-scopes" src="/media/open-cloud-automation/api-key-scopes.webp" app="browser" hotspots="/media/open-cloud-automation/api-key-scopes.hotspots.json" alt="The Creator Dashboard's Create API Key page with the data stores system added, one experience selected, the universe-datastores.objects:read operation ticked, and the IP and expiration settings below.">
+Creating a read-only key for one experience: choose the Data Stores access permission, one experience, the read scope, an IP list if fixed, and an expiry.
+</Shot>
+
+<Ask id="key-scope" kind="mcq" skills={["open-cloud", "security"]} data={{
+  prompt: "Your support tool only reads profiles from your own game. Which auth choice fits best?",
+  options: [
+    "An API key with only universe-datastores.objects:read for Beacon Yard, kept in an environment variable",
+    "An API key with every scope on every experience, so it never fails",
+    "No key; use your Roblox password",
+    "An OAuth 2.0 app, because only OAuth can read data stores"
+  ],
+  answer: 0,
+  why: [
+    "A read-only key scoped to one experience cannot change coins if it leaks, which is least privilege.",
+    "An all-scope key never fails, but a leak would let anyone change every player's data.",
+    "Open Cloud never takes a Roblox password, since access goes through keys or OAuth.",
+    "API keys can read data stores, and OAuth 2.0 is for apps that other creators sign into."
+  ],
+  hint: "API keys are for your own tools; OAuth 2.0 is for acting on behalf of other users.",
+  explain: "Least privilege: a read-only API key scoped to one experience cannot change anyone's coins if leaked. OAuth 2.0 is for apps that other creators sign into."
+}} />
+
+</Step>
+
+<Step id="the-vault-from-outside" title="Reading the vault from outside">
+
+<Concept analogy="datastore-vault">
+
+The data store is the bank vault in another city. Game servers visit it through `DataStoreService`; Open Cloud is the vault's office door for you, with your own key. It is the same vault and the same records. The v2 endpoint for one entry is:
+
+`GET https://apis.roblox.com/cloud/v2/universes/{universe_id}/data-stores/{data_store_id}/entries/{entry_id}`
+
+The data store id is its name, and the response carries `value` (the record, as JSON) plus `revisionId`, `etag` and timestamps<Cite id="rbx-cloud-storage-reference" />.
+
+</Concept>
+
+<Run id="read-entry" expect={`https://apis.roblox.com/cloud/v2/universes/1234/data-stores/BeaconYard_v2/entries/Player_42
+coins: 85 speed: true
+lock held: true`}>
+
+```luau
+-- What Get Data Store Entry returns for one Beacon Yard player at m14, after JSON decoding.
+-- ProfileStore keeps the game's fields in Data and the session in MetaData.
+local entry = {
+	path = "universes/1234/data-stores/BeaconYard_v2/entries/Player_42",
+	id = "Player_42",
+	revisionId = "rev-1",
+	value = {
+		Data = { coins = 85, speedOwned = true },
+		MetaData = { ActiveSession = { 1, "job-a", "session-a" } },
+	},
+}
+
+local function entryUrl(universeId: number, dataStore: string, key: string): string
+	return string.format(
+		"https://apis.roblox.com/cloud/v2/universes/%d/data-stores/%s/entries/%s",
+		universeId,
+		dataStore,
+		key
+	)
+end
+
+print(entryUrl(1234, "BeaconYard_v2", "Player_" .. 42))
+local data = entry.value.Data
+print("coins:", data.coins, "speed:", data.speedOwned)
+print("lock held:", entry.value.MetaData.ActiveSession ~= nil)
+```
+
+</Run>
+
+<Ask id="lock-read" kind="mcq" skills={["open-cloud", "beacon-yard", "datastores"]} data={{
+  prompt: "The cell prints lock held: true. What does that tell you about player 42?",
+  options: [
+    "A server holds this profile's session, so the player is probably in a game right now, or that server crashed without releasing it",
+    "The record is corrupt",
+    "The player is banned",
+    "Open Cloud has locked the record for you"
+  ],
+  answer: 0,
+  why: [
+    "ProfileStore sets MetaData.ActiveSession while a server holds the profile, so a session is active, or was never released after a crash.",
+    "A held lock is normal for a record in use, and it says nothing about corruption.",
+    "The lock only records a server's claim and says nothing about bans.",
+    "The session record is written by ProfileStore itself, and Open Cloud does not enforce it."
+  ],
+  hint: "Which field does ProfileStore fill while a server holds the profile?",
+  explain: "ProfileStore writes the holding server into MetaData.ActiveSession and clears it when the session ends. If it is present, a session is active or was never released. Either way, a support tool must not write to the profile."
+}} />
+
+</Step>
+
+<Step id="where-the-vault-breaks" title="Where the vault picture breaks">
+
+<Analogy id="datastore-vault" stage="use" />
+
+A real vault has guards at every door. This one does not check who else is holding the record. Answer before you open the breakdown.
+
+<Analogy id="datastore-vault" stage="break" />
+
+<Ask id="overwrite" kind="mcq" skills={["open-cloud", "datastores", "beacon-yard"]} data={{
+  prompt: "Player 42 is online. You PATCH their entry to 85 coins through Open Cloud. What happens next?",
+  options: [
+    "Their server saves its own copy on the next save or when they leave, and your 85 is overwritten",
+    "The live server sees the change and shows 85 at once",
+    "Open Cloud refuses, because the session lock is held",
+    "The player is kicked so the change can load"
+  ],
+  answer: 0,
+  why: [
+    "The live server keeps the profile in memory and saves it back, so last write wins and your 85 is lost.",
+    "The server holds its own copy in memory and does not watch for outside edits, so it never shows 85.",
+    "ProfileStore's session lock guards writes made through ProfileStore, and Open Cloud does not enforce it.",
+    "Open Cloud writes straight to the store and does not kick anyone, so nothing makes the live server reload."
+  ],
+  hint: "Who holds the copy in memory, and what does ProfileStore write when it saves?",
+  explain: "The session lock only guards writes made through ProfileStore. Open Cloud does not enforce it, and the live server keeps the profile in memory and writes it back, so last write wins. Checking the lock first does not fix this: a server can take the profile between your check and your write. Hand the change to the server that owns the session."
+}} />
+
+</Step>
+
+<Step id="build-the-tool" title="Build the admin tool in Lune">
+
+<Term id="lune">Lune</Term> is a standalone Luau runtime with a filesystem, a network client and JSON built in<Cite id="lune-docs-net" />, so the tool is written in the same language as the game. Save this as `tools/profile.luau` in your copy of the game repo:
+
+```luau
+-- tools/profile.luau: read one Beacon Yard profile through Open Cloud.
+-- Usage: lune run tools/profile 12345 67890
+-- (your universe id first, then the user id, both numbers)
+local net = require("@lune/net")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+
+local apiKey = process.env.ROBLOX_API_KEY
+assert(apiKey, "Set ROBLOX_API_KEY first. Never put the key in this file.")
+local universeId, userId = process.args[1], process.args[2]
+assert(universeId and userId, "Usage: lune run tools/profile 12345 67890")
+
+local url = "https://apis.roblox.com/cloud/v2/universes/" .. universeId
+	.. "/data-stores/BeaconYard_v2/entries/Player_" .. userId
+local response = net.request({ url = url, method = "GET", headers = { ["x-api-key"] = apiKey } })
+if not response.ok then
+	error(response.statusCode .. " " .. response.statusMessage .. ": " .. response.body)
+end
+
+local entry = serde.decode("json", response.body)
+local value = if type(entry.value) == "table" then entry.value else {}
+local data = if type(value.Data) == "table" then value.Data else {}
+local meta = if type(value.MetaData) == "table" then value.MetaData else {}
+print("coins", data.coins, "speed", data.speedOwned, "revision", entry.revisionId)
+print(if meta.ActiveSession ~= nil then "LOCKED: a server holds this profile, do not write" else "not locked")
+```
+
+<BuildAlong from="m14-ship" files={["tools/profile.luau", "rokit.toml"]}>
+
+<Do expect="lune --version prints a version number from inside the repo folder.">
+
+Add Lune to the project's tools with `rokit add lune-org/lune`.
+
+</Do>
+
+<Do expect="The dashboard shows the key once. You copy it straight into a password manager.">
+
+On the Creator Dashboard, create an API key with **universe-datastores.objects:read** for your published copy of Beacon Yard only.
+
+</Do>
+
+<Do expect="Printing the variable's length shows a long number; the key itself never appears in a file or in Git.">
+
+Set `ROBLOX_API_KEY` in your terminal session: in Windows PowerShell run `$env:ROBLOX_API_KEY = "..."`; on macOS or Linux run `export ROBLOX_API_KEY="..."`.
+
+</Do>
+
+<Do expect="Your own profile prints with its coins, speed, revision and lock state. A user who never played gets 404 Not Found.">
+
+Run `lune run tools/profile 12345 67890`, replacing the two sample numbers with your universe id and your user id, which are longer. Type the numbers, not angle brackets, or PowerShell will not parse the line.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="messaging-and-publishing" title="Messages to live servers, and publishing places">
+
+**Messaging.** `POST /cloud/v2/universes/{universe}:publishMessage` with a JSON body `{"topic": "...", "message": "..."}` sends the message to the servers subscribed to that topic. Delivery is best effort, so a successful publish does not promise that every server heard it: fine for an announcement, wrong as the only path for a refund or a change to a player's data<Cite id="rbx-messaging-service" />. Topics are created only from inside the game with `MessagingService:SubscribeAsync`; a topic name is at most 80 characters and a message at most 1 KiB; limits are shared with in-game publishing<Cite id="rbx-cloud-messaging" />. Beacon Yard already has `AnnounceService.say`, which writes a system line in chat, so a subscriber that passes `message.Data` to it turns your tool into a yard-wide announcer.
+
+**Place publishing.** CI uploads the built place with `PATCH /assets/v1/assets/{placeId}`, `assetType` Place and `published` true, then polls `/assets/v1/operations/{id}` until `done`. The guide lists instance types this route does not update: `EditableImage`, `EditableMesh`, `PartOperation`, `SurfaceAppearance` and `BaseWrap`<Cite id="rbx-cloud-place-publishing" />.
+
+<Ask id="surface-appearance" kind="mcq" skills={["open-cloud", "beacon-yard", "deploy"]} data={{
+  prompt: "Beacon Yard's coin, drone and beacon models carry SurfaceAppearance objects. You change the coin's SurfaceAppearance and publish through the Assets API. What should you expect?",
+  options: [
+    "The change may not be applied; the guide says to publish from Studio after changing SurfaceAppearance",
+    "It publishes like any other change",
+    "The API rejects every place that contains a SurfaceAppearance",
+    "The coin turns into a plain part"
+  ],
+  answer: 0,
+  why: [
+    "The place publishing API does not update SurfaceAppearance, so those changes should go through Studio.",
+    "SurfaceAppearance is one of the types the API does not update, so it does not publish like other changes.",
+    "The API accepts the place, and the limitation is that it does not apply those changes.",
+    "The coin stays as it was, because the API simply does not apply the change."
+  ],
+  hint: "Read the limitations list in the place publishing guide.",
+  explain: "The place publishing API does not update SurfaceAppearance (and a few other types). Code and most instances publish fine from CI; art changes of those types go through Studio."
+}} />
+
+</Step>
+
+<Step id="luau-and-webhooks" title="Luau execution and webhooks">
+
+**Luau execution** creates a task with `POST /cloud/v2/universes/{universe_id}/places/{place_id}/luau-execution-session-tasks` (optionally pinned to a version), then you poll the task and read its logs<Cite id="rbx-luau-execution" />. A CI job can publish a staging place, run `RunGameTests` inside a real server, and fail the build if any line says `TEST FAIL`. Roblox's demo repository for that flow is archived but still readable<Cite id="rbx-place-ci-cd-demo" />.
+
+**Webhooks** call your HTTPS endpoint, which must answer with a 2xx within 5 seconds; Roblox retries a failed delivery 5 times. Triggers include subscriptions, right-to-erasure requests, commerce orders, experiment harm alerts and **Transaction Refunded**. When you set a secret, each request carries a `roblox-signature` header of the form `t=<timestamp>,v1=<signature>`: recompute an HMAC-SHA256 of `timestamp.body` with your secret, base64 it, compare, and reject old timestamps<Cite id="rbx-cloud-webhooks" />.
+
+<Deeper title="Applying a refund without a race">
+
+Two traps wait here. If you read the profile, see no lock and then write, a server can start a session between your read and your write, and its save overwrites yours. If you remove the coins in one write and store the refund id in another, a crash between them lets a retried webhook take the coins twice.
+
+A safe design hands the work to the server that owns the session. Your endpoint stores the refund by its id in a place your servers read, so a retried webhook finds it. The game applies it inside the player's own ProfileStore session: it takes the 50 coins and adds the refund id to the profile's `Data`, in one save. ProfileStore has a message queue for this, `ProfileStore:MessageAsync`, whose messages the session owner handles through `Profile:MessageHandler`<Cite id="profilestore-repo" />. Messaging topics can nudge a server to check sooner, but they are best effort, so they are never the only path.
+
+</Deeper>
+
+<Ask id="refund-coins" kind="number" skills={["open-cloud", "beacon-yard", "monetization"]} data={{
+  prompt: "A Transaction Refunded webhook arrives for one Coin Pack. Developer product benefits live only in your data, so you must take them back. How many coins does your handler remove?",
+  answer: 50,
+  unit: "coins",
+  hint: "MonetizationService adds Config.COIN_PACK_COINS per purchase.",
+  explain: "Each Coin Pack grants 50 coins. Remove 50 from the profile, but let the server that owns the session do it, and record the refund id in the same save as the coins so a retried webhook does not remove them twice."
+}} />
+
+</Step>
+
+<Step id="which-client" title="Which language and tool">
+
+<Alternatives items={[
+  { name: "Lune", what: "Standalone Luau runtime with net, serde, fs and process.", when: "Teams that want tools in the game's language and can share pure modules between the game and the tool.", tradeoffs: "Smaller ecosystem than Python or Node; licence is MPL-2.0.", link: "https://lune-org.github.io/docs/" },
+  { name: "Python or Node.js", what: "General-purpose languages with HTTP built in.", when: "Dashboards, bots and data jobs; Roblox's own Open Cloud guides show Python and Node examples.", tradeoffs: "A second language in the repo; types and helpers are written by hand.", link: "https://create.roblox.com/docs/cloud/guides/data-stores" },
+  { name: "rbxcloud", what: "Community CLI and Rust library for Open Cloud.", when: "Shell scripts and CI steps that call a few endpoints.", tradeoffs: "Community-maintained; its repository's last push was in March 2025, so check new endpoints.", link: "https://github.com/Sleitnick/rbxcloud" },
+  { name: "Mantle", what: "Infrastructure-as-code deploys for places, products and passes.", when: "You may still see it in older repositories.", tradeoffs: "Its README opens with a notice that Mantle is no longer maintained ('Do not expect responses to tickets, bug fixes, or new features'). Do not start new projects on it; use Open Cloud APIs directly.", link: "https://github.com/blake-mealey/mantle" }
+]} />
+
+<Pro>
+
+Studios split keys by job: a read-only key for support tools, a publish key that lives only in CI secrets, and nothing that can do both. Every write tool logs who changed what and hands changes to the server that owns the session instead of writing to a live profile itself. Support staff use a small web panel behind the studio's login, never a shared key in a chat channel.
+
+</Pro>
+
+<Deeper title="The same read in Python">
+
+```python
+import json, os, sys, urllib.request
+
+key = os.environ["ROBLOX_API_KEY"]
+universe, user = sys.argv[1], sys.argv[2]
+url = f"https://apis.roblox.com/cloud/v2/universes/{universe}/data-stores/BeaconYard_v2/entries/Player_{user}"
+request = urllib.request.Request(url, headers={"x-api-key": key})
+with urllib.request.urlopen(request) as response:
+    entry = json.load(response)
+value = entry.get("value", {})
+print(value.get("Data"), value.get("MetaData"), entry.get("revisionId"))
+```
+
+</Deeper>
+
+<Ask id="key-in-repo" kind="mcq" skills={["open-cloud", "security"]} data={{
+  prompt: "A teammate commits tools/profile.luau with the API key pasted in, then deletes it in the next commit. What do you do?",
+  options: [
+    "Treat the key as leaked: disable or regenerate it on the dashboard, then make a new one",
+    "Nothing; the next commit removed it",
+    "Make the repository private",
+    "Rename the variable"
+  ],
+  answer: 0,
+  why: [
+    "Git history keeps the key and clones may already have it, so revoke it at the source and make a new one.",
+    "The next commit removes the file from the latest version but the key stays in history.",
+    "A private repository still keeps the key in history, and existing clones and forks keep it too.",
+    "Renaming a variable does nothing, because the key value still exists in history."
+  ],
+  hint: "Where does the old commit still live?",
+  explain: "Git history keeps the key, and clones and forks may already have it. Revoke it at the source. That is why the tool reads ROBLOX_API_KEY from the environment."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="cloud-list-stores" level={1} start="A published copy of Beacon Yard" criteria={[
+  "An API key with only the data store list scope for your experience",
+  "A request to list data stores returns the stores your game has created, such as BeaconYard_v2",
+  "The key is stored in an environment variable, not in a file"
+]} hints={[
+  "The scope is universe-datastores.control:list.",
+  "The v2 path is /cloud/v2/universes/{universe_id}/data-stores.",
+  "In macOS/Linux/Git Bash run: curl -H \"x-api-key: $ROBLOX_API_KEY\" <url>. In Windows PowerShell (where curl aliases Invoke-WebRequest), run: Invoke-RestMethod -Uri <url> -Headers @{ \"x-api-key\" = $env:ROBLOX_API_KEY } (or curl.exe -H ...)."
+]}>
+
+Make your first Open Cloud call: list the data stores of your published copy.
+
+</Challenge>
+
+<Challenge id="cloud-announce" level={2} start="m06-drone-wrench, published, with the Lune tool working" criteria={[
+  "The server subscribes to a topic named yard-announce and passes message.Data to AnnounceService.say",
+  "A second Lune script publishes to that topic with a key that has only universe-messaging-service:publish",
+  "A message sent from your terminal appears in chat in a live server"
+]} hints={[
+  "SubscribeAsync works only in a published, running game, not in Studio's local test.",
+  "The body is JSON with topic and message.",
+  "Use serde.encode(\"json\", ...) for the body and set Content-Type to application/json."
+]}>
+
+Turn the admin tool into an announcer for every live yard.
+
+</Challenge>
+
+<Ask id="l3-pure" kind="mcq" skills={["open-cloud", "testing"]} data={{
+  prompt: "Why does the level 3 challenge test entryUrl and summarize without calling Open Cloud?",
+  options: [
+    "They are pure functions, so they can be tested anywhere without a key, a network or a published game",
+    "Open Cloud cannot be called from Luau",
+    "Tests must never use the network",
+    "The URL never changes"
+  ],
+  answer: 0,
+  why: [
+    "Pure functions can be tested anywhere without a key, a network or a published game.",
+    "Luau can call Open Cloud over HTTP, so that is not the reason for the pure design.",
+    "Tests can use the network, but then they would need a key and a published game to run.",
+    "URLs do change, and the test checks the function that builds them."
+  ],
+  hint: "What would a test need to make a real request?",
+  explain: "Keeping URL building and parsing pure means the risky logic is tested in Studio or CI, and the thin network layer is the only part that needs a key."
+}} />
+
+<Challenge id="open-cloud-automation" level={3} start="m14-ship" test="open-cloud-automation" criteria={[
+  "challenges/work/profile_reader.luau builds the v2 Get Data Store Entry URL",
+  "entryUrl returns the v2 path for BeaconYard_v2 and Player_42 (cloud_url)",
+  "summarize(entry) takes no time argument. It reads coins and speedOwned from value.Data, and a profile is locked when value.MetaData.ActiveSession is a table (cloud_live_lock), not locked once it is gone (cloud_released)",
+  "A flat BeaconYard_v1 record at the top of value is not a profile and reads as blank (cloud_envelope_only)",
+  "Wrong types, an ActiveSession that is not a table, or a missing value read as a blank profile instead of throwing (cloud_bad_value, cloud_no_value)",
+  "The open-cloud-automation challenge prints TEST PASS for all six checks: cloud_url, cloud_live_lock, cloud_released, cloud_envelope_only, cloud_bad_value and cloud_no_value"
+]} hints={[
+  "The stock URL is the older v1 standard-datastores form. The v2 path is /cloud/v2/universes/{id}/data-stores/{store}/entries/{key}.",
+  "Check type(value) before you index it, then do the same for value.Data and value.MetaData.",
+  "There is no time rule. A profile is locked when type(MetaData.ActiveSession) is \"table\". Anything else, a string for example, is not locked."
+]}>
+
+Fix the pure half of the admin tool. Start from the `m14-ship` tag in the game repo, then run it with `game.ServerScriptService.RunGameTests:Invoke("open-cloud-automation")`.
+
+The grader reads the same envelope as the Lune tool above: `value.Data` holds `coins` and `speedOwned`, and `value.MetaData.ActiveSession` is a table while a server holds the profile. ProfileStore's lock is the session itself, so there is no clock to compare, and `summarize` takes only the entry. The old flat `BeaconYard_v1` record with `sessionJob` and `sessionAt` reads as blank here.
+
+</Challenge>
+
+<Ask id="v1-or-v2" kind="mcq" skills={["open-cloud"]} data={{
+  prompt: "Two endpoint families can read a standard data store entry. Which should new tools use?",
+  options: [
+    "The /cloud/v2/ data store endpoints, marked stable",
+    "The /datastores/v1/ standard-datastores endpoints, marked beta with recommended alternatives",
+    "Either; they are identical",
+    "Neither; use the Roblox website's private API"
+  ],
+  answer: 0,
+  why: [
+    "The /cloud/v2/ entry endpoints are marked stable, so new tools should use them.",
+    "The v1 endpoints are marked beta with recommended alternatives, so new tools should not start there.",
+    "The two families differ in status, so they are not interchangeable choices.",
+    "Website endpoints that are not documented can change without notice, so tools should not use them."
+  ],
+  hint: "Look at the labels in the storage reference.",
+  explain: "The storage reference marks the v2 entry endpoints stable and the v1 ones beta with recommended alternatives. Unofficial website endpoints can change without notice and are not for tools."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="datastore-vault" stage="retire" />
+
+<Recap points={[
+  "Open Cloud is HTTPS at apis.roblox.com: data stores, messaging, assets and place publishing, Luau execution, and webhooks that call you.",
+  "Your tools use narrow API keys kept in environment variables or CI secrets; OAuth 2.0 is for apps acting for other people.",
+  "Open Cloud does not respect ProfileStore's session lock, so read freely and hand every write to the server that owns the profile."
+]} analogies={["datastore-vault"]} review={["which-entry", "key-scope", "overwrite", "surface-appearance", "refund-coins"]} next="m12-advanced/http-and-secrets" />
+
+<Narration>
+
+A player writes in on a Sunday. They had eighty-five coins yesterday and now they have ten. You are at home, without Studio. How do you look?
+
+With Open Cloud: Roblox's web APIs. Any program that can send a web request can read a data store, send a message to live servers, publish a place, run Luau inside a server, or receive webhooks when something happens, like a refund.
+
+Your own tools use an API key. Give it only what the job needs: read access, to one experience. Keep it in an environment variable, never in a file, because Git remembers everything. OAuth is for apps that act for other people.
+
+Beacon Yard keeps each profile in the BeaconYard underscore v two store, under the key Player underscore and the user id, wrapped in a ProfileStore envelope. The admin tool in this lesson is a short Lune script, in the same Luau as the game. It fetches the entry, decodes the JSON, and prints the coins, the speed upgrade, and whether a server holds the session.
+
+That lock matters. Open Cloud does not check it. If you change coins while the player is online, their server saves its own copy later and quietly undoes your fix. Even checking first is not enough, because a server can take the profile a moment later. Read anytime, and let the server that owns the profile make the change.
+
+The same pattern scales up. Continuous integration publishes a place through the Assets API and runs the tests inside a real server with Luau execution. And a refund webhook can take back the fifty coins from a refunded Coin Pack, applied by the server that owns the profile.
+
+</Narration>
+
+</Step>

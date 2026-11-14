@@ -1,0 +1,74 @@
+{
+  "glossary": [
+    {
+      "id": "open-cloud",
+      "term": "Open Cloud",
+      "short": "Roblox's web APIs at apis.roblox.com for working with your experiences from outside Studio.",
+      "thinkOfItAs": "The yard office's service window, open to anyone with the right key.",
+      "body": "Open Cloud covers data stores, memory stores, messaging, assets (including place publishing), Luau execution, users and groups, and webhooks that call your endpoint. Requests authenticate with an API key in the x-api-key header or an OAuth 2.0 token.",
+      "related": ["api-key", "webhook", "datastore"],
+      "docs": "https://create.roblox.com/docs/cloud"
+    },
+    {
+      "id": "api-key",
+      "term": "API key",
+      "short": "A secret string that lets a program call Open Cloud with permissions you choose.",
+      "thinkOfItAs": "A keycard that opens only the doors you programmed into it.",
+      "body": "Created on the Creator Dashboard with scopes (operations), optional per-experience limits, IP restrictions and an expiry. It acts with its owner's permissions. Keep it in environment variables or CI secrets, never in code; a key unused and unedited for 60 days expires on its own.",
+      "related": ["open-cloud"],
+      "docs": "https://create.roblox.com/docs/cloud/auth/api-keys"
+    },
+    {
+      "id": "webhook",
+      "term": "Webhook",
+      "short": "An HTTPS request Roblox sends to your URL when an event happens.",
+      "thinkOfItAs": "The yard calling you, instead of you calling the yard.",
+      "body": "Configured on the Creator Dashboard for events such as subscriptions, refunds, right-to-erasure requests and experiment harm alerts. Your endpoint must answer 2xx within 5 seconds. With a secret set, verify the roblox-signature header (HMAC-SHA256 of timestamp.body, base64) before acting.",
+      "related": ["open-cloud"],
+      "docs": "https://create.roblox.com/docs/cloud/webhooks/webhook-notifications"
+    },
+    {
+      "id": "lune",
+      "term": "Lune",
+      "short": "A standalone Luau runtime for scripts and tools outside Roblox.",
+      "thinkOfItAs": "Luau with a terminal, a filesystem and the internet.",
+      "body": "Lune runs .luau files from the command line with built-in libraries such as @lune/net (HTTP), @lune/serde (JSON and more), @lune/fs and @lune/process. Teams use it for build scripts and Open Cloud tools so the tools share the game's language.",
+      "related": ["open-cloud", "luau"],
+      "docs": "https://lune-org.github.io/docs/"
+    }
+  ],
+  "citations": [
+    { "id": "rbx-open-cloud", "title": "Open Cloud", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-api-keys", "title": "Manage API keys", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/auth/api-keys", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-oauth", "title": "OAuth 2.0 overview", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/auth/oauth2-overview", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-data-stores", "title": "Open Cloud data stores", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/guides/data-stores", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-storage-reference", "title": "Storage API reference (data store entries)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/reference/features/storage", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-messaging", "title": "Messaging usage guide", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/guides/usage-messaging", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-place-publishing", "title": "Usage guide for place publishing", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/guides/usage-place-publishing", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-assets", "title": "Usage guide for assets", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/guides/usage-assets", "accessed": "2026-11-13" },
+    { "id": "rbx-cloud-webhooks", "title": "Webhook notifications", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/cloud/webhooks/webhook-notifications", "accessed": "2026-11-13" },
+    { "id": "rbx-place-ci-cd-demo", "title": "Roblox/place-ci-cd-demo (archived)", "publisher": "GitHub", "url": "https://github.com/Roblox/place-ci-cd-demo", "accessed": "2026-11-13" },
+    { "id": "lune-docs-net", "title": "Lune: the net library", "publisher": "Lune documentation", "url": "https://lune-org.github.io/docs/api-reference/net/", "accessed": "2026-11-13" },
+    { "id": "lune-repo", "title": "lune-org/lune", "publisher": "GitHub", "url": "https://github.com/lune-org/lune", "accessed": "2026-11-13" },
+    { "id": "rbxcloud", "title": "Sleitnick/rbxcloud", "publisher": "GitHub", "url": "https://github.com/Sleitnick/rbxcloud", "accessed": "2026-11-13" },
+    { "id": "mantle", "title": "blake-mealey/mantle", "publisher": "GitHub", "url": "https://github.com/blake-mealey/mantle", "accessed": "2026-11-13" }
+  ],
+  "tools": [
+    {
+      "id": "lune",
+      "name": "Lune",
+      "category": "Scripting runtime",
+      "what": "A standalone Luau runtime with HTTP, JSON, filesystem and process libraries.",
+      "why": "Build scripts and Open Cloud tools in the same language as the game, sharing pure modules with it.",
+      "cost": "Free",
+      "licence": "MPL-2.0",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "url": "https://lune-org.github.io/docs/",
+      "verify": "lune --version",
+      "alternatives": [
+        { "name": "Python", "what": "General-purpose language with HTTP and JSON in the standard library.", "when": "Data jobs, bots and dashboards; Roblox's Open Cloud guides include Python examples.", "tradeoffs": "A second language in the repo.", "link": "https://docs.python.org/3/library/urllib.request.html" },
+        { "name": "rbxcloud", "what": "Community CLI and Rust library for Open Cloud.", "when": "Shell scripts and CI steps that call a few endpoints.", "tradeoffs": "Community-maintained; check that new endpoints are covered.", "link": "https://github.com/Sleitnick/rbxcloud" }
+      ]
+    }
+  ]
+}

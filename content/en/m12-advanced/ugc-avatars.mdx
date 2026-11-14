@@ -1,0 +1,435 @@
+---
+title: "UGC and avatar items: layered clothing and accessories"
+module: m12-advanced
+order: 1
+kind: tool
+minutes: 75
+prereqs:
+  - m8-art/blender-to-roblox
+objectives:
+  - Check whether an account may upload and sell avatar items, and what it costs, against the current Marketplace policy
+  - Explain rigid and layered accessories, and what the inner and outer cages do
+  - Take a layered jacket from Blender through the Accessory Fitting Tool to an Accessory that passes a structural check
+  - Sell an avatar item inside Beacon Yard and say who earns what from each sale
+summary: Make avatar items for Roblox, from Marketplace eligibility and fees to cages, layered clothing, Blender export and the Accessory Fitting Tool, by building a hi-vis vest for Beacon Yard's crew.
+milestone: m06-drone-wrench
+---
+
+<Step id="a-vest-for-the-crew" title="A vest for the yard crew">
+
+Picture the yard at dusk: walls of diamond plate, six gold pads, a cyan beacon. Every player who joins wears whatever their avatar already has on. A real work yard hands out hi-vis vests. In this lesson you make one: a copper vest with a reflective stripe that fits any avatar body, over any shirt the player already wears, and that Beacon Yard could sell.
+
+That vest is <Term id="ugc">UGC</Term>, user-generated content: an avatar item a creator outside Roblox made, uploaded and sells on the Marketplace or inside a game<Cite id="rbx-ugc-avatar-items" />. This lesson is an optional deep path. It builds on the Blender lessons, and nothing in it changes how Beacon Yard plays.
+
+<Ask id="vest-type" kind="mcq" skills={["ugc"]} data={{
+  prompt: "The yard vest has to stretch over whatever shirt a player already wears, on any body shape. What kind of avatar item is it?",
+  options: [
+    "A layered accessory (layered clothing) with the Jacket type",
+    "A rigid accessory attached at the hat point",
+    "A classic 2D shirt image",
+    "A MeshPart welded to the character by a server script"
+  ],
+  answer: 0,
+  why: [
+    "A layered accessory wraps the body and fits over other clothing, and Jacket is the closest accessory type.",
+    "A rigid accessory keeps its shape and does not stretch over a shirt.",
+    "A classic shirt is a flat image on the body, so it does not wrap over other clothing.",
+    "Welding a MeshPart by script makes a prop, which is not an avatar item that fits any body."
+  ],
+  hint: "Which family of avatar items stretches and fits over the body and over other clothing?",
+  explain: "Layered accessories wrap around the body and over other clothing. A vest that goes over a shirt is layered clothing, and Jacket is the closest accessory type."
+}} />
+
+</Step>
+
+<Step id="who-may-sell" title="Who may sell, and what it costs">
+
+Making items is free. Selling them is not open to every account. The Marketplace policy, checked on 2026-11-25, says<Cite id="rbx-marketplace-policy" />:
+
+- **Upload** from Studio or the Creator Dashboard: the account (or group) needs government ID verification, or a linked parent account that has it. Each upload pays a fee.
+- **Publish** (put on sale): ID verification, 2-step verification, a publishing advance, and the creator or group owner needs Roblox Plus or Premium 1000 or 2200.
+- **Keep on sale**: the Plus or Premium membership has to stay active.
+
+The fees page lists a standard upload fee of 80 Robux per submission, 500 for items with an emissive mask, and it is not refunded if moderation rejects the item<Cite id="rbx-marketplace-fees" />. The **publishing advance** is paid when you put an item on sale and is refunded to you out of Roblox's share of later sales. Current per-type advances live in Roblox's pricing calculator (`create.roblox.com/dashboard/creations/pricing`, linked from the fees page) because they can change over time; as a worked example, a non-limited jacket has been 600 Robux and a hat 1500. Check the calculator before you publish.
+
+In the docs' worked example, an item sells inside a game for 400 Robux. The creator earns a 30% commission (120), the game owner earns 40% (160), and Roblox's 30% (120) is paid back to the creator until the advance is recouped. When the advance is paid off, only that rebate stops. Both commissions carry on for every sale.
+
+<Ask id="advance-sales" kind="number" skills={["ugc", "economy"]} data={{
+  prompt: "You put the yard vest on sale as a non-limited jacket (publishing advance 600 Robux) and sell it inside Beacon Yard for 400 Robux. Each sale pays you back Roblox's 30% share until the advance is recouped. How many sales recoup it?",
+  answer: 5,
+  unit: "sales",
+  hint: "30% of 400 is the rebate per sale.",
+  explain: "Each sale rebates 120 Robux. 600 / 120 = 5 sales. After that the rebate ends and you keep your own 30% commission on each sale. The 40% game owner commission continues too, and it goes to you as well if you own Beacon Yard."
+}} />
+
+</Step>
+
+<Step id="rigid-or-layered" title="Rigid or layered">
+
+<Concept title="Two families of accessories">
+
+- **Rigid accessories** do not bend. A hat, a backpack or a pair of goggles is welded to one attachment point on the body and keeps its shape.
+- **Layered accessories** (layered clothing) stretch and fit. A jacket follows the torso, bends at the elbows, and sits on top of the shirt underneath. In Studio, the stretching comes from a `WrapLayer` inside the item<Cite id="rbx-layered-accessories" />.
+
+</Concept>
+
+Both share the same rules for size and attachments. Each accessory has an `Attachment` whose name tells the engine which body point it belongs to. The layered specification lists `BodyFrontAttachment` for tops (shirt, T-shirt, sweater, jacket) and `WaistCenterAttachment` for bottoms (pants, shorts, dress or skirt)<Cite id="rbx-layered-spec" />. Rigid hats use `HatAttachment`. The fitting tool adds the right one for you, but a validator (the level 3 challenge) has to know the table.
+
+<Ask id="attachment-match" kind="match" skills={["ugc"]} data={{
+  prompt: "Match each accessory type to the attachment it uses.",
+  pairs: [
+    ["Jacket (the yard vest)", "BodyFrontAttachment"],
+    ["Pants", "WaistCenterAttachment"],
+    ["Hat", "HatAttachment"],
+    ["Back (a tool pack)", "BodyBackAttachment"]
+  ],
+  hint: "Tops attach at the front of the body, bottoms at the centre of the waist.",
+  explain: "The specification names one attachment per type. Tops use BodyFrontAttachment, bottoms WaistCenterAttachment, hats HatAttachment and back items BodyBackAttachment."
+}} />
+
+<Ask id="beacon-weld" kind="mcq" skills={["ugc", "beacon-yard"]} data={{
+  prompt: "MapBuilder attaches the beacon's mesh model by welding every part of it to the CrystalAnchor part, with collisions off. Which avatar item family is attached the same way?",
+  options: [
+    "Rigid accessories: one fixed connection to a body point, and the shape never bends",
+    "Layered clothing: it wraps around the anchor",
+    "Classic shirts: an image on the surface",
+    "Neither; avatar items cannot be welded"
+  ],
+  answer: 0,
+  why: [
+    "A rigid accessory is one fixed connection to a body point and its shape never bends, like the welded beacon.",
+    "Layered clothing deforms with the body through cages and a WrapLayer, so it does not behave like a weld.",
+    "A classic shirt is an image on the surface, which is not a welded attachment.",
+    "Rigid accessories are attached by one fixed connection, so avatar items can be welded in effect."
+  ],
+  hint: "Does the beacon's mesh bend when anything moves?",
+  explain: "A rigid accessory is welded to one attachment and keeps its shape, like the beacon model on its anchor. Layered clothing instead deforms with the body through cages and a WrapLayer."
+}} />
+
+</Step>
+
+<Step id="cages" title="Cages: how clothing knows the body">
+
+<Analogy id="cage-tailors-dummy" stage="introduce" />
+
+<Concept analogy="cage-tailors-dummy">
+
+A layered item carries two invisible meshes called <Term id="cage-mesh">cages</Term>. The **inner cage** is the surface the item wraps onto: the shape of the body it was fitted on. The **outer cage** is the surface the next item wraps onto: the shape of the vest as seen by a coat worn over it. At run time the engine moves the inner cage onto the wearer's outer cage and drags the visible mesh along.
+
+</Concept>
+
+Roblox ships template cages inside its Blender and Maya project files, and the rules are strict<Cite id="rbx-layered-spec" />:
+
+- The inner cage is named after the item with `_InnerCage` added, the outer one with `_OuterCage`.
+- The outer cage starts identical to the inner cage. You adjust only the outer cage, outward, until it covers your mesh.
+- Never delete cage vertices or change their UVs. The engine matches cages to each other by those coordinates.
+
+<Ask id="cage-facts" kind="multi" skills={["ugc"]} data={{
+  prompt: "Which of these are true for the yard vest's cages?",
+  options: [
+    "The inner cage defines how the vest fits over the body",
+    "The outer cage defines how a coat worn on top fits over the vest",
+    "You push the outer cage outward until it covers the vest",
+    "You can delete cage vertices the vest does not need, to save triangles"
+  ],
+  answer: [0, 1, 2],
+  hint: "Cages are matched to each other by their vertices and UVs.",
+  explain: "Inner cage: the body side. Outer cage: what the next layer sees, edited outward to cover the mesh. Deleting cage vertices breaks the matching, so you never do it."
+}} />
+
+</Step>
+
+<Step id="where-the-dummy-breaks" title="Where the dummy picture breaks">
+
+<Analogy id="cage-tailors-dummy" stage="use" />
+
+The dummy picture explains why the inner cage exists. It hides how the fit is computed. Try the question before you open the breakdown.
+
+<Analogy id="cage-tailors-dummy" stage="break" />
+
+<Ask id="cage-break" kind="mcq" skills={["ugc"]} data={{
+  prompt: "To save time you delete the cage vertices around the vest's missing sleeves. What happens?",
+  options: [
+    "Validation can fail, and if the item gets through, the engine can no longer match the vest's cage to bodies and other clothing, so it fits wrongly",
+    "Nothing; cages are only a hint and the engine ignores missing vertices",
+    "The vest becomes a rigid accessory automatically",
+    "Studio re-adds the vertices when you press Generate"
+  ],
+  answer: 0,
+  why: [
+    "Cages are matched by vertex and UV, so removing vertices can fail validation or give a bad fit.",
+    "The engine pairs cage vertices with the template, so missing vertices break the pairing.",
+    "Deleting vertices does not change the item type, and it stays layered clothing.",
+    "Studio does not re-add deleted vertices, and the missing ones must come from the correct cage."
+  ],
+  hint: "A dummy is just a shape. A cage is a list of numbered points the engine pairs up.",
+  explain: "Cages are matched by vertex and UV coordinates against the template. Remove some and the pairing breaks: validation can reject the item, and bad fits are a moderation reason too."
+}} />
+
+</Step>
+
+<Step id="blender-workflow" title="Model, cage, rig and export in Blender">
+
+The free default is Blender with Roblox's project files<Cite id="rbx-layered-project-files" />, which contain mannequins, template cages and an R15 armature. The budgets for a layered top: one mesh, at most 4,000 triangles, watertight, no larger than 8 x 8 x 8 studs, textures up to 2048 x 2048, and no more than 4 bone influences per vertex<Cite id="rbx-layered-spec" />.
+
+<BuildAlong from="m06-drone-wrench" files={[]}>
+
+<Do expect="The mannequin, its template cages and the R15 armature appear in the Outliner.">
+
+Download the layered accessory project files and open the Rthro Normal mannequin with cages in Blender.
+
+</Do>
+
+<Do expect="The statistics overlay shows fewer than 4,000 triangles for the vest mesh.">
+
+Model the vest over the mannequin's torso: a simple shell with arm holes and a stripe. Turn on **Viewport Overlays > Statistics** to watch the count.
+
+</Do>
+
+<Do expect="Posing the armature bends the vest with the body, with no vertex weighted to more than 4 bones.">
+
+Parent the vest to the R15 armature with **Automatic Weights**, then clean up the weights around the shoulders.
+
+</Do>
+
+<Do expect="The outer cage sits just outside the vest everywhere; the inner cage is untouched.">
+
+Duplicate the template cage pair, rename them `YardVest_InnerCage` and `YardVest_OuterCage`, and push only the outer cage outward until it covers the vest.
+
+</Do>
+
+<Do expect="A YardVest.fbx file with the texture embedded.">
+
+Export with **File > Export > FBX**: Path Mode **Copy** with **Embed Textures** on, Apply Scalings **FBX Unit Scale**, and **Add Leaf Bones** off<Cite id="rbx-layered-export" />.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="which-tool" title="Which tool for clothing">
+
+<Alternatives items={[
+  { name: "Blender", what: "Free, open-source modelling, rigging and export.", when: "The default for Roblox UGC. Roblox's tutorial and project files target it, and most solo UGC creators use it.", tradeoffs: "Cloth folds are modelled by hand or sculpted, which takes skill for realistic garments.", link: "https://create.roblox.com/docs/art/accessories/creating" },
+  { name: "Maya", what: "Autodesk's commercial modelling and animation suite.", when: "Studios with Maya pipelines. Roblox ships Maya project files and export settings too.", tradeoffs: "Paid licence; the community tutorials are mostly Blender.", link: "https://create.roblox.com/docs/avatar/layered-accessories/export" },
+  { name: "Marvelous Designer", what: "Commercial garment software: you draw sewing patterns and it simulates real cloth.", when: "Realistic jackets, dresses and folds. Many top layered-clothing creators drape here, then finish in Blender.", tradeoffs: "Its meshes are dense and triangulated: you retopologise to the 4k budget, then cage, rig and export in Blender or Maya. It has a free trial, then a paid plan.", link: "https://www.marvelousdesigner.com" },
+  { name: "ZBrush or Blender sculpting", what: "High-detail sculpting, baked down to a normal map.", when: "Stylised detail such as wrinkles and stitching on a low-poly mesh.", tradeoffs: "An extra bake step; the detail lives in textures, not geometry." }
+]} />
+
+<Pro>
+
+A UGC creator keeps a test scene with several bodies, three or four common layered items, and a walk and an emote, and checks every item in it before paying an upload fee. Uploads cost Robux even when moderation rejects the item, so studios treat the fitting test as part of the build, not an afterthought.
+
+</Pro>
+
+<Ask id="md-pipeline" kind="mcq" skills={["ugc", "tools"]} data={{
+  prompt: "You drape the vest in Marvelous Designer. What do you still have to do before Roblox will accept it?",
+  options: [
+    "Retopologise it under the triangle budget, then cage, rig and export it in Blender or Maya",
+    "Nothing; Marvelous Designer exports Roblox-ready accessories",
+    "Upload the simulation file and let Studio rebuild it",
+    "Convert it to a classic shirt image"
+  ],
+  answer: 0,
+  why: [
+    "Marvelous Designer gives a heavy mesh, so you retopologise under the budget and then cage, rig and export in Blender or Maya.",
+    "Marvelous Designer produces realistic cloth but not Roblox-ready cages and rigs.",
+    "Studio does not rebuild a simulation file, so the mesh has to be prepared first.",
+    "A classic shirt is a flat image, which would throw away the draped cloth you made."
+  ],
+  hint: "Simulated cloth is dense, and Marvelous Designer does not make Roblox cages.",
+  explain: "Marvelous Designer gives realistic folds but a heavy mesh. The Roblox-specific work (4k budget, cages, R15 weights, FBX settings) still happens in Blender or Maya."
+}} />
+
+</Step>
+
+<Step id="fitting-tool" title="The Accessory Fitting Tool">
+
+In Studio, the <Term id="accessory-fitting-tool">Accessory Fitting Tool</Term> (AFT) turns your imported model into a real `Accessory`<Cite id="rbx-aft" />. It previews the item on several bodies, with other clothing and with animations, lets you nudge the cages, then builds the right hierarchy, sets `AccessoryType` and adds the body attachment.
+
+Before you upload, Marketplace validation also enforces four structural rules on the generated `Accessory`<Cite id="rbx-layered-spec" />:
+
+- The visible mesh child must be named `Handle`.
+- `Handle.Material` must be `Plastic` (not `Neon` or another material).
+- `Handle.Transparency` must be `0` (and `VertexColor` left at the default `1, 1, 1`).
+- The `Accessory` must contain no extraneous objects such as scripts (`Script`, `LocalScript`, `ModuleScript`) or extra `BasePart`s.
+
+<Shot id="aft-preview" src="/media/ugc-avatars/aft-preview.webp" app="studio" hotspots="/media/ugc-avatars/aft-preview.hotspots.json" tour alt="Roblox Studio with the Accessory Fitting Tool open, previewing a copper layered vest on a default body with the Edit cage tools and the Generate button visible.">
+The fitting tool previewing a layered vest. The pins mark the body and clothing catalogue, the cage edit tools and Generate.
+</Shot>
+
+<Ask id="aft-order" kind="order" skills={["ugc"]} data={{
+  prompt: "Put the steps from Blender file to a finished Accessory in order.",
+  items: [
+    "Export the FBX with embedded textures and no leaf bones",
+    "Import it into Studio as a model",
+    "Open Avatar > Accessory and select the vest's model",
+    "Choose Clothing, the Jacket type and the body scale",
+    "Test it on other bodies, clothing and animations, and fix the cage",
+    "Generate the Accessory"
+  ],
+  hint: "The tool needs a model in the place before it can preview anything.",
+  explain: "Export, import, open the tool on the model, set the type, test and adjust, then generate. Generating last means the fixes you made in testing are baked into the Accessory."
+}} />
+
+</Step>
+
+<Step id="sell-in-the-yard" title="Selling the vest inside Beacon Yard">
+
+An avatar item can be sold inside a game, not only in the Marketplace. The item's creator adds the game's start place id to the item's sale locations, and the game owner enables the item under **Monetization > Avatar Items**. If they are the same account, Roblox enables it automatically<Cite id="rbx-ugc-avatar-items" />. Then each sale in the game pays the game owner's affiliate share.
+
+In Beacon Yard the vest's asset id would follow the rule every account number follows: it lives in `src/shared/Ids.luau` as 0, the learner's real number goes in the git-ignored `Ids.local.luau`, and code turns it into a content string with `Ids.asset`:
+
+<Source file="game/src/shared/Ids.luau" at="m14-ship" start="function Ids.asset" end="return string.format" />
+
+<Ask id="vest-id" kind="mcq" skills={["ugc", "beacon-yard"]} data={{
+  prompt: "You add YARD_VEST_ASSET_ID = 0 to Ids.luau and the shop calls Ids.asset(Ids.YARD_VEST_ASSET_ID). What should the shop do on a fresh clone?",
+  options: [
+    "Ids.asset returns nil for 0, so the shop hides or disables the vest and warns once with [Ids]",
+    "Prompt a purchase for asset 0",
+    "Error and stop the server",
+    "Read the id from the place file instead"
+  ],
+  answer: 0,
+  why: [
+    "Ids.asset returns nil for 0, so the shop hides the vest and warns once with [Ids].",
+    "An id of 0 is not a real asset, so the shop cannot prompt for it.",
+    "A zero id is handled on purpose, so the server keeps running with the feature off.",
+    "Ids come from Ids.luau and its local file, and the place file does not hold them."
+  ],
+  hint: "Read the first line of the function above.",
+  explain: "Every Beacon Yard feature whose id is 0 switches itself off with one [Ids] warning, so the repository never ships anyone's real account numbers."
+}} />
+
+<Ask id="who-earns" kind="mcq" skills={["ugc", "economy"]} data={{
+  prompt: "A player buys your vest from Beacon Yard's shop for 400 Robux, and Beacon Yard is your own game. Using the docs' commission split, how much reaches you before any advance rebate?",
+  options: [
+    "280: 120 as the item's creator plus 160 as the game owner",
+    "120: only the creator's commission",
+    "400: all of it, since you own both",
+    "160: only the game owner's share"
+  ],
+  answer: 0,
+  why: [
+    "You earn the 30% creator commission (120) and the 40% game owner share (160), which is 280.",
+    "The creator commission is one of two roles you hold, so 120 leaves out the owner share.",
+    "Roblox's 30% is not yours, so you do not receive all 400 even though you own both roles.",
+    "The 160 game owner share is the other half, since you also hold the creator role."
+  ],
+  hint: "One account holds two roles here.",
+  explain: "The creator commission is 30% (120) and the game owner's affiliate share is 40% (160). The same account earns both. Roblox's 30% goes to recouping the publishing advance first."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ugc-fit-test" level={1} start="Any place in Studio" criteria={[
+  "A reference layered item from Roblox's project files is in the place",
+  "It was previewed in the fitting tool on at least three bodies and one animation",
+  "You wrote down one fit problem you saw and which cage you would change"
+]} hints={[
+  "The reference files include caged example items ready to import.",
+  "Avatar tab, then Accessory, opens the tool. Select the model, then Next.",
+  "Look at elbows and shoulders during a walk; that is where poor weights show."
+]}>
+
+Import one of Roblox's caged reference items and put it through the fitting tool's tests. Do not publish anything.
+
+</Challenge>
+
+<Challenge id="ugc-yard-vest" level={2} start="Blender and Roblox's layered accessory project files" criteria={[
+  "The vest is one mesh under 4,000 triangles, weighted to the R15 armature",
+  "Its cages are named YardVest_InnerCage and YardVest_OuterCage, with no vertices deleted",
+  "The fitting tool generates a Jacket accessory with a WrapLayer and BodyFrontAttachment",
+  "It fits over a default shirt on at least two bodies"
+]} hints={[
+  "Start from the mannequin with cages, not an empty scene.",
+  "Edit the outer cage only, and only outward.",
+  "If the vest floats, check Apply Scalings on export before you touch the cage."
+]}>
+
+Build the yard vest from this lesson end to end, as far as a generated Accessory in Studio. Uploading is optional and costs Robux.
+
+</Challenge>
+
+<Ask id="upload-fee-risk" kind="mcq" skills={["ugc", "economy"]} data={{
+  prompt: "Why run your own checks and the fitting tool's tests before uploading?",
+  options: [
+    "The upload fee is not refunded when moderation or validation rejects the item",
+    "Uploading is free, so it only saves time",
+    "Studio cannot upload items that were not checked",
+    "The Marketplace requires a test report"
+  ],
+  answer: 0,
+  why: [
+    "A rejected item does not get its upload fee back, so checking first is cheaper than uploading twice.",
+    "Uploading costs a fee each time, so a rejected upload is a real loss.",
+    "Studio can upload items without extra checks, and the checks are for your own protection.",
+    "The Marketplace does not ask for a test report, and the checks are there to avoid wasted fees."
+  ],
+  hint: "Look back at the fees step.",
+  explain: "Each upload pays a fee, and a rejected item does not get it back. Checking first is cheaper than uploading twice."
+}} />
+
+<Challenge id="ugc-avatars" level={3} start="m14-ship" test="ugc-avatars" criteria={[
+  "challenges/work/accessory_check.luau returns no problems for a good layered jacket and a good rigid hat",
+  "It reports a missing WrapLayer, the wrong attachment for pants, a Neon or transparent handle, and a script or extra part",
+  "The ugc-avatars challenge prints TEST PASS for all seven checks"
+]} hints={[
+  "Read accessory.AccessoryType.Name and compare it with two small tables: tops and bottoms.",
+  "FindFirstChildWhichIsA finds the WrapLayer and the Attachment inside the Handle.",
+  "Walk GetDescendants once for scripts (LuaSourceContainer) and extra BaseParts."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then write a pre-upload check from the specifications in this lesson. The test builds good and broken accessories in memory, so no mesh or upload is needed. Run it from the command bar with `game.ServerScriptService.RunGameTests:Invoke("ugc-avatars")`.
+
+</Challenge>
+
+<Ask id="l3-where" kind="mcq" skills={["ugc", "beacon-yard"]} data={{
+  prompt: "For the level 3 challenge, which file in the game repo do you edit?",
+  options: [
+    "challenges/work/accessory_check.luau",
+    "challenges/ugc-avatars.luau",
+    "src/shared/Ids.luau",
+    "tests/init.luau"
+  ],
+  answer: 0,
+  why: [
+    "Learner files live in challenges/work/, and the test requires work/accessory_check.luau.",
+    "challenges/ugc-avatars.luau is not the learner file, since the test loads one from work/.",
+    "Ids.luau holds account numbers, and the challenge does not ask you to change it.",
+    "The tests stay as they are, because challenges never ask you to edit the test itself."
+  ],
+  hint: "Beacon Yard's challenges never ask you to change the test itself.",
+  explain: "The test file stays as it is. Learner files live in challenges/work/, and the test requires work/accessory_check.luau."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="cage-tailors-dummy" stage="retire" />
+
+<Recap points={[
+  "Uploading needs ID verification and a fee; publishing also needs 2-step verification, a publishing advance and Roblox Plus or Premium.",
+  "Layered clothing has a mesh, R15 weights and two cages; edit only the outer cage, outward, and never delete cage vertices.",
+  "Blender is the default tool, Marvelous Designer drapes realistic cloth, and the Accessory Fitting Tool turns the import into a tested Accessory you can sell inside Beacon Yard."
+]} analogies={["cage-tailors-dummy"]} review={["vest-type", "cage-break", "vest-id", "who-earns"]} next="m12-advanced/procedural-generation" />
+
+<Narration>
+
+Picture Beacon Yard at dusk, and every player in a copper hi-vis vest. That vest is user-generated content: an avatar item you make, upload and sell.
+
+Making items is free. Selling them is not open to every account. To upload, you need a verified ID and you pay a fee for every upload, even one that gets rejected. To put an item on sale you also need two-step verification, a Plus or Premium membership, and a publishing advance, which Roblox pays back to you out of its share of your sales.
+
+There are two families of items. Rigid ones, like hats, stay stiff on one attachment point. Layered ones, like the vest, stretch over the body and over the shirt underneath. They do that with two hidden meshes called cages. The inner cage is the body the vest was fitted on. The outer cage is the shape the next coat will wrap around. You only ever push the outer cage outward, and you never delete cage vertices, because the engine pairs cages up point by point.
+
+The usual path runs through Blender: model over Roblox's mannequin, weight to the R fifteen armature, adjust the cage, and export with the settings from the docs. Then Studio's Accessory Fitting Tool tests the vest on other bodies, clothes and animations, and builds the real accessory.
+
+Finally, you can sell the vest inside your own game. In Beacon Yard its asset id lives in the Ids file, as zero until you add yours.
+
+</Narration>
+
+</Step>

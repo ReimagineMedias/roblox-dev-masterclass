@@ -1,0 +1,486 @@
+---
+title: "Procedural generation: noise, seeds, chunking"
+module: m12-advanced
+order: 2
+kind: lab
+minutes: 70
+prereqs:
+  - m4-gameplay/world-building
+  - m10-testing-performance/parallel-luau
+objectives:
+  - Make random content repeatable with a seed and a stateless hash instead of math.random
+  - Use noise (math.noise or hand-written value noise) to make placement cluster naturally
+  - Split a large generated area into chunks and build only the chunks that are needed
+  - Decide what generation work can run in Parallel Luau and what must stay serial
+summary: Generate a seeded scrap field around Beacon Yard with hashes, Perlin and value noise and chunks, run the noise in the browser, and move the heavy maths to Parallel Luau.
+milestone: m06-drone-wrench
+---
+
+<Step id="an-empty-field" title="The empty field outside the walls">
+
+Press Play in Beacon Yard and walk to a wall. Inside, everything has a place: the base is 96 studs across, the walls enclose 88, the pads sit on a ring. Outside the walls there is nothing at all. `MapBuilder` builds the yard from numbers every time the server starts:
+
+<Source file="game/src/server/MapBuilder.luau" at="m14-ship" start="-- Inner yard is 88 studs." end="local wallY = wallHeight / 2" />
+
+In this lesson you fill the field around those walls with piles of scrap. Nobody places them by hand. A few rules and one number, the seed, decide where every pile goes, and the same seed always gives the same field.
+
+<Ask id="wall-edge" kind="number" skills={["procedural", "beacon-yard"]} data={{
+  prompt: "From the code above: the walls' centres sit at wallCenter studs from the middle, and they are wallThick studs thick. How far from the centre does the outside face of a wall end?",
+  answer: 46,
+  unit: "studs",
+  hint: "wallCenter is halfInner + wallThick / 2. Add another half thickness.",
+  explain: "halfInner is 44, so wallCenter is 45. The outer face is 1 stud further out: 46. The scrap field keeps 6 more studs clear, so nothing generates inside the 52-stud square around the centre."
+}} />
+
+</Step>
+
+<Step id="rules-not-placement" title="Rules instead of placement">
+
+<Term id="procedural-generation">Procedural generation</Term> means writing the rules that place things, instead of placing them. You have already seen a tiny version: `MapBuilder` does not list six pad positions, it computes them on a circle.
+
+<Source file="game/src/server/MapBuilder.luau" at="m14-ship" start="for index = 1, 6 do" end="table.insert(pads, pad)" />
+
+A generator for a whole field needs three more ideas. A **seed** makes the randomness repeatable. **Noise** makes it look natural, with clusters and gaps instead of even sprinkling. **Chunks** split the field into squares so you only build the part you need.
+
+<Ask id="pad-four" kind="mcq" skills={["procedural", "beacon-yard", "math-3d"]} data={{
+  prompt: "Using the loop above, where does Pad4 sit?",
+  options: [
+    "About (-22, 0, 0): angle 180 degrees on a 22-stud circle",
+    "(22, 0, 0)",
+    "(0, 0, 22)",
+    "(0, 0, -22)"
+  ],
+  answer: 0,
+  why: [
+    "Index 4 gives 180 degrees, where cos is -1 and sin is 0, so the pad sits at x = -22.",
+    "(22, 0, 0) is where Pad1 sits at angle 0, so it is the first pad rather than the fourth.",
+    "(0, 0, 22) is the point at 90 degrees, but pads step by 60 degrees and none sits there.",
+    "(0, 0, -22) is at 270 degrees, which is not a multiple of 60, so no pad is placed there."
+  ],
+  hint: "index 4 gives angle (4 - 1) * 60 degrees.",
+  explain: "Angle 180 degrees: cos is -1 and sin is 0, so x = -22 and z is 0 (a tiny rounding error away from it)."
+}} />
+
+</Step>
+
+<Step id="seeds" title="Seeds: random, but repeatable">
+
+`math.random` gives a different field every time, and its answer depends on how many times it was called before. Generate chunk A then chunk B, and B differs from generating B first. For a world that must look the same to every server and every visit, use a <Term id="seed">seed</Term> and a **hash**: a function with no hidden state that scrambles its inputs into a number between 0 and 1.
+
+Run this. Same seed and cell, same number. Change the seed, and the whole field changes.
+
+<Run id="seeded-hash" expect={`seed 7, cell (3, 4): 0.924
+seed 7, cell (3, 4): 0.924
+seed 8, cell (3, 4): 0.281`}>
+
+```luau
+-- A seeded hash: the same seed and cell always give the same number in [0, 1).
+local function hash(seed: number, x: number, z: number): number
+	local h = (x * 73856093 + z * 19349663 + seed * 83492791) % 2 ^ 32
+	h = bit32.bxor(h, bit32.rshift(h, 16))
+	h = (h * 1664525 + 12345) % 2 ^ 32
+	h = bit32.bxor(h, bit32.rshift(h, 13))
+	h = (h * 1664525 + 12345) % 2 ^ 32
+	h = bit32.bxor(h, bit32.rshift(h, 16))
+	return h / 2 ^ 32
+end
+
+print(string.format("seed 7, cell (3, 4): %.3f", hash(7, 3, 4)))
+print(string.format("seed 7, cell (3, 4): %.3f", hash(7, 3, 4)))
+print(string.format("seed 8, cell (3, 4): %.3f", hash(8, 3, 4)))
+```
+
+</Run>
+
+<Ask id="why-hash" kind="multi" skills={["procedural"]} data={{
+  prompt: "Why does the scrap field use a seeded hash instead of math.random?",
+  options: [
+    "The same seed gives the same field on every server and every visit",
+    "A chunk comes out the same whatever order the chunks are generated in",
+    "You can store or share one number instead of every pile's position",
+    "math.random does not exist on the server"
+  ],
+  answer: [0, 1, 2],
+  hint: "math.random works fine on the server. What does it not promise?",
+  explain: "A stateless hash depends only on its inputs. That makes the field repeatable, order-independent and described by one seed. math.random is available; it just keeps hidden state."
+}} />
+
+</Step>
+
+<Step id="noise" title="Noise: randomness with neighbours">
+
+Hashing every cell separately gives static, like an untuned TV. Real scrap piles up in heaps with clear ground between them. **Noise** is randomness where nearby points get similar values. Luau's standard library has `math.noise(x, y, z)`, which returns 3D <Term id="perlin-noise">Perlin noise</Term> between -1 and 1<Cite id="luau-stdlib" /><Cite id="rbx-math-library" />.
+
+Three things matter in practice:
+
+- **Scale.** Divide positions before sampling. `math.noise(x / 32, z / 32)` changes slowly over 32 studs; `x / 4` is busy.
+- **Seeding.** `math.noise` has no seed parameter. Offset the input by the seed instead: `math.noise(x / 32 + seed * 101.7, z / 32)`.
+- **Whole numbers.** Perlin noise is exactly 0 at every whole-number input, so never sample integer positions unscaled.
+
+<Ask id="noise-integer" kind="predict" skills={["procedural"]} data={{
+  prompt: "What does this print?",
+  code: "print(math.noise(3, 7, 0))",
+  options: ["0", "A number between -1 and 1 that changes every run", "1", "An error: math.noise needs a seed"],
+  answer: 0,
+  why: [
+    "All three coordinates are whole numbers, so this sample is exactly zero.",
+    "The coordinates determine the result, and repeating this whole-number sample gives the same zero.",
+    "At a whole-number point the noise is zero because it lies on the grid.",
+    "math.noise can take these coordinates directly without a seed argument."
+  ],
+  hint: "Perlin noise is built from gradients anchored at whole-number points.",
+  explain: "At whole-number inputs Perlin noise is exactly 0. That is why you scale positions (x / 32) before sampling."
+}} />
+
+</Step>
+
+<Step id="scrap-map" title="Draw the field">
+
+`math.noise` is fine for most games. Writing your own noise once shows you what it does, and lets you seed it properly. **Value noise** puts a hashed random value at every whole-number corner and blends smoothly between the four corners around a point. The map below prints one character per 8-stud cell from -96 to 96 studs: `Y` is the yard and its margin, `#` is dense scrap, `.` is open ground.
+
+<Run id="scrap-map" expect={`##................####..
+##......##........####..
+####..####..............
+##########..............
+##########..............
+##########..............
+######YYYYYYYYYYYY......
+#####.YYYYYYYYYYYY......
+#####.YYYYYYYYYYYY......
+###...YYYYYYYYYYYY......
+......YYYYYYYYYYYY......
+......YYYYYYYYYYYY....##
+......YYYYYYYYYYYY..####
+......YYYYYYYYYYYY..####
+......YYYYYYYYYYYY.#####
+###...YYYYYYYYYYYY######
+###...YYYYYYYYYYYY######
+###...YYYYYYYYYYYY######
+###########...##########
+###################...##
+###################...##
+###################....#
+###..........######.....
+##............#####.....`}>
+
+```luau
+local SEED = 7 -- change me and run again
+
+local function hash(seed: number, x: number, z: number): number
+	local h = (x * 73856093 + z * 19349663 + seed * 83492791) % 2 ^ 32
+	h = bit32.bxor(h, bit32.rshift(h, 16))
+	h = (h * 1664525 + 12345) % 2 ^ 32
+	h = bit32.bxor(h, bit32.rshift(h, 13))
+	h = (h * 1664525 + 12345) % 2 ^ 32
+	h = bit32.bxor(h, bit32.rshift(h, 16))
+	return h / 2 ^ 32
+end
+
+-- Value noise: a random value at each whole-number corner, blended in between.
+local function valueNoise(seed: number, x: number, z: number): number
+	local x0, z0 = math.floor(x), math.floor(z)
+	local tx, tz = x - x0, z - z0
+	tx, tz = tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz)
+	local a, b = hash(seed, x0, z0), hash(seed, x0 + 1, z0)
+	local c, d = hash(seed, x0, z0 + 1), hash(seed, x0 + 1, z0 + 1)
+	local near, far = a + (b - a) * tx, c + (d - c) * tx
+	return near + (far - near) * tz
+end
+
+-- One character per 8-stud cell, from -96 to 96 studs. Y is the yard.
+for cellZ = -12, 11 do
+	local row = ""
+	for cellX = -12, 11 do
+		local x, z = cellX * 8 + 4, cellZ * 8 + 4
+		if math.max(math.abs(x), math.abs(z)) < 52 then
+			row ..= "Y"
+		elseif valueNoise(SEED, cellX / 4, cellZ / 4) > 0.55 then
+			row ..= "#"
+		else
+			row ..= "."
+		end
+	end
+	print(row)
+end
+```
+
+</Run>
+
+Change `SEED` and run it again: a different field, with the yard in the same place. Change `cellX / 4` to `cellX / 2` and the heaps get smaller and busier.
+
+<Ask id="yard-cells" kind="number" skills={["procedural", "beacon-yard"]} data={{
+  prompt: "How many Y characters are there in each row that crosses the yard?",
+  answer: 12,
+  hint: "Cells are 8 studs wide. A cell is Y when its centre is within 52 studs of the middle.",
+  explain: "Cell centres run -92, -84, ... 92. Those within 52 studs are -44 to 44: twelve cells, which is 96 studs, the size of the yard's base."
+}} />
+
+</Step>
+
+<Step id="chunks" title="Chunks: build the field in squares">
+
+<Concept analogy="streaming-stage-sets">
+
+A field around a 96-stud yard is small, but the same code could fill thousands of studs. A <Term id="chunk">chunk</Term> is a fixed square of the world, here 64 by 64 studs, that the generator builds as one unit. Chunk coordinates come from floor division: `x // 64`. A server builds the chunks near players and skips the rest.
+
+</Concept>
+
+<Analogy id="streaming-stage-sets" stage="use" />
+
+<Run id="chunks" expect={`spawn is in chunk -1 0
+25 chunks within 2 of the spawn
+first: -3,-2 last: 1,2`}>
+
+```luau
+local CHUNK = 64 -- studs on each side of a chunk
+
+local function chunkOf(x: number, z: number): (number, number)
+	return x // CHUNK, z // CHUNK
+end
+
+local spawnX, spawnZ = -30, 0 -- the yard's spawn pad
+local cx, cz = chunkOf(spawnX, spawnZ)
+print("spawn is in chunk", cx, cz)
+
+local needed = {}
+for dx = -2, 2 do
+	for dz = -2, 2 do
+		table.insert(needed, (cx + dx) .. "," .. (cz + dz))
+	end
+end
+print(#needed, "chunks within 2 of the spawn")
+print("first:", needed[1], "last:", needed[#needed])
+```
+
+</Run>
+
+Because the hash has no state, any chunk can be built at any time, in any order, by any server, and it always comes out the same. That is what makes chunks safe to build lazily.
+
+<Ask id="pad-chunk" kind="number" skills={["procedural", "beacon-yard"]} data={{
+  prompt: "Pad4 sits at x = -22. With 64-stud chunks, what is its chunk column, x // 64?",
+  answer: -1,
+  hint: "Floor division rounds down, towards negative infinity, not towards zero.",
+  explain: "-22 / 64 is about -0.34, and the floor of that is -1. Rounding towards zero would give 0, and two chunks would claim the same strip."
+}} />
+
+</Step>
+
+<Step id="where-sets-break" title="Where the stage-set picture breaks">
+
+Chunked generation and Roblox's streaming both build the world near the player, so they are easy to confuse. Answer before you open the breakdown.
+
+<Analogy id="streaming-stage-sets" stage="break" />
+
+<Ask id="generation-vs-streaming" kind="mcq" skills={["procedural", "client-server"]} data={{
+  prompt: "The server generates the scrap chunks around every player. With StreamingEnabled on, a player far from a chunk looks for one of its piles in a LocalScript. What happens?",
+  options: [
+    "The pile can be missing on that client: the server built it, but streaming has not sent it yet",
+    "The pile is always there, because the server generated it",
+    "The client generates its own copy from the seed",
+    "The server stops generating chunks that a client cannot see"
+  ],
+  answer: 0,
+  why: [
+    "The server built the pile, but streaming decides which parts each client has received, so it may be missing.",
+    "Generating a pile on the server does not guarantee a client has received it.",
+    "The client has no generator for this, and streaming does not rebuild a pile from a seed.",
+    "The server generates around players and does not stop based on what a client has loaded."
+  ],
+  hint: "Two different systems decide two different things here.",
+  explain: "Your generator decides what exists on the server. Streaming separately decides which parts each client has received. Client code must wait for parts or handle them being absent."
+}} />
+
+</Step>
+
+<Step id="build-the-field" title="Build the field in Beacon Yard">
+
+The level 3 challenge's learner file, `challenges/work/scrap_field.luau` at `m14-ship`, is where the generator lives: `generate(seed, chunkX, chunkZ)` returns the piles for one chunk as plain tables. `MapBuilder` then turns them into parts. Keeping the maths free of instances means it can be tested without Studio and moved into Parallel Luau later.
+
+<BuildAlong from="m14-ship" files={["challenges/work/scrap_field.luau", "src/server/MapBuilder.luau"]}>
+
+<Do expect="The level 3 challenge prints TEST PASS for all five checks.">
+
+Write `generate` with a seeded hash and value noise, as in the cells above. Keep every pile 52 studs or more from the centre on at least one axis.
+
+</Do>
+
+<Do expect="Pressing Play builds Workspace.Yard.ScrapField with a few hundred anchored parts outside the walls and none inside.">
+
+In `MapBuilder.build`, after the walls, require the module, loop chunks -3 to 2 on both axes, and create one anchored, rusty `Metal` part per pile in a `ScrapField` folder under the yard.
+
+</Do>
+
+<Do expect="Stopping and pressing Play again rebuilds an identical field.">
+
+Use a fixed seed such as 7, play twice and compare a few piles' positions in the Explorer.
+
+</Do>
+
+</BuildAlong>
+
+<Shot id="scrap-field-top" src="/media/procedural-generation/scrap-field-top.webp" app="studio" hotspots="/media/procedural-generation/scrap-field-top.hotspots.json" tour alt="Beacon Yard seen from straight above in Studio with seed 7: heaps and open patches of rusty scrap piles on sand outside all four walls, and clear ground inside the keep-out square.">
+The yard from above with seed 7. The pins mark a dense heap, open ground, and the 6-stud margin outside the walls.
+</Shot>
+
+<Ask id="field-rebuild" kind="mcq" skills={["procedural", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's MapBuilder destroys and rebuilds Workspace.Yard every time the server starts. What does that mean for the scrap field?",
+  options: [
+    "It must be regenerated from the seed on each start; the seed is the only thing worth saving",
+    "Its parts are saved in the place file and load faster",
+    "Each server start needs a new seed or the build fails",
+    "The field must be built by hand in Studio instead"
+  ],
+  answer: 0,
+  why: [
+    "The yard is code-built every start, so the field regenerates from the seed and only the seed needs saving.",
+    "The yard is not in the place file, so its parts are not stored or loaded from it.",
+    "The same seed rebuilds the same field, so a new seed is optional and a build does not fail without one.",
+    "Hand-building would defeat the point, since the yard is generated by code on every start."
+  ],
+  hint: "The yard is not in the place file at all from m06 on.",
+  explain: "The yard is code-built on every start, so the field is too. Same seed, same field, and nothing to store but the number."
+}} />
+
+</Step>
+
+<Step id="parallel" title="Heavy generation in Parallel Luau">
+
+Six chunks of scrap take milliseconds. Terrain voxels, caves or thousands of trees can stall a server for whole frames. **Parallel Luau** spreads work across CPU cores: put scripts under separate `Actor` instances, then call `task.desynchronize()` to run in parallel and `task.synchronize()` to return to serial<Cite id="rbx-parallel-luau" />. Scripts in the same actor still run one after another, so you need several actors.
+
+The rule that shapes the design: most reads are safe in parallel, but changing the shared world, such as parenting a part into Workspace, must happen in a serial phase. So compute the pile list in parallel (pure maths, like `generate`), then synchronize and create the parts. Roblox's own guide uses exactly this split for server-side procedural terrain, with workers receiving chunk messages through `Actor:SendMessage`<Cite id="rbx-parallel-luau" />.
+
+<Alternatives items={[
+  { name: "math.noise", what: "Built-in Perlin noise in the Luau standard library.", when: "Most Roblox terrain and placement. Fast and always available.", tradeoffs: "No seed parameter (offset the input instead), and exactly 0 at whole numbers.", link: "https://luau.org/library/" },
+  { name: "Hand-written value or simplex noise", what: "Your own noise on top of a seeded hash.", when: "You need true seeds, identical results outside Roblox (tests, tools), or a specific look.", tradeoffs: "More code, and slower than the built-in unless you are careful." },
+  { name: "Terrain voxels (WriteVoxels, FillBlock)", what: "Write noise-driven materials into Roblox Terrain.", when: "Hills, caves and water rather than separate props.", tradeoffs: "Terrain has its own memory and streaming costs; props still need parts or models.", link: "https://create.roblox.com/docs/scripting/multithreading" },
+  { name: "Hand-built in Studio", what: "Place everything yourself, maybe with a scatter plugin.", when: "Small, curated spaces where each spot matters, like Beacon Yard's lobby.", tradeoffs: "Every variation is manual work and lives in the place file." }
+]} />
+
+<Pro>
+
+Studios keep generators pure: seed and coordinates in, plain data out. The data step runs in unit tests outside Studio and in parallel actors, and only a thin serial layer creates instances. They also version the generator, because changing one constant reshuffles every saved world built from old seeds.
+
+</Pro>
+
+<Ask id="parallel-split" kind="mcq" skills={["procedural", "parallel"]} data={{
+  prompt: "In a parallel scrap generator, which step belongs after task.synchronize()?",
+  options: [
+    "Parenting the new pile parts into Workspace.Yard.ScrapField",
+    "Hashing each cell",
+    "Sampling value noise for the density",
+    "Building the list of pile positions"
+  ],
+  answer: 0,
+  why: [
+    "Putting parts into Workspace changes shared state, so it runs serially after task.synchronize().",
+    "Hashing is pure maths, so it can run in the parallel phase.",
+    "Sampling noise is pure maths, so it can run in the parallel phase.",
+    "Building a list of positions is pure data work, so it can run in the parallel phase."
+  ],
+  hint: "Which of these changes the shared world?",
+  explain: "Hashing, noise and building a list are pure maths and run in parallel. Putting parts into Workspace changes shared state, so it runs serially."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="procgen-tune" level={1} start="The scrap-map cell on this page" criteria={[
+  "You found a seed whose field leaves a clear path from the north gate (positive z) to the edge of the map",
+  "You changed the density threshold so roughly a third of the field is scrap",
+  "You can explain what dividing by 4 versus 8 does to the heaps"
+]} hints={[
+  "The gates are in the north wall, so look at the rows printed last.",
+  "Raise 0.55 to get less scrap, lower it to get more.",
+  "A larger divisor stretches the noise over more cells."
+]}>
+
+Tune the map: try seeds and the threshold until the field has a walkable path out of the gates.
+
+</Challenge>
+
+<Challenge id="procgen-stream" level={2} start="m06-drone-wrench with the scrap field built" criteria={[
+  "Only the chunks within 2 of any player exist on the server",
+  "Chunks that no player is near are destroyed after a few seconds",
+  "Walking away and back rebuilds an identical chunk"
+]} hints={[
+  "Keep a table of built chunks keyed by the chunk string, as in the chunks cell.",
+  "Check every second, not every frame.",
+  "Destroying and rebuilding is safe because generate has no hidden state."
+]}>
+
+Build chunks lazily around players instead of all at boot.
+
+</Challenge>
+
+<Ask id="boot-chunks" kind="number" skills={["procedural", "beacon-yard"]} data={{
+  prompt: "The build-along loops chunks -3 to 2 on both axes at boot. How many chunks is that?",
+  answer: 36,
+  unit: "chunks",
+  hint: "Count the values from -3 to 2, then square it.",
+  explain: "-3, -2, -1, 0, 1, 2 is six values per axis, so 6 x 6 = 36 chunks, covering -192 to 192 studs. The lazy version in level 2 builds far fewer while one player stands in the yard."
+}} />
+
+<Challenge id="procedural-generation" level={3} start="m14-ship" test="procedural-generation" criteria={[
+  "challenges/work/scrap_field.luau gives the same piles for the same seed and chunk, in any call order",
+  "Seeds 7 and 8 give different fields",
+  "No pile inside the square around the centre: a pile is rejected when both its x and z are within 52 studs of 0, so (40, 40) fails even though it is more than 52 studs away in a straight line",
+  "Every pile is inside its chunk, sizes are 1 to 8, there are at most 48 per chunk, and the field is not empty"
+]} hints={[
+  "Replace math.random with a hash of seed, cell and a salt per value.",
+  "Work in 8-stud cells: 64 // 8 = 8 cells per side.",
+  "Drop a pile when math.max(math.abs(x), math.abs(z)) < 52. This is a square, not a circle, so do not use the distance from the centre."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then make the stock generator pass. It uses `math.random` and ignores the yard. Run it from the command bar with `game.ServerScriptService.RunGameTests:Invoke("procedural-generation")`.
+
+</Challenge>
+
+<Ask id="determinism-test" kind="mcq" skills={["procedural", "testing"]} data={{
+  prompt: "The level 3 test generates chunk (2, -1), then two other chunks, then (2, -1) again. What bug does that catch?",
+  options: [
+    "Hidden state, such as math.random, that makes a chunk depend on what was generated before it",
+    "Piles inside the yard",
+    "A field that is too dense",
+    "A wrong chunk size"
+  ],
+  answer: 0,
+  why: [
+    "Generating the same chunk twice with others between catches hidden state such as math.random.",
+    "Piles inside the yard are caught by the keep-out square check, not by this one.",
+    "Density is checked by a separate test, and this one compares repeated chunks.",
+    "Chunk bounds are covered by another check, and this test compares the same chunk generated twice."
+  ],
+  hint: "A stateless function gives the same answer no matter what ran in between.",
+  explain: "If anything between the two calls can change the result, the generator has hidden state. Other checks cover the keep-out square, density and chunk bounds."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="streaming-stage-sets" stage="retire" />
+
+<Recap points={[
+  "A seed plus a stateless hash makes generation repeatable and order-independent; math.random keeps hidden state.",
+  "Noise (math.noise or value noise) gives clusters and gaps; scale the input, offset it by the seed, and avoid whole-number samples.",
+  "Chunks let you build only what is near players; compute in parallel actors, then create parts in a serial phase."
+]} analogies={["streaming-stage-sets"]} review={["why-hash", "noise-integer", "pad-chunk", "generation-vs-streaming", "parallel-split"]} next="m12-advanced/custom-character-controllers" />
+
+<Narration>
+
+Walk to the edge of Beacon Yard and look over the wall. There is nothing there. In this lesson you fill that empty field with heaps of scrap, without placing a single one by hand.
+
+That is procedural generation: you write the rules, and the rules place things. The yard already does a tiny version of this, when it puts six coin pads on a circle.
+
+A field needs three more ideas. The first is a seed. Instead of math dot random, which remembers what it did before, you use a hash: a function that turns a seed and a position into the same number every time. One number now describes the whole field.
+
+The second idea is noise. Plain randomness looks like static. Noise gives nearby points similar values, so scrap gathers in heaps with open ground between them. Luau has Perlin noise built in. You also wrote value noise yourself, and printed the field as a map, with the yard kept clear in the middle.
+
+The third idea is chunks. You split the field into squares of sixty-four studs and only build the squares near players. Because the hash has no memory, a chunk always comes out the same, whenever you build it.
+
+When generation gets heavy, Parallel Luau spreads the maths across cores. Compute in parallel, then synchronize before you put parts into the world.
+
+</Narration>
+
+</Step>

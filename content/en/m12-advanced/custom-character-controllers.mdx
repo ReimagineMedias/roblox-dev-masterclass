@@ -1,0 +1,509 @@
+---
+title: "Custom character controllers and physics"
+module: m12-advanced
+order: 3
+kind: concept
+minutes: 85
+prereqs:
+  - m3-client-server/security
+  - m4-gameplay/physics
+objectives:
+  - Explain who simulates a Roblox character by default and why that lets clients cheat movement
+  - Compare the Humanoid, ControllerManager physics controllers, the Character Controller Library and Server Authority
+  - Drive an object with mover constraints and see how network ownership decides whose input counts
+  - Write a server-side sanity check for reported movement, using Beacon Yard's real walk speeds
+summary: How characters really move on Roblox, from the Humanoid to physics controllers, the Character Controller Library and Server Authority, and how Beacon Yard checks moves on the server.
+milestone: m06-drone-wrench
+---
+
+<Step id="who-moves-you" title="Who moves your character?">
+
+Buy Speed in Beacon Yard's shop and you run at 24 studs a second instead of 16. The server makes that change, in `DataService`:
+
+<Source at="m06-drone-wrench" file="game/src/server/DataService.luau" start="function DataService.applySpeed" end="humanoid.WalkSpeed = if profile.speedOwned" />
+
+So the server sets the speed. But when you press W, your own device moves your character, frame by frame, and sends the result up. By default the <Term id="client">client</Term> simulates its own character: it holds the ball, in network-ownership terms<Cite id="rbx-network-ownership" />. That is why walking feels instant even on a slow connection, and it is the root of every speed hack.
+
+<Ask id="who-simulates" kind="mcq" skills={["controllers", "beacon-yard"]} data={{
+  prompt: "In stock Beacon Yard, a player with Speed walks across the yard. Which machine works out where their character is each frame?",
+  options: [
+    "That player's own device, which then replicates the position to the server",
+    "The server, which then tells the player's device",
+    "Every client, each on its own",
+    "Nobody; the Humanoid is a pre-recorded animation"
+  ],
+  answer: 0,
+  why: [
+    "By default the client owns its own character's physics and replicates the position to the server.",
+    "The server sets the WalkSpeed rule, but it does not compute the player's frame-by-frame movement.",
+    "Each client simulates only its own character, and it receives other players' positions from the server.",
+    "A Humanoid is simulated live by physics, and it is not a recording."
+  ],
+  hint: "The server set WalkSpeed. Who reads it while you hold W?",
+  explain: "The client owns its own character's physics by default. The server's WalkSpeed is the rule the client's Humanoid follows; the movement itself is computed on the player's device."
+}} />
+
+</Step>
+
+<Step id="the-humanoid" title="What the Humanoid does for you">
+
+<Concept title="The Humanoid">
+
+A `Humanoid` is the engine object that turns a model into a character<Cite id="rbx-humanoid" />. It reads input direction, walks, jumps, climbs ladders, swims, falls over and gets up, through a fixed set of states (`Enum.HumanoidStateType`). It also holds health, applies avatar clothing and accessories, and plays the default animations. You tune it with properties such as `WalkSpeed` and `JumpHeight`; you cannot change the state machine inside it.
+
+</Concept>
+
+For most games this is exactly right. Beacon Yard uses the stock Humanoid and changes only `WalkSpeed`. Teams leave the Humanoid when they need movement it cannot do (wall-running, momentum skating, a vehicle that is also a character), or when they need movement the server can verify.
+
+<Ask id="humanoid-or-not" kind="multi" skills={["controllers"]} data={{
+  prompt: "Which of these are good reasons to replace the default Humanoid movement?",
+  options: [
+    "A wall-run and slide system with momentum",
+    "A competitive shooter where speed hacks must be impossible, not just detected",
+    "A slightly faster walk for players who bought Speed",
+    "A hovering drone character that ignores gravity"
+  ],
+  answer: [0, 1, 3],
+  hint: "One of these is a single property on the Humanoid.",
+  explain: "Faster walking is WalkSpeed, which Beacon Yard already sets. Momentum movement, a non-walking character and server-verified movement are where custom controllers earn their cost."
+}} />
+
+</Step>
+
+<Step id="the-controller-breaks" title="The controller picture breaks">
+
+<Analogy id="client-controller" stage="use" />
+
+Players picture their device as a screen and a controller, with the game somewhere else. For their own character, that picture is wrong. Answer before you open the breakdown.
+
+<Analogy id="client-controller" stage="break" />
+
+<Ask id="walkspeed-exploit" kind="mcq" skills={["controllers", "security"]} data={{
+  prompt: "An exploiter sets their own Humanoid's WalkSpeed to 100 on their client in stock Beacon Yard. What do other players see?",
+  options: [
+    "The exploiter running at 100, because their device simulates their character and its position replicates",
+    "Nothing changes, because the server's WalkSpeed is 16",
+    "The exploiter is kicked automatically",
+    "Only the exploiter sees themselves move fast"
+  ],
+  answer: 0,
+  why: [
+    "The device simulates its own character and the position replicates, so others see the exploiter at 100.",
+    "The server's property still says 16, but the position it receives from the client is what everyone sees.",
+    "Nothing in stock Beacon Yard checks movement, so no automatic kick happens.",
+    "The movement is computed on the exploiter's device and replicates, so other players see it as well."
+  ],
+  hint: "The property change stays on the client. The position it produces does not.",
+  explain: "The server's WalkSpeed property still says 16, but the client computes the position and the server accepts it. Unless something checks movement on the server, everyone sees the fast character."
+}} />
+
+</Step>
+
+<Step id="what-the-server-checks" title="What Beacon Yard checks instead">
+
+Beacon Yard never trusts a position for anything that pays out. A coin pays only when the server measures the character close enough, whatever the client says about touching it:
+
+<Source file="game/src/server/CoinService.luau" at="m14-ship" start="-- A touch is only a hint." end="if (rootPart.Position - coin.Position).Magnitude > 12 then" />
+
+That stops "collect every coin from across the map". It does not stop a fast runner from reaching coins sooner. To catch that, the server has to look at movement itself: sample each root part's position, and ask whether the distance since the last sample was possible at that player's speed. Before pressing Run, predict which of the four cases below returns `false`, and notice why the fourth case is a false positive.
+
+<Run id="move-check" env="roblox-lite" expect={`walked 16 studs in 1 s: true
+moved 24 studs in 1 s, no upgrade: false
+moved 24 studs in 1 s, Speed owned: true
+fell 60 studs in 1 s: false`}>
+
+```luau
+-- Beacon Yard's speeds, from Config.luau
+local WALK_SPEED, BOOST_SPEED = 16, 24
+
+-- A first try at a server-side move check: no further than walkSpeed * dt.
+local function isPlausible(fromPos: Vector3, toPos: Vector3, dt: number, walkSpeed: number): boolean
+	return (toPos - fromPos).Magnitude <= walkSpeed * dt
+end
+
+local spawnPad = Vector3.new(-30, 3, 0)
+local east = Vector3.new(1, 0, 0)
+print("walked 16 studs in 1 s:", isPlausible(spawnPad, spawnPad + east * 16, 1, WALK_SPEED))
+print("moved 24 studs in 1 s, no upgrade:", isPlausible(spawnPad, spawnPad + east * 24, 1, WALK_SPEED))
+print("moved 24 studs in 1 s, Speed owned:", isPlausible(spawnPad, spawnPad + east * 24, 1, BOOST_SPEED))
+print("fell 60 studs in 1 s:", isPlausible(spawnPad + Vector3.new(0, 60, 0), spawnPad, 1, WALK_SPEED))
+```
+
+</Run>
+
+<Ask id="fall-false-positive" kind="mcq" skills={["controllers", "beacon-yard"]} data={{
+  prompt: "The last line prints false for an honest player falling off a crate. What is wrong with the check?",
+  options: [
+    "It measures the full 3D distance, so falling counts as running; only horizontal distance should be limited",
+    "WALK_SPEED is too low",
+    "The fall should have used BOOST_SPEED",
+    "Vector3 subtraction is not allowed on the server"
+  ],
+  answer: 0,
+  why: [
+    "The check measures full 3D distance, so a fall counts as running, and only horizontal distance should be limited.",
+    "Raising WALK_SPEED would only let the fall through at a higher limit, and falling is not a speed problem.",
+    "BOOST_SPEED is only a different limit, and a fall would still count as running.",
+    "Subtracting Vector3 values works on the server the same as on the client."
+  ],
+  hint: "Which axis did the 60 studs happen on?",
+  explain: "Gravity is not the player's choice. Compare only X and Z, add a tolerance and a little slack for lag, and reject NaN or infinite positions. That is the level 3 challenge."
+}} />
+
+</Step>
+
+<Step id="physics-controllers" title="Physics controllers: ControllerManager">
+
+Under the Humanoid, Roblox has a lower-level, scriptable system. A `ControllerManager` drives a character's root part with physics, and you give it controllers for each kind of movement: `GroundController`, `AirController`, `ClimbController` and `SwimController`<Cite id="rbx-controller-manager" />. **Sensors** (`ControllerPartSensor`) report the floor or a climbable surface under the character. Your script picks the active controller and sets `MovingDirection` and `FacingDirection`; the controllers apply forces to reach them.
+
+Because the movement is ordinary physics, it interacts properly with moving platforms, slopes and pushes, and you can tune acceleration and friction per controller. The cost: you write the state logic the Humanoid used to give you, and you test it on every device.
+
+<Ask id="controller-roles" kind="match" skills={["controllers"]} data={{
+  prompt: "Match each piece to its job.",
+  pairs: [
+    ["ControllerManager", "Owns the root part and switches between controllers"],
+    ["GroundController", "Walking and running on a floor"],
+    ["ControllerPartSensor", "Reports the surface under or in front of the character"],
+    ["MovingDirection", "The direction your script asks the character to move"]
+  ],
+  hint: "One piece senses, one decides, one moves on floors, and one is just a value you set.",
+  explain: "The manager holds the controllers and the root part, sensors find surfaces, each controller handles one kind of movement, and MovingDirection is your input."
+}} />
+
+</Step>
+
+<Step id="ccl" title="The Character Controller Library">
+
+In April 2026 Roblox released the <Term id="character-controller-library">Character Controller Library</Term> (CCL) for live games: a Luau implementation of character movement, built on `ControllerManager`, that you switch on in **Avatar Settings > Movement** instead of the legacy Humanoid movement<Cite id="devforum-ccl-release" />. Movement is a set of **abilities** (running, jumping, climbing) that declare when they start and what they block, coordinated through labels<Cite id="rbx-ccl" />.
+
+Three cautions, checked on 2026-11-25. The docs page now opens with a beta notice, "The CCL is currently in beta", and asks you to turn on the **AvatarAbilities Character Controller Library** beta feature first, even though the April post called the library a full release<Cite id="rbx-ccl" />. The custom abilities API arrived as a Studio beta, and its 5 November 2026 update renamed functions and fields, so code written against older posts breaks<Cite id="devforum-ccl-beta" />. And ability callbacks run in both a predicted client simulation and the authoritative server simulation, so they must be deterministic.
+
+<Shot id="avatar-settings-ccl" src="/media/custom-character-controllers/avatar-settings-ccl.webp" app="studio" hotspots="/media/custom-character-controllers/avatar-settings-ccl.hotspots.json" tour alt="Roblox Studio's Avatar Settings window on the Movement tab, with Character Controller Library selected and the list of default abilities checked.">
+Avatar Settings, Movement tab. The pins mark the Humanoid or Character Controller Library choice and the default abilities.
+</Shot>
+
+<Ask id="ccl-status" kind="mcq" skills={["controllers"]} data={{
+  prompt: "A teammate pastes a custom CCL ability from a forum post written in September 2026, and it errors. What is the most likely reason?",
+  options: [
+    "The custom abilities API is a Studio beta and was renamed in November 2026",
+    "The CCL only works in Studio, never in live games",
+    "CCL abilities must be LocalScripts",
+    "The CCL was removed"
+  ],
+  answer: 0,
+  why: [
+    "The custom abilities API is a Studio beta whose names changed in November 2026, so older posts break.",
+    "The library went live in April 2026, so a September post would not fail for that reason; the renamed beta API is the likelier cause.",
+    "A CCL ability is not required to be a LocalScript, and the failure comes from changed names.",
+    "The library still exists, and renamed beta names are the likelier cause of an error."
+  ],
+  hint: "Which part of the CCL changed most recently?",
+  explain: "The custom abilities API is a beta whose names changed (for example Config became Configuration), and the docs page now marks the whole CCL as beta, so check the date of anything you copy."
+}} />
+
+</Step>
+
+<Step id="constraints" title="Moving with constraints">
+
+You do not need a character to learn the physics underneath. **Mover constraints** push parts toward a goal: `LinearVelocity` holds a velocity, `AlignOrientation` turns a part toward an orientation<Cite id="rbx-mover-constraints" />. A yard cart is a good test bed, and it shows exactly how ownership decides whose input counts.
+
+<BuildAlong from="m06-drone-wrench" files={[]}>
+
+<Do expect="A 4 x 2 x 6 unanchored part sits on the baseplate of a new test place.">
+
+In a new Baseplate place (not the Beacon Yard project), add a part named `Cart`, size 4, 2, 6, unanchored, with an `Attachment` at its centre.
+
+</Do>
+
+<Do expect="In Play, the cart holds still on flat ground and turns to face -Z (the front of CFrame.identity).">
+
+Add a `LinearVelocity` (`Attachment0` = the attachment, `VelocityConstraintMode` **Vector**, `RelativeTo` **World**, `VectorVelocity` `0, 0, 0`) and an `AlignOrientation` (`Attachment0` = the attachment, `Mode` **OneAttachment**, `Responsiveness` 20).
+
+</Do>
+
+<Do expect="On Play, holding W in the client moves the cart, and a second player in a two-player test sees it move.">
+
+Add a server `Script` that calls `Cart:SetNetworkOwner(player)` for the first player who joins, and a `LocalScript` that sets `VectorVelocity` from the keys every frame.
+
+</Do>
+
+<Do expect="Holding W now does nothing: the client's change to VectorVelocity never reaches the server, which owns the cart.">
+
+Change the server script to `Cart:SetNetworkOwner(nil)` and play again.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="cart-owner" kind="mcq" skills={["controllers", "physics"]} data={{
+  prompt: "To drive a server-owned cart from player input, what do you send to the server?",
+  options: [
+    "The input (throttle and steering) through a remote, and the server sets VectorVelocity after checking it",
+    "The cart's new position, which the server copies",
+    "Nothing; LinearVelocity replicates from clients",
+    "The player's WalkSpeed"
+  ],
+  answer: 0,
+  why: [
+    "The client sends input only, and the server validates it before it sets the velocity.",
+    "Copying a client's position would let a player teleport the cart anywhere.",
+    "With server ownership only server-side changes move the cart, so a client velocity change does not replicate.",
+    "WalkSpeed belongs to the character and has nothing to do with driving a cart."
+  ],
+  hint: "Beacon Yard's wrench already works this way: the client asks, the server decides.",
+  explain: "With server ownership, only server-side changes move the cart. Send input, validate it, apply it on the server. The cost is input lag, which is what client ownership or Server Authority's prediction hides."
+}} />
+
+</Step>
+
+<Step id="server-authority" title="Server Authority: prediction and rollback">
+
+In July 2026 Roblox released <Term id="server-authority">Server Authority</Term> to every creator<Cite id="devforum-server-authority" />. With `Workspace.AuthorityMode` set to **Server**, the server runs the real simulation and clients send only their inputs. Each client **predicts** a few frames ahead so input still feels instant, then **rolls back and resimulates** when the server's state disagrees<Cite id="rbx-server-authority" />. Setting the mode turns on what it needs: next-generation replication, the Input Action System, deferred signals, fixed-step simulation and streaming.
+
+Your movement code goes in functions bound with `RunService:BindToSimulation()` in a module both sides run, reading `time()`, which rewinds during resimulation. `tick()` and `os.time()` do not rewind, so they cannot drive simulated state. This step introduces how custom controllers plug into Server Authority; Module 13's <XRef to="m13-engineering-at-scale/server-authority" /> teaches prediction, lag rewind and misprediction recovery in full depth with an interactive simulator.
+
+<Alternatives items={[
+  { name: "Humanoid (default)", what: "Engine character with a fixed state machine.", when: "Most games, including Beacon Yard. Tune WalkSpeed and JumpHeight, check what matters on the server.", tradeoffs: "Client-simulated; custom movement means fighting the state machine." },
+  { name: "ControllerManager", what: "Physics controllers you drive from Luau.", when: "Custom movement that should still be physical: slopes, platforms, momentum.", tradeoffs: "You write the state logic and test it everywhere.", link: "https://create.roblox.com/docs/reference/engine/classes/ControllerManager" },
+  { name: "Character Controller Library", what: "Roblox's Luau character built on ControllerManager, with abilities.", when: "New games that want Humanoid-like defaults plus custom abilities, and that plan for Server Authority.", tradeoffs: "Its docs page carries a beta notice, and the custom abilities API still renames things.", link: "https://create.roblox.com/docs/characters/character-controller-library" },
+  { name: "Server Authority", what: "Engine netcode: server-run simulation with client prediction and rollback.", when: "Competitive games where movement cheats must be impossible.", tradeoffs: "Deterministic code, extra setup, and visible corrections when prediction misses.", link: "https://create.roblox.com/docs/projects/server-authority" },
+  { name: "Chickynoid", what: "Community server-authoritative character controller, MIT.", when: "Older competitive projects built before Server Authority existed.", tradeoffs: "Its repository's last push was in May 2024; prefer the engine feature for new work.", link: "https://github.com/easy-games/chickynoid" }
+]} />
+
+<Ask id="sim-time" kind="mcq" skills={["controllers"]} data={{
+  prompt: "Inside a function bound with BindToSimulation, which clock should drive a moving platform?",
+  options: ["time()", "os.time()", "tick()", "os.clock()"],
+  answer: 0,
+  why: [
+    "time() is the fixed-step simulation time shared by client and server, and it rewinds during resimulation.",
+    "os.time() reads the wall clock in whole seconds, so it does not follow a rollback.",
+    "tick() reads the local device clock, so it does not rewind with the simulation.",
+    "os.clock() measures local processor time, and it is not tied to simulation steps."
+  ],
+  hint: "During a rollback the simulation replays old frames. Which clock replays with it?",
+  explain: "With AuthorityMode Server, time() is fixed-step simulation time shared by client and server, and it rewinds during resimulation. The others read the local device clock."
+}} />
+
+</Step>
+
+<Step id="authority-cart" title="Try it: the cart under Server Authority">
+
+Back to the yard cart. With plain server ownership, the client's key press had to travel to the server before the cart moved. Under Server Authority the cart stays server-owned, input travels as an **input action**, and the client can predict the result. The docs set three rules for this: input that affects the simulation goes through the Input Action System, an `InputContext` must sit under a `Player`, and movement code runs in a function bound with `RunService:BindToSimulation()` in a module both sides run<Cite id="rbx-server-authority" />.
+
+```luau
+-- ModuleScript CartSim in ReplicatedStorage. Both sides run it.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local CartSim = {}
+
+local function anyoneDriving(): boolean
+	for _, player in Players:GetPlayers() do
+		local inputs = player:FindFirstChild("Inputs")
+		local context = inputs and inputs:FindFirstChild("CartContext")
+		local drive = context and context:FindFirstChild("Drive")
+		if drive and drive:GetState() == true then
+			return true
+		end
+	end
+	return false
+end
+
+function CartSim.Initialize()
+	local cart = workspace:WaitForChild("Cart")
+	local velocity = cart:WaitForChild("LinearVelocity") :: LinearVelocity
+	RunService:BindToSimulation(function()
+		velocity.VectorVelocity = if anyoneDriving() then Vector3.new(0, 0, -16) else Vector3.zero
+	end)
+end
+
+return CartSim
+```
+
+Inside the bound function only properties and methods marked **Simulation Access** may be used. `LinearVelocity.VectorVelocity`, `FindFirstChild` and `InputAction:GetState()` all are. Prediction can be forced per instance from the client with `RunService:SetPredictionMode()`.
+
+<BuildAlong from="m06-drone-wrench" files={[]}>
+
+<Do expect="A copy of the cart place is open. Workspace.AuthorityMode reads Server, and NextGenerationReplication, PlayerScriptsUseInputActionSystem, SignalBehavior Deferred, UseFixedSimulation and StreamingEnabled are set with it.">
+
+Save your cart place under a new name, delete its network-owner Script and its LocalScript, and set **Workspace > AuthorityMode** to **Server**.
+
+</Do>
+
+<Do expect="ReplicatedStorage holds a folder Inputs with an InputContext CartContext, an InputAction Drive of Type Bool, and an InputBinding with KeyCode W under it.">
+
+Build the input: a Folder `Inputs` in ReplicatedStorage, an `InputContext` named `CartContext` inside it, an `InputAction` named `Drive` (Type **Bool**) inside that, and an `InputBinding` with **KeyCode** `W` inside the action.
+
+</Do>
+
+<Do expect="Each player who joins gets a copy of Inputs under their Player object.">
+
+Add the docs' `InputSetup` Script to ServerScriptService: it clones `ReplicatedStorage.Inputs` into every player on `PlayerAdded`, and into players already in the game.
+
+</Do>
+
+<Do expect="Holding W drives the cart forward and releasing it stops the cart, while the cart stays owned by the server.">
+
+Add the `CartSim` module above to ReplicatedStorage, then a Script in ServerScriptService and a LocalScript in StarterPlayerScripts that each run `require(game.ReplicatedStorage.CartSim).Initialize()`. Press Play.
+
+</Do>
+
+<Do expect="With prediction On the cart answers W at once and sometimes snaps when the server corrects it. With prediction Off it starts and stops a moment after the key, by about the round trip.">
+
+Apply the **Bad Connection (3G)** network preset from <XRef to="m10-testing-performance/mobile-budgets" />. Add a LocalScript that calls `game:GetService("RunService"):SetPredictionMode(workspace:WaitForChild("Cart"), Enum.PredictionMode.On)`, drive, then change `On` to `Off` and drive again.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="prediction-off" kind="predict" skills={["controllers", "client-server"]} data={{
+  prompt: "Under Server Authority with 3G lag, you set the cart's prediction mode to Off and hold W. What do you see?",
+  options: [
+    "The cart starts a moment late, because your client waits for the server's state instead of predicting it",
+    "The cart never moves, because only predicted instances read input",
+    "The cart moves at once, exactly as with prediction On",
+    "The cart moves, but only on your screen"
+  ],
+  answer: 0,
+  why: [
+    "Without prediction the client shows only the authoritative state, so it pays the trip to the server and back before the cart moves.",
+    "The server still reads your input action and moves the cart; prediction only changes when your client shows it.",
+    "Instant response is what prediction buys, so turning it off brings the delay back.",
+    "The server moves the real cart, so every player sees it move."
+  ],
+  hint: "Prediction changes what the client shows, not what the server decides.",
+  explain: "The server simulates the cart either way. Prediction lets your client run the same bound function ahead of time, so input feels instant, at the cost of an occasional correction."
+}} />
+
+</Step>
+
+<Step id="pro-choice" title="How studios choose">
+
+<Pro>
+
+Studios do not start with a custom controller. They ship on the Humanoid with server-side checks on everything that pays out, as Beacon Yard does, and log suspicious movement for a while before acting on it. They move to Server Authority or a custom controller when the design needs it (competitive movement, vehicles, unusual bodies), and they budget time for mobile testing and for the corrections players will see on bad connections.
+
+</Pro>
+
+<Ask id="punish-once" kind="mcq" skills={["controllers", "security"]} data={{
+  prompt: "Your Beacon Yard move check fails once for a player on a mobile connection. What should the server do?",
+  options: [
+    "Note it, and act only if it keeps failing over several samples in a row",
+    "Kick them immediately",
+    "Ban the account",
+    "Set their WalkSpeed to 0 for the rest of the session"
+  ],
+  answer: 0,
+  why: [
+    "A single failure is often lag, so the server notes it and acts only if it repeats over several samples.",
+    "One lag spike would get an honest mobile player kicked, which is unfair.",
+    "A ban on one failed check is far too harsh for what is likely lag.",
+    "Freezing a player on one failure punishes honest players on weak networks."
+  ],
+  hint: "Lag spikes produce single bursts of movement from honest players.",
+  explain: "A single failure is often lag. Pull the player back or flag them after repeated failures; punishing on one sample hits honest players on weak networks."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="ccl-try" level={1} start="A new Baseplate place in Studio" criteria={[
+  "Avatar Settings is switched to the Character Controller Library",
+  "You played and compared walking, jumping and climbing a truss with the legacy Humanoid",
+  "You listed one difference you noticed and one ability you could turn off"
+]} hints={[
+  "Avatar tab, then Avatar Settings, then the Movement tab.",
+  "Play once with each setting and use the same truss.",
+  "The abilities list has a checkbox for each default ability."
+]}>
+
+Try the Character Controller Library in a scratch place. Do not switch Beacon Yard itself.
+
+</Challenge>
+
+<Challenge id="yard-cart" level={2} start="The cart from the build-along" criteria={[
+  "The server owns the cart",
+  "A LocalScript sends throttle and steering through a RemoteEvent at most 20 times a second",
+  "The server ignores any value that is not a finite number (NaN, infinity or a non-number), then clamps both to -1 to 1 before it sets VectorVelocity and the AlignOrientation goal",
+  "A forged throttle of 50 moves the cart no faster than a throttle of 1, and a forged NaN leaves the cart as it was"
+]} hints={[
+  "Send numbers, not positions or velocities.",
+  "Check typeof(value) == \"number\" and value == value and math.abs(value) ~= math.huge first. math.clamp(0/0, -1, 1) is still NaN, so clamping alone does not clean it.",
+  "Then math.clamp(throttle, -1, 1) on the server.",
+  "Test the forgery from the client command bar by firing the remote with 50, then with 0/0."
+]}>
+
+Turn the cart into a server-owned vehicle that trusts only validated, clamped input: finite numbers first, then the clamp.
+
+</Challenge>
+
+<Ask id="boost-number" kind="number" skills={["controllers", "beacon-yard"]} data={{
+  prompt: "In the move check, which walkSpeed should the server pass for a player whose profile has speedOwned = true? Give the Config value.",
+  answer: 24,
+  unit: "studs per second",
+  hint: "DataService.applySpeed picks between two Config values.",
+  explain: "Config.BOOST_SPEED is 24 and Config.WALK_SPEED is 16. Use the same choice applySpeed makes, or honest Speed owners fail the check."
+}} />
+
+<Challenge id="custom-character-controllers" level={3} start="m14-ship" test="custom-character-controllers" criteria={[
+  "challenges/work/move_check.luau measures horizontal distance only",
+  "It allows walkSpeed * dt * 1.25 plus 2 studs of slack",
+  "It rejects NaN and infinite positions",
+  "The custom-character-controllers challenge prints TEST PASS for all eight checks"
+]} hints={[
+  "Build a Vector3 from the X and Z differences with Y set to 0.",
+  "A value is NaN when it is not equal to itself.",
+  "math.huge and -math.huge are the infinities."
+]}>
+
+Start from the `m14-ship` tag in the game repo, then fix the stock move check so an honest fall and a little jitter pass while speed hacks and teleports fail. The test uses `Config.WALK_SPEED` and `Config.BOOST_SPEED`. Run it with `game.ServerScriptService.RunGameTests:Invoke("custom-character-controllers")`.
+
+</Challenge>
+
+<Ask id="check-limits" kind="mcq" skills={["controllers", "security"]} data={{
+  prompt: "Once the move check passes, which cheat can it still miss?",
+  options: [
+    "Moving at exactly the allowed speed, but in a route through walls",
+    "Running at 100 studs a second",
+    "Teleporting across the yard",
+    "Sending a NaN position"
+  ],
+  answer: 0,
+  why: [
+    "Distance over time passes a legal speed, so walking through walls at that speed slips past it.",
+    "Running at 100 studs a second is exactly what the distance check catches.",
+    "A teleport covers a huge distance in one sample, so the check catches it.",
+    "A NaN position is rejected by the check, which is one of its listed jobs."
+  ],
+  hint: "The check only looks at how far, not at what is in the way.",
+  explain: "Distance over time catches speed and teleports. Walking through walls at legal speed needs a different check, such as a raycast between samples, or Server Authority."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="client-controller" stage="retire" />
+
+<Recap points={[
+  "By default each client simulates its own character, so movement feels instant and can be cheated; Beacon Yard checks what pays out on the server.",
+  "Humanoid, ControllerManager, the Character Controller Library (its docs marked beta, custom abilities renamed in November) and Server Authority are steps from engine-made to fully server-verified movement.",
+  "Mover constraints plus network ownership decide whose input moves a part; send input, not positions, to anything the server owns."
+]} analogies={["client-controller"]} review={["who-simulates", "walkspeed-exploit", "fall-false-positive", "sim-time", "cart-owner"]} next="m12-advanced/open-cloud-automation" />
+
+<Narration>
+
+When you buy Speed in Beacon Yard, the server sets your walk speed to twenty-four. But when you press W, it is your own device that moves your character, frame by frame, and tells the server where you ended up. That is why walking feels instant. It is also why speed hacks exist.
+
+The default character is the Humanoid. It walks, jumps, climbs and swims through a fixed set of states, and for most games, including Beacon Yard, it is the right choice. Beacon Yard simply refuses to trust positions for anything that pays: a coin only pays if the server measures you within twelve studs.
+
+Underneath the Humanoid sits a scriptable layer. A ControllerManager drives a character with physics, using controllers for the ground, the air, climbing and swimming. In twenty twenty-six Roblox built the Character Controller Library on top of it, a Luau character made of abilities. The library runs in live games, but its custom abilities API is still a beta, and it was renamed in November, so check the date of anything you copy.
+
+Then there is Server Authority. The server runs the real simulation, clients only send input, and each client predicts ahead and rolls back when it guessed wrong. Movement cheats stop working, at the cost of deterministic code and the occasional visible correction.
+
+Your challenge is the simple version: a server check that asks whether a move was even possible.
+
+</Narration>
+
+</Step>

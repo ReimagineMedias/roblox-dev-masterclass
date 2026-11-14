@@ -1,0 +1,101 @@
+{
+  "glossary": [
+    {
+      "id": "controller-manager",
+      "term": "ControllerManager",
+      "short": "An engine object that moves a character's root part with physics controllers you choose from Luau.",
+      "thinkOfItAs": "A gearbox: you pick the gear (ground, air, climb, swim) and the direction; it applies the force.",
+      "body": "A ControllerManager owns a RootPart and a set of controllers (GroundController, AirController, ClimbController, SwimController). Sensors such as ControllerPartSensor report the floor or a climbable surface. Your script sets ActiveController, MovingDirection and FacingDirection. The Character Controller Library is built on it.",
+      "related": [
+        "character-controller-library",
+        "server-authority"
+      ],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/ControllerManager"
+    },
+    {
+      "id": "character-controller-library",
+      "term": "Character Controller Library",
+      "short": "Roblox's Luau character movement built from abilities on top of ControllerManager.",
+      "thinkOfItAs": "The Humanoid's state machine, taken apart into pieces you can read and replace.",
+      "body": "Released for live games in April 2026 and enabled in Avatar Settings > Movement. Movement is a set of abilities (running, jumping, climbing) with start conditions, labels and conflict rules. The custom abilities API was still a Studio beta on 2026-11-13, and its November 2026 update renamed several functions and fields.",
+      "related": [
+        "controller-manager",
+        "server-authority"
+      ],
+      "docs": "https://create.roblox.com/docs/characters/character-controller-library"
+    },
+    {
+      "id": "server-authority",
+      "term": "Server Authority",
+      "short": "Engine netcode where the server runs the real simulation and clients predict and roll back.",
+      "thinkOfItAs": "The referee plays the match; your controller only sends button presses, and your screen guesses ahead.",
+      "analogy": "server-referee",
+      "body": "Released to all creators in July 2026. Set Workspace.AuthorityMode to Server. Clients send inputs and predict a few frames ahead; when the server's state differs, the client rolls back and resimulates. Core logic goes in RunService:BindToSimulation callbacks and uses time(), which rewinds during resimulation.",
+      "related": [
+        "controller-manager",
+        "character-controller-library",
+        "server",
+        "client"
+      ],
+      "docs": "https://create.roblox.com/docs/projects/server-authority"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-controller-manager",
+      "title": "ControllerManager class",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/ControllerManager",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-ccl",
+      "title": "Character Controller Library",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/characters/character-controller-library",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "devforum-ccl-release",
+      "title": "[Full Release] The Future of Character Movement: Character Controller Library",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/full-release-the-future-of-character-movement-character-controller-library/4565267",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "devforum-ccl-beta",
+      "title": "[Studio Beta] Expanding the Character Controller Library: New Default Abilities & Custom Abilities API",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/studio-beta-expanding-the-character-controller-library-new-default-abilities-custom-abilities-api/4863739",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-mover-constraints",
+      "title": "Mover constraints",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/physics/mover-constraints",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "rbx-server-authority",
+      "title": "Server authority model",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/server-authority",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "devforum-server-authority",
+      "title": "[Full Release] Ship Fair And Competitive Games with Server Authority",
+      "publisher": "Roblox Developer Forum",
+      "url": "https://devforum.roblox.com/t/full-release-ship-fair-and-competitive-games-with-server-authority/4727993",
+      "accessed": "2026-11-13"
+    },
+    {
+      "id": "chickynoid",
+      "title": "easy-games/chickynoid",
+      "publisher": "GitHub",
+      "url": "https://github.com/easy-games/chickynoid",
+      "accessed": "2026-11-13"
+    }
+  ]
+}

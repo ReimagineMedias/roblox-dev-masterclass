@@ -1,0 +1,62 @@
+{
+  "glossary": [
+    {
+      "id": "procedural-generation",
+      "term": "Procedural generation",
+      "short": "Content placed by rules and numbers in code, instead of by hand.",
+      "thinkOfItAs": "A recipe for a level rather than the level itself.",
+      "body": "A generator turns a seed and a position into content: which pile goes where, how big, what material. Beacon Yard's pad ring is a tiny example. Good generators are pure (same inputs, same output), so they can be tested, chunked and run in parallel.",
+      "related": ["seed", "perlin-noise", "chunk"],
+      "docs": "https://create.roblox.com/docs/scripting/multithreading"
+    },
+    {
+      "id": "seed",
+      "term": "Seed",
+      "short": "The number that picks one world out of all the worlds a generator can make.",
+      "thinkOfItAs": "The page number in a book of random numbers.",
+      "body": "Feed the same seed to a stateless hash or noise function and you get the same output every time, on every server. Store or share the seed instead of every generated object. Roblox's Random.new(seed) is seeded too, but it keeps state between calls, so call order matters.",
+      "related": ["procedural-generation", "perlin-noise"],
+      "docs": "https://create.roblox.com/docs/reference/engine/datatypes/Random"
+    },
+    {
+      "id": "perlin-noise",
+      "term": "Perlin noise",
+      "short": "Smooth random values where nearby points are similar; math.noise in Luau.",
+      "thinkOfItAs": "Rolling hills instead of TV static.",
+      "body": "math.noise(x, y, z) returns 3D Perlin noise between -1 and 1. It is 0 at whole-number inputs, so positions are divided by a scale first. It has no seed parameter; offset the inputs by a seed-derived number instead. Value noise and simplex noise are common hand-written alternatives.",
+      "related": ["seed", "procedural-generation"],
+      "docs": "https://luau.org/library"
+    },
+    {
+      "id": "chunk",
+      "term": "Chunk",
+      "short": "A fixed square of a generated world that is built and removed as one unit.",
+      "thinkOfItAs": "One square of a tiled floor, laid only where people walk.",
+      "body": "Chunk coordinates come from floor division of a position by the chunk size (x // 64). Because a pure generator gives the same chunk whenever it is asked, a server can build chunks near players, destroy distant ones and rebuild them later identically.",
+      "related": ["procedural-generation", "seed"]
+    }
+  ],
+  "analogies": [
+    {
+      "id": "streaming-stage-sets",
+      "concept": "Building the world near the player (chunks and StreamingEnabled)",
+      "says": "Stage sets built as you walk",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The stage crew building the next set ahead of you", "real": "The server generating chunks near players" },
+        { "analogy": "Striking a set nobody is on", "real": "Destroying chunks far from every player" },
+        { "analogy": "The set drawings", "real": "The seed and generator, which rebuild an identical chunk" }
+      ],
+      "breaksWhen": "There are two crews. Your generator decides what exists on the server; StreamingEnabled separately decides which of it each client has received, so a piece can exist on the server and still be missing on a client",
+      "trueModel": "Chunked generation is your code creating instances on the server near players. StreamingEnabled is the engine sending only nearby instances to each client. Client code must handle parts that are not streamed in yet, whatever created them."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-math-library", "title": "math library (math.noise)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/libraries/math", "accessed": "2026-11-13" },
+    { "id": "rbx-random", "title": "Random data type", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/datatypes/Random", "accessed": "2026-11-13" },
+    { "id": "rbx-parallel-luau", "title": "Parallel Luau", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/scripting/multithreading", "accessed": "2026-11-13" },
+    { "id": "rbx-actor", "title": "Actor class", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/reference/engine/classes/Actor", "accessed": "2026-11-13" },
+    { "id": "rbx-streaming", "title": "Instance streaming", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/workspace/streaming", "accessed": "2026-11-13" },
+    { "id": "redblob-terrain-from-noise", "title": "Making maps with noise functions", "publisher": "Red Blob Games", "url": "https://www.redblobgames.com/maps/terrain-from-noise/", "accessed": "2026-11-13" }
+  ]
+}

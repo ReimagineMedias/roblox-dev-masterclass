@@ -1,0 +1,177 @@
+{
+  "glossary": [
+    {
+      "id": "ugc",
+      "term": "UGC (user-generated content)",
+      "short": "Avatar items made by creators outside Roblox and sold on the Marketplace or inside games.",
+      "thinkOfItAs": "Merchandise an independent maker sells through Roblox's shop.",
+      "body": "UGC usually means avatar items: rigid accessories such as hats, layered clothing such as jackets, bodies, heads and emotes. Uploading needs ID verification and an upload fee; putting an item on sale also needs 2-step verification, a publishing advance and a Roblox Plus or Premium membership.",
+      "related": ["layered-clothing", "cage-mesh", "accessory-fitting-tool"],
+      "docs": "https://create.roblox.com/docs/marketplace/marketplace-policy"
+    },
+    {
+      "id": "layered-clothing",
+      "term": "Layered clothing",
+      "short": "Avatar items that stretch over the body and over other clothing, driven by cages and an R15 rig.",
+      "thinkOfItAs": "A garment that refits itself to whoever puts it on.",
+      "body": "A layered accessory is one mesh weighted to the R15 armature, plus an inner and an outer cage. In Studio a WrapLayer inside the item's Handle does the fitting at run time. Rigid accessories, by contrast, keep their shape and sit on one attachment point.",
+      "related": ["cage-mesh", "ugc"],
+      "docs": "https://create.roblox.com/docs/avatar/layered-accessories"
+    },
+    {
+      "id": "cage-mesh",
+      "term": "Cage mesh",
+      "short": "A hidden mesh that defines the inner or outer surface of a layered item.",
+      "thinkOfItAs": "The dummy a garment was fitted on, and the shape the next garment sees.",
+      "analogy": "cage-tailors-dummy",
+      "body": "The inner cage (named with _InnerCage) is the surface the item wraps onto. The outer cage (_OuterCage) is the surface the next layer wraps onto. Cages come from Roblox's templates; you move the outer cage outward to cover your mesh and never delete vertices or change UVs, because cages are matched point by point.",
+      "related": ["layered-clothing"],
+      "docs": "https://create.roblox.com/docs/avatar/layered-accessories/specifications"
+    },
+    {
+      "id": "accessory-fitting-tool",
+      "term": "Accessory Fitting Tool",
+      "short": "Studio's tool that tests a model as an accessory and generates the Accessory object.",
+      "thinkOfItAs": "A fitting room with a rack of bodies, clothes and animations.",
+      "body": "Opened from the Avatar tab. You pick the model, choose Clothing (layered) or Accessory (rigid), the type and the body scale, then preview it on different bodies, with other clothing and during animations. It lets you adjust cages or placement and then builds the Accessory hierarchy with the right AccessoryType and attachment.",
+      "related": ["layered-clothing", "ugc"],
+      "docs": "https://create.roblox.com/docs/avatar/accessory-fitting-tool"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "cage-tailors-dummy",
+      "concept": "Cage meshes on layered clothing",
+      "says": "The tailor's dummy in the yard workshop",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The dummy the vest was pinned on", "real": "The inner cage: the body shape the item was fitted to" },
+        { "analogy": "The vest's own outside, where a coat will rest", "real": "The outer cage: what the next layer wraps onto" },
+        { "analogy": "Refitting the vest to a new customer", "real": "The engine moving the inner cage onto the wearer's outer cage" }
+      ],
+      "breaksWhen": "A dummy is just a shape, but a cage is a numbered list of points the engine pairs with the template cage. Delete or renumber points and the pairing, validation and fit all break",
+      "trueModel": "Layered fitting maps each inner-cage vertex to the matching vertex of the surface below (body or previous layer) and deforms the visible mesh with it. That only works when the cage keeps the template's vertices and UVs."
+    }
+  ],
+  "citations": [
+    { "id": "rbx-marketplace-policy", "title": "Marketplace policies (creator requirements)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/marketplace/marketplace-policy", "accessed": "2026-11-25" },
+    { "id": "rbx-marketplace-fees", "title": "Marketplace fees and commissions", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/marketplace/marketplace-fees-and-commissions", "accessed": "2026-11-25" },
+    { "id": "rbx-publish-to-marketplace", "title": "Publish to Marketplace", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/marketplace/publish-to-marketplace", "accessed": "2026-11-13" },
+    { "id": "rbx-layered-accessories", "title": "Layered accessories", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/layered-accessories", "accessed": "2026-11-13" },
+    { "id": "rbx-layered-spec", "title": "Layered accessory specifications", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/layered-accessories/specifications", "accessed": "2026-11-13" },
+    { "id": "rbx-rigid-spec", "title": "Rigid accessory specifications", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/rigid-accessories/specifications", "accessed": "2026-11-13" },
+    { "id": "rbx-aft", "title": "Accessory Fitting Tool", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/accessory-fitting-tool", "accessed": "2026-11-13" },
+    { "id": "rbx-layered-export", "title": "Export layered accessories", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/layered-accessories/export", "accessed": "2026-11-13" },
+    { "id": "rbx-layered-project-files", "title": "Layered accessory reference files", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/layered-accessories/project-files", "accessed": "2026-11-13" },
+    { "id": "rbx-caging-best-practices", "title": "Caging best practices", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/avatar/layered-accessories/caging-best-practices", "accessed": "2026-11-13" },
+    { "id": "rbx-first-layered-accessory", "title": "Create your first layered accessory", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/art/accessories/creating", "accessed": "2026-11-13" },
+    { "id": "rbx-ugc-avatar-items", "title": "Avatar items (selling inside your game)", "publisher": "Roblox Creator Documentation", "url": "https://create.roblox.com/docs/production/monetization/avatar-items", "accessed": "2026-11-13" },
+    { "id": "rbx-blender-plugin", "title": "Roblox/roblox-blender-plugin", "publisher": "GitHub", "url": "https://github.com/Roblox/roblox-blender-plugin", "accessed": "2026-11-13" },
+    { "id": "marvelous-designer", "title": "Marvelous Designer", "publisher": "CLO Virtual Fashion", "url": "https://www.marvelousdesigner.com", "accessed": "2026-11-13" }
+  ],
+  "tools": [
+    {
+      "id": "marvelous-designer",
+      "name": "Marvelous Designer",
+      "category": "Clothing and cloth simulation",
+      "what": "Garment software: draw sewing patterns, simulate cloth on an avatar, export the draped mesh.",
+      "why": "Realistic folds for layered clothing that would take hours to sculpt by hand. The result is retopologised, caged, rigged and exported in Blender or Maya for Roblox.",
+      "cost": "Paid plans, with a free trial",
+      "licence": "Proprietary (CLO Virtual Fashion)",
+      "platforms": ["Windows", "macOS"],
+      "url": "https://www.marvelousdesigner.com",
+      "alternatives": [
+        { "name": "Blender", "what": "Free modelling, sculpting and rigging.", "when": "Most Roblox UGC, including the whole caging and export workflow.", "tradeoffs": "Realistic cloth folds are modelled or sculpted by hand.", "link": "https://create.roblox.com/docs/art/accessories/creating" },
+        { "name": "Maya", "what": "Commercial modelling and animation suite.", "when": "Studios with an existing Maya pipeline; Roblox ships Maya project files.", "tradeoffs": "Paid licence.", "link": "https://create.roblox.com/docs/avatar/layered-accessories/export" }
+      ]
+    }
+  ],
+  "quizReview": [
+    {
+      "id": "m12-review-blender-rig-bones",
+      "lesson": "m8-art/blender-rigging-1",
+      "kind": "mcq",
+      "skills": ["rigging", "blender"],
+      "data": {
+        "prompt": "When you export a rigged mesh like Beacon Yard's drone from Blender as FBX and import it into Studio, what drives its deformation at runtime?",
+        "options": [
+          "The Bone hierarchy and vertex weights imported inside the MeshPart",
+          "A Folder of WeldConstraints named after Blender collections",
+          "SurfaceAppearance maps on the mesh",
+          "CollectionService tags on each triangle"
+        ],
+        "answer": 0,
+        "hint": "What does an armature become inside a skinned MeshPart?",
+        "explain": "Roblox imports the Blender armature as Bone instances inside the MeshPart and deforms vertices using the exported skinning weights."
+      }
+    },
+    {
+      "id": "m12-review-policy-fail-closed",
+      "lesson": "m11-shipping/safety-compliance",
+      "kind": "mcq",
+      "skills": ["safety-compliance"],
+      "data": {
+        "prompt": "PolicyService:GetPolicyInfoForPlayerAsync throws a transient error when a player joins. How should your compliance gate behave?",
+        "options": [
+          "Fail closed: keep age- or region-restricted features turned off until policy info succeeds",
+          "Fail open: allow every feature so the player is not inconvenienced",
+          "Kick every player in the server",
+          "Read the player's age from a LocalScript instead"
+        ],
+        "answer": 0,
+        "hint": "What is safer when a legal or regional restriction check cannot be read?",
+        "explain": "Failing closed keeps restricted features (such as paid random items or external links) off when policy lookup fails, avoiding policy violations."
+      }
+    },
+    {
+      "id": "m12-review-feature-flag",
+      "lesson": "m11-shipping/live-ops",
+      "kind": "mcq",
+      "skills": ["live-ops"],
+      "data": {
+        "prompt": "Why does Beacon Yard's FlagService clamp the Scrap Rush coin multiplier against Config.EVENT_MAX_MULTIPLIER (5)?",
+        "options": [
+          "So a typo in Experience Configs (like 50 instead of 2) cannot break the live coin economy",
+          "Because ConfigService can only store booleans",
+          "Because DataStores refuse numbers above 5",
+          "So clients can raise the multiplier up to 5 themselves"
+        ],
+        "answer": 0,
+        "hint": "Think about what happens when a live-ops operator types an extra zero.",
+        "explain": "Clamping remote config values in code puts a hard safety ceiling on live-ops dials without needing a code redeploy."
+      }
+    },
+    {
+      "id": "m12-review-predict-actor-split",
+      "lesson": "m10-testing-performance/parallel-luau",
+      "kind": "predict",
+      "skills": ["parallel-luau"],
+      "data": {
+        "prompt": "You split 10 independent path jobs evenly across 4 Parallel Luau Actors. What is the maximum number of jobs any one Actor receives?",
+        "code": "local jobs = 10\nlocal actors = 4\nprint(math.ceil(jobs / actors))",
+        "options": ["3", "2", "4", "10"],
+        "answer": 0,
+        "hint": "10 divided by 4 is 2.5, rounded up with math.ceil.",
+        "explain": "Two actors take 3 jobs and two take 2 jobs, so the busiest actor runs 3 jobs."
+      }
+    },
+    {
+      "id": "m12-review-crawler-repath",
+      "lesson": "m4-gameplay/npc-pathfinding",
+      "kind": "mcq",
+      "skills": ["npc-pathfinding", "performance"],
+      "data": {
+        "prompt": "Why does CrawlerService wait at least Config.CRAWLER_MIN_REPATH_SECONDS (0.5 s) between path recomputations instead of calling Path:ComputeAsync every frame?",
+        "options": [
+          "Recomputing navigation paths every frame wastes server CPU and causes movement jitter",
+          "PathfindingService throws if called more than once per round",
+          "The crawler cannot move while ComputeAsync is waiting",
+          "ComputeAsync only runs on the client"
+        ],
+        "answer": 0,
+        "hint": "How often does a player move far enough to invalidate the whole path?",
+        "explain": "Throttling repaths by time (0.5 s) and target movement distance (6 studs) keeps server CPU low and crawler motion steady."
+      }
+    }
+  ]
+}

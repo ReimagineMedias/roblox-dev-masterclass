@@ -1,0 +1,592 @@
+---
+title: "Server authority: prediction, rollback, lag-compensated hits"
+module: m13-engineering-at-scale
+order: 6
+kind: lab
+minutes: 80
+prereqs:
+  - m13-engineering-at-scale/network-budget
+  - m12-advanced/custom-character-controllers
+objectives:
+  - Explain why a fair swing misses at 250 ms of lag, and measure how far the target moved
+  - Set up the engine's Server Authority model in a branch place and port the wrench to it
+  - Reason about misprediction, rollback and the techniques that hide corrections
+  - Build a clamped rewind buffer so CombatService judges a swing where the target was
+summary: "Make Beacon Yard's wrench fair at 250 ms. Learn Roblox's Server Authority model (prediction, rollback, resimulation) in a branch place, then add a clamped one-second rewind buffer so CombatService checks swings against where the drone was."
+milestone: m14-ship
+---
+
+<Narration>
+
+On a fast connection, Beacon Yard's wrench feels fine. On a phone with a quarter of a second of lag, players swing straight at the drone and miss. They are not wrong. Their screen shows the drone where it was a moment ago, and the server checks the swing against where the drone is now.
+
+There are two professional answers. The first is Roblox's Server Authority model. The server runs the real game, clients send only their inputs, and each client predicts ahead so its own actions feel instant. When a guess turns out wrong, the client rolls back to the server's state and replays its inputs. You will set it up in a separate branch place and port the wrench, and see what that takes, because tools and animations have to be rebuilt around it.
+
+The second answer keeps the game as it is, with the server checking every request, and adds a short memory. The server records where each target was over the last second. When a swing arrives, it rewinds to the moment the player saw and checks the hit there, but never further back than half a second, so a cheater cannot claim a hit from long ago.
+
+You will build that rewind buffer, test it, and try both versions with the Network Simulator set to 250 milliseconds.
+
+</Narration>
+
+<Step id="trust-today" title="What the server trusts today">
+
+Read how `CombatService` judges a swing at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/CombatService.luau" start="	if (origin - head.Position).Magnitude > ORIGIN_MAX_STUDS then" end="	local result = workspace:Raycast(origin, direction.Unit * Config.WRENCH_RANGE, params)" />
+
+The client sends two vectors: where the swing starts and which way it points. The server refuses an origin more than `ORIGIN_MAX_STUDS = 8` from the head, refuses swings closer than `SWING_GAP = 0.4` seconds apart, and casts its own 14-stud ray (`WRENCH_RANGE`) that can only see parts tagged `Drone` or `Crawler`. The client chooses the aim. The server decides the hit, against the world as it is **right now** on the server.
+
+That last part is the problem this lesson solves.
+
+<Ask id="what-client-controls" kind="mcq" skills={["security", "beacon-yard"]} data={{
+  prompt: "At m14-ship, which part of a wrench swing does the client control?",
+  options: [
+    "The aim: a swing origin near its head and a direction",
+    "Whether the swing hit, through a hit flag in the Swing remote",
+    "The damage, through WRENCH_DAMAGE on its own copy of Config",
+    "The time of the swing, which the server uses to rewind the drone"
+  ],
+  answer: 0,
+  why: [
+    "Swing carries an origin and a direction. The server checks both and casts its own ray.",
+    "There is no hit flag; the server's raycast decides.",
+    "The server reads its own Config. A client's copy changes nothing on the server.",
+    "There is no rewind yet. That is what this lesson adds."
+  ],
+  hint: "Look at the two arguments trySwing receives besides the player.",
+  explain: "The client aims; the server checks the origin, the rate and the ray. Every decision that pays out stays on the server."
+}} />
+
+</Step>
+
+<Step id="lag-miss" title="Why a fair swing misses at 250 ms">
+
+Follow one swing from a phone with a 250 ms round trip, 125 ms each way. The drone is drawn from the 10 Hz stream of the <XRef to="m13-engineering-at-scale/network-budget" /> lesson, 0.1 s behind. So the drone on the player's screen is where the server had it 0.125 + 0.1 = 0.225 s ago. The player swings at that drone. The swing then takes another 125 ms to reach the server, and in all that time the real drone kept flying.
+
+<Diagram id="lag-timeline" title="The drone you see is in the past" desc="A copper server box shows the drone now; a cyan client box shows it 0.225 seconds earlier; a cyan swing box sends the swing back to the server, which checks it against the current drone." width={480} height={150} caption="The player aims at an old picture; without a rewind the server checks against the new one.">
+<Node id="srv" x={10} y={45} w={130} h={60} side="server" label="Server" sub="drone now" />
+<Node id="seen" x={180} y={45} w={130} h={60} side="client" label="Screen" sub="drone 0.225 s ago" />
+<Node id="swing" x={350} y={45} w={120} h={60} side="client" label="Swing" sub="aimed at old drone" />
+<Edge from="srv" to="seen" side="server" label="125 ms + 0.1 s" />
+<Edge from="seen" to="swing" side="client" label="aim" />
+</Diagram>
+
+<Ask id="drone-moved" kind="number" skills={["networking", "beacon-yard"]} data={{
+  prompt: "The drone flies at Config.DRONE_SPEED = 12 studs per second. The player's screen shows it 0.225 s in the past. How many studs has the real drone moved since the moment the player is looking at?",
+  answer: 2.7,
+  tolerance: 0.01,
+  unit: "studs",
+  hint: "Speed times time.",
+  explain: "12 x 0.225 = 2.7 studs. By the time the swing reaches the server 125 ms later, it is 0.35 s, or 4.2 studs. The drone's hit sphere has a 2-stud radius, so a swing at its centre on screen can miss the real drone entirely."
+}} />
+
+Run the same situation as numbers. The swing is a 14-stud segment from the player; the test asks how close it passes to the drone.
+
+<Run id="lag-gap" env="roblox-lite">
+
+```luau
+local DRONE_SPEED, WRENCH_RANGE, HIT_RADIUS = 12, 14, 2
+local origin = Vector3.new(0, 4, 0)
+
+local function droneAt(t: number): Vector3
+	return Vector3.new(-8 + t * DRONE_SPEED, 4, -8) -- flying east
+end
+
+local function missDistance(o: Vector3, offset: Vector3, center: Vector3): number
+	local s = math.clamp((center - o):Dot(offset) / offset:Dot(offset), 0, 1)
+	return (center - (o + offset * s)).Magnitude
+end
+
+local now = 1.0
+for _, lag in { 0, 0.1, 0.225, 0.35 } do
+	local seen = droneAt(now - lag)
+	local aim = (seen - origin).Unit * WRENCH_RANGE
+	local gap = missDistance(origin, aim, droneAt(now))
+	print(string.format("seen %.3f s ago: passes %.2f studs from the real drone, %s", lag, gap, if gap <= HIT_RADIUS then "hit" else "miss"))
+end
+```
+
+</Run>
+
+</Step>
+
+<Step id="two-answers" title="Two ways to stop the lag from deciding">
+
+<Analogy id="referee-replay" stage="introduce" />
+
+<Concept analogy="referee-replay">
+
+Think of a referee with a replay screen. A player swings at an opponent who was there on the player's own view. Instead of judging the moment the claim reaches the referee, the referee winds the footage back to the moment of the swing and judges it there. The footage only goes back a short time, and the referee, not the player, picks the frame.
+
+</Concept>
+
+Roblox gives you two ways to build that referee. With **Server Authority**, the engine runs the simulation on the server, and each client predicts ahead and corrects itself<Cite id="rbx-server-authority" />. Without it, you keep today's design, where the server checks every request, and add a **rewind buffer** for the checks that depend on time, such as a hit. Beacon Yard's main game takes the second path, and you try the first in a separate branch place.
+
+<Alternatives items={[
+  { name: "Plausibility checks plus a rewind buffer", what: "The server checks every request (range, rate, shape) and judges hits against a short position history.", when: "Most Roblox games, including Beacon Yard's main game: Humanoid characters, tools, a few remotes.", tradeoffs: "You write each check yourself; the rewind favours the attacker within its limit." },
+  { name: "Server Authority (AuthorityMode Server)", what: "Engine netcode: the server simulates, clients predict and roll back.", when: "Competitive movement, vehicles and physics where speed and fly cheats must be impossible.", tradeoffs: "Needs fixed-step simulation code, the Input Action System and rebuilt tools; corrections show on bad connections.", link: "https://create.roblox.com/docs/projects/server-authority" },
+  { name: "Client-decided hits", what: "The client reports what it hit and the server pays out.", when: "Never for anything that pays coins, damage or progress.", tradeoffs: "Feels perfect on every connection and is trivially cheated." }
+]} />
+
+<Ask id="pick-path" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Why does Beacon Yard's main game keep plausibility checks and add a rewind buffer, instead of switching straight to AuthorityMode Server?",
+  options: [
+    "Switching means rewriting the wrench Tool, input and core logic around the simulation, while the rewind buffer fixes the lag problem with one module",
+    "Server Authority is only available in beta places",
+    "Server Authority cannot stop speed cheats",
+    "A rewind buffer makes cheating impossible"
+  ],
+  answer: 0,
+  why: [
+    "Tools are not fully supported under Server Authority yet, and input and gameplay must move into bound simulation functions. That is a branch-sized change.",
+    "It was released to all creators; the docs page carries no beta label.",
+    "Preventing speed and fly cheats is one of its main purposes.",
+    "The rewind only fixes fairness for laggy players; every other check is still needed."
+  ],
+  hint: "Compare the size of the two changes.",
+  explain: "Server Authority is the bigger, future-proof move and is tried in a branch place. The rewind buffer is a contained fix that keeps today's checks."
+}} />
+
+</Step>
+
+<Step id="engine-model" title="The engine's model: predict, roll back, resimulate">
+
+In the Server Authority model the server is the single source of truth, and clients are trusted only to report their inputs<Cite id="rbx-server-authority" />. Waiting for the server on every key press would feel laggy, so each client **predicts** a few frames ahead of the last server state it knows. When the server's state for a frame arrives and differs from what the client predicted, that is a **misprediction**: the client resets to the server's state for that frame and **resimulates** the frames since, replaying its own inputs. The docs call mispredictions normal, because no client can predict other players' inputs.
+
+<Diagram id="predict-rollback" title="Predict ahead, correct from behind" desc="A cyan client box predicting frame 7 sends inputs to a copper server box at frame 3; the server returns its state for frame 3, and the client resimulates frames 4 to 6 if it guessed wrong." width={480} height={150} caption="The client runs ahead of the last server state it knows and replays from it when they disagree.">
+<Node id="client" x={10} y={45} w={150} h={60} side="client" label="Client" sub="predicting frame 7" />
+<Node id="server" x={320} y={45} w={150} h={60} side="server" label="Server" sub="at frame 3" />
+<Edge from="client" to="server" side="client" label="inputs" />
+</Diagram>
+
+Setting `Workspace.AuthorityMode` to **Server** turns on what the model needs: `NextGenerationReplication`, `PlayerScriptsUseInputActionSystem`, `SignalBehavior` **Deferred**, `UseFixedSimulation` and `StreamingEnabled`. Core logic goes in functions bound with `RunService:BindToSimulation()`, in a module both the client and the server run. `BindToSimulation` calls them at a fixed rate, not once per rendered frame, and calls them again when the client resimulates<Cite id="rbx-runservice" />.
+
+<Ask id="rollback-order" kind="order" skills={["networking"]} data={{
+  prompt: "Put a client's misprediction handling in order.",
+  items: [
+    "The client receives the server's authoritative state for an earlier frame",
+    "It compares that state with what it predicted for the same frame",
+    "They differ, so it resets to the server's state for that frame",
+    "It resimulates the frames since, replaying its own inputs, back up to the present"
+  ],
+  hint: "Compare, reset, replay.",
+  explain: "Receive, compare, roll back, resimulate. If the prediction was right, nothing happens; most of the time it is."
+}} />
+
+Time matters inside the simulation. Under `AuthorityMode` Server, `time()` is fixed-step simulation time shared by client and server, and it rewinds during a resimulation. `tick()`, `os.time()` and `os.clock()` read local clocks and do not rewind, so the docs tell you not to use them for anything that affects the simulation.
+
+<Ask id="sim-time" kind="mcq" skills={["networking", "luau"]} data={{
+  prompt: "Inside a function bound with BindToSimulation, the wrench's cooldown checks whether 0.4 s have passed since the last swing. Which clock should it use?",
+  options: [
+    "time(), because it is shared simulation time that rewinds with resimulation",
+    "os.clock(), because it is the most precise",
+    "tick(), because it is the same on every device",
+    "workspace:GetServerTimeNow(), because the server decides"
+  ],
+  answer: 0,
+  why: [
+    "During a resimulation the cooldown must give the same answer it gave the first time, and only time() rewinds.",
+    "os.clock() measures from a local baseline and keeps running during a resimulation.",
+    "tick() reads the device clock, which differs between devices and does not rewind.",
+    "It estimates the server's Unix time but does not rewind with the simulation."
+  ],
+  hint: "What happens to the clock when the client replays three old frames?",
+  explain: "Replayed frames must see the same time they saw the first time, so simulation logic uses time()."
+}} />
+
+Here is that proof as numbers. Swing is pressed on frames 1 and 4, 0.1 s apart, with a 0.4 s cooldown. Live, the swing on frame 4 is blocked. Then the server disagrees about frame 3, so the client restores the state it saved after frame 3 and replays frames 4 to 6 straight away. Then try `COOLDOWN = 0.3`: both replays agree with the live run, which is why this bug only shows up some of the time.
+
+<Run id="replay-clock" expect={`live: f1 swing f4 blocked
+replay with time(): f4 blocked
+replay with os.clock(): f4 swing`}>
+
+```luau
+local COOLDOWN, STEP = 0.4, 0.1
+local presses = { [1] = true, [4] = true } -- Swing is pressed on frames 1 and 4
+
+local function simulate(first, last, lastSwing, clock)
+	local log = {}
+	for frame = first, last do
+		local now = clock(frame)
+		if presses[frame] then
+			if now - lastSwing >= COOLDOWN then
+				lastSwing = now
+				table.insert(log, "f" .. frame .. " swing")
+			else
+				table.insert(log, "f" .. frame .. " blocked")
+			end
+		end
+	end
+	return table.concat(log, " ")
+end
+
+-- time(): the simulation's own clock, frame times that rewind with the replay.
+local function simTime(frame)
+	return frame * STEP
+end
+
+-- os.clock(): a local clock that kept running and is already past frame 6.
+local wall = 0.65
+local function wallClock()
+	wall += 0.001
+	return wall
+end
+
+print("live: " .. simulate(1, 6, -math.huge, simTime))
+-- Rolled back to the state saved after frame 3: the last swing was at 0.1.
+print("replay with time(): " .. simulate(4, 6, 0.1, simTime))
+print("replay with os.clock(): " .. simulate(4, 6, 0.1, wallClock))
+```
+
+</Run>
+
+</Step>
+
+<Step id="branch-place" title="Port the wrench in a branch place">
+
+The main game stays as it is. Make a copy, a branch place, and see what the move costs. Two facts from the docs shape the port<Cite id="rbx-server-authority" />. First, **Tools are not fully supported yet**: `Humanoid:EquipTool()` and `UnequipTools()` have no Simulation Access. To build an equippable item, clone and weld a model to the character inside the simulation and track whether it is equipped with an attribute. Second, every input that affects the simulation goes through the Input Action System, with the `InputContext` under the `Player`.
+
+Try these steps in the separate branch place. The core of step 4 looks like this. It is a sketch built from the docs' patterns, not code from the tag, so test it in your branch:
+
+```luau
+-- ReplicatedStorage.WrenchSim, required and initialised by a Script and a LocalScript.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local COOLDOWN = 0.4
+local WrenchSim = {}
+
+function WrenchSim.Initialize()
+	RunService:BindToSimulation(function(_deltaTime)
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local inputs = player:FindFirstChild("Inputs")
+			if character == nil or inputs == nil then
+				continue
+			end
+			-- Read the action, and keep last frame's value in an attribute to find the rising edge.
+			local held = inputs.WrenchContext.Swing:GetState() == true
+			local wasHeld = character:GetAttribute("SwingHeld") == true
+			character:SetAttribute("SwingHeld", held)
+			if held and not wasHeld and character:GetAttribute("WrenchEquipped") == true then
+				local last = character:GetAttribute("LastSwing") or -math.huge
+				if time() - last >= COOLDOWN then
+					character:SetAttribute("LastSwing", time())
+					-- The hit check runs here; only the server changes health.
+				end
+			end
+		end
+	end)
+end
+
+return WrenchSim
+```
+
+`InputAction:GetState` has Simulation Access, and the docs suggest recording the previous frame's input in an attribute, as `SwingHeld` does<Cite id="rbx-server-authority" />.
+
+
+1. Build `m14-ship` into a local place file. Set **Workspace > AuthorityMode** to **Server** and inspect the five settings that go with it.
+2. Add `ReplicatedStorage.Inputs` with `WrenchContext` and a Bool `Swing` action bound to `F` and `ButtonR2`. Use the docs' input setup script to clone the inputs into each player.
+3. Weld a wrench model to the right hand in the bound simulation and record `WrenchEquipped` as a character attribute.
+4. Run `WrenchSim` on both sides with `BindToSimulation`. On the rising edge of `Swing`, check the `LastSwing` attribute against `time()` and enforce a 0.4 s cooldown. Run the hit check and health update on the server.
+5. Open the visualizer with Ctrl+Shift+F6. Open **Test > Device Simulator**, choose **Network** on its toolbar and apply 125 ms each for **Inbound** and **Outbound** latency. Check prediction success, input acceptance and the client-server step delta<Cite id="rbx-network-simulator" />.
+
+<Shot id="authority-visualizer" src="/media/server-authority/authority-visualizer.webp" app="studio" alt="The server authority visualizer open over Beacon Yard's branch place during a drill with the drone hovering above the player, showing Instance prediction, Input accept, Step offset, Input latency and FPS.">
+The server authority visualizer in the branch place, with 125 ms of latency each way.
+</Shot>
+
+<Ask id="why-not-tool" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Why does the branch place replace Beacon Yard's Wrench Tool with a welded model and an attribute?",
+  options: [
+    "Tools are not fully supported under Server Authority: EquipTool and UnequipTools have no Simulation Access",
+    "Tools cannot hold a mesh handle under Server Authority",
+    "A welded model replicates fewer bytes than a Tool",
+    "The Input Action System cannot read the F key"
+  ],
+  answer: 0,
+  why: [
+    "That is the docs' own advice: weld a model inside the simulation and track equipped state with an attribute.",
+    "The handle is not the problem; equipping and unequipping inside the simulation are.",
+    "Bandwidth is not the reason here.",
+    "Input actions read keys, gamepad buttons and more; the Swing action binds F and R2."
+  ],
+  hint: "Which methods have the Simulation Access label?",
+  explain: "Only members with Simulation Access may run inside bound functions. Equipping a Tool is not one of them yet, so the wrench becomes a welded model."
+}} />
+
+</Step>
+
+<Step id="misprediction" title="When the client guesses wrong">
+
+Mispredictions happen, so the question is how they look. The techniques page lists the main tools<Cite id="rbx-server-authority-techniques" />:
+
+- **Position smoothing**: simulate an invisible object and draw a visual-only clone that follows it smoothly, for example with `TweenService:SmoothDamp` on `RenderStepped`. A correction moves the invisible object at once; the visible one glides.
+- **Effects outside the simulation**: sounds and particles go in a `RenderStepped` function that reads the simulation's state, and must be able to undo an effect for an event the server never confirmed.
+- **Designing around latency**: an explosion after a short fuse hides a correction better than an instant one, because the resimulation lands on the fuse.
+- **Instance stitching**: an instance created inside the simulation appears on the client at once and merges with the server's copy when it arrives.
+
+<Ask id="artifact-fix" kind="match" skills={["networking"]} data={{
+  prompt: "Match each symptom in the branch place to the technique that hides it.",
+  pairs: [
+    ["The drone snaps two studs sideways when the server corrects it", "Draw a smoothed visual clone of the simulated object"],
+    ["A hit spark plays for a swing the server rejected", "Trigger effects from simulation state in RenderStepped, and undo them"],
+    ["A charge attack lands with a visible jump on bad connections", "Add a short wind-up before the effect lands"],
+    ["A dropped scrap piece appears late, then pops in", "Create it inside the simulation so it is stitched"]
+  ],
+  hint: "One fix per symptom: smooth, undo, delay, stitch.",
+  explain: "Smoothing hides position snaps, undoable effects hide wrong guesses, wind-ups move corrections to a less visible moment, and stitching shows created instances at once."
+}} />
+
+</Step>
+
+<Step id="rewind" title="Lag-compensated hits in the main game">
+
+Back in the main game. The server keeps a <Term id="rewind-buffer">rewind buffer</Term> for each target: a list of `(time, position)` samples covering the last second, added on every `Heartbeat`. When a swing arrives, the client also says **which moment it was looking at**. The server clamps that claim, looks up where the target was then, and tests the swing against that position.
+
+<Analogy id="referee-replay" stage="use" />
+
+Three rules keep the replay honest. The referee picks the footage: the server keeps the history, and the client only names a moment. The replay has a limit: `MAX_REWIND = 0.5` s, so nobody claims a hit from long ago. And a claim that is not a finite number, or is in the future, means now.
+
+Watch the rewind work in the simulator below. Raise the ping and swing at the drone, then compare the three checks: the server's current position, the position you saw, and the position clamped to `MAX_REWIND`. Notice where the clamp starts to reject a swing that the full rewind would accept.
+
+<Sim name="lag-rewind" preset="typical" poster="/media/server-authority/lag-rewind-poster.png" goal="At 150 ms or more, land a hit that only the rewound checks accept, then at 600 ms or more swing and see the clamp reject it." share />
+
+<Ask id="clamp-predict" kind="predict" skills={["security", "networking"]} data={{
+  prompt: "MAX_REWIND is 0.5. What does this print?",
+  code: "local MAX_REWIND = 0.5\nlocal function rewindTime(now, claimed)\n\tif typeof(claimed) ~= \"number\" or claimed ~= claimed or math.abs(claimed) == math.huge then\n\t\treturn now\n\tend\n\treturn math.clamp(claimed, now - MAX_REWIND, now)\nend\nprint(rewindTime(100, 99.8), rewindTime(100, 97), rewindTime(100, 0/0))",
+  options: [
+    "99.8 99.5 100",
+    "99.8 97 100",
+    "99.8 99.5 nan",
+    "100 100 100"
+  ],
+  answer: 0,
+  why: [
+    "0.2 s back is inside the limit, 3 s back is clamped to 99.5, and NaN fails claimed ~= claimed and returns now.",
+    "97 is 3 s back; the clamp stops it at now - 0.5.",
+    "NaN never reaches math.clamp: the first check returns now.",
+    "Only invalid claims fall back to now; a valid claim inside the limit is kept."
+  ],
+  hint: "Check the guard first, then the clamp.",
+  explain: "Clamping turns any claim into a time inside the last half second. A cheater can still choose a moment, but only a recent one, and the server's own history decides where the target was."
+}} />
+
+Write the lookup. `at(history, t)` blends the two samples around `t`, holds the oldest before it and the newest after it.
+
+<Run id="rewind-at" env="roblox-lite">
+
+```luau
+type Sample = { t: number, position: Vector3 }
+
+local function at(samples: { Sample }, t: number): Vector3?
+	-- Blend the two samples around t. Hold the ends. nil when empty.
+	local newest = samples[#samples]
+	return if newest then newest.position else nil
+end
+
+local samples = {}
+for i = 0, 10 do
+	local t = i / 10
+	table.insert(samples, { t = t, position = Vector3.new(t * 12, 4, 0) })
+end
+print(at(samples, 0.25))
+```
+
+```luau tests
+local function near(a, b) return a ~= nil and (a - b).Magnitude < 1e-6 end
+assert(near(at(samples, 0.25), Vector3.new(3, 4, 0)), "at 0.25 the drone was at x = 3")
+assert(near(at(samples, 0.5), Vector3.new(6, 4, 0)), "at 0.5 the drone was at x = 6")
+assert(near(at(samples, -1), Vector3.new(0, 4, 0)), "before the oldest sample, hold the oldest")
+assert(near(at(samples, 5), Vector3.new(12, 4, 0)), "after the newest sample, hold the newest")
+assert(at({}, 1) == nil, "no samples, no position")
+```
+
+</Run>
+
+</Step>
+
+<Step id="build-rewind" title="Build it: rewind the drone">
+
+The drone is now drawn from your own stream, so the client knows exactly which two packets it was blending, and how far between them. It converts the pair to an adjacent sequence and blend fraction. When that pair is available, it sends both values with the swing. The server resolves them against its own send times.
+
+<Source at="m15-scale" file="game/src/server/CombatService.luau" start="local function droneHit(" end="return bestId, bestDistance" />
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/shared/RewindBuffer.luau", "src/server/DroneService.luau", "src/client/DroneClient.luau", "src/client/CombatClient.luau", "src/server/CombatService.luau", "src/server/RemoteGuard.luau"]}>
+
+<Do expect="DroneService.histories returns per-drone samples from the last second.">
+
+Record `RewindBuffer.push(drone.history, now, drone.position)` after moving the drone on `Heartbeat`. `RewindBuffer` drops samples older than one second and interpolates between retained samples.
+
+</Do>
+
+<Do expect="sentTime returns the time between adjacent sends when both are available.">
+
+Record the time and owning sequence in a 64-slot ring in `sendSnapshots`. In `sentTime`, require a finite integer sequence and an alpha from 0 through 1. The newest send can resolve at alpha 0, and a sequence whose slot has been overwritten returns nil.
+
+</Do>
+
+<Do expect="Swing sends origin and direction, with an optional sequence and fraction.">
+
+Use `DroneClient.seen()` to translate the rendered pair into an adjacent send sequence and fraction even if a packet was skipped. `CombatClient` sends both extra arguments only when it has them. `RemoteGuard` accepts the two-argument form too.
+
+</Do>
+
+<Do expect="The test compares swings at the visible drone with swings away from it.">
+
+Keep the existing checks in `CombatService.trySwing`. Use `RewindBuffer.rewindTime` to clamp the claimed send time to the past 0.5 s, or use the current time when it cannot be resolved. Compare the nearest qualifying drone centre with the crawler raycast distance, and keep damage at `Config.WRENCH_DAMAGE`. This version also clears `lastSwing` through the player scope. Apply 125 ms each way in the Network Simulator and record the results.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="send-seq" kind="mcq" skills={["security", "networking", "beacon-yard"]} data={{
+  prompt: "Why does the client send the sequence number and blend fraction it was drawing, instead of its own os.clock() time?",
+  options: [
+    "The server recorded when it sent each packet, so it can turn seq and fraction into its own time without trusting the client's clock",
+    "os.clock() cannot be sent through a RemoteEvent",
+    "Sequence numbers make the swing travel faster",
+    "It lets the client choose how far back to rewind"
+  ],
+  answer: 0,
+  why: [
+    "The moment comes from the server's own send times; the client only says which picture it was looking at, and the clamp still applies.",
+    "Any number can be sent; the issue is that a local clock means nothing to the server.",
+    "The arguments do not change the travel time.",
+    "The server clamps every claim to MAX_REWIND, whatever the client sends."
+  ],
+  hint: "Whose clock do the send times come from?",
+  explain: "The client names a picture, the server knows when it sent that picture, and the clamp limits how far back that can be. Crawlers are still replicated by the engine, so the client cannot name the moment it saw them; their check stays as it is until they move to a stream of their own."
+}} />
+
+Players' characters are the harder case, for PvP or co-op hits. The engine replicates them, so there is no packet to name. The usual approach is for the server to keep a short position history for each character's root part, just like `RewindBuffer`, and estimate the moment the attacker saw. That is roughly now minus the attacker's one-way latency, about half of `Player:GetNetworkPing()`, which returns the round trip, minus the engine's interpolation delay. Ping jitters, so studios smooth that estimate over several samples and still clamp the result to `MAX_REWIND`, so that a spike cannot buy a longer rewind.
+
+<Pro>
+
+Studios that rewind keep the limit small (a few hundred milliseconds), log every swing's rewind amount, and look at the distribution: honest players cluster around their ping, and a player who always claims the maximum stands out. They rewind only what the hit check needs (positions, sometimes poses), never health or ammo. For competitive movement they move to Server Authority, watch the visualizer's input accept rate and prediction success rate in playtests, and test every release with the Network Simulator's Bad Connection (3G) preset.
+
+</Pro>
+
+<Analogy id="referee-replay" stage="break" />
+
+<Ask id="replay-victim" kind="mcq" skills={["networking", "game-design"]} data={{
+  prompt: "Two players: A at 250 ms, B at 20 ms. On B's screen, B ducks behind a scrap stack. A swings at where B was 0.2 s ago, and the rewind says it hit. What does B experience?",
+  options: [
+    "B is hit after reaching cover on their own screen, because the rewind favours the attacker",
+    "Nothing; the rewind only affects A's screen",
+    "B is pulled back out from behind the stack",
+    "The hit is refused because B's ping is lower"
+  ],
+  answer: 0,
+  why: [
+    "That is where the replay picture breaks: judging at the attacker's moment means overruling the target's newer view.",
+    "The damage is real and lands on B.",
+    "B's position does not change; only the hit judgment used the past.",
+    "Rewind does not compare pings; it uses A's claimed moment, clamped to MAX_REWIND."
+  ],
+  hint: "Whose moment does the server judge at?",
+  explain: "A referee with a replay judges one player's moment, and the other player lives with it. The MAX_REWIND limit is the trade-off: bigger is fairer to laggy attackers, smaller is fairer to targets."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+<Challenge id="server-authority-lag-test" level={1} start="m14-ship" criteria={[
+  "You swung 20 times at a drone flying across you with 125 ms inbound and 125 ms outbound latency applied",
+  "You recorded how many swings landed",
+  "You wrote one sentence on how far ahead of the drone you had to aim"
+]} hints={[
+  "Test > Device Simulator, then the Network pill. Set both directions to Custom 125 ms.",
+  "Stand still and let the drone cross in front of you so every swing is the same."
+]}>
+
+Measure the problem before fixing it: test the `m14-ship` wrench with 250 ms of added round trip.
+
+</Challenge>
+
+<Ask id="rewind-limit" kind="mcq" skills={["security", "networking"]} data={{
+  prompt: "Your logs show honest players' rewind amounts cluster between 0.05 s and 0.3 s. A teammate wants MAX_REWIND at 2 s, 'to be safe'. What is the strongest objection?",
+  options: [
+    "Every player could then claim hits up to 2 s back, which hurts targets far more than it helps the rare very laggy attacker",
+    "The history would use too much memory",
+    "GetServerTimeNow cannot represent 2 s",
+    "Clamping only works for values under 1"
+  ],
+  answer: 0,
+  why: [
+    "The limit is a fairness trade-off: set it just above what honest players need.",
+    "Two seconds of positions for a few targets is small; memory is not the issue.",
+    "It returns seconds as a number; 2 s is no problem.",
+    "math.clamp works for any range."
+  ],
+  hint: "Who gains and who pays when the limit grows?",
+  explain: "Set the limit from data: a little above the honest cluster. A larger limit hands every attacker more power over targets."
+}} />
+
+<Challenge id="server-authority-at" level={2} runId="rewind-at" start="m14-ship" criteria={[
+  "at blends the two samples around t",
+  "It holds the oldest sample before the history and the newest after it",
+  "It returns nil for an empty history and every test in rewind-at passes"
+]} hints={[
+  "Check t <= samples[1].t and t >= samples[#samples].t first.",
+  "a.position + (b.position - a.position) * alpha blends two positions."
+]} solution={`type Sample = { t: number, position: Vector3 }
+
+local function at(samples: { Sample }, t: number): Vector3?
+	local first, last = samples[1], samples[#samples]
+	if first == nil then
+		return nil
+	end
+	if t <= first.t then
+		return first.position
+	end
+	if t >= last.t then
+		return last.position
+	end
+	for i = 1, #samples - 1 do
+		local a, b = samples[i], samples[i + 1]
+		if t >= a.t and t <= b.t then
+			local alpha = (t - a.t) / (b.t - a.t)
+			return a.position + (b.position - a.position) * alpha
+		end
+	end
+	return last.position
+end
+
+local samples = {}
+for i = 0, 10 do
+	local t = i / 10
+	table.insert(samples, { t = t, position = Vector3.new(t * 12, 4, 0) })
+end
+print(at(samples, 0.25))`}>
+
+Fix `at` in the `rewind-at` Run above.
+
+</Challenge>
+
+<Challenge id="server-authority" level={3} start="m14-ship" test="server-authority" criteria={[
+  "challenges/work/rewind_buffer.luau keeps one second of samples and blends between them",
+  "rewindTime clamps to MAX_REWIND, refuses future times and treats NaN, infinity and non-numbers as now",
+  "rayHitsSphere tests the whole swing segment, not just its end",
+  "The server-authority challenge prints TEST PASS for all nineteen checks, including lag_rewound_hits"
+]} hints={[
+  "After inserting a sample, remove from the front while the oldest is older than t - HISTORY_SECONDS.",
+  "Project the centre onto the swing: s = clamp(dot(center - origin, offset) / dot(offset, offset), 0, 1).",
+  "typeof(claimed) == \"number\" and claimed == claimed rules out non-numbers and NaN."
+]}>
+
+Write the rewind buffer in the game repo's `challenges/work/rewind_buffer.luau`, then run the `server-authority` challenge through the Course Runner.
+
+</Challenge>
+
+<Analogy id="referee-replay" stage="retire" />
+
+<Recap points={[
+  "At 250 ms a player sees the drone about 0.225 s in the past, 2.7 studs behind the real one, so a fair swing misses unless the server rewinds.",
+  "Server Authority makes the server the only truth: clients send inputs, predict ahead, and roll back and resimulate on a misprediction. AuthorityMode Server sets five more Workspace properties with it.",
+  "Under Server Authority, core logic runs in BindToSimulation using time(); Tools need rebuilding as welded models, and effects run in RenderStepped and must be undoable.",
+  "A rewind buffer keeps one second of positions per target; the server clamps the claimed moment to MAX_REWIND and tests the swing as a segment against a sphere there.",
+  "Rewinding favours the attacker; the limit is a fairness trade-off set from real ping data."
+]} analogies={["referee-replay"]} review={["drone-moved", "rollback-order", "sim-time", "clamp-predict"]} next="m13-engineering-at-scale/big-worlds" />
+
+</Step>

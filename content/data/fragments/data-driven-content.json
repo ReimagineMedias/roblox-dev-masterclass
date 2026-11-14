@@ -1,0 +1,70 @@
+{
+  "glossary": [
+    {
+      "id": "data-driven-content",
+      "term": "Data-driven content",
+      "short": "Keeping the things in a game (items, enemies, waves, quests) as rows of data that code reads, instead of writing each one into code.",
+      "thinkOfItAs": "A menu board the manager can edit, served by a kitchen that knows the techniques.",
+      "body": "Code handles each kind of row (an upgrade, a consumable, a pass); data lists the rows. A new row of a known kind needs no code. Data needs a validator that checks every field and link, run in CI, and code that names rows benefits from types generated from the data.",
+      "related": ["content-validator", "generated-code"],
+      "docs": "https://rojo.space/docs/v7/sync-details/"
+    },
+    {
+      "id": "content-validator",
+      "term": "Content validator",
+      "short": "A program that checks game data against rules before it ships and reports every broken row by file, row, id and field.",
+      "thinkOfItAs": "The head chef reading each new menu line before it goes up.",
+      "body": "Shape rules check types and required fields; link rules check that keys such as label keys exist; design rules encode limits such as the most wrench hits an enemy may need. Written as pure Luau, the same rules run in CI through Lune, in the game at boot and in a Studio plugin.",
+      "related": ["data-driven-content"],
+      "docs": "https://lune-org.github.io/docs/api-reference/serde/"
+    },
+    {
+      "id": "generated-code",
+      "term": "Generated code",
+      "short": "Source files written by a script from another source of truth, such as Luau types built from a data file.",
+      "thinkOfItAs": "A printed price list made from the menu board, reprinted whenever the board changes.",
+      "body": "Generated files carry a header saying so and are never edited by hand. Commit them when editors and type checkers need them, and have CI regenerate in a check mode and fail when the committed copy is stale. Beacon Yard's scripts/gen-assets.mjs and the course's generated ItemId type follow this pattern.",
+      "related": ["data-driven-content"],
+      "docs": "https://lune-org.github.io/docs/api-reference/fs/"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "menu-board",
+      "concept": "Content as data, behaviour as code",
+      "says": "A restaurant's menu board that the manager edits, a kitchen that knows the techniques, and a head chef who checks each new line",
+      "side": "data",
+      "maps": [
+        { "analogy": "A line on the menu board", "real": "A row in items.json: id, kind, price, currency, labelKey" },
+        { "analogy": "A cooking technique the kitchen knows", "real": "A kind the code handles: upgrade, consumable, pass, pack" },
+        { "analogy": "A dish that needs a technique the kitchen lacks", "real": "New behaviour, such as a dash, that needs code first" },
+        { "analogy": "The head chef checking a new line before it goes up", "real": "ContentRules.validate running in CI on every pull request" }
+      ],
+      "breaksWhen": "A chef can ask what a strange line means; code cannot, so every assumption it makes about the data has to be a validator rule. And a menu board is a few dozen lines read at a glance, while game data is hundreds of rows across files that refer to each other, which only the validator and generated types check",
+      "trueModel": "Data lists the content and code handles each kind of content; a pure Luau validator checks shape, links and design rules everywhere the data can change, types generated from the data check the links from code, and Experience Configs tune shipped content live within limits."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rojo-sync-details",
+      "title": "Sync details: JSON and TOML modules",
+      "publisher": "Rojo documentation",
+      "url": "https://rojo.space/docs/v7/sync-details/",
+      "accessed": "2026-11-26"
+    },
+    {
+      "id": "lune-serde",
+      "title": "serde (encode and decode JSON, TOML, YAML)",
+      "publisher": "Lune documentation",
+      "url": "https://lune-org.github.io/docs/api-reference/serde/",
+      "accessed": "2026-11-26"
+    },
+    {
+      "id": "lune-modules",
+      "title": "Modules (relative require paths)",
+      "publisher": "Lune documentation",
+      "url": "https://lune-org.github.io/docs/the-book/7-modules/",
+      "accessed": "2026-11-26"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "glossary": [
+    {
+      "id": "network-budget",
+      "term": "Network budget",
+      "short": "A table of how many bytes per second each system may send to each player, measured and kept up to date.",
+      "thinkOfItAs": "A spending plan for bandwidth: every system gets a line, and the total has to fit.",
+      "body": "Each row is one system with bytes per message, messages per second and the bytes per second that result. The team picks the total from measurements on its weakest target device; Roblox does not publish one. Measure with Performance Stats, network debug stats (Shift+F3, or Ctrl+Shift+F3 in a Studio test client), the Server Stats tab and MicroProfiler Network dumps.",
+      "related": ["quantization", "snapshot-interpolation", "unreliable-remote-event"],
+      "docs": "https://create.roblox.com/docs/performance-optimization/identify"
+    },
+    {
+      "id": "snapshot-interpolation",
+      "term": "Snapshot interpolation",
+      "short": "Drawing a remote object a little in the past, blended between the two newest snapshots the client already has.",
+      "thinkOfItAs": "A flipbook artist who stays one page behind so every in-between frame can be drawn.",
+      "body": "The server sends positions a few times a second. Each client stamps them on arrival and draws at now minus a render delay, usually one send interval. Between two snapshots it blends; before the first or after the last it holds. Angles blend the short way round. Longer stalls than the delay show as a stop and a catch-up.",
+      "related": ["network-budget", "quantization"]
+    },
+    {
+      "id": "quantization",
+      "term": "Quantization",
+      "short": "Turning a number into a whole count of fixed steps inside a known range, so it fits in a few bits.",
+      "thinkOfItAs": "Measuring with a ruler marked in sixteenths instead of writing every decimal.",
+      "body": "Clamp the value to its range, subtract the low end, divide by the step and round. Reading it back multiplies by the step and adds the low end. The error is at most half a step. Beacon Yard's drone stream stores x and z in 13 bits each: -256 to 256 studs in sixteenths.",
+      "related": ["buffer", "network-budget"],
+      "docs": "https://create.roblox.com/docs/reference/engine/libraries/buffer"
+    },
+    {
+      "id": "unreliable-remote-event",
+      "term": "UnreliableRemoteEvent",
+      "short": "A remote whose messages are not resent when lost and can arrive out of order; payloads over 1000 bytes are dropped.",
+      "thinkOfItAs": "Shouting the latest position across a field: a missed shout is replaced by the next.",
+      "body": "Use it for data that is replaced a moment later, such as positions sent ten times a second or decorative effects. Anything that changes game state once (a purchase, a phase change, a hit confirm) belongs on a RemoteEvent. Client-to-server calls share the same rate limit as other unreliable events, about 500 a second per client.",
+      "related": ["remote-event", "network-budget"],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/UnreliableRemoteEvent"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "flipbook-behind",
+      "concept": "Snapshot interpolation with a render delay",
+      "says": "A flipbook artist who stays one page behind the pages the server sends",
+      "side": "client",
+      "maps": [
+        { "analogy": "A new page from the server", "real": "A snapshot packet, ten times a second" },
+        { "analogy": "Staying one page behind", "real": "Drawing at now minus the render delay" },
+        { "analogy": "Drawing the in-between frames", "real": "Blending position and yaw between the two snapshots around the render time" },
+        { "analogy": "Throwing away an old page that arrives late", "real": "Dropping a packet whose sequence number is older than the newest" }
+      ],
+      "breaksWhen": "Pages stop coming for longer than the delay: the artist has nothing to draw towards, so the drone holds still and then jumps when packets return",
+      "trueModel": "Interpolation only hides gaps up to the render delay. Longer stalls need a longer delay (more lag for everyone), extrapolation (guessing ahead, sometimes wrong) or a visible catch-up."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-perf-identify",
+      "title": "Identify performance issues",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/performance-optimization/identify",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-microprofiler-network",
+      "title": "MicroProfiler: network usage",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/performance-optimization/microprofiler/network",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-buffer-library",
+      "title": "buffer library reference",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/libraries/buffer",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "gh-blink",
+      "title": "Blink: an IDL compiler for Roblox buffer networking",
+      "publisher": "GitHub (1Axen/blink)",
+      "url": "https://github.com/1Axen/blink",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

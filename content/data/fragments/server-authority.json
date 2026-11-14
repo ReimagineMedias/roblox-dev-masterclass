@@ -1,0 +1,37 @@
+{
+  "glossary": [
+    {
+      "id": "rewind-buffer",
+      "term": "Rewind buffer (lag compensation)",
+      "short": "A short server-side history of where each target was, used to judge a hit at the moment the attacker saw it.",
+      "thinkOfItAs": "A referee's replay screen that only goes back half a second.",
+      "body": "The server records time and position samples for each target, about one second of them. A swing names the moment the client was looking at; the server clamps that claim to a small limit (Beacon Yard uses 0.5 s), refuses future and non-finite values, looks up the target's position then, and tests the swing there. It makes hits fair for laggy attackers at a cost to targets, so the limit is set from real ping data.",
+      "related": ["server-authority", "snapshot-interpolation"]
+    }
+  ],
+  "analogies": [
+    {
+      "id": "referee-replay",
+      "concept": "Lag-compensated hit checks with a rewind buffer",
+      "says": "A referee who winds the replay back to the moment of the swing",
+      "side": "server",
+      "maps": [
+        { "analogy": "The replay footage", "real": "The server's own position history for each target" },
+        { "analogy": "Winding back to the moment of the swing", "real": "Looking up where the target was at the moment the client saw" },
+        { "analogy": "The footage only goes back a short time", "real": "MAX_REWIND clamps every claimed moment" },
+        { "analogy": "The referee picks the frame, not the player", "real": "The server turns the client's claim into its own time and checks it" }
+      ],
+      "breaksWhen": "The target saw a newer moment: judging at the attacker's moment overrules the target, who can be hit after reaching cover on their own screen",
+      "trueModel": "Rewinding favours the attacker within the limit. The limit is a fairness trade-off between laggy attackers and targets, set a little above the rewind amounts honest players need."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-server-authority-techniques",
+      "title": "Server authority techniques",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/server-authority/techniques",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

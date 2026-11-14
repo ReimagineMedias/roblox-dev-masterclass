@@ -1,0 +1,658 @@
+---
+title: "The network budget: measure, batch, pack"
+module: m13-engineering-at-scale
+order: 5
+kind: lab
+minutes: 85
+prereqs:
+  - m10-testing-performance/performance
+  - m3-client-server/remotes
+objectives:
+  - Measure what each system sends per player per second, and keep it in a budget table
+  - Replace the drone's per-frame PivotTo with a 10 Hz bit-packed snapshot on an UnreliableRemoteEvent
+  - Draw remote objects smoothly with snapshot interpolation and a render delay
+  - Judge hand-packed buffers against schema-generated net code such as Blink and Zap
+summary: "Put Beacon Yard's network traffic on a budget. Measure KB/s per player, turn the drone's per-frame PivotTo into a 10 Hz bit-packed UnreliableRemoteEvent stream with client interpolation, and compare hand-packed buffers with Blink and Zap."
+milestone: m14-ship
+---
+
+<Narration>
+
+During a drill, Beacon Yard's server moves the drone on every frame. Each move changes the drone's position, and Roblox copies that change to every player, about sixty times a second. With one drone that is fine. With forty drones and fifty players, it is the biggest thing the server sends.
+
+Studios treat network traffic like money. They give every system a budget in kilobytes per second, for each player, and they measure before they change anything.
+
+In this lesson you measure the drone stream, then rebuild it the way large games do. The server keeps the drone as plain numbers. Ten times a second it packs every drone's position into a few bytes, using a buffer and bit packing, and sends that on an unreliable remote, where a lost packet does not matter because the next one replaces it. Each player's client draws the drone a tenth of a second in the past, smoothly blending between the two newest packets.
+
+Forty drones end up costing about two and a half kilobytes per second per player instead of thirty-six. You will write the packer and the blending yourself, test them, and then see how tools like Blink and Zap can write that code for you from a short schema.
+
+</Narration>
+
+<Step id="biggest-stream" title="One drone, sixty updates a second">
+
+Open `DroneService` at `m14-ship` and find the function that moves the drone. It runs on every `Heartbeat`, the engine's per-frame signal, for as long as a drill is active:
+
+<Source at="m14-ship" file="game/src/server/DroneService.luau" start="local function moveDrone(drone: Drone, dt: number)" end="drone.model:PivotTo(CFrame.new(pos) * rotation)" />
+
+The last line is the cost. `PivotTo` sets the CFrame of a server-owned part in `Workspace`, and every property change on a replicated instance is sent to every client that has it. Roblox's performance guide names the same pattern as a common problem with server-side `TweenService`: the tweened property "is replicated to each client every frame"<Cite id="rbx-improve-performance" />. `PivotTo` on `Heartbeat` is a hand-written version of that.
+
+The <XRef to="m10-testing-performance/performance" /> lesson already found this: the drone is the yard's biggest stream. This lesson fixes it, and puts every other system on a <Term id="network-budget">network budget</Term> while it is at it.
+
+<Ask id="updates-per-drill" kind="number" skills={["networking", "beacon-yard"]} data={{
+  prompt: "A drill lasts Config.ROUND_SECONDS = 40, and the server's Heartbeat runs about 60 times a second. How many drone position updates does each client receive in one drill, if every Heartbeat moves the drone?",
+  answer: 2400,
+  tolerance: 0,
+  unit: "updates",
+  hint: "Multiply the seconds by the updates per second.",
+  explain: "40 seconds at 60 updates a second is 2,400 updates, to every player, for one drone. Ten drones would be 24,000, and nothing a client sees changes faster than its screen."
+}} />
+
+</Step>
+
+<Step id="measure-first" title="Measure before you change anything">
+
+A budget starts with a measurement, so record the drone's cost before you touch it. Roblox gives you four views, and each answers a different question<Cite id="rbx-perf-identify" />:
+
+- **Performance Stats** (Ctrl+Alt+F7 in Studio) is a toolbar with memory, CPU, GPU, network data sent and received, and ping.
+- **Network debug stats** (Shift+F3, or Ctrl+Shift+F3 in a Studio test client) shows one client's network numbers, including data ping.
+- The **Server Stats** tab of the Developer Console shows the average data ping of every player on the server.
+- The **MicroProfiler** (Ctrl+Alt+F6) can record network traffic into a frame dump. Choose **Network: Low** or **High**, save a dump, and open **X-Ray / Network**: received traffic sits on the top row, sent on the bottom, coloured by physics, data and assets<Cite id="rbx-microprofiler-network" />.
+
+Data ping matters most here. When the server makes replication data faster than the network can send it, the data waits in a queue, and data ping climbs above network ping. That is the symptom of a blown network budget.
+
+<Shot id="netstats-before" src="/media/network-budget/netstats-before.webp" app="studio" alt="Studio's Server and Clients test of Beacon Yard at m14-ship during a drill. Client 1's Ctrl+Shift+F3 network debug stats fill the left half of the frame, with incoming around 5.7 KB/s; on the right a sunset yard strip shows the drone and the three test players.">
+Network debug stats during a drill at m14-ship, one drone, three test clients. This is the baseline.
+</Shot>
+
+<Ask id="which-tool" kind="match" skills={["networking", "profiling"]} data={{
+  prompt: "Match each question to the tool that answers it.",
+  pairs: [
+    ["How many bytes did this one frame receive, and was it physics or data?", "MicroProfiler frame dump, X-Ray / Network"],
+    ["What is the average data ping of everyone on this live server?", "Developer Console, Server Stats"],
+    ["What is my own client's data ping right now?", "Network debug stats, Shift+F3 (Ctrl+Shift+F3 in Studio)"],
+    ["Roughly how much is this Studio session sending and receiving?", "Performance Stats toolbar"]
+  ],
+  hint: "One tool is per frame, one is per server, two are per client.",
+  explain: "The MicroProfiler shows traffic frame by frame in a saved dump, Server Stats averages every player, Shift+F3 is one client, and Performance Stats gives a quick running total."
+}} />
+
+</Step>
+
+<Step id="budget-table" title="A budget per player, per system">
+
+A network budget is a table with one row per system and three numbers per row: bytes per message, messages per second, and the bytes per second that come out. You pick the total yourself. Roblox does not publish a number to aim for, so studios set one from their own measurements on their weakest target phone, and every new feature has to fit inside it.
+
+Count payload bytes, the data you send. The engine adds its own headers on top, which is one more reason to measure the result in Studio instead of trusting the sum. Run this budget for a future yard with forty drones, comparing three ways to send them. Each version has a 3-byte header; the float version spends 15 bytes a drone (an id, three four-byte floats and a two-byte heading, as in the <XRef to="m3-client-server/remotes" /> lesson).
+
+<Run id="drone-budget">
+
+```luau
+local BUDGET_KBPS = 10 -- your team's choice for all entity streams together
+
+local function kbps(bytesPerMessage: number, perSecond: number): number
+	return bytesPerMessage * perSecond / 1000
+end
+
+local drones = 40
+local rows = {
+	{ name = "per-frame floats", bytes = 3 + 15 * drones, hz = 60 },
+	{ name = "10 Hz floats", bytes = 3 + 15 * drones, hz = 10 },
+	{ name = "10 Hz packed", bytes = math.ceil((24 + 50 * drones) / 8), hz = 10 },
+}
+
+for _, row in rows do
+	local cost = kbps(row.bytes, row.hz)
+	local verdict = if cost <= BUDGET_KBPS then "ok" else "over"
+	print(string.format("%s, %d drones: %.1f KB/s %s", row.name, drones, cost, verdict))
+end
+```
+
+</Run>
+
+At `m15-scale` that table is real and enforced. `Config.NET_BUDGETS` holds bytes per second per player for each system:
+
+<Source at="m15-scale" file="game/src/shared/Config.luau" start="-- Network budget per player, bytes per second, by system (m15)." end="} :: { [string]: number }," />
+
+`NetMeter` adds up what each system sends, divides by the number of players and compares the rate with its budget. In Play, every five seconds it writes one line per system to an attribute. Read it in the server's command bar: `print(game.ServerScriptService.Server:GetAttribute("NetReport"))`.
+
+<Ask id="net-report" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "During a drill the report reads: DroneStream 96 B/s of 400 / PlayerState 260 B/s of 200 OVER / Feedback 30 B/s of 200 / RoundState 12 B/s of 50. Where do you look first?",
+  options: [
+    "PlayerState: it is the only system over its budget, so look for diffs sent too often or carrying too much",
+    "DroneStream: it sends the most messages",
+    "RoundState: its budget is the smallest",
+    "Nowhere: the total of about 400 B/s is under 1 KB/s"
+  ],
+  answer: 0,
+  why: [
+    "The budget is per system so that one system cannot hide inside a healthy total. PlayerState sends 60 B/s more than its row allows.",
+    "DroneStream is at about a quarter of its budget. Message count matters less than bytes.",
+    "RoundState is at 12 of 50, well inside.",
+    "A total under some number says nothing about which system grew. Budgets exist to catch exactly that."
+  ],
+  hint: "Which line ends in OVER?",
+  explain: "NetMeter's numbers are payload estimates, so confirm the fix with Network Stats afterwards (Shift+F3, or Ctrl+Shift+F3 in a Studio test client). The table finds the system; the engine's own counters confirm it."
+}} />
+
+<Analogy id="flipbook-behind" stage="introduce" />
+
+<Concept analogy="flipbook-behind">
+
+Sending ten pictures a second instead of sixty only works if the client fills the gaps. Picture a flipbook artist who receives a new page from the server ten times a second. If they show each page the moment it arrives, the drone jerks. So they stay one page behind: while page 41 is on screen, they already hold page 42 and can draw every in-between frame.
+
+</Concept>
+
+<Ask id="send-rate" kind="predict" skills={["networking", "beacon-yard"]} data={{
+  prompt: "One packed drone takes 10 bytes with its header. What does this print?",
+  code: "local bytes = 10\nlocal perFrame = bytes * 60 / 1000\nlocal tenHz = bytes * 10 / 1000\nprint(perFrame, tenHz)",
+  options: [
+    "0.6 0.1",
+    "6 1",
+    "0.1 0.6",
+    "600 100"
+  ],
+  answer: 0,
+  why: [
+    "10 bytes 60 times a second is 600 bytes, 0.6 KB. Ten times a second is 100 bytes, 0.1 KB.",
+    "This forgets to divide by 1,000; the code prints kilobytes, not hundreds of bytes.",
+    "The two values are swapped: sending 60 times a second costs six times more than 10.",
+    "These are bytes per second before the division by 1,000."
+  ],
+  hint: "Bytes times sends per second, then divide by 1,000 for KB.",
+  explain: "Sending at 10 Hz instead of 60 cuts the cost by six before you pack a single bit. Packing then cuts each message too."
+}} />
+
+</Step>
+
+<Step id="interpolate" title="Send less often, draw in between">
+
+The client keeps the last few snapshots for each drone, each stamped with the time it arrived. On every frame it draws the drone at **now minus a render delay**, 0.1 s here, one packet interval. That moment almost always falls between two snapshots it already holds, so it blends them: a <Term id="snapshot-interpolation">snapshot interpolation</Term>. Before the first snapshot it holds the first, after the last it holds the last. It never guesses ahead.
+
+<Diagram id="render-delay" title="Drawing 0.1 s behind" desc="A copper server box sends packed snapshots at 10 Hz to a cyan client buffer box, which feeds a cyan render box that draws 0.1 seconds in the past." width={480} height={140} caption="The server sends ten snapshots a second; the client draws between the two it already has.">
+<Node id="sim" x={10} y={40} w={140} h={60} side="server" label="DroneService" sub="moves at 60 Hz" />
+<Node id="buffer" x={200} y={40} w={120} h={60} side="client" label="Snapshots" sub="newest few" />
+<Node id="draw" x={360} y={40} w={110} h={60} side="client" label="Draw" sub="now - 0.1 s" />
+<Edge from="sim" to="buffer" side="server" label="10 Hz" />
+<Edge from="buffer" to="draw" side="client" label="blend" />
+</Diagram>
+
+The render delay is also why a swing can miss. The drone on your screen is about your ping plus 0.1 s behind the server's drone, so a swing that connects on your screen can reach the server after the drone has moved on. The next lesson, <XRef to="m13-engineering-at-scale/server-authority" />, has a simulator for exactly that miss and shows how the server rewinds to judge the swing fairly.
+
+Angles need care. A drone turning from 350 degrees to 10 degrees has turned 20 degrees, through 0. Blend the two numbers directly and the halfway point is 180: the drone spins all the way round for one frame.
+
+<Ask id="yaw-bug" kind="predict" skills={["networking", "luau"]} data={{
+  prompt: "The client blends yaw with a plain lerp. What does this print?",
+  code: "local function lerp(a, b, t)\n\treturn a + (b - a) * t\nend\nprint(lerp(350, 10, 0.5))",
+  options: [
+    "180",
+    "0",
+    "360",
+    "-170"
+  ],
+  answer: 0,
+  why: [
+    "350 + (10 - 350) * 0.5 = 350 - 170 = 180. The numbers meet in the middle, the long way round.",
+    "0 is the right answer for an angle, but a plain lerp does not know that 350 and 10 are neighbours.",
+    "360 would be the short way if the code wrapped angles, which it does not.",
+    "-170 is the halfway difference, not the halfway angle: the code adds it to 350."
+  ],
+  hint: "Work out (10 - 350) * 0.5 first.",
+  explain: "A plain lerp goes the long way: 180. Take the difference the short way first, (b - a + 180) % 360 - 180, which is +20 here, then add half of it to 350 and wrap: 0."
+}} />
+
+Fix both functions below. The tests use the same snapshots as the game repo's check.
+
+<Run id="interp-cell">
+
+```luau
+local function lerpYaw(a: number, b: number, t: number): number
+	-- Take the difference the short way round, then wrap to 0..360.
+	return a + (b - a) * t
+end
+
+type Snap = { t: number, x: number, yaw: number }
+
+local function interpolate(snaps: { Snap }, renderTime: number): Snap?
+	-- Hold the first before it, the last after it, blend in between.
+	return snaps[#snaps]
+end
+
+local snaps = {
+	{ t = 10.0, x = 0, yaw = 350 },
+	{ t = 10.1, x = 1.2, yaw = 10 },
+	{ t = 10.2, x = 2.4, yaw = 30 },
+}
+local s = interpolate(snaps, 10.05)
+print(s and string.format("x %.2f yaw %.1f", s.x, s.yaw))
+```
+
+```luau tests
+local function gap(a, b)
+	local d = (a - b) % 360
+	return math.min(d, 360 - d)
+end
+assert(gap(lerpYaw(350, 10, 0.5), 0) < 1e-6, "halfway from 350 to 10 is 0")
+assert(math.abs(lerpYaw(90, 180, 0.25) - 112.5) < 1e-6, "a quarter of 90 to 180 is 112.5")
+local r = lerpYaw(10, 350, 0.5)
+assert(r >= 0 and r < 360, "return 0 to 360")
+local mid = interpolate(snaps, 10.05)
+assert(mid and math.abs(mid.x - 0.6) < 1e-6, "x is 0.6 at 10.05")
+local later = interpolate(snaps, 10.15)
+assert(later and math.abs(later.x - 1.8) < 1e-6 and math.abs(later.yaw - 20) < 1e-6, "second pair at 10.15")
+assert(interpolate(snaps, 9)  == snaps[1] and interpolate(snaps, 11) == snaps[3], "hold the ends")
+assert(interpolate({}, 10) == nil, "nothing to draw")
+```
+
+</Run>
+
+</Step>
+
+<Step id="pack-bits" title="Pack the bits">
+
+A <Term id="buffer">buffer</Term> lets you choose how many bytes each value takes. `buffer.writebits` goes further: it writes a value in any number of bits from 0 to 32, at any bit offset, treating the value as an unsigned 32-bit number and keeping only the lowest bits<Cite id="rbx-buffer-library" />. To use it, every value must become a whole number in a known range first. That step is <Term id="quantization">quantization</Term>.
+
+The yard's drone needs far less precision than a float. Here is the layout the game repo's check expects:
+
+| Field | Range | Step | Bits |
+|---|---|---|---|
+| sequence (header) | 0 to 65,535, wraps | 1 | 16 |
+| count (header) | 0 to 63 drones | 1 | 8 |
+| id | 0 to 63 | 1 | 6 |
+| x and z | -256 to 255.9375 studs | 1/16 stud | 13 each |
+| y | 0 to 63.875 studs | 1/8 stud | 9 |
+| yaw | 0 up to 360 degrees, wraps | 360/256 | 8 |
+| stunned | yes or no | | 1 |
+
+A drone is 50 bits. One drone with the header is 74 bits, which rounds up to 10 bytes.
+
+<Run id="pack-drones">
+
+```luau
+local RANGE, STEP = 256, 1 / 16
+
+local function q(value: number, low: number, step: number, bits: number): number
+	return math.clamp(math.round((value - low) / step), 0, 2 ^ bits - 1)
+end
+
+local function pack(seq: number, drones)
+	local b = buffer.create(math.ceil((24 + 50 * #drones) / 8))
+	buffer.writebits(b, 0, 16, seq % 65536)
+	buffer.writebits(b, 16, 8, #drones)
+	local at = 24
+	for _, d in drones do
+		buffer.writebits(b, at, 6, d.id)
+		buffer.writebits(b, at + 6, 13, q(d.x, -RANGE, STEP, 13))
+		buffer.writebits(b, at + 19, 13, q(d.z, -RANGE, STEP, 13))
+		buffer.writebits(b, at + 32, 9, q(d.y, 0, 1 / 8, 9))
+		buffer.writebits(b, at + 41, 8, math.round((d.yaw % 360) / 360 * 256) % 256)
+		buffer.writebits(b, at + 49, 1, if d.stunned then 1 else 0)
+		at += 50
+	end
+	return b
+end
+
+local one = pack(1, { { id = 1, x = -17.53, y = 4, z = 18, yaw = 90, stunned = false } })
+print("1 drone: " .. buffer.len(one) .. " bytes")
+local xBack = buffer.readbits(one, 24 + 6, 13) * STEP - RANGE
+print("x -17.53 reads back as " .. xBack)
+
+local many = {}
+for i = 1, 40 do
+	table.insert(many, { id = i, x = i, y = 4, z = -i, yaw = i * 9, stunned = false })
+end
+print("40 drones: " .. buffer.len(pack(2, many)) .. " bytes")
+```
+
+</Run>
+
+<Ask id="bytes-forty" kind="number" skills={["networking", "buffers"]} data={{
+  prompt: "The header is 24 bits and each drone is 50 bits. How many bytes does a packet with 40 drones need? (Round up to whole bytes.)",
+  answer: 253,
+  tolerance: 0,
+  unit: "bytes",
+  hint: "24 + 50 * 40 bits, divided by 8, rounded up.",
+  explain: "24 + 2,000 = 2,024 bits, and 2,024 / 8 = 253 bytes. The float layout needs 603 bytes for the same forty drones."
+}} />
+
+<Ask id="worst-error" kind="number" skills={["networking", "buffers"]} data={{
+  prompt: "x is rounded to the nearest 1/16 of a stud. What is the largest error, in studs, that rounding can add to a position inside the encodable range?",
+  answer: 0.03125,
+  tolerance: 0.0001,
+  unit: "studs",
+  hint: "Rounding to the nearest step is off by at most half a step.",
+  explain: "Half of 1/16 is 1/32, about 0.03 studs: far below what a player can see on a 3-stud drone. Clamping is the other half of the rule: a value outside the range lands on the edge instead of wrapping to the far side."
+}} />
+
+</Step>
+
+<Step id="unreliable" title="An unreliable stream, and what stays reliable">
+
+The packet goes on an <Term id="unreliable-remote-event">UnreliableRemoteEvent</Term>. Its messages are not resent when lost, and they do not wait for earlier ones, so they can arrive out of order. A payload over 1,000 bytes is dropped<Cite id="rbx-unreliable" />. For a stream where every packet replaces the one before, all three are fine, and the 253-byte packet leaves room to spare.
+
+Out of order is the one to handle. If packet 41 arrives after packet 42, drawing it would move the drone backwards. That is what the sequence number is for: the client keeps the newest number it has seen and ignores anything older. Because the number wraps at 65,536, "older" means "behind by less than half the range", which the receiving code checks with `(seq - lastSeq) % 65536`.
+
+<Analogy id="flipbook-behind" stage="use" />
+
+The flipbook artist now also throws away any page older than the one on the easel. The server only has to keep sending the newest picture.
+
+<Ask id="what-goes-unreliable" kind="multi" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Which Beacon Yard messages may travel on an UnreliableRemoteEvent?",
+  options: [
+    "The 10 Hz drone snapshot",
+    "Feedback(\"hit\"), which plays the hit sound for one confirmed swing",
+    "RoundState changing from Active to Cooldown",
+    "A decorative spark at the wrench tip",
+    "ShopBuy(\"Shield\") from a client"
+  ],
+  answer: [0, 3],
+  hint: "If this message vanished, would the game be wrong a second later?",
+  explain: "The next snapshot replaces a lost one, and a lost spark is invisible. A hit confirm, a phase change and a purchase must arrive exactly once, so they stay on RemoteEvents."
+}} />
+
+<Ask id="seq-check" kind="mcq" skills={["networking"]} data={{
+  prompt: "The client has drawn packet 42. Packet 41 arrives late. What should it do?",
+  options: [
+    "Ignore it, because 41 is older than the newest packet it has",
+    "Draw it, because every packet is the server's truth",
+    "Ask the server to resend 42",
+    "Stop the stream and wait for packet 43"
+  ],
+  answer: 0,
+  why: [
+    "The newer snapshot already replaced it; drawing 41 would pull the drone backwards for a frame.",
+    "It was true when it was sent, but a newer truth has already arrived.",
+    "Unreliable messages are never resent, and 42 arrived anyway.",
+    "Nothing is broken: the next packet comes in 0.1 s whatever happens."
+  ],
+  hint: "What does the sequence number say about 41 and 42?",
+  explain: "Keep the highest sequence number seen and drop older ones. Compare with wrap-around: (seq - lastSeq) % 65536 above 32,768 means older."
+}} />
+
+</Step>
+
+<Step id="build-stream" title="Build it: the drone as data">
+
+The bigger change is on the server. At `m14-ship`, the engine replicates the drone model in `Workspace`. At `m15-scale`, the server keeps the position, yaw, health and stun deadline in a table. Clients build their own drone models from the stream. This excerpt shows the original reliable remotes.
+
+<Source at="m14-ship" file="game/src/server/Remotes.luau" start="local REMOTE_NAMES" end="type RemoteArg" />
+
+The sender aims for ten sends per second on `Heartbeat`. It caps the leftover time after a long stall.
+
+<Source at="m15-scale" file="game/src/server/DroneService.luau" start="local function sendSnapshots(dt: number)" end="local list = liveDrones()" />
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/shared/DronePacket.luau", "src/server/Remotes.luau", "src/server/DroneService.luau", "src/server/NetMeter.luau"]}>
+
+<Do expect="ReplicatedStorage.Remotes holds DroneStream next to nine RemoteEvents.">
+
+Add `DroneStream` to `UNRELIABLE_NAMES` and create it in `Remotes.init`. Retrieve it with `Remotes.getUnreliable("DroneStream")`. Use `DronePacket` to pack the sequence number and drone rows.
+
+</Do>
+
+<Do expect="The server moves a drone table on Heartbeat and owns the touch damage and stun checks.">
+
+Keep the position, yaw, health and stun deadline in `DroneService`. Publish health on `ReplicatedStorage.DroneState`. The attribute names for slots one through three are `Health`, `Health2` and `Health3`. A drill uses only slot one at `m15-scale`. `setWave` arrives at `m16-design-pass` with a cap of three.
+
+</Do>
+
+<Do expect="An in-range viewer receives about ten 10-byte payloads per second during a drill with one drone.">
+
+After moving the drones on `Heartbeat`, call `sendSnapshots(dt)`. Pack positions relative to `DronePacket.YARD_CENTER`, send only a viewer's relevant drones with `FireClient`, and record payload bytes with `NetMeter.sent`. Skip the send when the viewer has no relevant drones.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="accumulator" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Why does sendSnapshots subtract SEND_INTERVAL from sendClock instead of setting sendClock back to 0?",
+  options: [
+    "So ordinary frame-to-frame overruns carry forward toward the 10 Hz target",
+    "Because setting a number to 0 is slower in Luau",
+    "So the first packet is sent before the drone moves",
+    "Because Heartbeat passes a negative dt on slow frames"
+  ],
+  answer: 0,
+  why: [
+    "At 60 FPS a frame is about 0.0167 s; resetting to 0 would throw away the part of a frame past 0.1 s, and the rate would drift below 10 Hz.",
+    "Speed has nothing to do with it; the difference is what happens to the leftover time.",
+    "The order of moving and sending is set by where the call sits in the Heartbeat handler.",
+    "dt is the time since the last frame and is never negative."
+  ],
+  hint: "What happens to the 0.0033 s left over when sendClock reaches 0.1033?",
+  explain: "Subtracting keeps the remainder during ordinary frame overruns. The upper bound on sendClock limits catch-up after a stall."
+}} />
+
+</Step>
+
+<Step id="draw-stream" title="Build it: the client draws the drone">
+
+The receiver keeps a short history per drone and draws on `RenderStepped`:
+
+<Source at="m15-scale" file="game/src/client/DroneClient.luau" start="local function render()" end="lastDrawn = pairAt(track, renderTime)" />
+
+The yaw convention has to match on both sides. `CFrame.Angles(0, θ, 0)` looks along `(-sin θ, 0, -cos θ)`, so the server stores `yaw = math.deg(math.atan2(-dir.X, -dir.Z)) % 360` for a chase direction `dir`.
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/client/DroneClient.luau", "src/client/init.client.luau", "src/shared/DroneVisual.luau", "src/server/CombatService.luau"]}>
+
+<Do expect="The client draws and paints its own drone from the stream and health attribute.">
+
+Start `DroneClient` in `init.client.luau`. Keep four snapshots per drone and draw 0.1 s behind using `Config.DRONE_INTERP_DELAY`. `DroneVisual.build` creates the body. Remove its track after 0.5 s without a snapshot or when health disappears. The first packet after more than 0.5 s of stream silence can establish a new sequence baseline.
+
+</Do>
+
+<Do expect="A swing at a drone can hit without any drone part on the server.">
+
+Use the history and the radius-two sphere check in `CombatService.droneHit`. `trySwing` compares the distance to the drone's centre with the actual raycast distance to a crawler. That comparison approximates which target the swing touches first.
+
+</Do>
+
+<Do expect="The two captures give you a before and after for data received per second.">
+
+Start a Server & Clients test with three clients and run a drill. Record the same Network debug stats and MicroProfiler Network views as at `m14-ship`. Compare the measured totals with the payload budget.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="hit-without-part" kind="mcq" skills={["networking", "security", "beacon-yard"]} data={{
+  prompt: "After the change, why can CombatService no longer use workspace:Raycast to find the drone, and what keeps the hit check on the server?",
+  options: [
+    "The server has no drone part to hit, so it tests the swing ray against the drone's server-side position with plain maths",
+    "Raycasts cannot run on the server once an UnreliableRemoteEvent exists",
+    "The client now reports which drone it hit, and the server trusts it",
+    "The drone model on each client is anchored, so rays pass through it"
+  ],
+  answer: 0,
+  why: [
+    "The server still owns the position, so a ray-against-sphere test keeps the decision where it was.",
+    "Raycasts work on the server as before; there is simply no drone part in the server's world to hit.",
+    "Trusting the client's report would undo the server authority the wrench was built on.",
+    "Client models are not in the server's world at all, anchored or not."
+  ],
+  hint: "Where does the drone exist now, and as what?",
+  explain: "The server keeps the truth as data and decides hits with maths. The next lesson goes one step further and checks the swing against where the drone was when the player swung."
+}} />
+
+</Step>
+
+<Step id="schema-tools" title="Let a schema write the code">
+
+Hand-packing works, and it shows you exactly where the bytes go. It also means two pieces of code (pack and unpack) that must agree forever, for every message in the game. Networking libraries solve that with a schema: you describe each message once, and a compiler writes both sides. Here is the drone stream in Blink's language<Cite id="gh-blink" />:
+
+```text
+option ServerOutput = "src/server/Net.luau"
+option ClientOutput = "src/client/Net.luau"
+
+struct DroneSnap {
+    Id: u8(0..63),
+    X: i16,
+    Y: u16,
+    Z: i16,
+    Yaw: u8,
+    Stunned: boolean
+}
+
+event DroneStream {
+    From: Server,
+    Type: Unreliable,
+    Call: SingleSync,
+    Data: (u16, DroneSnap[..63])
+}
+```
+
+Blink's numbers take whole bytes (`u8` is one, `i16` two), so you still quantize the position yourself: x and z as sixteenths of a stud in an `i16`, and y as eighths of a stud in a `u16`. Its unreliable events carry the same 1,000-byte limit, and it validates what clients send before your code sees it.
+
+<Alternatives items={[
+  { name: "Plain remotes", what: "RemoteEvent and UnreliableRemoteEvent with Luau tables.", when: "Most messages: rare, small, or changing game state once.", tradeoffs: "Easy to read; tables carry their structure, so a high-rate stream costs more than it needs to." },
+  { name: "Hand-packed buffer", what: "buffer.writebits with your own layout, as in this lesson.", when: "One or two hot streams where every bit counts.", tradeoffs: "Smallest packets; you maintain pack and unpack by hand and test that they agree." },
+  { name: "Blink", what: "An IDL compiler that writes buffer networking code from a schema (github.com/1Axen/blink, MIT, release v0.18.9, active as of 2026-11-25).", when: "Many typed messages and a team that wants one source of truth.", tradeoffs: "A build step and generated files; whole-byte fields unless you pack yourself.", link: "https://github.com/1Axen/blink" },
+  { name: "Zap", what: "A schema compiler for buffer networking that inspired Blink's range syntax (github.com/red-blox/zap, MIT, release v0.6.29, last push 2026-06-23).", when: "The same job as Blink, if its syntax or output suits you.", tradeoffs: "Pushed less often than Blink this year; check its changelog before adopting.", link: "https://github.com/red-blox/zap" },
+  { name: "ByteNet, Warp", what: "Runtime buffer libraries with no compile step.", when: "You want packing without a schema compiler.", tradeoffs: "ByteNet's last push was 2025-08; Warp is in pre-release. Mention, do not build on them without checking." }
+]} />
+
+<Ask id="schema-why" kind="mcq" skills={["networking", "tooling"]} data={{
+  prompt: "Your yard now has 30 message types. What is the strongest reason to move them to a schema compiler such as Blink?",
+  options: [
+    "Pack and unpack are generated from one description, so the two sides cannot drift apart",
+    "Generated code is always smaller than a hand-packed buffer",
+    "It removes the 1,000-byte limit on unreliable messages",
+    "It makes server validation unnecessary"
+  ],
+  answer: 0,
+  why: [
+    "One schema writes both sides; a changed field changes both together.",
+    "A careful hand-packed layout can be smaller, as the 50-bit drone shows.",
+    "The engine's limit applies to whatever travels on the UnreliableRemoteEvent.",
+    "Blink checks types, not game rules: the server still decides whether a purchase or a hit is allowed."
+  ],
+  hint: "Think about what goes wrong with 30 pairs of hand-written functions.",
+  explain: "The win is one source of truth for every message. Keep hand-packing for the rare stream where bits really matter, and keep validating game rules on the server either way."
+}} />
+
+<Pro>
+
+Studios keep the budget table in the repository and update it in the same pull request that adds a message. They set a send rate per stream (10 to 20 Hz for moving objects is common), send state on change instead of every frame, and run a test client with simulated lag and loss before every release, because interpolation hides problems on a fast connection and shows them on a phone. When data ping on the Server Stats tab climbs above network ping, they open a MicroProfiler Network dump before guessing.
+
+</Pro>
+
+<Analogy id="flipbook-behind" stage="break" />
+
+<Ask id="flipbook-gap" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "A player's connection stalls and no drone packet arrives for 0.5 s. With this lesson's interpolate, what does that client draw during the stall?",
+  options: [
+    "The drone stops at the newest snapshot it has, then jumps when packets return",
+    "The drone keeps moving smoothly, because the flipbook is always one page behind",
+    "The drone disappears until the next packet",
+    "The client asks the server to resend the missing packets"
+  ],
+  answer: 0,
+  why: [
+    "After the last snapshot, interpolate holds it. A 0.1 s delay covers one late packet, not five.",
+    "The render delay buys exactly one packet of slack; after that there is no next page to draw towards.",
+    "The model stays where it was; only its updates stop.",
+    "Unreliable packets are never resent."
+  ],
+  hint: "What does interpolate return when renderTime is after the last snapshot?",
+  explain: "This is where the flipbook breaks: the artist can only stay one page behind while pages keep coming. Longer stalls need a choice: a longer render delay (more lag for everyone), extrapolation (guessing ahead, sometimes wrong), or accepting a visible catch-up."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+<Challenge id="network-budget-table" level={1} start="m14-ship" criteria={[
+  "A budget table lists the drone stream, RoundState, Feedback and ShopBuy with bytes per message and messages per second",
+  "It has a baseline capture from Network debug stats or a MicroProfiler Network dump during a drill",
+  "It names one system you would change first and why"
+]} hints={[
+  "RoundState and ShopBuy fire on change, a few times a minute. The drone fires every frame during a drill.",
+  "Use a Server and Clients test with three clients so the numbers are per player."
+]}>
+
+Measure Beacon Yard at `m14-ship` during a drill and write its network budget as a table in a Markdown file.
+
+</Challenge>
+
+<Challenge id="network-budget-interp" level={2} runId="interp-cell" start="m14-ship" criteria={[
+  "lerpYaw takes the short way round and returns 0 to 360",
+  "interpolate blends between the two snapshots around renderTime and holds at both ends",
+  "Every test in interp-cell passes"
+]} hints={[
+  "(b - a + 180) % 360 - 180 is the signed short-way difference.",
+  "Loop over pairs i and i + 1 and find the one where a.t <= renderTime < b.t."
+]} solution={`local function lerpYaw(a, b, t)
+	local delta = (b - a + 180) % 360 - 180
+	return (a + delta * t) % 360
+end
+
+local function interpolate(snaps, renderTime)
+	local first, last = snaps[1], snaps[#snaps]
+	if first == nil then return nil end
+	if renderTime <= first.t then return first end
+	if renderTime >= last.t then return last end
+	for i = 1, #snaps - 1 do
+		local a, b = snaps[i], snaps[i + 1]
+		if renderTime >= a.t and renderTime < b.t then
+			local alpha = (renderTime - a.t) / (b.t - a.t)
+			return { t = renderTime, x = a.x + (b.x - a.x) * alpha, yaw = lerpYaw(a.yaw, b.yaw, alpha) }
+		end
+	end
+	return last
+end
+
+local snaps = {
+	{ t = 10.0, x = 0, yaw = 350 },
+	{ t = 10.1, x = 1.2, yaw = 10 },
+	{ t = 10.2, x = 2.4, yaw = 30 },
+}
+local s = interpolate(snaps, 10.05)
+print(s and string.format("x %.2f yaw %.1f", s.x, s.yaw))`}>
+
+Fix `lerpYaw` and `interpolate` in the `interp-cell` Run above.
+
+</Challenge>
+
+<Ask id="budget-first-move" kind="mcq" skills={["networking", "beacon-yard"]} data={{
+  prompt: "Your budget table for Beacon Yard at m14-ship shows the drone stream, RoundState, Feedback and ShopBuy. Which row should you change first?",
+  options: [
+    "The drone stream: it sends every frame during a drill, to every player",
+    "ShopBuy: purchases are the most important message",
+    "RoundState: it carries the timer",
+    "Feedback: it has the most different kinds"
+  ],
+  answer: 0,
+  why: [
+    "Sixty messages a second dwarfs messages that fire a few times a minute; it is also the only one that is replaced a moment later.",
+    "ShopBuy fires a few times a session and must stay reliable; changing it saves almost nothing.",
+    "RoundState fires on phase changes, a handful of times per drill.",
+    "Feedback fires on events such as a hit or a coin, not every frame."
+  ],
+  hint: "Multiply bytes by messages per second for each row.",
+  explain: "Fix the biggest row first. A budget table makes that obvious: the per-frame stream outweighs every on-change message together."
+}} />
+
+<Challenge id="network-budget" level={3} start="m14-ship" test="network-budget" criteria={[
+  "challenges/work/drone_packet.luau packs one drone in 10 bytes and forty in 253",
+  "unpack returns every drone within half a step, with the sequence number, and clamps out-of-range values to the edge",
+  "lerpYaw and interpolate pass the same cases as the Run cell",
+  "The network-budget challenge prints TEST PASS for all fourteen checks"
+]} hints={[
+  "Write the header first: 16 bits of seq % 65536, then 8 bits of count.",
+  "Quantize with math.clamp(math.round((value - low) / step), 0, 2 ^ bits - 1).",
+  "Read back with value * step + low, in the same bit order you wrote."
+]}>
+
+Write the packer, the reader and the interpolation in the game repo's `challenges/work/drone_packet.luau`, then run the `network-budget` challenge through the Course Runner.
+
+</Challenge>
+
+<Analogy id="flipbook-behind" stage="retire" />
+
+<Recap points={[
+  "Every property the server changes on a replicated part goes to every client; the drone's PivotTo on Heartbeat is 60 updates a second per player.",
+  "A network budget lists bytes per message and messages per second for each system, measured with Performance Stats, Shift+F3, Server Stats and MicroProfiler Network dumps.",
+  "Send moving objects at 10 to 20 Hz on an UnreliableRemoteEvent, drop packets older than the newest, and interpolate 0.1 s behind; payloads over 1,000 bytes are dropped.",
+  "Quantize and bit-pack with buffer.writebits: forty drones fit in 253 bytes, about 2.5 KB/s at 10 Hz instead of 36 KB/s per frame.",
+  "Schema compilers such as Blink and Zap write pack and unpack from one description; hand-pack only the hottest streams."
+]} analogies={["flipbook-behind"]} review={["updates-per-drill", "yaw-bug", "bytes-forty", "seq-check"]} next="m13-engineering-at-scale/server-authority" />
+
+</Step>

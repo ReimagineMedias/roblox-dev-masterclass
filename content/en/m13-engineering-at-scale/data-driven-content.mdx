@@ -1,0 +1,506 @@
+---
+title: "Data-driven content: designers edit data, not code"
+module: m13-engineering-at-scale
+order: 4
+kind: lab
+minutes: 75
+prereqs:
+  - m13-engineering-at-scale/state-and-replication
+  - m4-gameplay/core-loop-design
+  - m9-pro-workflow/ci
+objectives:
+  - Separate content (rows of data) from behaviour (code that handles each kind of row)
+  - Move Beacon Yard's items and enemies into JSON files that Rojo turns into modules
+  - Write a validator that reports every broken row and runs in CI through a Lune script
+  - Generate Luau types from the data so a typo in an item id fails the type check
+summary: "Turn Beacon Yard's flat Config constants into items and enemies as JSON data: Rojo JSON modules, kinds in code and rows in data, a validator with design rules that fails CI through Lune, a generated ItemId type, and where Experience Configs fit."
+milestone: m14-ship
+---
+
+<Narration>
+
+At m14 ship, changing a shop item can send you through the config, the shop service, both shop screens, the label helper, the translations, and the type for item names. A designer who only wants to try a different price still has to ask someone to edit code.
+
+At m15 scale, the price lives in a row with the item's id, kind, currency, and label key. The shop service looks up the row and sends it to the code for that kind. Try raising the shield price. The buttons still live in code, but the existing button gets its price from the data. A new item such as a repair kit still needs a button and an effect.
+
+Run the data check after an edit. It can tell you which row has a negative price or names a translation that does not exist. It also enforces a design rule. An enemy can take at most six hits from the base wrench, and the script reads that wrench damage from the config file.
+
+Finally, regenerate the Luau types from the data. Code that expects an item id can then catch a typo during a type check. The server still validates purchase requests when they arrive.
+
+</Narration>
+
+<Step id="seven-files" title="A repair kit, and the seven files it touches">
+
+Beacon Yard keeps every gameplay number in one module, which was the right first step:
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="SPEED_PRICE = 25," end="COIN_PACK_COINS = 50," />
+
+But numbers are only part of an item. The shop service knows each item by name, in code:
+
+<Source at="m14-ship" file="game/src/server/ShopService.luau" start="function ShopService.purchase(player: Player, item: unknown)" end="PassService.prompt(player)" />
+
+<Ask id="files-to-touch" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Search src/ at m14-ship for every file that mentions the Shield item (its price constant, the string \"Shield\" or its label key). A repair kit built the same way would touch the same files. How many are there?",
+  answer: 7,
+  tolerance: 0,
+  unit: "files",
+  hint: "Config, ShopService, ShopApp, the older ShopGui, ShopLabels, Strings.csv and Types.",
+  explain: "Seven files, all code but one, for what a designer thinks of as one row: name, price, label. That is the cost data-driven content removes."
+}} />
+
+</Step>
+
+<Step id="rows-and-kinds" title="Rows in data, kinds in code">
+
+The split is simple to say: **data lists the things, code handles each kind of thing.** An item row says `{ id = "RepairKit", kind = "consumable", price = 30, currency = "Coins", labelKey = "shop.repair" }`. The shop service has one function per **kind**: an upgrade is bought once and kept, a consumable is bought and used up, a pass or pack opens a Robux purchase. A row can reuse a kind handler. At `m15-scale` the buttons are still written by hand and coin items use effects keyed by id. The `upkeep` and `rebuild` kinds arrive at `m16-design-pass`.
+
+<Analogy id="menu-board" stage="introduce" />
+
+<Concept analogy="menu-board">
+
+Think of a restaurant. The menu board lists dishes with prices, and the manager can add a dish or change a price with a marker. The kitchen knows techniques: grill, fry, bake. A new dish that is grilled goes straight on the board. A dish that needs a technique the kitchen does not have yet, say smoking, needs the kitchen to change first. And before a new line goes up, the head chef checks it: is there a price, do we have the ingredients?
+
+</Concept>
+
+<Ask id="needs-code" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Which of these changes needs only an item data edit at m15-scale?",
+  options: [
+    "A Dash item that, once bought, lets the player dash with Q",
+    "Adding a working Repair Kit button and effect",
+    "Raising the Shield price from 40 to 45",
+    "Renaming the Speed label key to shop.speed.v2 in both the data and Strings.csv"
+  ],
+  answer: 2,
+  why: [
+    "A dash adds behaviour that must run in code.",
+    "The row can use the consumable kind, but the button and effect are written in code.",
+    "Config reads the price from the Shield row.",
+    "ShopApp still references shop.speed directly, so it needs an edit too."
+  ],
+  hint: "Which choice leaves every item id, label key and effect in place?",
+  explain: "The Shield price comes from JSON. The buttons and coin item effects are still written by hand."
+}} />
+
+</Step>
+
+<Step id="json" title="JSON files that Rojo turns into modules">
+
+Where does the data live? Rojo syncs any `.json` file that is not a model, project or meta file as a ModuleScript that returns the same structure as a table<Cite id="rojo-sync-details" />. So `src/shared/data/items.json`:
+
+```json
+{
+  "items": [
+    { "id": "Speed", "kind": "upgrade", "price": 25, "currency": "Coins", "labelKey": "shop.speed" },
+    { "id": "Shield", "kind": "consumable", "price": 40, "currency": "Coins", "labelKey": "shop.shield" },
+    { "id": "CoinPack", "kind": "pack", "currency": "Robux", "productKey": "COIN_PACK", "labelKey": "shop.pack" },
+    { "id": "SpeedPass", "kind": "pass", "currency": "Robux", "productKey": "SPEED_PASS", "labelKey": "shop.pass" }
+  ]
+}
+```
+
+becomes a ModuleScript at `ReplicatedStorage.Shared.data.items`, and `require` returns a table with an `items` array, on the server and the client alike. Robux items have no price: the Creator Hub owns Robux prices, and a second copy here would drift. They name the id key in `Ids.luau` instead. `enemies.json` holds the drone and crawler stats the same way. Both live in `src/shared/data/` alongside `rewards.json` and `zones.json`. Only `items` and `enemies` wrap their rows inside a named object field.
+
+<Ask id="json-require" kind="predict" skills={["rojo", "beacon-yard"]} data={{
+  prompt: "With items.json synced by Rojo as above, what does this print in Studio?",
+  code: "local data = require(game.ReplicatedStorage.Shared.data.items)\nprint(#data.items, data.items[2].id, data.items[3].price)",
+  options: [
+    "4 Shield nil",
+    "4 Shield 0",
+    "An error: require needs a ModuleScript, not a JSON file",
+    "0 nil nil, because JSON loads asynchronously"
+  ],
+  answer: 0,
+  why: [
+    "Four rows, the second is Shield, and CoinPack has no price key, so reading it gives nil.",
+    "A missing key is nil in Luau, not 0.",
+    "Rojo already turned the file into a ModuleScript that returns the table.",
+    "The module is built when Rojo syncs; require returns it at once."
+  ],
+  hint: "What does Rojo make out of a .json file?",
+  explain: "A JSON module is just a table in Luau. Missing fields read as nil, which is why the validator checks every field a kind needs."
+}} />
+
+</Step>
+
+<Step id="validate" title="A validator that names every broken row">
+
+JSON accepts anything that parses. `"price": -30`, a typo in a label key, a kind nobody handles: all valid JSON. The validator is the head chef. It reads every row and reports **every** problem with the file, the row number, the id and the field, so a designer can fix them all in one go:
+
+<Run id="validate-cell" expect={`items[3] (RepairKit): price must be a whole number of 0 or more
+items[3] (RepairKit): labelKey must be a key in Strings.csv
+items[4] (Magnet): kind must be upgrade or consumable`}>
+
+```luau
+local items = {
+	{ id = "Speed", kind = "upgrade", price = 25, labelKey = "shop.speed" },
+	{ id = "Shield", kind = "consumable", price = 40, labelKey = "shop.shield" },
+	{ id = "RepairKit", kind = "consumable", price = -30, labelKey = "shop.repair" },
+	{ id = "Magnet", kind = "gadget", price = 60, labelKey = "shop.speed" },
+}
+local strings = { ["shop.speed"] = true, ["shop.shield"] = true }
+local kinds = { upgrade = true, consumable = true }
+
+local function validate(rows)
+	local errors = {}
+	for i, row in rows do
+		local function fail(message)
+			table.insert(errors, string.format("items[%d] (%s): %s", i, row.id, message))
+		end
+		if not kinds[row.kind] then
+			fail("kind must be upgrade or consumable")
+		end
+		if type(row.price) ~= "number" or row.price < 0 or row.price % 1 ~= 0 then
+			fail("price must be a whole number of 0 or more")
+		end
+		if not strings[row.labelKey] then
+			fail("labelKey must be a key in Strings.csv")
+		end
+	end
+	return errors
+end
+
+for _, message in validate(items) do
+	print(message)
+end
+```
+
+</Run>
+
+Validators can hold **design rules** too, not just shape. With `WRENCH_DAMAGE = 34`, the crawler's 68 health takes 2 hits and the drone's 100 takes 3. A rule such as "no enemy needs more than six wrench hits" stops a designer from shipping a 250-health drone that nobody can finish before the drill ends, and the rule lives next to the data instead of in someone's head.
+
+<Ask id="hits-rule" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "With a wrench of 34 damage and a limit of six hits, what is the highest maxHealth the validator accepts?",
+  answer: 204,
+  tolerance: 0,
+  unit: "health",
+  hint: "Six hits of 34.",
+  explain: "6 x 34 = 204. At 205 the enemy needs a seventh hit, so the row fails with a message that says why."
+}} />
+
+</Step>
+
+<Step id="ci" title="Run the rules on every pull request">
+
+A rule that only runs when someone remembers is not a rule. Keep the rules in one pure Luau module, `src/shared/ContentRules.luau`, with no Roblox calls, so three places can run the same code:
+
+1. **CI**, through a Lune script. `scripts/check-data.luau` reads the JSON files with `@lune/fs`, decodes them with `serde.decode("json", text)` from `@lune/serde`, requires the rules with a relative path such as `require("../src/shared/ContentRules")`, prints each error and exits with code 1 when there are any<Cite id="lune-serde" /><Cite id="lune-modules" />. A `data` job in `.github/workflows/ci.yml` runs `lune run scripts/check-data`, next to the existing `check-ids` and `check-challenges` jobs.
+2. **The game**, when `Config` loads. If items or enemies are broken, `Config` raises an error and refuses to load, on every server, so a broken row that skipped CI cannot reach players.
+3. **A designer's plugin**, which <XRef to="m13-engineering-at-scale/team-tooling" /> builds. The plugin edits zones, so it runs the per-file schema described next, not ContentRules.
+
+`ContentRules` holds the cross-file design rules for items and enemies, such as "the wrench kills this enemy in at most six hits". Its partner is `src/shared/ContentSchema.luau`, a per-file schema for every other data file (`rewards.json`, `zones.json`): each row needs a unique `id`, and each field has a type and limits. The same schema also writes the row types into `GeneratedTypes.luau`, so code that reads a row gets a real type for it.
+
+<Diagram id="one-rules-module" title="Shared rules, three places that run them" desc="A gold box labelled Data files points down to an ink box labelled ContentRules and ContentSchema. That box points down to three boxes: a copper box CI with lune run, a copper box Config that refuses to load, and a cyan box Plugin that runs ContentSchema for zones." width={480} height={420} caption="Write the rules once; every place that can change the data runs them.">
+<Node id="data" x={165} y={10} w={150} h={60} side="data" label="Data files" sub="items, enemies" />
+<Node id="rules" x={165} y={140} w={150} h={60} side="shared" label="Rules + Schema" sub="pure Luau" />
+<Node id="ci" x={20} y={360} w={130} h={50} side="server" label="CI" sub="lune run" />
+<Node id="boot" x={175} y={360} w={130} h={50} side="server" label="Config load" sub="error()" />
+<Node id="plugin" x={330} y={360} w={130} h={50} side="client" label="Plugin" sub="ContentSchema" />
+<Edge from="data" to="rules" side="data" label="checked by" />
+<Edge from="rules" to="ci" side="shared" />
+<Edge from="rules" to="boot" side="shared" />
+<Edge from="rules" to="plugin" side="shared" />
+</Diagram>
+
+<Ask id="one-module" kind="mcq" skills={["ci", "beacon-yard"]} data={{
+  prompt: "Why keep the rules in one module with no Roblox calls, instead of writing the CI check in JavaScript like check-ids.mjs?",
+  options: [
+    "The same Luau runs in Lune, in the game and in a plugin, so a rule can never pass in CI and fail in Studio",
+    "JavaScript cannot read JSON",
+    "Lune runs faster than Node",
+    "CI only allows Luau scripts"
+  ],
+  answer: 0,
+  why: [
+    "Two copies of a rule drift apart. One pure module, three callers.",
+    "JavaScript reads JSON natively; that is not the reason.",
+    "Speed is not the point for a check that takes milliseconds.",
+    "The workflow already runs Node scripts."
+  ],
+  hint: "How many places need these rules?",
+  explain: "Pure Luau rules travel: Lune, the Course Runner, the game and Studio plugins can all require them."
+}} />
+
+</Step>
+
+<Step id="types" title="Generate types from the data">
+
+Code still names items: `ShopApp` declares `export type ShopItem = "Speed" | "Shield" | "CoinPack" | "SpeedPass"` by hand. With items in data, that line is a copy that will drift. Generate it instead:
+
+<Run id="gen-type" expect={`export type ItemId = "CoinPack" | "Shield" | "Speed" | "SpeedPass"`}>
+
+```luau
+local items = {
+	{ id = "Speed" },
+	{ id = "SpeedPass" },
+	{ id = "Shield" },
+	{ id = "CoinPack" },
+}
+
+local quoted = {}
+for _, item in items do
+	table.insert(quoted, string.format("%q", item.id))
+end
+table.sort(quoted)
+print("export type ItemId = " .. table.concat(quoted, " | "))
+```
+
+</Run>
+
+The Lune script writes that line into `src/shared/GeneratedTypes.luau` with a header saying the file is generated. Code that accepts `ItemId` can catch typos in `scripts/typecheck.sh`. `ShopService.purchase` takes `unknown` because it receives a remote argument, so it still checks the item id at runtime. Beacon Yard already generates files, in `scripts/gen-assets.mjs`, which builds account-bound models from templates and your ids; this follows the same pattern.
+
+<Ask id="commit-generated" kind="mcq" skills={["ci", "toolchain"]} data={{
+  prompt: "The generated file is committed. What should CI do about it?",
+  options: [
+    "Regenerate it in a check mode and fail if the result differs from the committed file, so nobody forgets to run the generator",
+    "Nothing; generated files are never wrong",
+    "Delete it on every run",
+    "Ignore it in Git and generate it only on the build machine"
+  ],
+  answer: 0,
+  why: [
+    "A --check flag compares instead of writing. A stale type file fails with a one-line fix: run the generator.",
+    "It is wrong as soon as someone edits items.json and forgets to regenerate.",
+    "Then local type checks and the editor's autocomplete have nothing to read.",
+    "That works for build output, but luau-lsp and every developer need the types locally too."
+  ],
+  hint: "What happens when a designer edits items.json and does not run the script?",
+  explain: "Commit generated code that tools read, and let CI prove it matches its source."
+}} />
+
+</Step>
+
+<Step id="live-values" title="Data files or live configs?">
+
+Data files ship with a deploy. Some values must change **without** one: the Scrap Rush multiplier that `FlagService` reads from an Experience Config changes in running servers, no restart<Cite id="rbx-configs" />. Use each for what it is good at:
+
+- **Data files**: what exists. Items, enemies, labels, rewards and zones. Reviewed in a pull request, validated in CI, shipped with code that knows their kinds.
+- **Experience Configs**: knobs on what exists. Event multipliers, a price for a weekend, a kill switch. Changed live, always clamped by limits in code, as `EVENT_MAX_MULTIPLIER` clamps the event today.
+
+<Alternatives title="Where content can live" items={[
+  { name: "Luau tables in a ModuleScript", what: "Config.luau today: constants and tables written in Luau.", when: "Small games, programmer-tuned values.", tradeoffs: "Designers edit code; no schema beyond the type checker." },
+  { name: "JSON modules via Rojo", what: "Plain .json files Rojo turns into ModuleScripts.", when: "Content that designers and scripts edit, validated in CI.", tradeoffs: "No comments in JSON; every rule lives in the validator.", link: "https://rojo.space/docs/v7/sync-details/" },
+  { name: "TOML modules via Rojo", what: "Rojo syncs .toml the same way; TOML allows comments.", when: "Hand-edited config that benefits from notes.", tradeoffs: "Rojo turns TOML dates into strings; fewer tools than JSON.", link: "https://rojo.space/docs/v7/sync-details/" },
+  { name: "Spreadsheet export", what: "Designers work in a sheet; a script converts CSV to JSON, then the same validator runs.", when: "Large tables tuned by non-programmers (economy, drops).", tradeoffs: "One more conversion step to keep in CI." },
+  { name: "Experience Configs", what: "Values set on the Creator Hub and read live by servers.", when: "Live-ops knobs and kill switches.", tradeoffs: "Not for defining new content; always clamp in code.", link: "https://create.roblox.com/docs/production/configs" }
+]} />
+
+<Pro>
+
+Studios treat content data like code: it lives in Git, changes go through pull requests, and CI runs the validator and the type generator on every one. Error messages are written for the designer who will read them, with the file, row, id and field. Design rules (time to kill, price bands, drop rates) sit in the validator next to the shape rules, and when a rule has to bend, the exception is a reviewed line in the data, not a skipped check.
+
+</Pro>
+
+<Ask id="config-or-data" kind="mcq" skills={["live-ops", "beacon-yard"]} data={{
+  prompt: "Marketing wants the Shield at 30 coins for this weekend only, starting tomorrow, without a new version. Where does that change go?",
+  options: [
+    "An Experience Config value the shop reads and clamps, with items.json keeping the normal 40",
+    "Edit items.json and publish a new version, then edit it back on Monday",
+    "A second Shield row named ShieldSale",
+    "A client-side discount in ShopApp"
+  ],
+  answer: 0,
+  why: [
+    "A temporary knob on existing content is what live configs are for, and the clamp stops a typo from making it free.",
+    "Two deploys for a weekend price, and a forgotten revert keeps the sale forever.",
+    "Two items for one thing confuses analytics and the generated types.",
+    "The server sets prices; a client discount is either ignored or an exploit."
+  ],
+  hint: "Does this need to change without a deploy?",
+  explain: "Data files define what exists; configs tune it live within limits."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: items and enemies as data">
+
+You build this in your own copy of the finished game. First pass the level 3 challenge below, then copy `challenges/work/content_rules.luau` to `src/shared/ContentRules.luau`.
+
+<Shot id="ci-data-fail" src="/media/data-driven-content/ci-data-fail.webp" app="browser" hotspots={[]} alt="A GitHub Actions run of the Beacon Yard ci workflow with the data job failed. Its log shows two lines: items[3] (RepairKit): price must be a whole number of 0 or more, and items[3] (RepairKit): labelKey must be a key in Strings.csv.">
+The data job fails a pull request and names the row and field to fix.
+</Shot>
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["src/shared/data/items.json", "src/shared/data/enemies.json", "src/shared/data/rewards.json", "src/shared/data/zones.json", "src/shared/Content.luau", "src/shared/Config.luau", "src/shared/ContentRules.luau", "src/shared/ContentSchema.luau", "src/shared/GeneratedTypes.luau", "scripts/check-data.luau", "src/server/ShopService.luau", "unit/specs/ContentSchema.spec.luau", ".github/workflows/ci.yml"]}>
+
+<Do expect="ReplicatedStorage.Shared.data contains items, enemies, rewards and zones after a Rojo sync.">
+
+Place the four JSON files in `src/shared/data/`. Wrap `items` and `enemies` in objects with named arrays. Read the rows through `Content`; `Config` reads item prices and enemy stats through it, and keeps numbers like `WRENCH_DAMAGE`.
+
+</Do>
+
+<Do expect="ShopService.purchase dispatches by the row kind.">
+
+Look up the id with `Content.findItem`. Dispatch via `HANDLERS` for `upgrade`, `consumable`, `pass` and `pack`. Keep the per-id coin effects and the hand-written shop buttons.
+
+</Do>
+
+<Do expect="The check reports four valid files and exits 0. A negative coin price fails the check.">
+
+Run `lune run scripts/check-data`. The script checks item and enemy rows with `ContentRules`, using keys from `src/locale/Strings.csv` and wrench damage read from the text of `Config.luau`. It also runs `ContentSchema.validateAll`. Use `--write` to regenerate `GeneratedTypes.luau`.
+
+</Do>
+
+<Do expect="The data job runs the same check. The zone spec rejects a box outside the Yard.">
+
+Use the `data` job in `.github/workflows/ci.yml` and `unit/specs/ContentSchema.spec.luau` as references. At this tag, the cross-row case checks the Yard boundary.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="where-it-breaks" title="Where the menu picture breaks">
+
+<Ask id="menu-breaks" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A chef sees a strange menu line and asks the manager what it means. What does Beacon Yard's code do with a row whose kind is spelled \"consumible\"?",
+  options: [
+    "Without the validator, nothing sensible: the shop finds no handler and the item silently does nothing; with it, CI fails and names the row",
+    "Luau guesses the closest kind",
+    "Rojo refuses to sync the JSON file",
+    "The shop asks the player which kind they meant"
+  ],
+  answer: 0,
+  why: [
+    "Code cannot ask questions. The validator is the only one reading every line, so every assumption the code makes must be a rule.",
+    "Nothing in Luau does fuzzy matching on your strings.",
+    "It is valid JSON, so Rojo syncs it happily.",
+    "Players should never see a data mistake."
+  ],
+  hint: "Who in the game can ask what a row means?",
+  explain: "A kitchen can ask; code cannot. Anything the code assumes about data has to be checked before it ships."
+}} />
+
+<Analogy id="menu-board" stage="break" />
+
+There is a second break. A menu board has a few dozen lines a chef can read at a glance. Game data grows to hundreds of rows across many files that refer to each other: an item's label key must exist in the translations, a zone box must stay inside the Yard. The validator is what checks those links, and generated types are what check the links from code.
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+This validator never notices a duplicate id, so the second Drone row silently replaces the first wherever code looks rows up by id. Fix it so a repeated id is an error.
+
+<Run id="dup-fix">
+
+```luau
+local enemies = {
+	{ id = "Drone", maxHealth = 100 },
+	{ id = "Crawler", maxHealth = 68 },
+	{ id = "Drone", maxHealth = 140 },
+}
+
+local function validate(rows)
+	local errors = {}
+	for i, row in rows do
+		-- Bug: nothing notices that an id was already used.
+		if type(row.maxHealth) ~= "number" or row.maxHealth < 1 then
+			table.insert(errors, string.format("enemies[%d] (%s): maxHealth must be 1 or more", i, row.id))
+		end
+	end
+	return errors
+end
+
+local errors = validate(enemies)
+print(#errors, errors[1])
+```
+
+```luau tests
+assert(#errors == 1, "one problem: the repeated id")
+assert(string.find(errors[1], "enemies[3]", 1, true) ~= nil, "the error points at the third row, the repeat")
+assert(string.find(errors[1], "id", 1, true) ~= nil, "the error names the id field")
+assert(#validate({ { id = "Drone", maxHealth = 100 } }) == 0, "a single row is fine")
+```
+
+</Run>
+
+<Challenge id="data-dup-fix" level={1} runId="dup-fix" start="m14-ship" criteria={[
+  "validate remembers each id it has seen",
+  "A repeated id gives one error naming its row and the id field",
+  "All four assertions in dup-fix pass"
+]} hints={[
+  "Keep a seen table: seen[row.id] = true after checking.",
+  "Check seen before you set it, so the first Drone passes and the second fails."
+]} solution={`local enemies = {
+	{ id = "Drone", maxHealth = 100 },
+	{ id = "Crawler", maxHealth = 68 },
+	{ id = "Drone", maxHealth = 140 },
+}
+
+local function validate(rows)
+	local errors = {}
+	local seen = {}
+	for i, row in rows do
+		if seen[row.id] then
+			table.insert(errors, string.format("enemies[%d] (%s): id is used twice", i, row.id))
+		end
+		seen[row.id] = true
+		if type(row.maxHealth) ~= "number" or row.maxHealth < 1 then
+			table.insert(errors, string.format("enemies[%d] (%s): maxHealth must be 1 or more", i, row.id))
+		end
+	end
+	return errors
+end
+
+local errors = validate(enemies)
+print(#errors, errors[1])`}>
+
+Fix `validate` in the `dup-fix` cell.
+
+</Challenge>
+
+<Ask id="pipeline-order" kind="order" skills={["ci", "beacon-yard"]} data={{
+  prompt: "Put a designer's Repair Kit change in order once the build-along is done.",
+  items: [
+    "Add a consumable row and a shop.repair line in Strings.csv",
+    "Run lune run scripts/check-data --write to regenerate GeneratedTypes.luau",
+    "Open a pull request",
+    "CI's data job runs ContentRules on every row and checks the generated file is current",
+    "After review and merge, add the kit's button and effect, then the deploy ships it"
+  ],
+  hint: "Edit, regenerate, propose, check, ship.",
+  explain: "The designer touches two data files, and the rules and the type generator check them. The data path needs no code for the row; the button and the effect still do at m15-scale."
+}} />
+
+<Challenge id="data-repair-kit" level={2} start="m14-ship" criteria={[
+  "The build-along is done in your copy: items and enemies in JSON, ContentRules, check-data and the CI job",
+  "A Repair Kit row for 30 coins validates after you add its label and regenerate GeneratedTypes.luau",
+  "A test pull request with the price set to -30 fails the data job with a message naming RepairKit and price",
+  "The fixed pull request passes, and in Play the shop sells the kit"
+]} hints={[
+  "The shop still needs a button and an effect for each new usable item. Treat those as separate from validating the row.",
+  "The consumable handler should be the Shield's logic made generic: spend, then apply the row's effect."
+]}>
+
+Prove the pipeline with a real item. There is no Luau test for this one: the proof is the failed and then passing pull request, and the kit in the shop.
+
+</Challenge>
+
+<Challenge id="data-rules" level={3} start="m14-ship" test="data-driven-content" criteria={[
+  "The real yard data passes with no errors",
+  "Each of fifteen broken rows gives exactly one error naming the row's id and the field",
+  "Several broken fields give one error each",
+  "hitsToKill rounds up, and an enemy that takes exactly six hits is allowed",
+  "itemIdType returns the export type line with quoted, sorted ids",
+  "challenges/data-driven-content.luau prints TEST PASS for every check"
+]} hints={[
+  "Map each kind to its currency in one table and check the row's currency against it.",
+  "For an id, check the pattern first and the duplicate second, so a bad id is reported once.",
+  "string.format(\"%q\", id) quotes a string the way Luau writes it."
+]}>
+
+Write `validate`, `hitsToKill` and `itemIdType` in `challenges/work/content_rules.luau`. The written solution is `challenges/solutions/data-driven-content.md`. In Play, run `game.ServerScriptService.RunGameTests:Invoke("data-driven-content", "data-rules")` and paste the pass code here.
+
+</Challenge>
+
+<Analogy id="menu-board" stage="retire" />
+
+<Recap points={[
+  "At m14-ship one shop item touches seven files, all code but one, because items are known by name in code.",
+  "Data lists the things; code handles each kind. A new row of a known kind needs no code in the shop service; buttons and effects are still hand-written at m15-scale.",
+  "Rojo syncs a .json file as a ModuleScript that returns the table; missing fields read as nil.",
+  "One pure ContentRules module checks items and enemies, reports every broken row by file, row, id and field, and runs in CI through Lune and when Config loads. ContentSchema checks every other file, and the zone plugin runs it too.",
+  "Generate the ItemId type from the data, commit it, and have CI fail when it is stale.",
+  "Data files define what exists and ship with a deploy; Experience Configs tune it live, always clamped in code."
+]} analogies={["menu-board"]} review={["needs-code", "json-require", "hits-rule", "one-module", "config-or-data"]} next="m13-engineering-at-scale/network-budget" />
+
+</Step>

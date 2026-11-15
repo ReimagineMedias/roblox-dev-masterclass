@@ -1,0 +1,27 @@
+{
+  "analogies": [
+    {
+      "id": "two-person-saw",
+      "concept": "A co-op objective that needs two players",
+      "says": "A two-person saw, with a handle at each end",
+      "side": "server",
+      "maps": [
+        { "analogy": "A handle at each end of the blade", "real": "Two levers about 40 studs apart, too far for one player" },
+        { "analogy": "One person cannot use the saw at all", "real": "available hides the repair when fewer than 2 players are in the server" },
+        { "analogy": "Pulling in rhythm", "real": "Two pulls by different userIds within WINDOW_SECONDS (1.5 s), measured by the server" },
+        { "analogy": "The cut", "real": "isRepaired returns true and each puller gets the crew bonus once" }
+      ],
+      "breaksWhen": "The two sawyers are side by side and can see each other. Online players are on separate devices with their own lag, either can leave mid-pull, and a third player can stand on a handle and never pull",
+      "trueModel": "The server decides with its own clock: a window absorbs lag, a presence check ignores a player who left, the same userId on both levers never counts, and the objective is a bonus between drills, so an idle or griefing player can cost the others a reward but never their session."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-player-devicetrustlevel",
+      "title": "Player.DeviceTrustLevel",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Player#DeviceTrustLevel",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

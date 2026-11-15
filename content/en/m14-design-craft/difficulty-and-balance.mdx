@@ -1,0 +1,467 @@
+---
+title: "Difficulty curves and balancing with data"
+module: m14-design-craft
+order: 7
+kind: lab
+minutes: 75
+prereqs:
+  - m4-gameplay/drone
+  - m4-gameplay/npc-pathfinding
+  - m7-money-analytics/analytics
+  - m7-money-analytics/game-design
+objectives:
+  - Build hits-to-kill and minimum time-to-kill tables directly from Beacon Yard's Config.luau
+  - Design a sawtooth wave curve that scales with player count while respecting mobile and base-speed caps
+  - Balance mixed-skill lobbies without letting enemy speed outrun un-upgraded newcomers
+  - Retune wave difficulty from round-death and survival telemetry rather than gut feel
+summary: "Replace Beacon Yard's flat rounds with a capped sawtooth wave curve backed by hits-to-kill tables, mixed-skill safety caps and round-death telemetry."
+milestone: m15-scale
+---
+
+<Narration>
+
+Play five drills of Beacon Yard at m14-ship and you will notice the problem right away. Round five spawns the exact same single drone and single crawler as round one. Once you buy the Speed upgrade, you move at twenty-four studs per second while the drone creeps along at twelve, and tension evaporates.
+
+Difficulty should rise and fall: a peak, a short breather wave, then a slightly higher peak. Before you touch a single spawn count, though, you calculate exact hits-to-kill and minimum time-to-kill tables straight from Config.luau, because a single point of damage across an integer breakpoint, like thirty-four versus thirty-three against one hundred health, adds an entire extra swing to every fight.
+
+Then you face the multiplayer trap. In a shared Roblox yard, a brand-new player at sixteen walk speed shares the same wave as a veteran at twenty-eight. If you crank drone speed up to challenge the veteran, newcomers get run down in six seconds and quit. Instead you cap enemy speed below base walk speed, scale pressure through wave composition and player count, and tune the curve from real round-death telemetry.
+
+</Narration>
+
+<Step id="flat-rounds-get-stale" title="Why Beacon Yard's 40-second drill goes flat">
+
+In <XRef to="m7-money-analytics/game-design" /> you saw that a 10-minute session fits 12 full Beacon Yard rounds. Look at the combat numbers driving every single one of those rounds in `Config.luau` at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="DRONE_SPEED = 12," end="WRENCH_RANGE = 14," />
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="CRAWLER_SPEED = 11," end="CRAWLER_RESPAWN_SECONDS = 6," />
+
+On Round 1, a fresh player at `WALK_SPEED = 16` learns to dodge a 12-speed drone and an 11-speed crawler. By Round 3, they own `BOOST_SPEED = 24`, know the yard layout, and face the exact same two enemies. They have drifted below the <Term id="flow-channel">flow channel</Term> into boredom.
+
+<Diagram id="flow-and-sawtooth" title="Flow channel and sawtooth waves" desc="Four waves moving left to right: Wave 1 baseline, Wave 2 escalates, Wave 3 drops to a breather, Wave 4 climbs to a higher peak inside the flow band." width={480} height={160} caption="Sawtooth pacing alternates rising pressure with brief recovery waves so tension stays inside the flow channel.">
+<Node id="w1" x={8} y={84} w={80} h={56} side="client" label="Wave 1" sub="1D, 1C" />
+<Node id="w2" x={136} y={48} w={80} h={56} side="server" label="Wave 2" sub="1D, 2C" />
+<Node id="w3" x={264} y={84} w={80} h={56} side="data" label="Wave 3" sub="Breather" />
+<Node id="w4" x={392} y={40} w={80} h={56} side="server" label="Wave 4" sub="2D, 4C" />
+<Edge from="w1" to="w2" side="server" />
+<Edge from="w2" to="w3" side="data" />
+<Edge from="w3" to="w4" side="server" />
+</Diagram>
+
+<Ask id="flow-speed-gap" kind="mcq" skills={["game-design", "balance", "beacon-yard"]} data={{
+  prompt: "After buying Speed (BOOST_SPEED = 24) and the Speed Pass (+4), how much faster is a player than Beacon Yard's m14-ship drone (DRONE_SPEED = 12)?",
+  options: [
+    "16 studs per second faster (28 vs 12), which turns a single static drone into a low-threat chase",
+    "4 studs per second faster (16 vs 12)",
+    "12 studs per second slower",
+    "The same speed because Speed Pass only applies in the lobby"
+  ],
+  answer: 0,
+  why: [
+    "BOOST_SPEED (24) plus PASS_SPEED_BONUS (4) equals 28 studs per second, 16 faster than DRONE_SPEED (12).",
+    "4 studs per second is the starting gap at WALK_SPEED (16) before any upgrades.",
+    "The player is faster than the drone, not slower.",
+    "DataService.applySpeed applies PASS_SPEED_BONUS in the yard."
+  ],
+  hint: "Add BOOST_SPEED and PASS_SPEED_BONUS, then subtract DRONE_SPEED.",
+  explain: "Without escalating waves or extra enemy pressure, upgraded players quickly outgrow the yard's single static drone."
+}} />
+
+</Step>
+
+<Step id="ttk-and-hits-to-kill" title="TTK and hits-to-kill tables from Config">
+
+Before tuning waves, write down exact **hits to kill (HTK)** and <Term id="ttk">time to kill (TTK)</Term> in both directions: player vs enemy, and enemy vs player (default Roblox `Humanoid.MaxHealth = 100`).
+
+Two formulas prevent classic spreadsheet mistakes:
+
+- `hits = math.ceil(maxHealth / damage)` (health drops in whole swings, never fractions).
+- `minTtk = (hits - 1) * cooldown` because the **first** hit lands at `t = 0`, so 3 wrench hits separated by `SWING_GAP = 0.4 s` take `0.8 s`, not `1.2 s`.
+
+Run this cell to generate Beacon Yard's real `m14-ship` combat table and inspect the cliff between `WRENCH_DAMAGE = 34` and `33`.
+
+<Run id="ttk-table" expect="Wrench(34)->Drone: 3 hits, 0.8s | Wrench(33)->Drone: 4 hits, 1.2s | Wrench(34)->Crawler: 2 hits, 0.4s | Drone->Player: 7 hits, 6.0s">
+
+```luau
+local function htk(hp, dmg)
+	return math.ceil(hp / dmg)
+end
+
+local function minTtk(hp, dmg, cd)
+	local hits = htk(hp, dmg)
+	return math.max(0, hits - 1) * cd
+end
+
+print(string.format(
+	"Wrench(34)->Drone: %d hits, %.1fs | Wrench(33)->Drone: %d hits, %.1fs | Wrench(34)->Crawler: %d hits, %.1fs | Drone->Player: %d hits, %.1fs",
+	htk(100, 34), minTtk(100, 34, 0.4),
+	htk(100, 33), minTtk(100, 33, 0.4),
+	htk(68, 34), minTtk(68, 34, 0.4),
+	htk(100, 15), minTtk(100, 15, 1.0)
+))
+```
+
+</Run>
+
+Notice why `Config.luau` chose `WRENCH_DAMAGE = 34` and `CRAWLER_MAX_HEALTH = 68`: 34 times 2 is 68 (exactly 2 hits for a crawler) and 34 times 3 is 102 (3 hits for a 100-health drone). Changing damage by a single point from `34` to `33` is a 2.9% DPS drop on paper, yet it adds a full extra swing (+33% hits on the drone, +50% hits on the crawler).
+
+<Ask id="predict-breakpoint-cliff" kind="predict" skills={["balance", "beacon-yard", "luau"]} data={{
+  prompt: "If you nerf WRENCH_DAMAGE by 1 point from 34 to 33 against CRAWLER_MAX_HEALTH = 68, what does this print?",
+  code: "local oldHits = math.ceil(68 / 34)\nlocal newHits = math.ceil(68 / 33)\nprint(oldHits, newHits)",
+  options: [
+    "2 3",
+    "2 2",
+    "3 4",
+    "1 2"
+  ],
+  answer: 0,
+  why: [
+    "68 / 34 is exactly 2 hits; 68 / 33 is 2.06, which rounds up to 3 hits.",
+    "Two hits at 33 deal 66 damage, leaving the crawler alive with 2 health.",
+    "At 34 damage a 68-health crawler falls in 2 hits, not 3.",
+    "One hit at 34 leaves 34 health remaining."
+  ],
+  hint: "Check 2 * 33 against 68.",
+  explain: "Always check integer hits-to-kill breakpoints before shipping a damage tweak; a 1-point nerf across a cliff transforms combat pacing."
+}} />
+
+</Step>
+
+<Step id="wave-curves-and-sawtooth" title="Wave curves: sawtooth tension and player-count scaling">
+
+<Analogy id="balance-thermostat" stage="introduce" />
+
+<Concept analogy="balance-thermostat">
+
+Design round waves like an interval treadmill program: warm up on Wave 1, push harder on Wave 2, give a short recovery flat on Wave 3, then climb to a higher peak on Wave 4.
+
+</Concept>
+
+<Analogy id="balance-thermostat" stage="use" />
+
+A pure function `waveSpec(waveIndex, playerCount)` keeps server difficulty predictable and testable:
+
+- **Sawtooth breather**: every 3rd wave (`waveIndex % 3 == 0`) drops back to 1 drone at `BASE_DRONE_SPEED = 12` so players recover, spend coins and feel contrast before the next peak.
+- **Player-count scaling**: add `math.floor((playerCount - 1) / 2)` extra crawlers so a four-player crew has more ground pressure than a solo player.
+- **Hard caps**: clamp at `MAX_DRONES = 3`, `MAX_CRAWLERS = 6` and `MAX_DRONE_SPEED = 15.5` so low-end phones never choke on NPCs and base walk speed stays viable.
+
+Run this cell to inspect waves 1 to 6 for a solo player versus a 4-player group.
+
+<Run id="wave-curve-sim" expect="W1 solo: 1D 1C spd=12.0 | W3 breather(4p): 1D 2C spd=12.0 | W4 squad(4p): 2D 5C spd=13.5">
+
+```luau
+local function waveSpec(wave, players)
+	local pBonus = math.floor((players - 1) / 2)
+	if wave % 3 == 0 then
+		return { drones = 1, crawlers = math.clamp(1 + pBonus, 1, 6), speed = 12.0, breather = true }
+	end
+	return {
+		drones = math.clamp(1 + math.floor((wave - 1) / 2), 1, 3),
+		crawlers = math.clamp(1 + (wave - 1) + pBonus, 1, 6),
+		speed = math.min(12.0 + (wave - 1) * 0.5, 15.5),
+		breather = false,
+	}
+end
+
+local w1 = waveSpec(1, 1)
+local w3 = waveSpec(3, 4)
+local w4 = waveSpec(4, 4)
+print(string.format(
+	"W1 solo: %dD %dC spd=%.1f | W3 breather(4p): %dD %dC spd=%.1f | W4 squad(4p): %dD %dC spd=%.1f",
+	w1.drones, w1.crawlers, w1.speed,
+	w3.drones, w3.crawlers, w3.speed,
+	w4.drones, w4.crawlers, w4.speed
+))
+```
+
+</Run>
+
+<Ask id="wave-5-crawlers" kind="number" skills={["balance", "beacon-yard"]} data={{
+  prompt: "Using the waveSpec rule above (crawlers = clamp(1 + (wave - 1) + floor((players - 1) / 2), 1, 6)), how many crawlers spawn on Wave 5 for a 3-player server?",
+  answer: 6,
+  unit: "crawlers",
+  hint: "1 + (5 - 1) + floor((3 - 1) / 2), clamped to 6.",
+  explain: "1 + 4 + 1 = 6 crawlers, hitting MAX_CRAWLERS cleanly so mobile pathfinding and draw budgets stay bounded."
+}} />
+
+</Step>
+
+<Step id="mixed-skill-breakdown" title="Where one curve breaks: mixed-skill lobbies">
+
+Look at `DataService.applySpeed` in `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/DataService.luau" start="function DataService.applySpeed(player: Player)" end="humanoid.WalkSpeed =" />
+
+Every live server mixes newcomers walking at `16` with veterans running at `24` or `28`. Answer the question below after checking where the single-runner treadmill analogy breaks.
+
+<Analogy id="balance-thermostat" stage="break" />
+
+If you raise `DRONE_SPEED` to `18` or `20` to pressure veterans, you cross the `WALK_SPEED = 16` wall. Every new player without Speed gets glued to the drone and dies in 6 seconds (`7` hits at `15` damage) with zero counterplay. Keeping `MAX_DRONE_SPEED = 15.5` preserves kiting for every newcomer, while extra crawlers, second drones and high-risk outer coin pads give veterans harder positioning puzzles. Half a stud per second is the thinnest margin that still lets a newcomer pull away on a straight line; the drone touches from 3.4 studs away and players lose ground on turns, so playtest it and lower the cap if newcomers still get caught.
+
+<Ask id="speed-cap-mcq" kind="mcq" skills={["balance", "beacon-yard"]} data={{
+  prompt: "Why does Beacon Yard's wave curve cap droneSpeed at 15.5 studs per second instead of scaling up to 22 for veterans who own BOOST_SPEED (24)?",
+  options: [
+    "Newcomers walk at WALK_SPEED = 16; any drone faster than 16 makes kiting impossible for un-upgraded players in the same server",
+    "Roblox Humanoids cannot run faster than 16 studs per second",
+    "PivotTo stops replicating above 16 studs per second",
+    "A drone at 22 speed would deal 0 damage"
+  ],
+  answer: 0,
+  why: [
+    "In a shared yard, enemy speed above base WALK_SPEED removes movement counterplay for every newcomer.",
+    "Humanoids easily move faster than 16 (Beacon Yard sets 24 and 28).",
+    "PivotTo replicates at any speed.",
+    "Touch damage checks distance and is unaffected by speed."
+  ],
+  hint: "Compare droneSpeed to WALK_SPEED in Config.luau.",
+  explain: "Never tune a shared server's enemy speed above un-upgraded player speed; escalate through enemy count, flanking angles and optional risk-reward objectives instead."
+}} />
+
+</Step>
+
+<Step id="balance-from-telemetry" title="Balancing from telemetry, not gut feel">
+
+Designers who balance only from their own playtests tend to ship games that are too hard, because they have played the yard hundreds of times. Look at what `RoundService.luau` logs at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/RoundService.luau" start="local function awardSurvival()" end='BadgeAwards.award(player, "FIRST_DRILL")' />
+
+Today Beacon Yard logs `round_started` and one-time `SurvivedDrill`, never per-round deaths. Add two custom events through `Analytics.log`<Cite id="rbx-analytics-custom-events" /> (following Roblox's analytics essentials guide<Cite id="rbx-analytics-essentials" />):
+
+- `round_death` with value = elapsed seconds in the drill (`0` to `40`) when `humanoid.Died` fires during an `Active` round.
+- `round_survived` with value = remaining health (`1` to `100`) inside `awardSurvival()`.
+
+Both carry the wave as a **custom field** (`"Wave 3"` in `CustomField01`), so one event name covers every wave and Explore can break it down by wave. Roblox's guide recommends fields over extra event names, which have a tighter limit<Cite id="rbx-analytics-custom-events" />.
+
+On Creator Hub's **Explore** page, break both events down by the wave field and check survival rate and average `round_death` time against a target band. Beacon Yard uses one band for every wave, 50 to 90% survival. Explore offers counts, sums, averages, minimums and maximums (overall and per user), not a median, and its charts aggregate by day<Cite id="rbx-analytics-custom-events" />. Judge a wave across hundreds of drills there: the per-drill `[Balance]` line in Output is a playtest aid, not a verdict, because with one or two players a single early death flips it. Once the wave caps are Configs keys you can tune them live without republishing<Cite id="rbx-configs" />; this build does not wire them, so you tune the caps in `WaveCurve`.
+
+<Shot id="round-death-explore" src="/media/difficulty-and-balance/round-death-explore.webp" app="Creator Hub (illustration)" hotspots="/media/difficulty-and-balance/round-death-explore.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Analytics Explore view pairing round_death and round_survived counts by wave with average elapsed time of death, highlighting Wave 2 at 7.0 seconds.">
+Creator Hub's Explore page showing round_death counts and average time-of-death; the charts update the next day, because they aggregate daily. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="diagnose-early-death" kind="mcq" skills={["balance", "analytics", "beacon-yard"]} data={{
+  prompt: "On Wave 2 your Explore chart shows 72% survival overall, yet average round_death elapsed time is only 7 seconds. What is the most likely problem?",
+  options: [
+    "Players who die are getting burst down right after spawn (for example drone plus crawler overlapping at spawn), creating an unfair early spike",
+    "The wave is too easy and needs two more drones",
+    "ROUND_SECONDS is set to 7 seconds",
+    "Players are earning too many coins from pads"
+  ],
+  answer: 0,
+  why: [
+    "A 7-second death average inside a 40-second drill means unlucky players die almost instantly, typically from spawn overlap or simultaneous drone and crawler hits.",
+    "Adding more drones would make the early burst worse, not better.",
+    "72% of players survived the full round, so ROUND_SECONDS is normal.",
+    "Coin earnings do not cause 7-second deaths."
+  ],
+  hint: "Compare 7 seconds to the 40-second drill and to the Drone + Crawler combined TTK (about 3.6 s if both land their first hit at once).",
+  explain: "Survival rate alone can hide an unfair burst window. Watching the average time-of-death catches spawn camping and overlapping burst damage."
+}} />
+
+</Step>
+
+<Step id="build-wave-director" title="Build it: curve-driven waves and death telemetry">
+
+Wire the sawtooth wave curve and round-death telemetry into Beacon Yard for `m16-design-pass`, keeping the math in one pure shared module so unit tests and the server share the exact same rules.
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/shared/WaveCurve.luau", "src/server/RoundService.luau", "src/server/DroneService.luau", "src/server/CrawlerService.luau", "src/shared/Config.luau"]}>
+
+<Do expect="WaveCurve.waveSpec(waveIndex, playerCount) returns drones, crawlers, droneSpeed and isBreather with MAX_DRONES = 3, MAX_CRAWLERS = 6 and MAX_DRONE_SPEED = 15.5 enforced.">
+
+Create `src/shared/WaveCurve.luau`, the finished version of this lesson's level 3 challenge, with `hitsToKill`, `minTtkSeconds`, `waveSpec` and `classifyTelemetry` as pure Luau functions. The curve lives in code, not in a data file.
+
+</Do>
+
+<Do expect="Each drill advances waveIndex, announces 'Drill started. Wave 3: a breather' (or just 'Wave N'), and passes the spec to DroneService.setWave and CrawlerService.setWave before the enemies switch on.">
+
+Update `src/server/RoundService.luau` to add `waveIndex`, compute `WaveCurve.waveSpec(waveIndex, #Players:GetPlayers())` when the drill goes Active, and put the wave in the start toast and announcement. Set `waveIndex` back to 0 when the last player leaves, and when a drill starts `Config.WAVE_IDLE_RESET_SECONDS` (600) or more after the previous one. The live Experience Config overrides for the caps are not wired; tune the caps in `WaveCurve`.
+
+</Do>
+
+<Do expect="DroneService runs up to 3 drones at the wave's speed, always below WALK_SPEED; CrawlerService starts each drill with the wave's crawler count, fanned out around the spawn.">
+
+Add `setWave(spec)` next to the existing `setActive(on)` in `DroneService.luau` and `CrawlerService.luau`. `DroneService` replaces its fixed `COUNT = 1` with a `count` the wave sets (extra drones appear at once mid-drill), and clamps `droneSpeed` to `MAX_DRONE_SPEED` and `WALK_SPEED - 0.5`.
+
+</Do>
+
+<Do expect="Dying during an Active drill logs round_death with elapsed seconds, surviving logs round_survived with remaining health, and each drill ends with a [Balance] wave N verdict in the Output.">
+
+In `RoundService`, `watchDeaths(activeStartedAt)` connects `Humanoid.Died` for every player (and any respawned character) and logs `round_death` with `workspace:GetServerTimeNow() - activeStartedAt`. `awardSurvival()` logs `round_survived` with `humanoid.Health`. After the drill, `logBalance` classifies the survival rate and the median first-death time against a 0.5 to 0.9 target band with `WaveCurve.classifyTelemetry` and logs one `wave_balance` event with the verdict and `"Wave n"` as fields. `Analytics.log(player, name, value?, fields?)` takes the fields since the retention lesson.
+
+</Do>
+
+</BuildAlong>
+
+Watch the plateau. Drones reach their cap at wave 5, crawlers at wave 6 and speed at wave 8, so from wave 8 on every peak wave is the same 3 drones, 6 crawlers and 15.5 speed. If `waveIndex` counted drills for the server's whole life, a server would spend most of it at the cap. Beacon Yard resets the wave to 1 when the server empties, and when no drill has started for `Config.WAVE_IDLE_RESET_SECONDS = 600`, so a quiet server starts fresh. A busy server still climbs, and a newcomer who joins it mid-climb starts at the cap. Cycling the curve as a shift (`waveIndex = waveIndex % 9 + 1`, with a "Shift complete" toast after wave 9) is the next fix if your telemetry shows late joiners quitting.
+
+<Ask id="late-join-wave" kind="mcq" skills={["balance", "beacon-yard"]} data={{
+  prompt: "A brand-new player joins a Beacon Yard server on its 25th drill. Which wave do they face, and why is that a problem?",
+  options: [
+    "Wave 25: waveIndex resets only when the server empties or idles for 10 minutes, so on a busy server they start at the capped peak (3 drones, 6 crawlers, 15.5 speed) with no ramp to learn on",
+    "Wave 1: waveSpec restarts the curve for every player who joins",
+    "Wave 25, which is fine, because breather waves still come every few drills",
+    "Wave 9: the curve wraps at 9 waves in this build"
+  ],
+  answer: 0,
+  why: [
+    "The curve is per server, not per player, and a busy server never triggers the reset, so a late joiner lands at the plateau.",
+    "waveSpec takes the server's waveIndex; the build restarts it for an empty or idle server, never per player.",
+    "A breather is a short dip between capped peaks. It does not give a newcomer the low early waves the curve was designed around.",
+    "Wrapping at 9 is one of the fixes; this build does not do it."
+  ],
+  hint: "Look at what resets waveIndex in RoundService, and whether a busy server ever hits it.",
+  explain: "Resetting an empty or idle server fixes quiet servers. On a busy one, only cycling the curve gives every newcomer the ramp the wave table was tuned for."
+}} />
+
+<Alternatives items={[
+  { name: "Data-driven sawtooth wave curve (Beacon Yard)", what: "Deterministic wave table/function scaling with wave index and player count, capped for mobile and base walk speed.", when: "Round-based survival, co-op and tower-defense games where players learn and compare wave milestones.", tradeoffs: "Does not adapt mid-round if a whole lobby gets injured early." },
+  { name: "Fixed static rounds (m14-ship baseline)", what: "Same enemy count and stats every round.", when: "Early prototypes and onboarding tests while proving the core 40-second loop.", tradeoffs: "Players master it in three rounds and lose interest." },
+  { name: "Dynamic AI Director", what: "Adjusts spawn rate and breather beats in real time from team health and recent deaths.", when: "Longer horror, extraction or co-op campaigns where pacing matters more than fixed wave leaderboards.", tradeoffs: "Harder to reproduce in bug reports and can feel rubber-banded if players notice it helping them." }
+]} />
+
+<Pro>
+
+Never balance from DPS alone. Build a small Luau script that prints **integer hits-to-kill**, **minimum TTK** and **combined enemy TTK** every time you edit `Config.luau`, and check it in CI. One point across a breakpoint (`34` to `33`) changes how the game feels more than a 20 percent particle pass.
+
+</Pro>
+
+<Ask id="telemetry-signals-multi" kind="multi" skills={["balance", "analytics", "beacon-yard"]} data={{
+  prompt: "Which telemetry readings tell you a wave curve needs retuning before players churn?",
+  options: [
+    "Wave 1 survival drops below 60% for players with onboardingStep under 5",
+    "Average round_death elapsed time sits under 10 seconds inside a 40-second drill",
+    "Wave 4 survival sits above 95% with average remaining health over 85",
+    "The yard's lighting ClockTime changes from dusk to 18.4 during Active rounds"
+  ],
+  answer: [0, 1, 2],
+  hint: "Look for signs of frustration (low survival or instant deaths) and signs of boredom (near-100% full-HP survival).",
+  explain: "Low early survival and early death spikes signal unfair difficulty; near-perfect high-HP survival on peak waves signals boredom."
+}} />
+
+</Step>
+
+<Step id="challenges" title="Challenges">
+
+Fix `minTtkSeconds` below so it accounts for the first hit landing at `t = 0` (`(hits - 1) * cooldown`) instead of multiplying all hits by the cooldown.
+
+<Run id="htk-breakpoint">
+
+```luau
+local function hitsToKill(maxHealth, damage)
+	if maxHealth <= 0 then return 0 end
+	if damage <= 0 then return math.huge end
+	return math.ceil(maxHealth / damage)
+end
+
+local function minTtkSeconds(maxHealth, damage, cooldown)
+	local hits = hitsToKill(maxHealth, damage)
+	if hits == math.huge then return math.huge end
+	-- Bug: counts a cooldown before the very first hit at t = 0
+	return hits * cooldown
+end
+
+print(minTtkSeconds(100, 34, 0.4), minTtkSeconds(100, 15, 1.0))
+```
+
+```luau tests
+assert(math.abs(minTtkSeconds(100, 34, 0.4) - 0.8) < 1e-4, "3 wrench hits take 2 gaps = 0.8 s")
+assert(math.abs(minTtkSeconds(68, 34, 0.4) - 0.4) < 1e-4, "2 wrench hits take 1 gap = 0.4 s")
+assert(math.abs(minTtkSeconds(100, 15, 1.0) - 6.0) < 1e-4, "7 drone hits take 6 gaps = 6.0 s")
+assert(minTtkSeconds(30, 34, 0.4) == 0, "1-shot target takes 0 s")
+```
+
+</Run>
+
+<Challenge id="balance-ttk-cell" level={1} runId="htk-breakpoint" start="m14-ship" criteria={[
+  "One-hit targets (hits <= 1) return 0 seconds",
+  "Multi-hit targets return (hits - 1) * cooldown",
+  "All four assertions in htk-breakpoint pass"
+]} hints={[
+  "Return 0 whenever hits <= 1.",
+  "Use (hits - 1) * cooldown for hits > 1."
+]} solution={`local function hitsToKill(maxHealth, damage)
+	if maxHealth <= 0 then return 0 end
+	if damage <= 0 then return math.huge end
+	return math.ceil(maxHealth / damage)
+end
+
+local function minTtkSeconds(maxHealth, damage, cooldown)
+	local hits = hitsToKill(maxHealth, damage)
+	if hits == math.huge then return math.huge end
+	if hits <= 1 then return 0 end
+	return (hits - 1) * cooldown
+end
+
+print(minTtkSeconds(100, 34, 0.4), minTtkSeconds(100, 15, 1.0))`}>
+
+Fix `minTtkSeconds` in `htk-breakpoint` so minimum time to kill counts only the cooldown gaps between hits.
+
+</Challenge>
+
+<Challenge id="balance-sheet-five-waves" level={2} start="m14-ship" criteria={[
+  "Write a 5-wave Beacon Yard balance sheet listing drones, crawlers, droneSpeed, combined enemy DPS and target survival band per wave",
+  "Verify every wave keeps droneSpeed strictly below WALK_SPEED (16) and respects MAX_DRONES and MAX_CRAWLERS",
+  "Name the two Config.luau or Experience Config knobs you would adjust first if Round 1 survival drops to 40%"
+]} hints={[
+  "Wave 3 should be a breather beat returning to baseline speed.",
+  "If Round 1 survival is 40%, consider lowering DRONE_DAMAGE (from 15 to 12, moving HTK from 7 to 9) or delaying the first crawler spawn by 8 seconds."
+]}>
+
+Build a one-page five-wave balance sheet for Beacon Yard and document your first-response tuning plan if live Wave 1 survival falls to 40%.
+
+</Challenge>
+
+<Concept title="Locking down breakpoints and caps in CI">
+
+Keeping hits-to-kill math, sawtooth wave caps and telemetry classification in one pure Luau module catches accidental speed-wall breaks and damage-cliff regressions before a patch ships.
+
+</Concept>
+
+<Challenge id="balance-wave-curve" level={3} start="m14-ship" test="difficulty-and-balance" criteria={[
+  "challenges/work/balance_curve.luau computes integer hitsToKill and first-hit-at-t0 minTtkSeconds including zero/invalid edge cases",
+  "waveSpec escalates drones, crawlers and droneSpeed with player-count scaling while turning every 3rd wave into a baseline breather",
+  "waveSpec caps drones at MAX_DRONES (3), crawlers at MAX_CRAWLERS (6) and droneSpeed at MAX_DRONE_SPEED (15.5 < WALK_SPEED)",
+  "classifyTelemetry flags low survival or early death spikes (< 10 s) as too_hard, high survival as too_easy, else in_band",
+  "RunGameTests:Invoke(\"difficulty-and-balance\", \"balance-wave-curve\") passes all 8 checks"
+]} hints={[
+  "Use wave % 3 == 0 for the breather branch.",
+  "Check summary.survivalRate < targetMin and summary.medianDeathSeconds ~= nil and summary.medianDeathSeconds < 10 before checking too_easy."
+]}>
+
+Start from `m14-ship` in the game repo and implement the pure TTK, sawtooth wave generator and telemetry classifier in `challenges/work/balance_curve.luau`, then verify with `game.ServerScriptService.RunGameTests:Invoke("difficulty-and-balance", "balance-wave-curve")`.
+
+</Challenge>
+
+<Ask id="predict-breather-wave" kind="predict" skills={["balance", "luau"]} data={{
+  prompt: "With every 3rd wave acting as a breather (1 drone at speed 12) and non-breather waves using droneSpeed = min(12 + (wave - 1) * 0.5, 15.5), what does this print for Waves 2, 3 and 4?",
+  code: "local function spd(w)\n\tif w % 3 == 0 then return 12.0 end\n\treturn math.min(12.0 + (w - 1) * 0.5, 15.5)\nend\nprint(spd(2), spd(3), spd(4))",
+  options: [
+    "12.5 12 13.5",
+    "12.5 13 13.5",
+    "12 12 13",
+    "12.5 12 13"
+  ],
+  answer: 0,
+  why: [
+    "Wave 2 is 12 + 0.5 = 12.5, Wave 3 is a breather at 12, and Wave 4 is 12 + 3 * 0.5 = 13.5.",
+    "Wave 3 hits the w % 3 == 0 breather check, so it drops back to 12 rather than 13.",
+    "Wave 2 adds 0.5 to 12.0, giving 12.5.",
+    "Wave 4 uses (4 - 1) * 0.5 = 1.5, so 12 + 1.5 = 13.5."
+  ],
+  hint: "Notice that Wave 4 resumes the main curve at (4 - 1) * 0.5 above base.",
+  explain: "Dropping on Wave 3 and resuming higher on Wave 4 creates the classic sawtooth tension curve."
+}} />
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="balance-thermostat" stage="retire" />
+
+<Recap points={[
+  "Compute integer hits-to-kill (math.ceil(hp / dmg)) and first-hit-at-t0 minimum TTK ((hits - 1) * cooldown) from Config.luau before changing any combat number.",
+  "Use a sawtooth wave curve with breather beats, player-count scaling and hard entity caps so tension stays inside the flow channel.",
+  "In mixed-skill lobbies, cap enemy speed below un-upgraded WALK_SPEED (16) and add pressure through count and zoning instead.",
+  "Log round_death (with elapsed seconds) and round_survived (with remaining HP) via Analytics.log so you retune waves from telemetry, not guesswork."
+]} analogies={["balance-thermostat"]} review={["flow-speed-gap", "predict-breakpoint-cliff", "wave-5-crawlers", "speed-cap-mcq", "diagnose-early-death", "telemetry-signals-multi"]} next="m14-design-craft/designing-for-groups" />
+
+</Step>

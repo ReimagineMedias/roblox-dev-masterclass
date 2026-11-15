@@ -1,0 +1,55 @@
+{
+  "glossary": [
+    {
+      "id": "hit-stop",
+      "term": "Hit stop",
+      "short": "A brief pause of a few frames (often 40 to 80 ms) on a confirmed impact that gives a strike physical weight.",
+      "thinkOfItAs": "The split-second crunch when a heavy wrench meets solid metal.",
+      "body": "In a networked Roblox game, hit stop runs strictly on the client, for example by calling AnimationTrack:AdjustSpeed(0) on the local swing track for 60 ms. Never pause the server or yield a Heartbeat loop, and disable hit stop when ReducedMotion is enabled.",
+      "analogy": "feel-drum-kit",
+      "related": ["hit-confirm"],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/GuiService"
+    },
+    {
+      "id": "hit-confirm",
+      "term": "Hit confirm",
+      "short": "Feedback that fires only after the server confirms a strike connected, separating real hits from whiffs and rejected swings.",
+      "thinkOfItAs": "The referee's bell ringing only when the blow actually scored.",
+      "body": "Anticipation (raising the wrench and playing a whoosh) starts immediately on client input so controls stay responsive. Impact confirmation (hit sparks at the target, damage numbers, layered clang, shake and hit stop) waits for the server's Feedback event so laggy misses never lie to the player.",
+      "analogy": "feel-drum-kit",
+      "related": ["hit-stop", "server", "remote-event"],
+      "docs": "https://create.roblox.com/docs/projects/client-server"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "feel-drum-kit",
+      "concept": "Anticipation, impact and recovery in combat feel",
+      "says": "A drum hit: raising the stick, striking the skin, letting the cymbal ring",
+      "side": "client",
+      "maps": [
+        { "analogy": "Raising the stick", "real": "Anticipation: local swing animation and whoosh before the Impact marker" },
+        { "analogy": "Striking the skin", "real": "Impact: server-confirmed hit stop, damage number, sparks, layered clang and damped camera shake" },
+        { "analogy": "The cymbal decaying", "real": "Recovery: SWING_GAP cooldown, camera spring settling and drone stun highlight" }
+      ],
+      "breaksWhen": "A real drummer always hits the drum in front of them; over a network, the client starts the swing immediately, while the server decides milliseconds later whether the raycast actually hit, so impact juice must wait for server confirmation",
+      "trueModel": "Combat feel splits local anticipation from server-confirmed impact. Every impact effect triggers once per confirmed hit id, never on a miss or rejected request, and suppresses camera shake and hit stop whenever Accessibility.reducedMotion() is true."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-camera-customize",
+      "title": "Customize the camera",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/workspace/camera",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "gh-rbxutil",
+      "title": "Sleitnick/RbxUtil (Trove, Signal, Shake)",
+      "publisher": "GitHub",
+      "url": "https://github.com/Sleitnick/RbxUtil",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

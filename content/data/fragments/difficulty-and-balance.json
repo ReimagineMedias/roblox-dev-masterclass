@@ -1,0 +1,48 @@
+{
+  "glossary": [
+    {
+      "id": "ttk",
+      "term": "Time to kill (TTK)",
+      "short": "The minimum elapsed time needed to drop a target from full health to zero.",
+      "thinkOfItAs": "The stopwatch between the first wrench clang and the drone dropping out of the sky.",
+      "body": "Compute integer hits-to-kill first (math.ceil(maxHealth / damage)), then multiply (hits - 1) by the hit cooldown because the first hit lands at t = 0. Small damage tweaks across an integer breakpoint (such as 34 to 33 against 100 health) add a whole extra swing.",
+      "analogy": "balance-thermostat",
+      "related": ["flow-channel", "core-loop"],
+      "docs": "https://create.roblox.com/docs/production/game-design/analytics-essentials"
+    },
+    {
+      "id": "flow-channel",
+      "term": "Flow channel",
+      "short": "The band where challenge matches a player's current skill, avoiding boredom below and frustration above.",
+      "thinkOfItAs": "A treadmill incline that rises with your pace instead of staying flat or throwing you off the belt.",
+      "body": "A sawtooth wave curve rises toward a tense peak, drops for a brief breather beat, and climbs higher on the next cycle. In multiplayer Roblox lobbies, keep base enemy speed below un-upgraded player WalkSpeed so newcomers stay inside the channel alongside veterans.",
+      "analogy": "balance-thermostat",
+      "related": ["ttk", "session-pacing"],
+      "docs": "https://create.roblox.com/docs/production/game-design/core-loops"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "balance-thermostat",
+      "concept": "Sawtooth difficulty curves and telemetry tuning",
+      "says": "An interval treadmill program with a heart-rate monitor",
+      "side": "server",
+      "maps": [
+        { "analogy": "Warm-up incline", "real": "Wave 1 baseline (1 drone at speed 12, 1 crawler) so newcomers learn the rhythm" },
+        { "analogy": "Hills with recovery flats", "real": "A sawtooth wave curve that escalates counts and drops every third wave for a breather" },
+        { "analogy": "The heart-rate readout", "real": "Server custom events (round_death elapsed seconds, round_survived) guiding Experience Config tweaks" }
+      ],
+      "breaksWhen": "A treadmill runs one program for one runner; in a shared yard, a brand-new player at WalkSpeed 16 and a Speed-Pass veteran at 28 face the same wave, so difficulty must scale through count and zoning rather than outrunning WalkSpeed 16",
+      "trueModel": "Combat balance starts with exact hits-to-kill and TTK tables from Config, drives wave pressure through a capped sawtooth curve that scales with player count, and adjusts live parameters from round survival and time-of-death telemetry."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-analytics-essentials",
+      "title": "Analytics essentials",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/analytics-essentials",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

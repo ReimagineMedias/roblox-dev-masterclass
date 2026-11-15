@@ -1,0 +1,494 @@
+---
+title: "Game feel: juice, hit stop and feedback"
+module: m14-design-craft
+order: 6
+kind: lab
+minutes: 85
+prereqs:
+  - m4-gameplay/wrench
+  - m4-gameplay/animation
+  - m5-ui-audio/audio
+  - m5-ui-audio/vfx
+objectives:
+  - Break a melee action into anticipation, server-confirmed impact and recovery beats
+  - Fire hit stop, damped camera shake, damage numbers and layered audio once per confirmed hit and never on a rejected swing
+  - Gate camera shake and hit stop on Accessibility.reducedMotion() while keeping crisp hit confirmation
+  - Layer impact audio with pitch variation and compare hand-rolled shake against RbxUtil Shake
+summary: "Give Beacon Yard's wrench real weight: server-confirmed hit feedback, 60 ms local hit stop, damped camera shake gated by ReducedMotion, floating damage numbers and layered clangs."
+milestone: m15-scale
+---
+
+<Narration>
+
+Combat feel is judged in the first few swings. At m14-ship, Beacon Yard's combat rules are already server-authoritative and fair, yet swinging the wrench still feels light. The client bursts orange sparks on the wrench handle on every swing, hit or miss. When a hit does land, there is no damage number, no camera kick, no brief impact freeze, and only a single flat sound effect.
+
+In this lesson you separate anticipation from impact. Raising the wrench and playing a whoosh happens immediately on local input so controls stay snappy. Everything that confirms contact, hit sparks at the impact point, a sixty-millisecond hit stop, a floating damage number, a layered metallic clang and a damped camera shake, fires strictly once per server-confirmed hit, and never on a miss or a swing rejected during cooldown.
+
+You also respect every player's comfort. Whenever Accessibility.reducedMotion is on, camera shake and hit stop drop to zero while damage numbers, sparks and layered sound stay crisp so hit confirmation never disappears. By the end you will have a tested hit-feedback planner ready for Beacon Yard's design pass.
+
+</Narration>
+
+<Step id="dry-vs-juiced" title="Why Beacon Yard's wrench still feels light">
+
+Open `CombatService.luau` at `m14-ship` and trace what the server sends back when you swing the wrench:
+
+<Source at="m14-ship" file="game/src/server/CombatService.luau" start="local now = workspace:GetServerTimeNow()" end='feedback(player, "hit", nil)' />
+
+Look closely at what happens across the client files today:
+
+- `CombatClient.luau` plays `VfxClient.burst(handle.Position, "impact")` on the animation's `Impact` marker (or after `SWING_IMPACT_FALLBACK_SECONDS = 0.12`) on **every** swing, even a miss or a swing rejected by `SWING_GAP = 0.4`.
+- `CombatService` sends only `feedback(player, "hit", nil)` with no hit ID, no damage number, no target kind (`Drone` vs `Crawler`) and no hit position.
+- `VfxClient` falls back to `dronePosition()` even when you hit a crawler, and neither `CameraClient` nor `CombatClient` reacts to confirmed hits at all.
+
+<Ask id="current-combat-gap" kind="mcq" skills={["game-feel", "beacon-yard"]} data={{
+  prompt: "At m14-ship, why can a player swinging at a scrap crawler see sparks burst at the drone instead of the crawler?",
+  options: [
+    "CombatService sends Feedback(\"hit\") with no position, and VfxClient.start always looks up dronePosition() first on \"hit\"",
+    "CrawlerService destroys all ParticleEmitters when a crawler spawns",
+    "CombatService only raycasts against parts tagged Drone",
+    "VfxClient never listens to the Feedback remote"
+  ],
+  answer: 0,
+  why: [
+    "Feedback carries only the kind string \"hit\", so VfxClient guesses the location using dronePosition() or characterPosition().",
+    "CrawlerService does not touch client ParticleEmitters.",
+    "CombatService raycasts both Drone and Crawler tags.",
+    "VfxClient does listen to Feedback; it simply lacks the hit position and target data."
+  ],
+  hint: "Check the arguments passed to feedback(player, \"hit\", nil) in CombatService.luau.",
+  explain: "Passing hit position, damage and target kind on the server's confirmed hit message lets every client effect anchor to the exact point of impact."
+}} />
+
+</Step>
+
+<Step id="three-beats-of-an-action" title="Anticipation, impact, recovery">
+
+<Analogy id="feel-drum-kit" stage="introduce" />
+
+<Concept analogy="feel-drum-kit">
+
+Every punchy action has three beats, just like a drum hit: **anticipation** (raising the stick), **impact** (striking the skin) and **recovery** (the cymbal ringing out).
+
+</Concept>
+
+Beacon Yard's timings already map to the three beats (`Config.luau` and `CombatService.luau`):
+
+1. **Anticipation (`0` to `0.20 s`)**: plays locally the instant you press swing. The swing animation starts (or, with no animation id, the procedural `SwingArc`: wind-up `SWING_PROCEDURAL_WINDUP = 0.08`, strike `SWING_PROCEDURAL_STRIKE = 0.12`), a trail follows the wrench and a light whoosh plays. A swing on its own makes no sparks, so a miss reads as a miss.
+2. **Impact (server-confirmed)**: <Term id="hit-confirm">hit confirm</Term> arrives from `CombatService`. Sparks burst at the HitConfirm position, the damage pops up there, a layered clang sounds, the camera shakes briefly and <Term id="hit-stop">hit stop</Term> pauses the swing for `0.06 s`.
+3. **Recovery (`0.20` to `0.40 s`)**: the wrench returns (`SWING_PROCEDURAL_RETURN = 0.15`), the server's swing gap (`local SWING_GAP = 0.4` in `CombatService.luau`) runs out and the camera settles back to rest. The drone's white stun outline lasts `STUN_SECONDS = 1.6` from `Config.luau`, well past the next swing.
+
+<Diagram id="swing-feel-timeline" title="Three beats of a Beacon Yard wrench swing" desc="A left-to-right timeline with Anticipation on client, Impact gated on server confirm, and Recovery returning to ready." width={480} height={150} caption="Local anticipation keeps input snappy; impact juice waits for the server's confirmed hit.">
+<Node id="ant" x={16} y={36} w={132} h={72} side="client" label="1. Anticipation" sub="0 to 0.2 s local" />
+<Node id="imp" x={174} y={36} w={132} h={72} side="server" label="2. Impact" sub="confirmed hit + 60 ms" />
+<Node id="rec" x={332} y={36} w={132} h={72} side="shared" label="3. Recovery" sub="to 0.40 s SWING_GAP" />
+<Edge from="ant" to="imp" side="server" label="hit" />
+<Edge from="imp" to="rec" side="shared" label="settle" />
+</Diagram>
+
+<Ask id="feel-beats-order" kind="order" skills={["game-feel", "beacon-yard"]} data={{
+  prompt: "Put the events of one server-confirmed wrench hit in chronological order.",
+  items: [
+    "Client starts the wrench swing animation and sends Swing:FireServer(origin, direction)",
+    "Server validates SWING_GAP and raycasts against Drone and Crawler tags",
+    "Server applies the wrench's damage and fires HitConfirm with hitId, position, damage and target",
+    "Client runs 60 ms local hit stop, spawns -34 damage text, plays layered clang and starts damped shake",
+    "Camera settles to zero offset and SWING_GAP (0.4 s) finishes for the next swing"
+  ],
+  hint: "Follow client input to server authority and back to client confirmation.",
+  explain: "Splitting immediate local anticipation from server-confirmed impact gives responsive controls without ever faking a hit that missed."
+}} />
+
+</Step>
+
+<Step id="server-confirmed-hit-feedback" title="Hit confirm: never fake a confirmed hit">
+
+<Analogy id="feel-drum-kit" stage="use" />
+
+Why not fire hit stop and damage numbers straight from a client-side raycast so they happen zero milliseconds after clicking? Since `m15-scale` the server rewinds the drone to where your client saw it, so lag alone no longer causes misses. The server can still reject a swing (cooldown, range, an origin far from your head), and on a 150 ms connection its answer arrives after the `0.12 s` contact frame. Showing `-34` on a swing the server then rejects tells the player a number that was never true. Beacon Yard waits for the confirm; the Alternatives below show the trade-off many action games make instead.
+
+Answer the question below after checking where the drum-kit analogy breaks over a network.
+
+<Analogy id="feel-drum-kit" stage="break" />
+
+Every confirmed hit from `CombatService` should carry an incrementing `hitId`. The client keeps a tiny `seen` set (or ring buffer) so each `hitId` fires impact feedback **at most once**, and `miss` or `rejected` outcomes trigger zero impact juice.
+
+Four replies reach this cell: a rejected swing, a miss and the same hit twice. Predict `confirmed` and `silent` before you press **Run**. Then give the last reply `hitId = 4` and run it again: a second real hit should count.
+
+<Run id="hit-confirm-budget" expect="confirmed=1 silent=3">
+
+```luau
+local seen = {}
+local confirmed, silent = 0, 0
+
+local function handle(reply)
+	if reply.outcome ~= "hit" or reply.damage <= 0 or seen[reply.hitId] then
+		silent += 1
+		return
+	end
+	seen[reply.hitId] = true
+	confirmed += 1
+end
+
+handle({ outcome = "rejected", hitId = 1, damage = 34 })
+handle({ outcome = "miss", hitId = 2, damage = 0 })
+handle({ outcome = "hit", hitId = 3, damage = 34 })
+handle({ outcome = "hit", hitId = 3, damage = 34 }) -- duplicate
+print(string.format("confirmed=%d silent=%d", confirmed, silent))
+```
+
+</Run>
+
+<Ask id="predict-swing-gap-reject" kind="predict" skills={["game-feel", "beacon-yard", "luau"]} data={{
+  prompt: "A player swings at t = 1.00 s (hits Drone) and swings again at t = 1.25 s. SWING_GAP in CombatService.luau is 0.4 seconds. What does this print?",
+  code: "local SWING_GAP = 0.4\nlocal lastSwing = 1.00\nlocal now = 1.25\nlocal accepted = (now - lastSwing) >= SWING_GAP\nlocal outcome = if accepted then \"hit\" else \"rejected\"\nprint(accepted, outcome)",
+  options: [
+    "false rejected",
+    "true hit",
+    "false miss",
+    "true rejected"
+  ],
+  answer: 0,
+  why: [
+    "1.25 - 1.00 is 0.25 s, which is less than SWING_GAP (0.4 s), so CombatService returns rejected and fires no hit confirm.",
+    "0.25 seconds has not cleared the 0.4-second cooldown.",
+    "Cooldown violations return rejected before the raycast runs, never miss.",
+    "accepted is false, so the else branch runs."
+  ],
+  hint: "Compare 1.25 - 1.00 against 0.4.",
+  explain: "Because the second swing is rejected inside SWING_GAP, CombatClient must fire zero hit stop, zero shake and zero damage text for it."
+}} />
+
+</Step>
+
+<Step id="hit-stop-and-shake" title="Hit stop, camera shake and reduced motion">
+
+Hit stop gives a 34-damage wrench swing real weight, yet one mistake breaks multiplayer: **never pause the server** or yield `RunService.Heartbeat`. Start a `0.06 s` (60 ms) hit stop on the attacking client. With an authored swing animation, call `track:AdjustSpeed(0)` on the local `AnimationTrack`, then `task.delay(0.06, function() track:AdjustSpeed(1) end)`. With no animation id (`Ids.WRENCH_SWING_ANIMATION = 0`), Beacon Yard swings the wrench procedurally through `SwingArc` on its own clock, and the hit stop pauses that clock instead. Either way, for those 60 ms the drone stays where it is drawn (`DroneClient.holdFor`) and the target flashes white, so the whole contact freezes, not just the arm. The pause never touches the server. The character's Animator replicates its tracks to other clients<Cite id="rbx-animator" />, so with a real swing animation other players see your swing, and may see the same short freeze, with no extra code.
+
+The procedural arc is different. It turns `Tool.Grip` on your client, and a Grip change made on one client stays on that client. So since `m16-design-pass` the server relays the swing: after `CombatService` accepts a swing, hit or miss, it fires `SwingSeen(swinger)` to every other player (`SwingRelay.recipients` is everyone except the swinger):
+
+<Source at="m16-design-pass" file="game/src/shared/SwingRelay.luau" start="function SwingRelay.recipients" end="return others" />
+
+Each viewer's `CombatClient.swingSeen` plays the same arc on the swinger's wrench with `CombatClient.playSeen`, sized by the viewer's own Reduced motion setting, with no trail and no sparks. Sparks stay on the swinger's own HitConfirm. The relay only runs while the animation id is 0, and it rides on swings the Swing rate limit already accepted, so it cannot flood clients. `SwingSeen` is also a server-only remote: a client that fires it earns a honeypot strike. The playtests `swing_relay` and `swing_seen_arc` cover both halves.
+
+<Ask id="grip-relay" kind="mcq" skills={["game-feel", "client-server", "beacon-yard"]} data={{
+  prompt: "With the animation id at 0, why does Beacon Yard relay each swing through SwingSeen instead of letting the Grip change replicate?",
+  options: [
+    "A Tool.Grip change made on one client stays on that client, so the server tells the other clients and each plays the arc itself",
+    "The server writes Tool.Grip for every swing, and SwingSeen only carries the sparks",
+    "Tool.Grip does replicate, but too late, so the relay is only a speed-up",
+    "The relay is needed for real swing animations too, because AnimationTracks never replicate"
+  ],
+  answer: 0,
+  why: [
+    "Correct. The client changed the Grip, and that change is local. The relay is a small server message per accepted swing, and every viewer plays the same arc locally.",
+    "The server never writes a Grip, and the relay sends no sparks. Sparks stay on the swinger's HitConfirm.",
+    "The Grip change never reaches other clients at all. Waiting longer would still show a still wrench.",
+    "A real AnimationTrack replicates through the Animator the server made, so no relay is sent when the animation id is set."
+  ],
+  hint: "Ask which machine changed the Grip, and who else could know about it.",
+  explain: "A client change stays on that client. The server, which already accepted the swing, is the one place that can tell everyone else."
+}} />
+
+Camera shake follows the same client-only rule: a small damped offset on `RenderStepped`. Beacon Yard nudges the local `Humanoid.CameraOffset`<Cite id="rbx-humanoid" /> instead of writing `workspace.CurrentCamera.CFrame`, so the default camera scripts keep control and the offset resets to zero when the shake ends. Beacon Yard already checks player motion preferences in `Accessibility.luau` (seeded from `GuiService.ReducedMotionEnabled`<Cite id="rbx-guiservice" />, the setting Roblox's accessibility guide asks you to respect<Cite id="rbx-accessibility" />) and respects them in `CameraClient.luau`:
+
+<Source at="m14-ship" file="game/src/client/Accessibility.luau" start="function Accessibility.reducedMotion(): boolean" end='return flag("LargeText")' />
+
+<Source at="m14-ship" file="game/src/client/CameraClient.luau" start="local function tweenFieldOfView" end="tween:Play()" />
+
+When `Accessibility.reducedMotion()` is true, drop camera shake amplitude and hit stop to `0`. Keep the floating `-34` damage number, the reduced spark burst (`VFX_REDUCED_SHARE = 0.3`) and the layered clang so players who disable motion still get unmistakable hit confirmation.
+
+This cell compares damped shake amplitudes (`amp * exp(-decay * t)`) with ReducedMotion off and on. Before you press **Run**, predict how much of the starting `0.45` is left after 0.1 s with `DECAY = 18`: about half, or about a sixth? Then halve `DECAY` and see how much longer the shake lingers.
+
+<Run id="shake-decay-curve" expect="t=0.00: 0.450 (reduced 0.000) | t=0.10: 0.074 (reduced 0.000)">
+
+```luau
+local DECAY = 18
+
+local function shakeEnvelope(amp, t, reducedMotion)
+	if reducedMotion or amp <= 0 or t < 0 then
+		return 0
+	end
+	return amp * math.exp(-DECAY * t)
+end
+
+print(string.format(
+	"t=0.00: %.3f (reduced %.3f) | t=0.10: %.3f (reduced %.3f)",
+	shakeEnvelope(0.45, 0.00, false),
+	shakeEnvelope(0.45, 0.00, true),
+	shakeEnvelope(0.45, 0.10, false),
+	shakeEnvelope(0.45, 0.10, true)
+))
+```
+
+</Run>
+
+In Juiced mode, swing at 0 ms and 120 ms to feel what the ends of the Hit stop slider do. Try 60 ms next, then turn on Reduced motion and swing again. Watch the Damage popup and listen for the Layered clang when shake and hit stop disappear. The next step shows how those two layers work.
+
+<Sim name="hit-feel-bench" poster="/media/game-feel/hit-feel-bench-poster.png" goal="Land a juiced hit with every layer on and hit stop between 40 and 80 ms, then turn on Reduced motion and land a hit: no shake, no hit stop, and the damage number and sound still play." share />
+
+<Ask id="hitstop-client-only" kind="mcq" skills={["game-feel", "client-server"]} data={{
+  prompt: "Why must Beacon Yard's 60 ms hit stop pause only the attacker's local AnimationTrack instead of pausing DroneService on the server?",
+  options: [
+    "Pausing the server freezes movement and timers for every player in the yard, whereas pausing the local track feels crisp only to the attacker",
+    "Server scripts cannot call task.wait for less than 1 second",
+    "AnimationTracks can only be played on the server",
+    "DroneService does not run on Heartbeat"
+  ],
+  answer: 0,
+  why: [
+    "Multiplayer servers simulate one shared world; freezing it on one player's hit would stutter every teammate.",
+    "task.wait accepts sub-second delays; the issue is freezing shared server simulation.",
+    "Beacon Yard loads and plays the wrench AnimationTrack on the client Animator.",
+    "DroneService steps on RunService.Heartbeat every frame."
+  ],
+  hint: "Imagine four players swinging at four different moments in the same drill.",
+  explain: "Local track pause gives tactile punch without desyncing timers or hitching teammates in the same server."
+}} />
+
+</Step>
+
+<Step id="numbers-and-layered-sound" title="Damage numbers and layered audio">
+
+Two cheap client additions multiply combat clarity without clutter:
+
+- **Floating damage numbers**: a small `BillboardGui` that starts at the confirmed hit position showing `-34` in crisp bold text, rising 2 studs over `0.7 s` and fading out (cleaned up when it finishes, or returned to a small pool). Even with sound muted or ReducedMotion on, the player knows the hit connected and exactly how much damage it dealt.
+- **Layered impact sound**: one flat clip sounds thin after ten swings. Beacon Yard's `SoundClient.luau` already jitters `PlaybackSpeed` using `Config.SFX_PITCH_SPREAD = 0.08`:
+
+<Source at="m14-ship" file="game/src/client/SoundClient.luau" start="local function playFlat" end="sound:Play()" />
+
+Layer two complementary clips on a confirmed hit: a short high metallic transient (the wrench contact) plus a slightly lower body thump (heavier on `Drone`, snappier on `Crawler`), each jittered within `SFX_PITCH_SPREAD`. Roblox's audio guide now recommends modular `AudioPlayer` and `Wire` graphs over legacy `Sound` objects for new audio work<Cite id="rbx-audio-objects" />, and the same layering and pitch-spread pattern applies to both.
+
+<Shot id="wrench-hit-confirm" src="/media/game-feel/wrench-hit-confirm.webp" app="studio" hotspots="/media/game-feel/wrench-hit-confirm.hotspots.json" alt="Beacon Yard in Studio Play on the frame of a confirmed wrench hit: floating -34 damage number rising above the drone, contact sparks and a white stun flash on the drone.">
+A server-confirmed wrench hit: floating -34 damage text, contact sparks and white stun flash firing together on impact.
+</Shot>
+
+<Ask id="layered-sound-multi" kind="multi" skills={["game-feel", "audio", "beacon-yard"]} data={{
+  prompt: "Which techniques keep Beacon Yard's wrench hits crisp without causing ear fatigue over a 10-minute session?",
+  options: [
+    "Jitter each layer's playback speed by a small spread such as Config.SFX_PITCH_SPREAD (0.08)",
+    "Layer a bright transient contact sound with a heavier low-end body thump on confirmed hits",
+    "Keep the miss swing sound light and airy so confirmed hits contrast clearly against whiffs",
+    "Play five identical unjittered copies of the same clip at maximum volume on every swing"
+  ],
+  answer: [0, 1, 2],
+  hint: "Contrast between miss and hit plus tiny pitch variation keeps repeated SFX fresh.",
+  explain: "Pitch spread breaks mechanical repetition, layering adds physical weight, and contrasting whoosh vs clang makes hits readable by ear alone."
+}} />
+
+</Step>
+
+<Step id="build-combat-feel" title="Build it: wire hit confirm, hit stop, shake and numbers">
+
+Upgrade Beacon Yard's combat loop for `m16-design-pass` so server hits carry the data client feel needs, while `Accessibility.reducedMotion()` stays respected everywhere.
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/shared/FeelRules.luau", "src/server/Remotes.luau", "src/server/CombatService.luau", "src/client/CombatClient.luau", "src/shared/SwingArc.luau", "src/shared/SwingRelay.luau", "src/client/VfxClient.luau", "src/client/DroneClient.luau", "src/client/CameraClient.luau", "src/client/SoundClient.luau", "src/shared/Config.luau"]}>
+
+<Do expect="FeelRules.luau exports newTracker, planHitFeedback, shakeEnvelope and jitterPitch as pure functions, with DEFAULT_HITSTOP_SECONDS = 0.06 and SHAKE_DECAY = 18.">
+
+Add `src/shared/FeelRules.luau`, the finished version of this lesson's level 3 challenge. There is no separate feel module on the client: `CombatClient`, `CameraClient` and `SoundClient` each play their part of the plan.
+
+</Do>
+
+<Do expect="CombatService fires the HitConfirm remote with an incrementing id, the hit position, the damage and the target tag only when a swing hits.">
+
+Add `"HitConfirm"` to the remote names in `Remotes.luau`. In `src/server/CombatService.luau`, keep a per-player `hitIds` counter (cleared with the player's scope), make `droneHit` also return the drone's rewound position, and call `confirmHit(player, hitPosition, "Drone" or "Crawler")` after a hit. It never fires on `"miss"` or `"rejected"`. The payload's damage is the damage the server actually dealt, `UpgradeService.wrenchDamage(player)`, so an upgraded wrench pops `-54` or `-74`, never a number that was not true.
+
+</Do>
+
+<Do expect="A swing shows a trail and no sparks. Landing a hit bursts sparks at the hit position, pauses the swing for 60 ms (the AnimationTrack, or the procedural arc when the animation id is 0), holds the drone where it is drawn, flashes the target white, and spawns the real damage as a BillboardGui that rises 2 studs over 0.7 s. Under ReducedMotion there is no pause and the arc shrinks from 70 to 18 degrees.">
+
+Add `src/shared/SwingArc.luau`, the wind-up, strike and return of a procedural swing (`SWING_PROCEDURAL_*` in `Config.luau`, 70 degrees, or 18 under reduced motion). In `src/client/CombatClient.luau`, play the animation when the id is set and the arc when it is 0, with a trail on the wrench handle for the swing's length and no spark. Connect `CombatClient.confirm` to `HitConfirm`, build the plan with `FeelRules.planHitFeedback(tracker, result, Accessibility.reducedMotion())` (the tracker drops a repeated id), then call `VfxClient.burst(position, "hit")`, run the hit stop with `DroneClient.holdFor(0.06)` and a white flash, call `CameraClient.shake(plan.shakeAmplitude)` and spawn the popup. Delete the `"hit"` branch in `VfxClient.start` that guessed a position from the first drone; the confirm path owns hit sparks now.
+
+</Do>
+
+<Do expect="In Server & Clients with two players and the animation id at 0, each player sees the other's wrench swing through the arc, with no trail and no sparks. The playtests swing_relay and swing_seen_arc pass.">
+
+Add `"SwingSeen"` to the remote names in `Remotes.luau` and to `RemoteGuard.SERVER_ONLY`. Add `src/shared/SwingRelay.luau` with `needed(animationAsset)` (true when there is no swing animation) and `recipients(players, swinger)` (everyone except the swinger). In `CombatService`, after a swing is accepted, fire `SwingSeen(swinger)` to each recipient when a relay is needed. In `CombatClient`, connect `SwingSeen` to `swingSeen`, which drops anything that is not another player and calls `playSeen(character)` to run the arc on that player's Wrench with this viewer's Reduced motion setting.
+
+</Do>
+
+<Do expect="CameraClient applies a damped micro-shake (0.45 amplitude on Drone, 0.3 on Crawler) for at most 0.35 s, and stops at once when ReducedMotion is turned on.">
+
+Add `CameraClient.shake(amplitude)` in `src/client/CameraClient.luau`. It sets a random `Humanoid.CameraOffset` scaled by `FeelRules.shakeEnvelope` on `RenderStepped`, reads the reduced motion setting every frame, and resets the offset to zero when done.
+
+</Do>
+
+<Do expect="SoundClient plays the hit thump and a metal clang on top for every confirmed hit, each with its own pitch jitter from Config.SFX_PITCH_SPREAD.">
+
+Add a `clang` entry to `Config.SOUNDS`. In `src/client/SoundClient.luau`, play it after `"hit"` and compute every pitch with `FeelRules.jitterPitch`, while `"swing"` keeps its light whoosh.
+
+</Do>
+
+</BuildAlong>
+
+<Alternatives items={[
+  { name: "Predicted cosmetic impact, confirmed numbers", what: "Local sparks and hit stop on a client-side overlap; the -34 and the damage only on HitConfirm.", when: "Fast melee where a hit stop one round trip late reads as a hitch, especially at high ping.", tradeoffs: "Snappier at 150 ms and above; a rare false spark on a swing the server rejects." },
+  { name: "Hand-rolled damped shake + AdjustSpeed(0) (Beacon Yard)", what: "25 lines of exponential decay in CameraClient plus a 60 ms local track pause.", when: "You want zero dependencies, deterministic unit tests and one place to gate on Accessibility.reducedMotion().", tradeoffs: "Limited to simple impulse shakes; complex trauma blending takes extra code." },
+  { name: "RbxUtil Shake (Sleitnick/RbxUtil)", what: "MIT-licensed camera shake module (maintained, active as of 2026-11-25) with fade-in, fade-out, frequency and positional/rotational influence.", when: "Action games with many overlapping explosions, dashes and recoil profiles.", tradeoffs: "Extra Wally dependency; you still wrap it with Accessibility.reducedMotion() yourself.", link: "https://github.com/Sleitnick/RbxUtil" },
+  { name: "Server-driven camera or part tweens for hit juice", what: "Server scripts calling TweenService on world parts for hit recoil.", when: "Avoid for combat feel.", tradeoffs: "Adds latency, burns replication bandwidth and cannot respect each player's ReducedMotion setting." }
+]} />
+
+<Pro>
+
+Add a temporary debug toggle (for example pressing `J` in Studio Play) that switches between "Dry" and "Juiced" combat inside the same drill, then test both with the Network Simulator (beta) at `75 ms` inbound and `75 ms` outbound latency, about `150 ms` of added round trip<Cite id="rbx-network-simulator" />, and with `ReducedMotion` turned on. Compare server-confirmed impact against predicted cosmetic impact in the same test. If the game feels broken with shake off, your hit confirm relies too heavily on camera motion and needs stronger visual flash, damage text and sound contrast.
+
+</Pro>
+
+<Ask id="reduced-motion-confirm" kind="mcq" skills={["game-feel", "accessibility", "beacon-yard"]} data={{
+  prompt: "A player enables ReducedMotion in Beacon Yard's Settings menu and lands a wrench hit on the drone. What should they experience?",
+  options: [
+    "Zero camera shake and zero hit stop, while the -34 damage number, reduced spark burst, stun flash and layered clang still confirm the hit",
+    "Completely silent hits with no damage number and no sparks",
+    "Full camera shake because combat overrides accessibility settings",
+    "The server refuses to apply wrench damage until ReducedMotion is turned off"
+  ],
+  answer: 0,
+  why: [
+    "ReducedMotion removes camera movement and sudden pauses (shake and hit stop) while keeping clear visual and audio hit confirmation.",
+    "Removing all feedback hides whether attacks landed and hurts playability.",
+    "Accessibility settings must always override cosmetic camera motion.",
+    "Accessibility is client presentation and never alters server gameplay rules."
+  ],
+  hint: "Compare how VfxClient and CameraClient already handle Accessibility.reducedMotion().",
+  explain: "Good accessibility strips motion discomfort without stripping gameplay information: text, color contrast and audio still confirm every hit."
+}} />
+
+</Step>
+
+<Step id="challenges" title="Challenges">
+
+Fix `planHit` in the cell below so rejected and missed swings emit no feedback, and turning `reducedMotion` on zeroes out shake and hit stop while keeping damage text.
+
+<Run id="hitstop-gate">
+
+```luau
+local DEFAULT_HITSTOP = 0.06
+
+local function planHit(outcome, damage, reducedMotion)
+	-- Bug: fires feedback even on miss/rejected, and ignores reducedMotion
+	return {
+		confirm = true,
+		hitStop = DEFAULT_HITSTOP,
+		shake = 0.45,
+		text = "-" .. tostring(damage),
+	}
+end
+
+local r1 = planHit("rejected", 34, false)
+local r2 = planHit("hit", 34, true)
+print(r1.confirm, r2.confirm, r2.shake, r2.text)
+```
+
+```luau tests
+local r0 = planHit("rejected", 34, false)
+assert(r0.confirm == false and r0.hitStop == 0 and r0.shake == 0 and r0.text == nil, "rejected must fire nothing")
+
+local r1 = planHit("miss", 0, false)
+assert(r1.confirm == false and r1.shake == 0, "miss must fire nothing")
+
+local r2 = planHit("hit", 34, false)
+assert(r2.confirm == true and r2.hitStop == 0.06 and r2.shake == 0.45 and r2.text == "-34", "normal confirmed hit")
+
+local r3 = planHit("hit", 34, true)
+assert(r3.confirm == true and r3.hitStop == 0 and r3.shake == 0 and r3.text == "-34", "reduced motion drops motion, keeps text")
+```
+
+</Run>
+
+<Challenge id="game-feel-gate-cell" level={1} runId="hitstop-gate" start="m14-ship" criteria={[
+  "Return confirm = false, hitStop = 0, shake = 0, text = nil for miss or rejected swings",
+  "Set hitStop = 0 and shake = 0 when reducedMotion is true while keeping confirm = true and text = -34",
+  "All four assertions in hitstop-gate pass"
+]} hints={[
+  "Guard early with if outcome ~= \"hit\" or damage <= 0 then ... end.",
+  "Use inline conditionals for hitStop and shake based on reducedMotion."
+]} solution={`local DEFAULT_HITSTOP = 0.06
+
+local function planHit(outcome, damage, reducedMotion)
+	if outcome ~= "hit" or damage <= 0 then
+		return { confirm = false, hitStop = 0, shake = 0, text = nil }
+	end
+	return {
+		confirm = true,
+		hitStop = if reducedMotion then 0 else DEFAULT_HITSTOP,
+		shake = if reducedMotion then 0 else 0.45,
+		text = "-" .. tostring(damage),
+	}
+end
+
+local r1 = planHit("rejected", 34, false)
+local r2 = planHit("hit", 34, true)
+print(r1.confirm, r2.confirm, r2.shake, r2.text)`}>
+
+Fix `planHit` in `hitstop-gate` so only confirmed hits emit feedback and `reducedMotion` disables shake and hit stop without hiding damage numbers.
+
+</Challenge>
+
+<Challenge id="game-feel-lag-audit" level={2} start="m14-ship" criteria={[
+  "Test Beacon Yard combat in Studio with the Network Simulator (beta) at 75 ms inbound and 75 ms outbound latency",
+  "Test with ReducedMotion off and then on in SettingsGui",
+  "Record a 5-row feel audit covering anticipation, hit confirm clarity, miss contrast, audio repetition and reduced-motion readability"
+]} hints={[
+  "Open Test > Device Simulator and set the latency under Network on its toolbar.",
+  "Swing deliberately into empty air and into the drone to compare whether miss vs hit feels distinct."
+]}>
+
+Run a 150 ms latency and ReducedMotion combat audit in Studio Play and write down the five highest-impact feel improvements for Beacon Yard.
+
+</Challenge>
+
+<Concept title="Testing hit confirm and accessibility without guessing">
+
+Putting hit-ID deduplication, hit-stop clamping, reduced-motion suppression, shake decay and pitch spread into one pure planner proves that rejected swings stay silent and reduced-motion players still get clear hit confirmation.
+
+</Concept>
+
+<Challenge id="game-feel-confirm" level={3} start="m14-ship" test="game-feel" criteria={[
+  "challenges/work/feel_rules.luau fires hit feedback once per confirmed hitId and never on miss, rejected or duplicate IDs",
+  "Confirmed Drone hits plan 0.06 s hit stop and 0.45 shake; Crawler hits plan 0.3 shake; both format -34 damage text and layered clang",
+  "reducedMotion sets hitStopSeconds and shakeAmplitude to 0 while preserving playConfirm, damageText and playLayeredClang",
+  "shakeEnvelope decays exponentially and jitterPitch clamps unitRoll across [1 - spread, 1 + spread]",
+  "RunGameTests:Invoke(\"game-feel\", \"game-feel-confirm\") passes all 8 checks"
+]} hints={[
+  "Track seen hit IDs in tracker.seen[result.hitId] = true right after confirming outcome == \"hit\" and damage > 0.",
+  "In jitterPitch, clamp unitRoll to [0, 1] and compute basePitch * (1 + (u * 2 - 1) * spread)."
+]}>
+
+Start from `m14-ship` in the game repo and implement the pure hit-confirm feedback planner in `challenges/work/feel_rules.luau`, then verify with `game.ServerScriptService.RunGameTests:Invoke("game-feel", "game-feel-confirm")`.
+
+</Challenge>
+
+<Ask id="predict-duplicate-hit" kind="predict" skills={["game-feel", "luau"]} data={{
+  prompt: "Suppose a client listener is accidentally connected twice and receives the same confirmed hitId = 42 twice. With a seen table guard, what does this print?",
+  code: "local seen = {}\nlocal fires = 0\nlocal function onConfirm(hitId)\n\tif seen[hitId] then return end\n\tseen[hitId] = true\n\tfires += 1\nend\nonConfirm(42)\nonConfirm(42)\nonConfirm(43)\nprint(fires)",
+  options: [
+    "2",
+    "3",
+    "1",
+    "0"
+  ],
+  answer: 0,
+  why: [
+    "hitId 42 fires once, the duplicate 42 returns early, and hitId 43 fires once, giving 2.",
+    "The seen[42] check blocks the second 42, so fires does not reach 3.",
+    "hitId 43 is new, so it increments fires from 1 to 2.",
+    "Both unique hit IDs increment fires."
+  ],
+  hint: "Count unique hitId values passed to onConfirm.",
+  explain: "Deduplicating by server hitId prevents double-stacked camera shakes and earsplitting doubled hit sounds."
+}} />
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="feel-drum-kit" stage="retire" />
+
+<Recap points={[
+  "Split combat into immediate local anticipation, server-confirmed impact and clean recovery.",
+  "Fire hit confirm (60 ms local animation hit stop, damage numbers, layered clang and damped shake) strictly once per confirmed server hitId and never on misses or rejected swings.",
+  "Respect Accessibility.reducedMotion() by dropping shake and hit stop to zero while keeping damage text, reduced sparks and audio confirmation clear.",
+  "Layer impact audio with pitch jitter (Config.SFX_PITCH_SPREAD) so repeated hits stay punchy across long sessions."
+]} analogies={["feel-drum-kit"]} review={["current-combat-gap", "feel-beats-order", "predict-swing-gap-reject", "hitstop-client-only", "layered-sound-multi", "reduced-motion-confirm"]} next="m14-design-craft/difficulty-and-balance" />
+
+</Step>

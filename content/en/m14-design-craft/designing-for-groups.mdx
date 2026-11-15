@@ -1,0 +1,448 @@
+---
+title: "Designing for groups: co-op, competition, trading"
+module: m14-design-craft
+order: 8
+kind: concept
+minutes: 75
+prereqs:
+  - m11-shipping/social-growth
+  - m7-money-analytics/game-design
+objectives:
+  - Explain why Roblox rewards games that friends play together, using the documented discovery signals
+  - Tell the four shapes of group play apart and pick the one a feature needs
+  - "Design a co-op objective that needs two players and cannot be finished by one: the two-lever beacon repair"
+  - Judge whether a game is ready for trading, and name the exploits and policies that come with it
+summary: Design for groups on Roblox with Beacon Yard as the case study, covering co-play as a discovery signal, roles and shared goals, a two-lever beacon repair, capped crew goals, competition and why trading should wait.
+milestone: m15-scale
+---
+
+<Narration>
+
+Play a drill in Beacon Yard with a friend and something odd happens. Nothing changes. The drone is the same, the timer is the same, and each of you gets the same ten-coin bonus you would have got alone. Your friend is company, not a teammate.
+
+That matters more on Roblox than almost anywhere else. People arrive in groups, hop between games together, and leave together. Roblox's own discovery documentation counts the days players come back to play with friends as one of the signals it uses to recommend a game.
+
+In this lesson you look at group play the way a designer does. There are four shapes of it: co-op with roles, shared goals, competition, and exchange. Each one asks something different of your code and of your players.
+
+Then you design one real co-op feature for the yard: a beacon repair with two levers, far apart, that must be pulled within a second and a half of each other by two different players. You will find out why that rule is harder than it sounds, what happens when one player walks away, and why a solo player should never see the job at all.
+
+Last, you look at trading, the feature every player asks for. You will see why Beacon Yard should say no for now, and what a game needs before it can say yes.
+
+</Narration>
+
+<Step id="no-reason-to-need" title="Two players, one drill, no reason to need each other">
+
+Here is the code that pays the survival bonus at the end of a drill, as it ships at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/RoundService.luau" start="local function awardSurvival()" end='BadgeAwards.award(player, "FIRST_DRILL")' />
+
+It loops over every player and pays each one who is still alive. Starting a drill is just as solitary: the beacon prompt calls `requestStart`, which ignores who pressed it and checks only `if busy or phase ~= "Idle"`. Any one player can start the drill, and every player is paid alone.
+
+So with two players in the yard, the drone dies faster (two wrenches at 34 damage each) and that is all. No rule in the server needs a second person. A designer would say the game is **multiplayer** (several people share a space) but not **cooperative** (people need each other to succeed).
+
+<Ask id="what-second-player-changes" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A second player joins your yard at m14-ship. Which rule in RoundService treats the two of you as a team?",
+  options: [
+    "None: requestStart ignores who pressed the prompt, and awardSurvival pays each living player on their own",
+    "awardSurvival pays a bigger bonus when more players survive",
+    "requestStart waits until every player in the server presses the prompt",
+    "The drone's health goes up for each extra player"
+  ],
+  answer: 0,
+  why: [
+    "Right. Both functions work per player or for anyone, so a friend changes how fast the drone falls and nothing else.",
+    "The bonus is Config.SURVIVAL_BONUS, 10 coins, the same for every survivor whatever the head count.",
+    "The only guard is busy or phase ~= \"Idle\". One hold of E from anyone starts the drill.",
+    "DRONE_MAX_HEALTH is a fixed 100 in Config.luau; nothing scales it by player count."
+  ],
+  hint: "Read the guard in requestStart and the loop in awardSurvival.",
+  explain: "Beacon Yard is a shared space with solo rules. That is a fine start, but it gives players no reason to bring a friend, and no reason to come back together."
+}} />
+
+</Step>
+
+<Step id="why-groups" title="Why Roblox rewards playing together">
+
+Roblox's guide to designing for the platform describes players "often hopping from one game to another with friends", and says other players act as "evergreen sources of content for each other", so single-player games "often find it harder to build and retain an audience"<Cite id="rbx-design-for-roblox" />. It even suggests making invitations part of the game "through mechanics such as parties and trading".
+
+The discovery documentation puts a number on the idea. Among the signals it lists as **important** for Home recommendations is **intentional co-play days per user**: "the average number of unique days that users come back to play your game with friends, including co-play days through join, invites, or private servers"<Cite id="rbx-discovery" />. Two details are easy to miss. The signals are averages per user, not totals. And users who first arrive through friends, ads, search or any source other than Recommended for You can speed up your game's consideration, but their engagement is not counted in the ranking stage. Friends get people in the door; what keeps them is still your game.
+
+<Ask id="coplay-signal" kind="mcq" skills={["game-design", "marketing"]} data={{
+  prompt: "Which design change most directly moves the intentional co-play days signal?",
+  options: [
+    "A reason to return with the same friends on another day, such as a crew goal that resets weekly",
+    "A bigger server size so more strangers share one yard",
+    "A one-time referral reward the day a friend first joins",
+    "A longer drill so each session lasts more minutes"
+  ],
+  answer: 0,
+  why: [
+    "The signal counts unique days users come back to play with friends. A goal that needs the crew again next week makes those days happen.",
+    "Strangers in one server are not friends playing together, so the server size alone does not count as co-play.",
+    "A referral helps one join happen. The signal is about coming back together on more days, not the first day.",
+    "Longer sessions move playtime signals. This one counts days with friends, not minutes."
+  ],
+  hint: "Read the definition again: unique days, with friends.",
+  explain: "Co-play is a retention signal with friends in it. Design for the return trip with the same people, not only the first invite."
+}} />
+
+</Step>
+
+<Step id="four-shapes" title="Four shapes of group play">
+
+Group features come in four shapes. Each answers a different question for the player.
+
+| Shape | The player asks | Beacon Yard example | What it costs you |
+|---|---|---|---|
+| **Co-op with roles** | "Can I do something my friend cannot?" | One player stuns the drone, the other repairs the beacon | Fairness when one player leaves; solo play |
+| **Shared goal** | "Are we getting somewhere together?" | A crew goal: 500 drone hits this week | Free riders and players who carry everyone |
+| **Competition** | "Am I better than them?" | The best-match leaderboard from the lobby | Matchmaking, pay-to-win pressure, toxicity |
+| **Exchange** | "Can I give or swap something?" | Not in the game yet | Dupes, scams, real-money trading, policy |
+
+<Analogy id="two-person-saw" stage="introduce" />
+
+<Concept analogy="two-person-saw">
+
+A co-op objective is like a two-person saw, the long blade with a handle at each end. One person cannot use it at all. Two people who pull in rhythm cut faster than either could alone, and each feels the other through the blade.
+
+</Concept>
+
+<Ask id="shapes-match" kind="match" skills={["game-design"]} data={{
+  prompt: "Match each feature idea to the shape of group play it belongs to.",
+  pairs: [
+    ["Two levers that must be pulled at the same time by different players", "Co-op with roles"],
+    ["A server-wide bar that fills as everyone downs drones this week", "Shared goal"],
+    ["A ranked board of coins earned in one match", "Competition"],
+    ["Sending a friend a cosmetic you own", "Exchange"]
+  ],
+  hint: "Ask what each feature makes the player want from the others: help, progress, rank or a swap.",
+  explain: "Naming the shape first tells you which risks to design for: leaving players for co-op, free riders for shared goals, fairness for competition, fraud for exchange."
+}} />
+
+</Step>
+
+<Step id="two-levers" title="Design it: the two-lever beacon repair">
+
+Here is the feature. Every drill rattles the beacon, and between drills it flickers. Two levers stand on opposite sides of the beacon ring, 40 studs apart, too far for one player to reach both. When two players pull them within 1.5 seconds of each other, the beacon is repaired and both get a crew bonus.
+
+Write the rules before the code. Each one closes a hole a player would find:
+
+1. **Shown only with two or more players.** A solo player should never see a job they cannot finish.
+2. **Two different players.** One player cannot hold both levers; pulling one lets go of the other.
+3. **Both still in the server.** A player who pulls and leaves must not finish the job for the one who stayed.
+4. **Within the window.** The two pulls are at most `1.5` seconds apart, and the pair is fresh: the later pull is at most `1.5` seconds old.
+5. **A bonus, never a gate.** The drill still starts without a repair. Nobody is stuck because a teammate is away from the keyboard.
+
+The server decides every rule with `workspace:GetServerTimeNow()`, never a time the client reports. This cell has the check with one rule missing. Run it and read which test fails.
+
+<Run id="lever-rules">
+
+```luau
+local WINDOW = 1.5
+
+type Pull = { userId: number, at: number }
+
+local function isRepaired(left: Pull?, right: Pull?, now: number, present: { [number]: boolean }): boolean
+	if left == nil or right == nil then
+		return false
+	end
+	if present[left.userId] ~= true or present[right.userId] ~= true then
+		return false
+	end
+	if math.abs(left.at - right.at) > WINDOW then
+		return false
+	end
+	return now - math.max(left.at, right.at) <= WINDOW
+end
+
+local both = { [101] = true, [202] = true }
+print(isRepaired({ userId = 101, at = 10 }, { userId = 202, at = 11 }, 11.2, both))
+print(isRepaired({ userId = 101, at = 10 }, { userId = 101, at = 10.2 }, 10.3, both))
+```
+
+```luau tests
+local both = { [101] = true, [202] = true }
+assert(isRepaired({ userId = 101, at = 10 }, { userId = 202, at = 11 }, 11.2, both) == true, "two players 1 s apart repair the beacon")
+assert(isRepaired({ userId = 101, at = 10 }, { userId = 101, at = 10.2 }, 10.3, both) == false, "one player on both levers must not repair it")
+assert(isRepaired({ userId = 101, at = 10 }, { userId = 202, at = 12 }, 12, both) == false, "2 s apart misses the window")
+assert(isRepaired({ userId = 101, at = 10 }, { userId = 202, at = 11 }, 11.2, { [101] = true }) == false, "a player who left does not count")
+assert(isRepaired({ userId = 101, at = 10 }, { userId = 202, at = 11 }, 13, both) == false, "a pair older than 1.5 s does not count")
+```
+
+</Run>
+
+<Challenge id="groups-lever-rule" level={1} runId="lever-rules" start="m14-ship" criteria={[
+  "isRepaired returns false when the same userId holds both levers",
+  "The two-player, window, stale and departed-player cases still behave as before",
+  "All five tests in lever-rules pass"
+]} hints={[
+  "Compare left.userId with right.userId before checking the times.",
+  "Return false as soon as the two ids are equal."
+]} solution={`local WINDOW = 1.5
+
+type Pull = { userId: number, at: number }
+
+local function isRepaired(left: Pull?, right: Pull?, now: number, present: { [number]: boolean }): boolean
+	if left == nil or right == nil then
+		return false
+	end
+	if left.userId == right.userId then
+		return false
+	end
+	if present[left.userId] ~= true or present[right.userId] ~= true then
+		return false
+	end
+	if math.abs(left.at - right.at) > WINDOW then
+		return false
+	end
+	return now - math.max(left.at, right.at) <= WINDOW
+end
+
+local both = { [101] = true, [202] = true }
+print(isRepaired({ userId = 101, at = 10 }, { userId = 202, at = 11 }, 11.2, both))
+print(isRepaired({ userId = 101, at = 10 }, { userId = 101, at = 10.2 }, 10.3, both))`}>
+
+Add the missing rule to `isRepaired` in the `lever-rules` cell so one player can never repair the beacon alone.
+
+</Challenge>
+
+<Ask id="window-predict" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "With the finished rules, player 101 pulls the left lever at 20.0 and player 202 pulls the right lever at 21.2. The server checks at 22.9. What does isRepaired return?",
+  code: "local WINDOW = 1.5\nlocal apart = math.abs(20.0 - 21.2)\nlocal age = 22.9 - math.max(20.0, 21.2)\nprint(apart <= WINDOW, age <= WINDOW)",
+  options: [
+    "true false, so not repaired: the pair went stale before the check",
+    "true true, so repaired",
+    "false false, so not repaired",
+    "false true, so not repaired: the pulls were too far apart"
+  ],
+  answer: 0,
+  why: [
+    "The pulls are 1.2 s apart, inside the window, but the later pull is 1.7 s old at 22.9, so the pair has expired.",
+    "The age check fails: 22.9 minus 21.2 is 1.7, more than 1.5.",
+    "The first check passes, because 1.2 is not more than 1.5.",
+    "1.2 s apart is inside the window. The age is the check that fails."
+  ],
+  hint: "Work out 21.2 - 20.0 and 22.9 - 21.2.",
+  explain: "Without the freshness rule, two pulls from five minutes ago would still count the moment the server looked. Check both the gap and the age."
+}} />
+
+</Step>
+
+<Step id="where-saw-breaks" title="Where the two-person saw breaks">
+
+<Analogy id="two-person-saw" stage="use" />
+
+The saw picture gets the core right: one person cannot do it, two in rhythm can. Now look at what a real yard adds. The two players are not side by side; each is on their own device with their own lag, so "at the same time" can only mean "within a window the server measured". Either player can leave mid-pull. In a two-player server, one idle player can stop the other from ever finishing. With three players, a third could keep pulling one lever to replace a partner's pull and take the bonus, unless a held lever refuses a second player.
+
+<Analogy id="two-person-saw" stage="break" />
+
+Each of those is a design decision, not a bug to patch later. The window absorbs lag. The presence check stops a departed player from finishing the job. Making the repair a bonus, not a gate, takes the power away from the hostage taker: the drill goes on without them.
+
+<Ask id="coop-failures" kind="multi" skills={["game-design", "security"]} data={{
+  prompt: "Which of these are real ways a two-player objective goes wrong online, that the rules above guard against?",
+  options: [
+    "One player stands between the levers and tries to pull both",
+    "A player pulls, then leaves the server, and the other pull lands a second later",
+    "Two pulls that felt simultaneous arrive 300 ms apart because of lag",
+    "One player refuses to pull so nobody can start the next drill",
+    "Both players pull at once and the server pays the bonus four times"
+  ],
+  answer: [0, 1, 2, 3],
+  hint: "Check each one against the five rules. One option is a different kind of bug.",
+  explain: "The first four are design problems the rules close: two different players, presence, a window, and a bonus that never blocks the drill. Paying twice is a server bug (pay once, then reset the levers), not a group design problem."
+}} />
+
+</Step>
+
+<Step id="crews" title="Crews and shared goals">
+
+A shared goal gives a group a reason to come back together: "our crew downed 500 drones this week". Two problems come with it. **Free riders** join a crew and do nothing. **Carries** do everything, so the goal finishes in an hour and the others never feel part of it. The common fix is a cap: each player counts for at most part of the goal.
+
+Roblox gives you the group itself, if players formed one before joining. `Player.PartyId` holds the party a player is in, or an empty string. `SocialService:GetPlayersByPartyId(partyId)` returns the connected players with that party id, and `SocialService:GetPartyAsync(partyId)` returns members across all of the game's servers<Cite id="rbx-socialservice" />. Studio's **Party Simulator** fills these in during a **Server & Clients** test, so you can try party code without publishing<Cite id="rbx-testing-modes" />.
+
+Beacon Yard's lobby queue does not use parties yet: it groups whoever is next in the queue, `MATCH_SIZE = 2` at a time. The party queue exercise in <XRef to="m11-shipping/capstone-3" /> is the first step to keeping friends together.
+
+<Diagram id="party-apis" title="Where a party shows up" desc="A gold Player.PartyId box feeds two boxes: GetPlayersByPartyId for players in this server, and GetPartyAsync for members across every server of the game." width={480} height={200} caption="One party id, two ways to read it.">
+<Node id="party-id" x={20} y={70} w={150} h={60} side="data" label="Player.PartyId" sub="empty if none" />
+<Node id="this-server" x={290} y={10} w={170} h={60} side="server" label="GetPlayersByPartyId" sub="this server" />
+<Node id="all-servers" x={290} y={130} w={170} h={60} side="server" label="GetPartyAsync" sub="every server" />
+<Edge from="party-id" to="this-server" side="server" />
+<Edge from="party-id" to="all-servers" side="server" />
+</Diagram>
+
+<Ask id="crew-cap-number" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A crew goal is 100 drone hits and each player counts for at most half of it. This week one player made 90 hits, a second made 30 and a third made 5. What is the crew's progress?",
+  answer: 85,
+  tolerance: 0,
+  unit: "hits",
+  hint: "Cap each player at 50 first, then add, then cap the total at 100.",
+  explain: "50 + 30 + 5 = 85. Without the cap the crew would already be at 100 from one player and two others who barely played."
+}} />
+
+</Step>
+
+<Step id="competition" title="Competition without driving players away">
+
+Competition is the oldest group shape and the easiest to get wrong. It works when players are matched to similar players, when losing still teaches something, and when money cannot buy the win. Beacon Yard's leaderboard sits on the safe side: it ranks coins earned in one match, a shared fight against the same drone.
+
+Roblox's monetization guide asks you to know whether your players are competitive<Cite id="rbx-monetization-foundations" />, because the same item reads differently there. A Speed upgrade that helps a teammate in co-op lets a payer beat a free player in a race. In a competitive mode, sell looks, not wins.
+
+<Ask id="race-mode" kind="mcq" skills={["game-design", "monetization", "beacon-yard"]} data={{
+  prompt: "You add a race mode: first player to touch all six coin pads wins. What should happen to the Speed Pass bonus (+4 walk speed) in that mode?",
+  options: [
+    "Turn it off in the race, so every racer moves at the same base speed, and keep it in the co-op drill",
+    "Keep it, because the player paid for it",
+    "Double it, to make the pass more attractive",
+    "Remove the race mode, because competition never works with paid items"
+  ],
+  answer: 0,
+  why: [
+    "The pass still does what it promised in the drill, and the race stays a test of skill. Say so on the pass's description before anyone buys it.",
+    "In a race the +4 is a paid win over free players, which drives them away and takes the payers' opponents with them.",
+    "That makes the race even more pay-to-win.",
+    "Competition and paid items coexist when the paid items do not change who wins."
+  ],
+  hint: "Who does the extra speed beat in each mode?",
+  explain: "In co-op, extra speed helps the team. In a race, it beats the other players. The same item can be fair in one mode and pay-to-win in another."
+}} />
+
+</Step>
+
+<Step id="trading" title="Trading: why Beacon Yard should say no for now">
+
+Trading is the feature players ask for most, and the one that breaks most games. Before you build it, check four things:
+
+1. **Is there anything worth trading?** At `m16-design-pass` the profile holds coins, upgrade tiers, quest progress and a prestige marker: all earned per player, none unique. Coins are the same for everyone, and tiers and Speed are upgrades, not items. There is nothing to swap.
+2. **Can you make a swap atomic?** Both sides change at once or neither does, even when a server crashes between two saves. The capstone showed how a two-write window loses or copies items; a trade has that window on both sides.
+3. **Can you police it?** Scams ("trade first, I'll send after"), alt accounts feeding a main, and selling items for real money all arrive with trading.
+4. **Are you allowed?** `PolicyService:GetPolicyInfoForPlayerAsync` returns `IsPaidItemTradingAllowed`, which says whether a player may trade items bought with Robux or with in-game currency<Cite id="rbx-policyservice" />. Roblox also suggests using `Player.DeviceTrustLevel` on the server to keep sensitive features like trading to trusted devices<Cite id="rbx-player-devicetrustlevel" />.
+
+<Alternatives items={[
+  { name: "No trading", what: "Items stay with the player who earned or bought them.", when: "Games without unique items, or teams without time to police a market. Beacon Yard today.", tradeoffs: "Players cannot show generosity or build a market; fewer reasons to bring friends." },
+  { name: "Gifting only", what: "A one-way send, such as buying an item for a friend in the same server, with no item coming back.", when: "Cosmetics, when you want a social gesture without a market.", tradeoffs: "Still needs the policy check and a cap; no haggling, so fewer scams." },
+  { name: "Server-held two-sided trade", what: "Both offers locked, a countdown, then one server write that moves both sides, with an audit log.", when: "Games built around collecting unique items.", tradeoffs: "Escrow, crash handling, scam reports and alt detection are a team's ongoing work." },
+  { name: "Robux transfers", what: "Roblox Plus subscribers send 10 to 500 Robux to another user from inside your game; Roblox runs the transfer and your game earns 10%.", when: "When you want players to help each other with money and not items.", tradeoffs: "You do not see the transfer details or control it, and only subscribers can send. With many young players, never prompt a transfer the sender did not ask for, and do not reward the recipient; perks for senders invite begging.", link: "https://create.roblox.com/docs/production/monetization/robux-transfers" }
+]} />
+
+<Ask id="trading-ready" kind="multi" skills={["game-design", "security", "beacon-yard"]} data={{
+  prompt: "Your team wants to add trading to Beacon Yard next month. Which are good reasons to wait?",
+  options: [
+    "The profile has no unique items, only coins, tiers and progress",
+    "A swap needs both profiles to change in one safe write, which the game does not have yet",
+    "The game has no per-player IsPaidItemTradingAllowed gate or trade audit log yet",
+    "Trading is against Roblox's rules in every game",
+    "Device trust is never available, so trading can never be gated"
+  ],
+  answer: [0, 1, 2],
+  hint: "Two options are false statements about Roblox.",
+  explain: "Trading is allowed on Roblox when you respect IsPaidItemTradingAllowed, and DeviceTrustLevel becomes available on live servers (it stays Pending in Studio). Beacon Yard should wait because it has nothing worth trading, no atomic swap, and none of the policy gate or audit log a trade feature needs."
+}} />
+
+</Step>
+
+<Step id="build" title="Build along: the beacon repair">
+
+This part builds the `m16-design-pass` milestone. The rules live in one pure module so the server code stays thin and the Level 3 test can check them without two clients.
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/shared/CoopRules.luau", "src/shared/data/rewards.json", "src/shared/Config.luau", "src/server/MapBuilder.luau", "src/server/CoopService.luau", "src/server/init.server.luau"]}>
+
+<Do expect="CoopRules.luau has available, pull, isRepaired and crewProgress, and the Level 3 test passes against your work file.">
+
+Write the rules first in `challenges/work/coop_rules.luau` until `designing-for-groups` passes, then copy them into `src/shared/CoopRules.luau`.
+
+</Do>
+
+<Do expect="Two lever parts named LeverLeft and LeverRight stand about 40 studs apart, each with a ProximityPrompt that says Pull, hold 0.3.">
+
+In `MapBuilder.luau`, add a `lever(side, x)` helper and build the levers at `x = -20` and `x = 20` on opposite sides of the beacon ring. Keep the prompts disabled and return them as `leverPrompts = { left, right }` in the map handles; `CoopService` turns them on.
+
+</Do>
+
+<Do expect="With one player the prompts stay hidden. With two players in Cooldown or Idle they appear; with Active they hide.">
+
+In `CoopService.luau`, enable both prompts only when `CoopRules.available(#Players:GetPlayers())` is true and the round phase is not `Active`. Recheck on `PlayerAdded`, `PlayerRemoving` (counting the leaving player out) and every phase change. Add `CoopService` to the server roles in `init.server.luau`.
+
+</Do>
+
+<Do expect="A pulled lever glows for every client for 1.5 s, and a second player who pulls it hears 'That lever is already held'. Two clients pulling within 1.5 s repairs a rattled beacon once, pays each puller 15 coins once, and resets both levers. Pulling again before the next drill answers 'The beacon is fine'.">
+
+Add a `BeaconRepair` row (`15` coins) to `rewards.json` and read it as `Config.CREW_BONUS = Content.reward("BeaconRepair").coins`. In `CoopService`, keep the `BeaconDamaged` workspace attribute: a new server starts rattled, and every drill sets it again when it ends. That gate stops one pair from farming the bonus between drills. On each prompt's `Triggered`, refuse a pull when the beacon is not damaged, otherwise call `CoopRules.pull` with `workspace:GetServerTimeNow()`, then `CoopRules.isRepaired` with a present set built from `Players:GetPlayers()`. A lever that another player pulled inside the window refuses the new pull with the toast "That lever is already held" (the same player may pull again), and while a lever is held, set `LeverHeldUntil` (server time) on its part and enable a `HeldGlow` PointLight, so the partner sees it. On success, clear the damage and, for each of the two pullers, add `Config.CREW_BONUS` through `DataService.addCoins`, log a `coinSource` economy event with the SKU `CrewRepair`, log `beacon_repaired`, and fire the `repair` game event for the quest board.
+
+</Do>
+
+</BuildAlong>
+
+When you test the levers with two clients, watch your partner's wrench too. With no swing animation uploaded, a swing turns `Tool.Grip` on the swinger's client, and that change stays on that client. So at `m16-design-pass` the server relays every swing it accepts as `SwingSeen` to the other players, and each of them plays the same arc on the swinger's wrench (the <XRef to="m14-design-craft/game-feel" /> lesson builds it). You see your partner swing, with no trail and no sparks: sparks come only with the swinger's own confirmed hit. A team reads each other through the world, so a teammate who looks frozen mid-fight feels like lag even when the server is fine.
+
+<Pro>
+
+Studios design group features from the leaving player backwards: what happens when one person disconnects, goes idle or griefs, and does the other still have a good time? They keep co-op objectives optional or give solo players a different path, cap what one player adds to a shared goal, and log every group reward as an economy event so they can see if a crew bonus is being farmed. They treat trading as a product of its own, with its own owner, support queue and audit log, and add it only when the game has items worth trading. Before shipping, they test with the **Server & Clients** mode set to two or more clients, and with Party Simulator when parties matter. They also design co-op so it works with no chat, because many players, especially younger ones, have chat limited or off: show the state in the world. Beacon Yard shows a held lever in the world: while a pull is inside the 1.5 s window, the server sets a `LeverHeldUntil` attribute on the lever part and turns on a `HeldGlow` light, so every client sees which lever waits with no client code. And a held lever refuses a second player ("That lever is already held"), so a third player cannot snipe the bonus by resetting a partner's pull.
+
+</Pro>
+
+<Shot id="server-and-clients" src="/media/designing-for-groups/server-and-clients.webp" app="studio" hotspots="/media/designing-for-groups/server-and-clients.hotspots.json" alt="Roblox Studio's mezzanine testing controls with the testing mode dropdown set to Server and Clients and the client count set to 2, ready to start a two-player test of Beacon Yard.">
+The Server & Clients mode with two clients: the quickest way to test a two-player rule on one machine.
+</Shot>
+
+<Ask id="bonus-not-gate" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Why does the build make the repair a bonus between drills instead of a requirement before the next drill can start?",
+  options: [
+    "So a player who is idle or griefing cannot stop everyone else from playing",
+    "Because ProximityPrompts cannot block RoundService",
+    "Because Roblox forbids objectives that need two players",
+    "Because a requirement would be too easy"
+  ],
+  answer: 0,
+  why: [
+    "A gate gives one uncooperative player power over the whole server. A bonus rewards cooperation without punishing those waiting on a teammate.",
+    "The server could easily check a flag before requestStart. It is a design choice, not a technical limit.",
+    "Roblox has no such rule; many games have objectives for several players.",
+    "A requirement makes the drill harder to start, not easier, and it hurts players whose teammate is away."
+  ],
+  hint: "Think about a two-player server where your partner goes idle.",
+  explain: "Make cooperation pay, and make non-cooperation cost only the bonus. Then a bad teammate costs you a reward, not your session."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+<Challenge id="groups-social-canvas" level={2} start="m14-ship" criteria={[
+  "One page that names the shape (co-op with roles, shared goal, competition or exchange) of one new group feature for Beacon Yard",
+  "What a solo player sees, what happens when one player leaves mid-task, and what an idle or griefing player can and cannot block",
+  "Which recommender signal it should move and the custom or economy event you would log to see it",
+  "A two-client test in Studio's Server & Clients mode, with what you saw in each client"
+]} hints={[
+  "Pick something small: a revive, a shared crate that needs two keys, a weekly crew bar.",
+  "The intentional co-play days signal counts days with friends, so say why players come back together."
+]}>
+
+Design one more group feature for the yard on one page, and test its riskiest rule with two clients.
+
+</Challenge>
+
+<Challenge id="designing-for-groups" level={3} start="m14-ship" test="designing-for-groups" criteria={[
+  "available hides the repair from a server with fewer than 2 players",
+  "pull returns a new table, ignores unknown levers and lets go of the other lever held by the same player",
+  "isRepaired needs two different players, both present, at most 1.5 s apart and at most 1.5 s old",
+  "crewProgress ignores negative amounts, caps each player at half the goal and the total at the goal"
+]} hints={[
+  "Copy the levers table before you change it: { left = levers.left, right = levers.right }.",
+  "math.clamp(amount, 0, goal * MAX_SHARE) handles the negative amount and the cap together."
+]}>
+
+In the game repo, edit `challenges/work/coop_rules.luau` until `RunGameTests:Invoke("designing-for-groups")` passes in the Course Runner.
+
+</Challenge>
+
+<Analogy id="two-person-saw" stage="retire" />
+
+<Recap points={[
+  "Beacon Yard at m14-ship is multiplayer but not cooperative: requestStart and awardSurvival treat every player alone.",
+  "Roblox lists intentional co-play days per user, days users return to play with friends, among the important signals for Home recommendations.",
+  "Group play has four shapes: co-op with roles, shared goals, competition and exchange, each with its own risks.",
+  "A co-op rule must name two different players, check that both are still present, use a server-measured window, and be a bonus rather than a gate.",
+  "Trading waits until a game has items worth trading, an atomic swap, a way to police it, and PolicyService and device trust checks."
+]} analogies={["two-person-saw"]} review={["what-second-player-changes", "coplay-signal", "window-predict", "crew-cap-number", "trading-ready"]} next="m14-design-craft/monetization-design" />
+
+</Step>

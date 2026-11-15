@@ -1,0 +1,438 @@
+---
+title: "Prototype fast: paper, greybox, blockout"
+module: m14-design-craft
+order: 1
+kind: project
+minutes: 70
+prereqs:
+  - m14-design-craft/pillars-and-loops
+  - m4-gameplay/world-building
+objectives:
+  - Choose cleanly between paper prototyping and Studio greyboxing for a given design question
+  - Shape space with landmarks, sightlines, kiting loops and deliberate choke points
+  - Greybox two new Beacon Yard zones as pure layout data for MapBuilder.luau
+  - Verify a blockout with automated sightline, choke-width and zone-reachability checks before adding art
+summary: "Prototype faster than you polish: compare paper and Studio prototyping, read spaces by landmarks and sightlines, and greybox two new Beacon Yard zones as data."
+milestone: m15-scale
+---
+
+<Narration>
+
+Space shapes gameplay more than code does. At m14-ship, Beacon Yard is a single eighty-eight-stud square slab with two scrap stacks and four lit text signs telling players where to walk. If you hid those four signs, a brand-new player would still see the glowing beacon, yet the yard itself has only one open loop and zero spatial variety.
+
+Before you ever open Blender or build a custom mesh, professional level designers work in greybox: untextured, colour-coded blocks driven by clean coordinates. You can move a wall in three seconds, test whether a sightline leads the eye from spawn to the objective, and walk every choke point at real avatar speed.
+
+In this lesson you will decide when paper beats Studio, audit MapBuilder's current coordinates, greybox two new Beacon Yard zones as data, and build a pure-Luau blockout validator that proves every zone is reachable, wide enough to fight in, and readable without a single sign.
+
+</Narration>
+
+<Step id="paper-vs-studio" title="Paper first, or Studio first?">
+
+Roblox's prototyping guide compares two fast ways to test an idea before committing engineering weeks: **paper prototyping** and **Studio prototyping**<Cite id="rbx-prototyping" />. The difference between prototyping and building a feature is scope: a prototype tests one specific question and throws away everything else.
+
+- **Paper prototyping** wins for UI flows, shop layouts, map topology and turn rules. Sketching a HUD or cutting index cards takes ten minutes and lets you change a menu structure before writing a single React component. Its weakness is feel: paper cannot simulate `WalkSpeed = 16`, camera occlusion or melee range, and paper exercises can create false positives that feel flat on a phone screen.
+- **Studio prototyping** wins for movement, sightlines, combat timing and networking feasibility. Untextured Parts get a tester into Play far sooner than finished art (though still slower than paper), catch technical limits early, and reuse the layout directly when the test succeeds. Its cost is narrower scope per iteration because scripting takes longer than erasing pencil lines.
+
+<Analogy id="cardboard-maquette" stage="introduce" />
+
+<Concept analogy="cardboard-maquette">
+
+A <Term id="greybox">greybox</Term> (or blockout) is an architect's foam-core maquette built before pouring concrete. Every part is a plain colour-coded block so you judge scale, sightlines and traffic flow without getting attached to expensive art.
+
+</Concept>
+
+<Ask id="paper-or-studio-choice" kind="mcq" skills={["game-design", "prototyping"]} data={{
+  prompt: "You want to test whether Beacon Yard's 16-stud north gate feels too tight when two players dodge the drone and a scrap crawler at the same time. Which prototype answers that question honestly?",
+  options: [
+    "A Studio greybox with untextured Parts, the real WalkSpeed (16) and the real drone/crawler speeds",
+    "Moving paper tokens across a printed grid of the yard",
+    "Modelling a detailed rusted steel archway in Blender with PBR textures first",
+    "Writing a long prose description in the design doc and voting in chat"
+  ],
+  answer: 0,
+  why: [
+    "Movement feel, avatar collision boxes and camera framing can only be judged at 1:1 scale in Studio Play.",
+    "Paper tokens cannot reproduce real-time dodging at 16 studs per second or third-person camera tightness.",
+    "Spending days on Blender art before testing the width wastes art if 16 studs turns out too narrow.",
+    "Text descriptions cannot reveal how fast the drone closes a gap."
+  ],
+  hint: "Roblox's prototyping guide notes that paper cannot simulate real-time physical interactions.",
+  explain: "Use paper for menus and rough zone graphs; move to a Studio greybox the moment real-time movement, camera or combat spacing is the question."
+}} />
+
+</Step>
+
+<Step id="audit-current-yard" title="Reading Beacon Yard's real geometry">
+
+Look at how `MapBuilder.luau` constructs the yard at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/MapBuilder.luau" start="local wallHeight = 10" end="local wallY = wallHeight / 2" />
+
+And look at the only two pieces of interior cover in the whole 88-by-88-stud arena:
+
+<Source at="m14-ship" file="game/src/server/MapBuilder.luau" start="-- Two stacks of scrap." end='WorldLook.apply(base, "asphalt")' />
+
+Read those coordinates like a level designer:
+
+- **Spawn** sits at `(-30, 3, 0)`. **Beacon** sits at `(0, 1.5, 0)` with its crystal rising to `y = 8.5`. Straight east along `z = 0`, nothing stands between spawn and the beacon: that is a clean <Term id="sightline">sightline</Term>.
+- **ScrapStack1** sits at `(-6, 2, -8)` with height `4` studs (top at `y = 4`). A standard R15 character's eyes sit around `4.5` studs above the floor, so you can see the glowing beacon crystal over the stack, while the ground crawler (`HIP_HEIGHT = 0.5`) has to path around it.
+- **The north gate** (`GateLeft` + `GateRight`) opens a `16`-stud gap at `z = 45`, yet behind the gate at `m14-ship` there is only an empty void. Players watch the gate slide open during every drill and have nowhere to go through it.
+
+<Ask id="predict-yard-cross" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "The inner yard is 88 studs wide. At base WALK_SPEED = 16 studs per second, how many seconds does it take a player to sprint straight from the west wall (x = -44) to the east wall (x = 44)?",
+  answer: 5.5,
+  tolerance: 0.1,
+  unit: "seconds",
+  hint: "Divide 88 studs by 16 studs per second.",
+  explain: "88 / 16 = 5.5 seconds (and only 3.7 seconds with Speed owned at 24 studs/s). Knowing exact traversal seconds lets you size new zones to your 40-second drill clock."
+}} />
+
+</Step>
+
+<Step id="landmarks-flow-chokes" title="Landmarks, flow loops and choke points">
+
+Great Roblox spaces teach navigation without a single glowing arrow or text sign. Four spatial tools do the work:
+
+1. **Landmarks (macro, meso, micro):** one tall focal point visible from everywhere (the cyan beacon crystal at `y = 8.5`), medium zone silhouettes (overhead gantry ribs in the North Vault), and local pickups (gold coin pads).
+2. **Sightlines:** frame the next objective the instant a player crosses a threshold. If you spawn facing a blank wall, players spin the camera and bounce.
+3. **Kiting loops (no dead ends):** in an action game where enemies chase you, every combat pocket needs at least two exits so players weave around cover instead of getting cornered.
+4. **Deliberate <Term id="choke-point">choke points</Term>:** a narrowed gateway (like the `16`-stud north gate) concentrates risk and reward. Keep walkable chokes at least `4x` a character's collision radius (roughly `8` studs minimum for a 2-stud radius) so two players or a player and a crawler never wedge stuck. PathfindingService's default `AgentRadius` is 2 studs<Cite id="rbx-pathfinding" />, so an 8-stud choke is two agents wide, the smallest gap a player and a crawler can pass each other in.
+
+<Diagram id="yard-blockout-zones" title="Three-zone Beacon Yard blockout" desc="Three connected zones: the West Loading Apron leads east into the Central Beacon Yard along a clear spawn sightline, the Central Yard connects north through a 16-stud gate into the North Scrap Vault, and a 10-stud flank passage leads from the vault back down into the apron, closing a kiting loop." width={480} height={184} caption="Adding an Apron and a North Vault with three passages creates a loop instead of a dead end.">
+<Node id="apron" x={8} y={116} w={120} h={52} side="client" label="1. West Apron" sub="spawn + sightline" />
+<Node id="yard" x={340} y={116} w={124} h={52} side="server" label="2. Beacon Yard" sub="6 pads + beacon" />
+<Node id="vault" x={340} y={16} w={124} h={52} side="data" label="3. North Vault" sub="scrap + cover" />
+<Node id="flank" x={8} y={16} w={120} h={52} side="shared" label="Flank passage" sub="10-stud return" />
+<Edge from="apron" to="yard" side="client" label="sightline" />
+<Edge from="yard" to="vault" side="server" label="16-stud gate" />
+<Edge from="vault" to="flank" side="data" label="loop exit" />
+<Edge from="flank" to="apron" side="shared" label="return" />
+</Diagram>
+
+<Analogy id="cardboard-maquette" stage="use" />
+
+Notice how the flank passage turns the North Scrap Vault from a lethal cul-de-sac into a risk-reward loop: you charge through the 16-stud north gate while the drill is active, fight around the vault cover, and peel back down through the 10-stud flank into the West Apron if the drone blocks the gate.
+
+<Ask id="choke-width-check" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "You greybox the flank return corridor at 5 studs wide. A player (radius 2 studs) and a scrap crawler (3 studs wide) meet inside it. What happens during playtests?",
+  options: [
+    "The corridor wedges players against the crawler, turning the flank into a trap instead of an escape loop",
+    "The crawler automatically shrinks to fit through",
+    "Players move faster inside narrow corridors",
+    "Sightlines improve because the walls are closer together"
+  ],
+  answer: 0,
+  why: [
+    "A 2-stud-radius player (4 studs wide) and a 3-stud crawler need 7 studs to pass; a 5-stud lane cannot fit both, so one body-blocks the other.",
+    "Roblox Humanoids do not shrink to fit tight corridors; PathfindingService may fail to compute a path through narrow gaps.",
+    "WalkSpeed does not change based on corridor width.",
+    "Narrow high walls block sightlines rather than opening them."
+  ],
+  hint: "Check the 4x player-radius rule (at least 8 studs wide for a 2-stud radius).",
+  explain: "Keep combat connectors at least 8 to 10 studs wide (4x player radius) so both players and PathfindingService agents can pass cleanly."
+}} />
+
+</Step>
+
+<Step id="greybox-as-data" title="Greybox two new zones as MapBuilder data">
+
+At `m14-ship`, `MapBuilder.luau` hardcodes every part inline. Moving zone geometry into a shared data module (`src/shared/ZoneLayout.luau`) lets designers tweak room sizes, cover stacks and choke widths in one table, and lets pure-Luau tests validate the blockout before Studio even opens.
+
+Use a fixed greybox colour palette so anyone opening the place reads gameplay roles instantly:
+
+- **Navigable floor:** neutral mid-grey (`SmoothPlastic`)
+- **Walls / hard bounds:** dark slate grey
+- **Low cover (4 studs or less, see-over):** warm terracotta/copper
+- **Tall blockers (over 4.5 studs, breaks sightline):** muted charcoal
+- **Objectives & pickups:** cyan beacon, gold pads
+
+<Shot id="greybox-zones-overview" src="/media/prototype-and-blockout/greybox-zones-overview.webp" hotspots="/media/prototype-and-blockout/greybox-zones-overview.hotspots.json" app="studio" alt="Roblox Studio viewport showing Beacon Yard's three-zone greybox blockout from an elevated south-west angle: untextured neutral grey floors, dark slate walls, warm copper cover stacks, the glowing cyan central beacon, the 16-stud north gate opening into the North Scrap Vault, and the 10-stud flank passage back into the West Apron.">
+The three-zone greybox with all four station signs hidden: landmarks, floor contrast and sightlines guide a first-time player straight to the beacon.
+</Shot>
+
+Run this cell to test a 2D sightline check from Beacon Yard's spawn `(-30, 0)` to the beacon `(0, 0)` against the real `ScrapStack1` and a tall blocker.
+
+<Run id="sightline-check">
+
+```luau
+type Box2D = {
+	name: string,
+	minX: number,
+	maxX: number,
+	minZ: number,
+	maxZ: number,
+	height: number,
+}
+
+local EYE_HEIGHT = 4.5
+
+local function segmentHitsBox(ax: number, az: number, bx: number, bz: number, box: Box2D): boolean
+	local dx = bx - ax
+	local dz = bz - az
+	local tMin, tMax = 0, 1
+
+	local function clip(p: number, q: number): boolean
+		if p == 0 then
+			return q >= 0
+		end
+		local r = q / p
+		if p < 0 then
+			if r > tMax then return false end
+			if r > tMin then tMin = r end
+		else
+			if r < tMin then return false end
+			if r < tMax then tMax = r end
+		end
+		return true
+	end
+
+	-- Fix: test all four slab boundaries (-dx, dx, -dz, dz) and return true when all pass.
+	if not clip(-dx, ax - box.minX) then return false end
+	if not clip(dx, box.maxX - ax) then return false end
+	return true
+end
+
+local function hasSightline(ax: number, az: number, bx: number, bz: number, boxes: { Box2D }): boolean
+	for _, box in boxes do
+		if box.height > EYE_HEIGHT and segmentHitsBox(ax, az, bx, bz, box) then
+			return false
+		end
+	end
+	return true
+end
+
+local scrapStack1: Box2D = { name = "ScrapStack1", minX = -12, maxX = 0, minZ = -9.25, maxZ = -6.75, height = 4 }
+local tallPillar: Box2D = { name = "TallPillar", minX = -16, maxX = -12, minZ = -2, maxZ = 2, height = 9 }
+print("With ScrapStack1 only:", hasSightline(-30, 0, 0, 0, { scrapStack1 }))
+print("With TallPillar:", hasSightline(-30, 0, 0, 0, { scrapStack1, tallPillar }))
+```
+
+```luau tests
+local scrapStack1 = { name = "ScrapStack1", minX = -12, maxX = 0, minZ = -9.25, maxZ = -6.75, height = 4 }
+local offAxisWall = { name = "OffAxisWall", minX = -16, maxX = -12, minZ = 10, maxZ = 14, height = 10 }
+local blockingWall = { name = "BlockingWall", minX = -16, maxX = -12, minZ = -2, maxZ = 2, height = 9 }
+local lowCover = { name = "LowCover", minX = -16, maxX = -12, minZ = -2, maxZ = 2, height = 4 }
+
+assert(hasSightline(-30, 0, 0, 0, { scrapStack1 }) == true, "ScrapStack1 is both off-axis and below eye height")
+assert(hasSightline(-30, 0, 0, 0, { offAxisWall }) == true, "a tall wall at z=10..14 must not block a ray on z=0")
+assert(hasSightline(-30, 0, 0, 0, { blockingWall }) == false, "a 9-stud wall across z=-2..2 blocks the beacon sightline")
+assert(hasSightline(-30, 0, 0, 0, { lowCover }) == true, "4-stud cover is below EYE_HEIGHT so the player sees over it")
+```
+
+</Run>
+
+Now write the validator the game will use. Do this challenge before the BuildAlong below, because the BuildAlong copies your passing file into the game.
+
+<Challenge id="prototype-and-blockout-rules" level={3} start="m14-ship" test="prototype-and-blockout" criteria={[
+  "segmentHitsBox accurately tests 2D XZ segment-vs-AABB intersection",
+  "hasSightline ignores obstacles at or below EYE_HEIGHT (4.5) and fails when a taller obstacle blocks the segment",
+  "isWalkableChoke requires widthStuds >= playerRadius * 4",
+  "allZonesReachable traverses undirected links from startId and verifies every zone is reached",
+  "validateBlockout checks sightline, every connector width, zone reachability and loop presence (links >= zones when 3+ zones)",
+  "challenges/prototype-and-blockout.luau prints TEST PASS for every check"
+]} hints={[
+  "Treat links as undirected: if A connects to B, B also connects to A during BFS.",
+  "Collect every failing reason into a list so a designer sees all layout problems at once, not just the first one.",
+  "Pure Luau: you can run the test with the Luau runner or in Studio with RunGameTests:Invoke('prototype-and-blockout', 'prototype-and-blockout-rules')."
+]}>
+
+Implement the blockout validator in `challenges/work/blockout_check.luau`. The written solution is `challenges/solutions/prototype-and-blockout.md`. In Play on the server, run `game.ServerScriptService.RunGameTests:Invoke("prototype-and-blockout", "prototype-and-blockout-rules")` and paste the pass code here.
+
+</Challenge>
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/shared/BlockoutCheck.luau", "src/shared/ZoneLayout.luau", "src/server/MapBuilder.luau", "src/shared/data/zones.json"]}>
+
+<Do expect="BlockoutCheck.luau is pure Luau with no requires: segmentHitsBox, hasSightline (EYE_HEIGHT 4.5), isWalkableChoke, allZonesReachable and validateBlockout.">
+
+Copy your passing `challenges/work/blockout_check.luau` into `src/shared/BlockoutCheck.luau`. `validateBlockout(layout)` returns `{ ok, reasons }` with any of `blocked-sightline`, `narrow-choke`, `unreachable-zone` and `no-kiting-loop`.
+
+</Do>
+
+<Do expect="ZoneLayout.luau lists three zones (WestApron, CentralYard, NorthVault), three links with widths 16, 16 and 10, and the new floors, walls and cover as plain boxes. ZoneLayout.blockout() hands them to BlockoutCheck.">
+
+Create `src/shared/ZoneLayout.luau` with the existing 88-by-88 yard plus two new greybox zones: a West Loading Apron (`x = -72..-46`, `SPAWN = Vector3.new(-60, 3, 0)` looking straight through a 16-stud west doorway at the beacon) and a North Scrap Vault (`z = 46..86`, entered through the 16-stud north gate). A 10-stud flank passage at `x = -64..-54` runs from the vault back down into the apron, so the three links form a loop. `existingObstacles` copies `ScrapStack1` and `ScrapStack2` for the sightline check.
+
+</Do>
+
+<Do expect="MapBuilder.build() splits the west wall into WallWestSouth and WallWestNorth around a 16-stud doorway, builds a Greybox folder of untextured role-coloured Parts, and moves the SpawnLocation to ZoneLayout.SPAWN.">
+
+Update `MapBuilder.luau`: replace `WallWest` with two segments around the doorway (`z = -8..8`), then loop over `ZoneLayout.floors`, `ZoneLayout.walls` and `ZoneLayout.obstacles` with `ZoneLayout.partFor` and `anchoredPart`, colouring cover taller than 4.5 studs `GREY_TALL` and the rest `GREY_LOW`. Set `spawn.Position = ZoneLayout.SPAWN`. In `zones.json`, grow `Yard` to cover the new space, move `Spawn` to `(-60, 4, 0)` and add `WestApron` and `NorthVault`. The existing `CoinPads`, `Beacon`, `Shop`, `GateLeft` and `GateRight` stay as they are.
+
+</Do>
+
+<Do expect="With all four stationSign calls commented out temporarily, spawning in WestApron still frames the glowing beacon dead ahead with no text needed.">
+
+Press **Play** in Studio with the station signs hidden. Walk from `WestApron` into `CentralYard`, start a drill so the north gate opens, sprint into `NorthVault`, and loop back through the flank passage into `WestApron` while the drone chases you.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="greybox-eye-height" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "The player spawns at (-30, 3, 0) and the beacon stands at (0, 1.5, 0), so the sightline runs along z = 0. Which new cover stack blocks it?",
+  options: [
+    "A stack 6 studs tall at (-15, 3, 0), on the line",
+    "A stack 4 studs tall at (-15, 2, 0), on the line",
+    "A stack 6 studs tall at (-15, 3, 10), beside the line"
+  ],
+  answer: 0,
+  why: [
+    "It is taller than EYE_HEIGHT (4.5) and its box crosses z = 0, so it hides the beacon from a new player.",
+    "4 studs is below EYE_HEIGHT, so the player looks over it, like ScrapStack1.",
+    "Its box sits around z = 10, off the z = 0 line, which is the off-axis case you fixed in the cell above."
+  ],
+  hint: "A stack blocks only when it is both taller than 4.5 studs and its box crosses the line.",
+  explain: "A sightline check needs both tests: height above EYE_HEIGHT and a box that the spawn-to-beacon segment passes through. Lower the stack to 3.5 studs or move it off the line to keep the beacon visible."
+}} />
+
+</Step>
+
+<Step id="where-maquette-breaks" title="Where greyboxing breaks and how teams choose">
+
+<Analogy id="cardboard-maquette" stage="break" />
+
+A top-down diagram or foam-core blockout can pass every geometry check and still feel wrong once you press Play. Third-person Roblox cameras sit behind and slightly above the avatar: a 7-stud doorway clears the Humanoid's head yet forces the camera to zoom awkwardly into the player's back. Always test every greybox in Studio Play on both desktop and phone aspect ratios (`Device Emulator`) before locking dimensions.
+
+<Alternatives items={[
+  { name: "Data-driven MapBuilder greybox", what: "Zones, connectors and obstacles defined in a Luau table and built at boot (Beacon Yard).", when: "Maps that need automated geometry tests, procedural tweaks or clean Git diffs.", tradeoffs: "Less tactile than dragging parts by hand in Studio; best paired with a plugin or export script." },
+  { name: "Hand-built Studio greybox (Parts + Folders)", what: "Dragging colour-coded anchored Parts in Workspace and testing immediately in Play.", when: "Organic layouts, verticality, ramps and rapid solo iteration.", tradeoffs: "Harder to diff in Git; save as a `.rbxlx` or export bounds once locked." },
+  { name: "Paper / Figma top-down map", what: "2D zone bubbles, sightline arrows and loop sketches before opening Studio.", when: "First 30 minutes of planning zone topology and encounter pacing.", tradeoffs: "Cannot test camera collision, jump feel or real traversal times." }
+]} />
+
+<Pro>
+
+Record player `(x, z)` positions every half second during a three-round greybox playtest and drop small transparent neon dots on the floor afterwards. Dead corners with zero dots should be cut or given a reward; bright clusters show camping spots where the drone cannot pressure the player.
+
+</Pro>
+
+<Ask id="maquette-break-ask" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Your three-zone greybox passes every 2D sightline and choke-width check in Luau, yet playtesters complain the flank passage feels claustrophobic. What is the most likely cause?",
+  options: [
+    "A low ceiling or tall narrow wall is pushing the third-person camera into the player's back, which a 2D XZ check cannot see",
+    "The floor parts lack a PBR asphalt texture",
+    "PathfindingService is disabled during Play",
+    "The coins are worth 5 instead of 10"
+  ],
+  answer: 0,
+  why: [
+    "Third-person camera occlusion in 3D space is invisible to a flat 2D check, which is why walking the greybox in Studio Play is mandatory.",
+    "Textures do not fix cramped camera framing; greybox fixes spatial discomfort before art.",
+    "PathfindingService controls NPC routes, not player camera comfort.",
+    "Coin value changes economy pacing, not spatial claustrophobia."
+  ],
+  hint: "Think about what the 2D check left out: the Y axis and the camera behind the character.",
+  explain: "2D checks catch missing loops and blocked lines fast, while walking the 3D greybox in Play catches camera clipping, ceiling height and jump rhythm."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+<Challenge id="blockout-sightline-fix" level={1} runId="sightline-check" start="m14-ship" criteria={[
+  "segmentHitsBox clips against both X and Z slab bounds (-dz and dz)",
+  "Off-axis walls (z = 10..14) no longer report a false sightline block on z = 0",
+  "All four assertions in sightline-check pass"
+]} hints={[
+  "Add two more clip calls right below the X checks: clip(-dz, az - box.minZ) and clip(dz, box.maxZ - az).",
+  "Make sure both return false if clip fails."
+]} solution={`type Box2D = {
+	name: string,
+	minX: number,
+	maxX: number,
+	minZ: number,
+	maxZ: number,
+	height: number,
+}
+
+local EYE_HEIGHT = 4.5
+
+local function segmentHitsBox(ax: number, az: number, bx: number, bz: number, box: Box2D): boolean
+	local dx = bx - ax
+	local dz = bz - az
+	local tMin, tMax = 0, 1
+
+	local function clip(p: number, q: number): boolean
+		if p == 0 then
+			return q >= 0
+		end
+		local r = q / p
+		if p < 0 then
+			if r > tMax then return false end
+			if r > tMin then tMin = r end
+		else
+			if r < tMin then return false end
+			if r < tMax then tMax = r end
+		end
+		return true
+	end
+
+	if not clip(-dx, ax - box.minX) then return false end
+	if not clip(dx, box.maxX - ax) then return false end
+	if not clip(-dz, az - box.minZ) then return false end
+	if not clip(dz, box.maxZ - az) then return false end
+	return true
+end
+
+local function hasSightline(ax: number, az: number, bx: number, bz: number, boxes: { Box2D }): boolean
+	for _, box in boxes do
+		if box.height > EYE_HEIGHT and segmentHitsBox(ax, az, bx, bz, box) then
+			return false
+		end
+	end
+	return true
+end
+
+local scrapStack1: Box2D = { name = "ScrapStack1", minX = -12, maxX = 0, minZ = -9.25, maxZ = -6.75, height = 4 }
+local tallPillar: Box2D = { name = "TallPillar", minX = -16, maxX = -12, minZ = -2, maxZ = 2, height = 9 }
+print("With ScrapStack1 only:", hasSightline(-30, 0, 0, 0, { scrapStack1 }))
+print("With TallPillar:", hasSightline(-30, 0, 0, 0, { scrapStack1, tallPillar }))`}>
+
+Fix `segmentHitsBox` in the `sightline-check` cell above so it clips the Z slab as well as X and passes all four tests.
+
+</Challenge>
+
+<Challenge id="blind-blockout-walk" level={2} start="m14-ship" criteria={[
+  "Greybox two new zones in Studio using untextured colour-coded Parts with all four station signs hidden",
+  "Run a silent 5-minute blind playtest with one friend or tester without explaining where the beacon or vault is",
+  "Write a short timestamped note recording where they looked first, how many seconds to reach the beacon, and one layout tweak you made afterwards"
+]} hints={[
+  "Use distinct values: dark walls, mid-grey floor, bright cyan beacon and gold pads so contrast guides the eye.",
+  "Do not talk during the first 60 seconds; every pause or wrong turn is real blockout data.",
+  "Test once on the Studio Device Emulator at phone size to verify the beacon still reads clearly."
+]}>
+
+Build a quick Studio greybox of the expanded yard, hide the signs, watch a blind tester navigate it, and record one geometry fix.
+
+</Challenge>
+
+<Ask id="blockout-loop-graph" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A blockout has 3 zones (Apron, Yard, Vault) and only 2 undirected passages connecting them (Apron-Yard and Yard-Vault). What spatial problem does that graph guarantee?",
+  options: [
+    "At least one zone is a dead end with only one exit, so players can be cornered by the drone",
+    "The zones are unreachable from spawn",
+    "The sightline from spawn to beacon is blocked",
+    "The map uses too many draw calls"
+  ],
+  answer: 0,
+  why: [
+    "A connected graph with 3 nodes and 2 edges is a tree with no cycle, so players entering the Vault have only one way back out.",
+    "Two passages can connect all three zones linearly, so reachability is fine; the missing feature is a cycle.",
+    "Edge count in the zone graph does not determine whether an obstacle sits on the sightline.",
+    "Connector count has nothing to do with rendering draw calls."
+  ],
+  hint: "A tree on 3 nodes has 2 edges; how many edges do you need for a loop?",
+  explain: "Adding a third passage (such as the flank from the Vault back to the Apron) creates a cycle so players can kite enemies instead of backing into a dead end."
+}} />
+
+
+<Analogy id="cardboard-maquette" stage="retire" />
+
+<Recap points={[
+  "Use paper prototyping for menus, flows and zone graphs; switch to a Studio greybox the moment movement speed, camera or combat spacing matters.",
+  "Guide players with landmarks, clear sightlines, kiting loops (cycles in the zone graph) and deliberate choke points at least 4x player radius wide.",
+  "Beacon Yard's m14-ship layout is an 88x88 slab (5.5 s across at WalkSpeed 16) with an unused 16-stud north gate; adding West Apron, North Vault and a flank passage between them creates a real loop.",
+  "Express greybox layouts as plain data so automated checks can verify sightlines, choke widths and reachability before Blender art starts.",
+  "Always walk the greybox at 1:1 scale in Studio Play to catch third-person camera clipping and dead corners."
+]} analogies={["cardboard-maquette"]} review={["paper-or-studio-choice", "predict-yard-cross", "choke-width-check", "maquette-break-ask"]} next="m14-design-craft/economy-design" />
+
+</Step>

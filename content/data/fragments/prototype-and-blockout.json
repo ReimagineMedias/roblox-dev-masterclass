@@ -1,0 +1,56 @@
+{
+  "glossary": [
+    {
+      "id": "greybox",
+      "term": "Greybox (blockout)",
+      "short": "A playable level built from untextured, colour-coded primitive parts to test scale and flow before art.",
+      "thinkOfItAs": "An architect's foam-core maquette built to check room sizes before pouring concrete.",
+      "analogy": "cardboard-maquette",
+      "body": "Greyboxing uses plain anchored Parts with consistent colours for floors, walls, cover and hazards. Because moving a box takes seconds, designers can iterate sightlines, jump gaps and kiting loops dozens of times before Blender meshes or PBR textures exist.",
+      "related": ["sightline", "choke-point", "onboarding"],
+      "docs": "https://create.roblox.com/docs/production/game-design/prototyping"
+    },
+    {
+      "id": "sightline",
+      "term": "Sightline",
+      "short": "An unobstructed line of sight from where a player stands to a landmark, objective or threat.",
+      "thinkOfItAs": "A clear hallway window that shows you the exit without needing a sign.",
+      "body": "When a new player spawns and immediately sees a coin pad in the foreground and a tall glowing beacon behind it, spatial composition teaches the objective faster than any text pop-up. Walls or props taller than avatar eye height (about 4.5 studs) break a sightline.",
+      "related": ["greybox", "onboarding"],
+      "docs": "https://create.roblox.com/docs/production/game-design/onboarding"
+    },
+    {
+      "id": "choke-point",
+      "term": "Choke point",
+      "short": "A narrow passage that funnels movement between two larger spaces.",
+      "thinkOfItAs": "A doorway where two runners cannot easily pass side by side.",
+      "body": "Choke points create tension and readable encounters when deliberate, such as Beacon Yard's 16-stud gate between the yard and an outer vault. Too narrow a gap traps players against NPCs or teammates; leave at least four times a character's collision radius where players must pass.",
+      "related": ["greybox", "sightline"],
+      "docs": "https://create.roblox.com/docs/production/game-design/prototyping"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "cardboard-maquette",
+      "concept": "A greybox blockout",
+      "says": "An architect's foam-core model before pouring concrete",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Plain white foam-core walls", "real": "Untextured anchored Parts colour-coded by gameplay role" },
+        { "analogy": "Moving a wall with a pin", "real": "Changing a zone table or dragging a Part in seconds without redoing art" },
+        { "analogy": "Checking room proportions", "real": "Testing sightlines, kiting loops and choke widths before Blender assets" }
+      ],
+      "breaksWhen": "A tabletop model never moves at WalkSpeed 16 or feels a third-person camera clip a low ceiling; you must walk every greybox at 1:1 avatar scale in Studio Play",
+      "trueModel": "Greyboxing separates spatial design from visual polish. You test navigation, sightlines, timings and combat flow using cheap primitive geometry driven by data, then lock the dimensions before art begins."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-prototyping",
+      "title": "Prototyping",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/prototyping",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

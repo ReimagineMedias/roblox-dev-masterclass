@@ -1,0 +1,56 @@
+{
+  "glossary": [
+    {
+      "id": "design-pillar",
+      "term": "Design pillar",
+      "short": "A short, testable rule that states what a game must deliver and what it refuses to become.",
+      "thinkOfItAs": "A boundary stake on a building plot: anything outside the rope gets cut.",
+      "analogy": "design-compass",
+      "body": "Studios pick three to four pillars so a team can settle feature debates without guessing. A useful pillar rules things out: '48-second drop-in drills' immediately cuts a five-minute crafting lobby, whereas a vague slogan like 'fun combat' cuts nothing.",
+      "related": ["core-loop", "meta-loop"],
+      "docs": "https://create.roblox.com/docs/production/game-design"
+    },
+    {
+      "id": "meta-loop",
+      "term": "Meta loop",
+      "short": "The multi-day or multi-week progression cycle that gives players a reason to return tomorrow.",
+      "thinkOfItAs": "The long campaign map that connects every individual match.",
+      "body": "While the moment loop governs seconds of action and the session loop governs one 10-minute visit, the meta loop carries progress across days: tiered gear, blueprint collections, seasonal tracks, quests and prestige goals.",
+      "related": ["core-loop", "retention", "mastery-loop"],
+      "docs": "https://create.roblox.com/docs/production/game-design/core-loops"
+    },
+    {
+      "id": "mastery-loop",
+      "term": "Mastery loop",
+      "short": "A cycle where getting better at the game's mechanics, not just waiting out timers, earns deeper rewards.",
+      "thinkOfItAs": "Learning a musical instrument instead of pulling a lever on a timer.",
+      "body": "A mastery loop rewards skill, routing and timing (like landing a three-hit wrench combo without taking drone damage). A compulsion loop relies on countdown timers and anxiety to pull players back even when the moment-to-moment play feels flat.",
+      "related": ["core-loop", "meta-loop", "retention"],
+      "docs": "https://create.roblox.com/docs/production/game-design/core-loops"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "design-compass",
+      "concept": "Design pillars",
+      "says": "A surveyor's compass and boundary stakes",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The compass bearing", "real": "The three core feelings or constraints every feature must serve" },
+        { "analogy": "The boundary stakes", "real": "Explicit anti-goals that let you cut tempting scope creep fast" },
+        { "analogy": "Checking the bearing before digging", "real": "Testing every new mechanic against the pillars before writing Luau" }
+      ],
+      "breaksWhen": "A compass keeps pointing north even when the ground ahead is a swamp; if real playtests show players hate a pillar, you change the pillar instead of defending a boring game",
+      "trueModel": "Design pillars are working hypotheses written in plain rules. They align a team and kill unfocused features, and they get revised whenever playtest evidence proves a pillar clashes with what players actually enjoy."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-liveops-essentials",
+      "title": "LiveOps essentials",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/liveops-essentials",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

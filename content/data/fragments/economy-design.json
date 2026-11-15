@@ -1,0 +1,67 @@
+{
+  "glossary": [
+    {
+      "id": "faucet",
+      "term": "Currency source (faucet)",
+      "short": "Any mechanic that creates currency and adds it to a player's wallet.",
+      "thinkOfItAs": "A tap pouring water into the player's tub.",
+      "analogy": "economy-bathtub",
+      "body": "In Beacon Yard, coin pads (+5), survival bonuses (+10), crawler bounties (+8) and Coin Packs (+50) are all sources. Every source should call Analytics.coinSource so the economy dashboard separates earned gameplay income from Robux purchases.",
+      "related": ["currency-sink", "inflation", "expected-value"],
+      "docs": "https://create.roblox.com/docs/production/game-design/balance-virtual-economies"
+    },
+    {
+      "id": "currency-sink",
+      "term": "Currency sink",
+      "short": "Any mechanic that permanently removes currency from circulation.",
+      "thinkOfItAs": "The drain at the bottom of the tub.",
+      "analogy": "economy-bathtub",
+      "body": "Sinks include permanent upgrades, consumable charges (Shields), maintenance or repair costs, crafting fees and time-limited event shops. Without repeatable sinks, players out-earn the shop and currency loses meaning.",
+      "related": ["faucet", "inflation"],
+      "docs": "https://create.roblox.com/docs/production/game-design/balance-virtual-economies"
+    },
+    {
+      "id": "expected-value",
+      "term": "Expected value (EV)",
+      "short": "The probability-weighted average payout of a random reward over many trials.",
+      "thinkOfItAs": "What one pull pays on average if you play a thousand times.",
+      "body": "Compute EV by multiplying each outcome's value by its probability and summing the results. Roblox's virtual economy guide uses EV in a spreadsheet to predict how a rare event drop shifts daily currency supply before the event launches.",
+      "related": ["faucet", "currency-sink"],
+      "docs": "https://create.roblox.com/docs/production/game-design/balance-virtual-economies"
+    },
+    {
+      "id": "inflation",
+      "term": "Virtual inflation",
+      "short": "A runaway surplus of currency when sources outpace sinks across player wallets.",
+      "thinkOfItAs": "A tub filling faster than it drains until coins spill over the rim.",
+      "analogy": "economy-bathtub",
+      "body": "When players accumulate far more coins than the shop can absorb, new updates either feel instant for veterans (too cheap) or impossible for newcomers (too expensive). Controlling inflation requires pairing new sources with matching sinks or isolating events with a separate currency.",
+      "related": ["faucet", "currency-sink"],
+      "docs": "https://create.roblox.com/docs/production/game-design/balance-virtual-economies"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "economy-bathtub",
+      "concept": "Virtual economy sources and sinks",
+      "says": "A bathtub with taps and a drain",
+      "side": "data",
+      "maps": [
+        { "analogy": "The taps", "real": "Currency sources: coin pads, survival bonuses, crawler bounties and Coin Packs" },
+        { "analogy": "The water level", "real": "Coins sitting unspent in a player's saved profile" },
+        { "analogy": "The drain", "real": "Currency sinks: upgrades, shields, wrench repairs and event shop items" }
+      ],
+      "breaksWhen": "A bathtub holds one shared pool of water, whereas a game has thousands of separate player wallets; the server average can look healthy while newcomers are starved and veterans hoard ten thousand coins",
+      "trueModel": "A live economy must be modeled per player archetype (casual, regular, hardcore, payer) over days and weeks. Healthy design matches sources with permanent and repeatable sinks for each cohort and isolates temporary events with their own sinks or event currency."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-analytics-monetization",
+      "title": "Monetization analytics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/monetization",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

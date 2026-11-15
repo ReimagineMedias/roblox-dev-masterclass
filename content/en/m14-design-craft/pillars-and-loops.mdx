@@ -1,0 +1,453 @@
+---
+title: "Pillars and loops: moment, session, meta"
+module: m14-design-craft
+order: 0
+kind: concept
+minutes: 35
+prereqs:
+  - m4-gameplay/core-loop-design
+  - m7-money-analytics/game-design
+objectives:
+  - Write three testable design pillars that can cut a tempting feature
+  - Map a game across three time scales (moment, session and meta)
+  - Tell a mastery loop apart from a compulsion loop and diagnose Beacon Yard's missing meta loop
+  - Keep a short living design document driven by playtest findings
+summary: "Move beyond single-round math to senior game design craft: write testable pillars, map moment, session and meta loops, and fix Beacon Yard's missing multi-day meta."
+milestone: m14-ship
+---
+
+<Narration>
+
+You already shipped Beacon Yard at m14-ship. The code compiles cleanly, profiles save through ProfileStore, and the first sixty seconds guide a new player to a coin and a drill. Now step into the lead designer's seat.
+
+Studios keep a game coherent by agreeing on two things before they build: a small set of design pillars that decide what gets cut, and a three-scale loop map covering the moment, the session, and the meta. Right now Beacon Yard has a crisp five-second moment loop and a tight forty-eight-second drill cycle, yet its meta loop runs dry after sixty-five coins. Two shop buttons cannot carry a week of return visits.
+
+In this lesson you will write three testable pillars for Beacon Yard, map all three loop time scales, separate mastery from compulsion, audit the shop ceiling in Luau, and build a living design doc that updates from playtests instead of collecting dust.
+
+</Narration>
+
+<Step id="pillars-that-cut" title="Pillars that actually cut features">
+
+Back in <XRef to="m4-gameplay/core-loop-design" /> and <XRef to="m7-money-analytics/game-design" /> you learned the basics of Beacon Yard's core loop and session math. This module goes deeper into the craft studios use when a game grows past a prototype.
+
+Most beginner design docs start with slogans: "fast combat," "fun with friends," "deep progression." Nobody ever disagrees with a slogan, which means a slogan cannot settle an argument at 4 PM on a Friday when someone proposes adding a ten-minute crafting tree or a pet gacha machine.
+
+A real <Term id="design-pillar">design pillar</Term> is a falsifiable rule paired with an explicit anti-goal. If a pillar cannot say "no" to a cool idea, it is decoration.
+
+<Analogy id="design-compass" stage="introduce" />
+
+<Concept analogy="design-compass">
+
+Think of design pillars as a surveyor's compass and boundary stakes. Three stakes define the plot; anything outside the rope gets cut before an engineer spends a week building it.
+
+</Concept>
+
+Here are three pillars written for Beacon Yard's real rules at `m14-ship`:
+
+1. **Drop-in 48-second drills.** Any player joins, fights and earns a meaningful payout in under a minute. *Anti-goal:* no long lobby queues, pre-match loadouts or five-minute crafting benches inside the yard.
+2. **Read the yard without text.** Threat, reward and cover are clear from movement, lighting and sound on a phone screen. *Anti-goal:* no dense stat sheets or tutorial walls blocking the viewport.
+3. **Co-op skill beats raw gear.** Dodging, wrench timing and teamwork win drills; upgrades open tactics rather than making the drone trivial. *Anti-goal:* no pay-to-win stats or idle auto-collectors that remove dodging.
+
+<Diagram id="pillar-cut-filter" title="How pillars filter a feature pitch" desc="A feature pitch enters the three-pillar filter; ideas that fit all three proceed to a prototype, while ideas that violate a pillar get trimmed or cut." width={480} height={180} caption="A useful pillar cuts tempting scope before any script is written.">
+<Node id="pitch" x={16} y={56} w={116} h={64} side="client" label="Feature pitch" sub="e.g. crafting bench" />
+<Node id="filter" x={182} y={56} w={116} h={64} side="server" label="3 Pillar checks" sub="rules + anti-goals" />
+<Node id="keep" x={348} y={16} w={116} h={56} side="data" label="Prototype" sub="fits all three" />
+<Node id="cut" x={348} y={108} w={116} h={56} side="shared" label="Trim or cut" sub="breaks a rule" />
+<Edge from="pitch" to="filter" side="client" label="test" />
+<Edge from="filter" to="keep" side="data" label="pass" />
+<Edge from="filter" to="cut" side="shared" dashed label="fail" />
+</Diagram>
+
+<Ask id="pillar-testable" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A teammate pitches a 90-second pre-drill weapon-forging minigame for Beacon Yard. Which pillar wording lets you make a clean decision?",
+  options: [
+    "Drop-in 48-second drills: players fight and earn in under a minute, with no multi-minute setup between rounds",
+    "Fun and engaging gameplay that players of all ages love",
+    "High-quality visuals and smooth animations on every device",
+    "Deep systems with lots of replayability"
+  ],
+  answer: 0,
+  why: [
+    "It states a concrete time budget and excludes multi-minute setup, so the 90-second forge is clearly cut or moved outside the drill.",
+    "Almost any feature claims to be fun, so this wording cannot reject the forge.",
+    "Visual quality says nothing about round pacing or pre-drill setup.",
+    "Replayability sounds like an argument for adding the forge rather than a boundary."
+  ],
+  hint: "Pick the statement that makes a concrete promise you can measure in seconds.",
+  explain: "A testable pillar names a constraint (under a minute per drill) that directly settles whether a 90-second pre-drill step belongs."
+}} />
+
+</Step>
+
+<Step id="three-loop-scales" title="Loops on three time scales">
+
+Roblox's core loop guide breaks a loop into minute-to-minute interaction, repeated actions and a progression engine<Cite id="rbx-core-loops" />. When studios plan a game meant to hold players for weeks, they draw those loops on three nested time scales:
+
+- **Moment loop (5 to 15 seconds):** read the drone's chase vector, sidestep a scrap stack, land a wrench swing for `34` damage and `1.6` seconds of stun, snatch a `5`-coin pad.
+- **Session loop (3 to 15 minutes):** string together 4 to 12 drills (`40` seconds active plus `8` seconds cooldown), clear crawlers for `8`-coin bounties, visit the Quartermaster between rounds to buy upgrades or recharge a Shield.
+- **<Term id="meta-loop">Meta loop</Term> (days and weeks):** unlock higher gear tiers, complete rotating daily and weekly quests, climb a seasonal track, or rebuild the yard for a permanent prestige marker<Cite id="rbx-liveops-essentials" />.
+
+Read the real gameplay numbers in `Config.luau` at `m14-ship` and notice which scales they cover:
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="ROUND_SECONDS = 40," end="CRAWLER_BOUNTY = 8," />
+
+Every constant there tunes the moment loop (`WRENCH_DAMAGE`, `STUN_SECONDS`, `DRONE_SPEED`) or the session loop (`ROUND_SECONDS`, `COOLDOWN_SECONDS`, `SPEED_PRICE`, `SHIELD_PRICE`). Not a single constant governs what happens on Day 3 or Day 14.
+
+<Diagram id="three-scale-loops" title="Three nested game loop scales" desc="Three stacked horizontal bands: Moment loop (5 to 15 s) feeds Session loop (3 to 15 min), which feeds Meta loop (days to weeks), and the Meta loop sends new goals back down to the Moment loop." width={480} height={216} caption="Each time scale feeds the one above it and reshapes the one below it.">
+<Node id="moment" x={16} y={20} w={196} h={48} side="client" label="Moment (5-15 s)" sub="dodge, swing, grab coin" />
+<Node id="session" x={16} y={84} w={196} h={48} side="server" label="Session (3-15 min)" sub="drills, bounties, shop" />
+<Node id="meta" x={16} y={148} w={196} h={48} side="data" label="Meta (days-weeks)" sub="tiers, quests, prestige" />
+<Node id="feedback" x={292} y={84} w={172} h={48} side="shared" label="New tools & goals" sub="changes how you play" />
+<Edge from="moment" to="session" side="client" label="payouts" />
+<Edge from="session" to="meta" side="server" label="progress" />
+<Edge from="meta" to="feedback" side="data" label="unlocks" />
+<Edge from="feedback" to="moment" side="shared" label="new tactics" />
+</Diagram>
+
+<Ask id="match-loop-scales" kind="match" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard activity to its loop time scale.",
+  pairs: [
+    ["Sidestepping the drone and landing a 1.6 s wrench stun", "Moment loop (5 to 15 seconds)"],
+    ["Running four 48-second drills and buying a Shield between rounds", "Session loop (3 to 15 minutes)"],
+    ["Upgrading the wrench and drone shield tier by tier over several days", "Meta loop (days to weeks)"]
+  ],
+  hint: "Look at how long one full turn of each cycle takes.",
+  explain: "Combat timing lives in seconds, drill-and-shop cadence lives in minutes, and multi-tier gear or seasonal goals live across days."
+}} />
+
+</Step>
+
+<Step id="missing-meta-audit" title="Audit: where Beacon Yard stalls">
+
+Open `ShopService.luau` at `m14-ship` and trace what happens after a player's first few minutes:
+
+<Source at="m14-ship" file="game/src/server/ShopService.luau" start="local function buySpeed(player: Player)" end='feedback(player, "buy", "Shield")' />
+
+Two guards cap the entire progression engine: `profile.speedOwned` is a single boolean (`DataMigration.luau`), and `shieldCharges(player) >= 1` stops a player from stocking more than one Shield. Daniel Cook calls one-off beats *arcs* and repeating systems *loops*<Cite id="lostgarden-loops-arcs" />; right now Beacon Yard's progression is a two-step arc disguised as a loop.
+
+Before you run the horizon audit below, predict the first number it depends on: how fast one drill fills a wallet.
+
+<Ask id="predict-ceiling-crawler" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "At m14-ship, a player grabs 4 coin pads (5 each), defeats 1 scrap crawler (CRAWLER_BOUNTY = 8), and survives the drill (SURVIVAL_BONUS = 10). How many coins do they earn in one drill, and how many drills to exceed the 65-coin shop ceiling?",
+  code: "local perDrill = 4 * 5 + 8 + 10\nprint(perDrill, math.ceil(65 / perDrill))",
+  options: [
+    "38 2",
+    "30 3",
+    "38 3",
+    "28 3"
+  ],
+  answer: 0,
+  why: [
+    "4 * 5 is 20, plus 8 for the crawler and 10 for surviving gives 38. Two drills pay 76, clearing 65.",
+    "30 ignores the 8-coin crawler bounty from CrawlerService.",
+    "Two drills already pay 76 coins, which passes 65 without needing a third drill.",
+    "28 leaves out the 10-coin survival bonus paid by RoundService."
+  ],
+  hint: "Add pads (20) + crawler bounty (8) + survival bonus (10), then divide 65 by that sum and round up.",
+  explain: "Once the scrap crawler arrived at m08, a single good drill pays 38 coins. Two drills buy both Speed and Shield in under two minutes, leaving no meta loop at all."
+}} />
+
+Now run the audit. It measures the progression horizon at `m14-ship` against the upgrade tracks the design pass adds at `m16-design-pass` (you build them in the progression lesson), in minutes of play and in days for a Regular player, who runs 8 drills a day in `economy.json`. Do the new tracks alone carry a week of return visits? Read the days column. (They do not: about three days, which is why the design pass also adds quests and the Rebuild prestige that restarts the climb.)
+
+<Run id="loop-horizon-audit" expect={`m14-ship ceiling: 65 coins in 2 drills (1.6 min, 0.2 days)
+With m16 tracks: 987 coins in 26 drills (20.8 min, 3.2 days)`}>
+
+```luau
+-- Real m14-ship Config.luau earnings per survived drill
+local COIN_VALUE = 5
+local SURVIVAL_BONUS = 10
+local CRAWLER_BOUNTY = 8
+local CYCLE_SECONDS = 40 + 8
+local REGULAR_DRILLS_PER_DAY = 8 -- economy.json, Regular row
+
+local function earningsPerDrill(pads: number, crawlers: number): number
+	return pads * COIN_VALUE + SURVIVAL_BONUS + crawlers * CRAWLER_BOUNTY
+end
+
+local regularPerDrill = earningsPerDrill(4, 1) -- 20 + 10 + 8 = 38 coins
+local currentCeiling = 25 + 40 -- Speed + 1 Shield
+local metaCeiling = 25 + 600 + 362 -- Speed + Wrench tiers 1-2 + Drone shield tiers 1-3 (m16 upgrades.json)
+
+local function report(label: string, totalCost: number)
+	local drills = math.ceil(totalCost / regularPerDrill)
+	local minutes = drills * CYCLE_SECONDS / 60
+	local days = drills / REGULAR_DRILLS_PER_DAY
+	print(string.format("%s: %d coins in %d drills (%.1f min, %.1f days)", label, totalCost, drills, minutes, days))
+end
+
+report("m14-ship ceiling", currentCeiling)
+report("With m16 tracks", metaCeiling)
+```
+
+</Run>
+
+</Step>
+
+<Step id="mastery-vs-compulsion" title="Mastery loops versus compulsion loops">
+
+Adding a meta loop is easy to get wrong. Studios draw a sharp line between a **<Term id="mastery-loop">mastery loop</Term>** and a **compulsion loop**:
+
+| Signal | Mastery loop | Compulsion loop |
+|---|---|---|
+| Why the player returns | Wants to try a new tactic, zone or higher skill ceiling | Afraid of losing a streak or missing a countdown chest |
+| What upgrades do | Open new choices (shorter stun recovery, vault access, co-op synergy) | Inflate a counter without changing how a fight plays |
+| If you remove the reward popup | The 10-second fight is still fun | Nobody would press the button |
+| Long-term health | Players come back to try something new, so return visits hold past the first week | Return visits depend on the timer; when it stops, so do they |
+
+Social play works the same way. Roblox's design guide points out that players who play with friends become content for each other, which helps retention and brings in invites<Cite id="rbx-design-for-roblox" />. A meta loop that gives friends a reason to drill together is worth more than one that pays a lone player for logging in.
+
+<Analogy id="design-compass" stage="use" />
+
+Your pillars protect you here. If Beacon Yard's third pillar says *co-op skill beats raw gear*, then a wrench tier that rewards timing a counter-swing fits a mastery meta, while a 20-minute real-time "wait to unlock your reward chest" timer violates both Pillar 1 (drop-in drills) and Pillar 3 (skill over waiting).
+
+<Analogy id="design-compass" stage="break" />
+
+<Ask id="pillar-breaks-ask" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Five blind playtests in a row show players ignore the 48-second drill timer and spend ten minutes happily trading scrap in the safe corner. What should the lead designer do?",
+  options: [
+    "Treat the pillar as a hypothesis that playtesting challenged: investigate why drills felt weaker than hanging out, and either fix the drill or revise the pillar",
+    "Keep the pillar unchanged forever because pillars are laws carved before launch",
+    "Keep the pillar and add a tutorial popup that explains why drills pay better than trading",
+    "Add a harsh timer penalty that kicks players who stay in the safe corner"
+  ],
+  answer: 0,
+  why: [
+    "Pillars guide decisions, but playtest evidence is reality; when players consistently prefer something else, you diagnose why and adjust either the mechanic or the pillar.",
+    "Treating a broken pillar as untouchable is exactly where the compass analogy breaks: walking into a swamp because the bearing says north ships a boring game.",
+    "Players already chose trading after seeing the drills. Explaining the payout does not make the drill more fun, and it adds the kind of text wall Pillar 2 rules out.",
+    "Punishing players for avoiding a drill does not make the drill fun."
+  ],
+  hint: "Remember where the surveyor's compass analogy breaks.",
+  explain: "Pillars stop random scope creep, not learning. When repeated playtests contradict a pillar, diagnose whether the execution failed or the pillar itself was wrong."
+}} />
+
+</Step>
+
+<Step id="living-gdd" title="The living design doc and its alternatives">
+
+A 40-page document written months before the first playtest goes stale fast. A **living design doc** fits in 1 to 2 pages in your repo (such as `docs/DESIGN.md`) and holds only four things:
+
+1. **The three pillars** (with explicit anti-goals).
+2. **The three-scale loop table** (moment, session, meta) with real numbers pointing to `Config.luau`.
+3. **Active design bets** (what you are changing this sprint and what metric or playtest behaviour will prove it worked).
+4. **The playtest-to-change log** (date, observed friction, change made, outcome).
+
+<Alternatives items={[
+  { name: "Living 1-2 page GDD in Git", what: "A short Markdown doc next to the code, updated in the same pull request as balance changes.", when: "Small to mid-sized Roblox teams iterating weekly on live data.", tradeoffs: "Requires discipline to prune resolved bets so the doc stays short." },
+  { name: "Feature specs (one-pagers per system)", what: "A fresh one-page spec for each new system (Economy, Quests, Boss) linked from a pillar index.", when: "Growing studios (5+ people) with parallel engineers and artists.", tradeoffs: "Specs drift if nobody owns archiving shipped pages." },
+  { name: "40-page upfront game bible", what: "Every item, level and dialogue line written before prototyping.", when: "Narrative-heavy or licensed productions with external sign-off gates.", tradeoffs: "Almost always obsolete after the first Studio playtest; hides what actually changed." },
+  { name: "No design doc (chat messages only)", what: "Decisions live in Discord threads and people's heads.", when: "48-hour throwaway prototypes before deciding to keep an idea.", tradeoffs: "New contractors and returning teammates re-litigate settled cuts every month." }
+]} />
+
+<Pro>
+
+Put the **playtest-to-change log** at the top of your living GDD, not buried at the bottom. When someone asks six weeks later "why is `WRENCH_DAMAGE` 34 instead of 50?" or "why did we cut the crafting bench?", one dated row links the decision to the observation that settled it.
+
+</Pro>
+
+<Ask id="beacon-yard-living-check" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "In Beacon Yard, `DataMigration.luau` stores `speedOwned: boolean` and `ShopService.luau` caps `ShieldCharges` at 1. Which addition fixes the missing meta loop while staying true to a mastery pillar?",
+  options: [
+    "Tiered wrench and shield upgrades unlocked over multiple days plus a prestige rebuild goal that rewards cleaner drill play",
+    "A login timer that locks the Quartermaster for 12 hours after every purchase",
+    "Raising COIN_VALUE from 5 to 50 so new players finish the shop in one pad",
+    "Hiding the beacon prompt until a player buys a Robux Coin Pack"
+  ],
+  answer: 0,
+  why: [
+    "Multi-tier upgrades and a rebuild loop extend progress across days and reward active play without artificial wait gates.",
+    "Locking the shop behind a 12-hour wait creates compulsion friction without adding mastery.",
+    "Raising coin value shrinks the 1.6-minute horizon even further instead of adding a meta loop.",
+    "Paywalling the core drill breaks drop-in play and destroys first-session retention."
+  ],
+  hint: "Look for multi-day progression that rewards skill rather than timers or paywalls.",
+  explain: "Multi-tier gear and a prestige rebuild give players meaningful multi-day goals while keeping the 48-second drop-in drill intact."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+You are the lead designer planning the next sprint. Seven pitches are on the table, and the team has 20 developer days. The draft `SLATE` below was picked by excitement. Change it so the sprint ships a slate that breaks no pillar, fits the budget, and adds at least two weeks of new goals for a returning player. The pillar check is already written; your job is the decision.
+
+<Run id="pillar-rubric">
+
+```luau
+type Pitch = {
+	setupSeconds: number, -- time before the player is back in a drill
+	needsTextWall: boolean, -- needs a stat sheet or tutorial wall to understand
+	isPayToWin: boolean, -- Robux buys power over other players
+	goalDays: number, -- days of new goals it gives a returning player
+	devDays: number, -- team days to build and test it
+}
+
+local PITCHES: { [string]: Pitch } = {
+	["Wrench tiers and Rebuild"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 5, devDays = 8 },
+	["Daily and weekly quests"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 7, devDays = 6 },
+	["Robux one-hit wrench"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = true, goalDays = 3, devDays = 2 },
+	["90 s crafting bench"] = { setupSeconds = 90, needsTextWall = false, isPayToWin = false, goalDays = 6, devDays = 7 },
+	["Stat codex"] = { setupSeconds = 5, needsTextWall = true, isPayToWin = false, goalDays = 2, devDays = 3 },
+	["Co-op beacon repair"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 3, devDays = 5 },
+	["Seasonal track"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 14, devDays = 12 },
+}
+local BUDGET_DAYS = 20
+local TARGET_GOAL_DAYS = 14
+
+-- Edit this list.
+local SLATE = { "90 s crafting bench", "Robux one-hit wrench", "Wrench tiers and Rebuild" }
+
+local function breaksPillar(p: Pitch): string?
+	if p.setupSeconds > 15 then
+		return "Pillar 1 (drop-in drills)"
+	elseif p.needsTextWall then
+		return "Pillar 2 (read the yard without text)"
+	elseif p.isPayToWin then
+		return "Pillar 3 (co-op skill beats raw gear)"
+	end
+	return nil
+end
+
+local function review(slate: { string }): (number, number, { string })
+	local devDays, goalDays, problems = 0, 0, {}
+	for _, name in slate do
+		local p = PITCHES[name]
+		if p == nil then
+			table.insert(problems, name .. ": not a pitch")
+			continue
+		end
+		local broken = breaksPillar(p)
+		if broken then
+			table.insert(problems, name .. " breaks " .. broken)
+		end
+		devDays += p.devDays
+		goalDays += p.goalDays
+	end
+	return devDays, goalDays, problems
+end
+
+local devDays, goalDays, problems = review(SLATE)
+print(string.format("Dev days %d / %d, goal days %d / %d", devDays, BUDGET_DAYS, goalDays, TARGET_GOAL_DAYS))
+for _, problem in problems do
+	print("  " .. problem)
+end
+```
+
+```luau tests
+local devDays, goalDays, problems = review(SLATE)
+assert(#problems == 0, "the slate breaks a pillar or names an unknown pitch: " .. (problems[1] or ""))
+assert(devDays <= BUDGET_DAYS, "the slate needs " .. devDays .. " dev days, over the budget of " .. BUDGET_DAYS)
+assert(goalDays >= TARGET_GOAL_DAYS, "the slate gives " .. goalDays .. " goal days, short of " .. TARGET_GOAL_DAYS)
+```
+
+</Run>
+
+<Challenge id="pillars-rubric-gate" level={1} runId="pillar-rubric" start="m14-ship" criteria={[
+  "The slate contains no pitch that breaks a pillar",
+  "The slate fits in 20 developer days",
+  "The slate adds at least 14 days of new goals for a returning player",
+  "All three assertions in pillar-rubric pass"
+]} hints={[
+  "Cut the three pitches that break a pillar first, then compare what is left by goal days per dev day.",
+  "One big pitch plus one small one fits; so do three medium ones. More than one slate passes."
+]} solution={`type Pitch = {
+	setupSeconds: number, -- time before the player is back in a drill
+	needsTextWall: boolean, -- needs a stat sheet or tutorial wall to understand
+	isPayToWin: boolean, -- Robux buys power over other players
+	goalDays: number, -- days of new goals it gives a returning player
+	devDays: number, -- team days to build and test it
+}
+
+local PITCHES: { [string]: Pitch } = {
+	["Wrench tiers and Rebuild"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 5, devDays = 8 },
+	["Daily and weekly quests"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 7, devDays = 6 },
+	["Robux one-hit wrench"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = true, goalDays = 3, devDays = 2 },
+	["90 s crafting bench"] = { setupSeconds = 90, needsTextWall = false, isPayToWin = false, goalDays = 6, devDays = 7 },
+	["Stat codex"] = { setupSeconds = 5, needsTextWall = true, isPayToWin = false, goalDays = 2, devDays = 3 },
+	["Co-op beacon repair"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 3, devDays = 5 },
+	["Seasonal track"] = { setupSeconds = 0, needsTextWall = false, isPayToWin = false, goalDays = 14, devDays = 12 },
+}
+local BUDGET_DAYS = 20
+local TARGET_GOAL_DAYS = 14
+
+-- 19 dev days, 15 goal days: what the m16 design pass ships.
+-- { "Seasonal track", "Daily and weekly quests" } also passes (18 dev days, 21 goal days).
+local SLATE = { "Wrench tiers and Rebuild", "Daily and weekly quests", "Co-op beacon repair" }
+
+local function breaksPillar(p: Pitch): string?
+	if p.setupSeconds > 15 then
+		return "Pillar 1 (drop-in drills)"
+	elseif p.needsTextWall then
+		return "Pillar 2 (read the yard without text)"
+	elseif p.isPayToWin then
+		return "Pillar 3 (co-op skill beats raw gear)"
+	end
+	return nil
+end
+
+local function review(slate: { string }): (number, number, { string })
+	local devDays, goalDays, problems = 0, 0, {}
+	for _, name in slate do
+		local p = PITCHES[name]
+		if p == nil then
+			table.insert(problems, name .. ": not a pitch")
+			continue
+		end
+		local broken = breaksPillar(p)
+		if broken then
+			table.insert(problems, name .. " breaks " .. broken)
+		end
+		devDays += p.devDays
+		goalDays += p.goalDays
+	end
+	return devDays, goalDays, problems
+end
+
+local devDays, goalDays, problems = review(SLATE)
+print(string.format("Dev days %d / %d, goal days %d / %d", devDays, BUDGET_DAYS, goalDays, TARGET_GOAL_DAYS))
+for _, problem in problems do
+	print("  " .. problem)
+end`}>
+
+Change `SLATE` in the `pillar-rubric` cell above until all three assertions pass.
+
+</Challenge>
+
+<Challenge id="beacon-yard-living-gdd" level={2} start="m14-ship" criteria={[
+  "Three testable pillars for Beacon Yard, each with an explicit anti-goal naming one concrete feature you would cut",
+  "A three-scale loop table (Moment 5-15 s, Session 3-15 min, Meta days-weeks) citing real m14-ship Config.luau numbers",
+  "One concrete meta-loop proposal that fixes the 65-coin shop ceiling without adding a compulsion timer",
+  "A two-row playtest-to-change log template showing Date, Observation, Change and Verification metric"
+]} hints={[
+  "Keep the entire document under two pages in Markdown (for example docs/DESIGN.md).",
+  "Check Config.luau and ShopService.luau so every cited number matches m14-ship.",
+  "Test each pillar by naming one tempting feature it would immediately reject."
+]}>
+
+Write Beacon Yard's living design document (`docs/DESIGN.md`) using the four sections from this lesson. There is no Luau test for this doc challenge: treat it as the brief you will hand to yourself before building the rest of Module 14.
+
+</Challenge>
+
+<Ask id="pillar-anti-goal-check" kind="multi" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Which of these belong inside a living 2-page design doc for Beacon Yard?",
+  options: [
+    "Three testable pillars, each paired with an anti-goal",
+    "The moment, session and meta loop table referencing Config.luau",
+    "A dated playtest-to-change log linking observed friction to tuning changes",
+    "Every line of dialogue and every Blender vertex count planned for the next two years"
+  ],
+  answer: [0, 1, 2],
+  hint: "A living design doc stays short and guides active decisions.",
+  explain: "Pillars, loop scales and a dated change log steer real work; locking down two years of fine-grained art specs upfront guarantees a stale document."
+}} />
+
+<Analogy id="design-compass" stage="retire" />
+
+<Recap points={[
+  "A real design pillar is a falsifiable rule with an explicit anti-goal that lets you cut tempting scope before writing code.",
+  "Map every game on three nested time scales: moment (5 to 15 s), session (3 to 15 min) and meta (days to weeks).",
+  "At m14-ship, Beacon Yard pays 38 coins on a typical drill (4 pads + crawler + survival) and hits its 65-coin shop ceiling in two drills (1.6 minutes), leaving no meta loop.",
+  "Build meta loops around mastery and fresh tactics rather than anxiety timers, and revise a pillar whenever repeated playtests prove it wrong.",
+  "Keep a 1 to 2 page living GDD in Git with a dated playtest-to-change log instead of a 40-page upfront bible."
+]} analogies={["design-compass"]} review={["pillar-testable", "match-loop-scales", "predict-ceiling-crawler", "pillar-breaks-ask"]} next="m14-design-craft/prototype-and-blockout" />
+
+</Step>

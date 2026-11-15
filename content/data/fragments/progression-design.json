@@ -1,0 +1,48 @@
+{
+  "glossary": [
+    {
+      "id": "progression-curve",
+      "term": "Progression curve",
+      "short": "A mathematical rule that sets the cost or XP required for each successive tier.",
+      "thinkOfItAs": "A blueprint for staircase risers instead of guessing every step height by hand.",
+      "analogy": "staircase-risers",
+      "body": "Common curve families are linear (constant step increase), polynomial (smoothly accelerating total), exponential (constant ratio per tier) and logarithmic (diminishing returns on stat gains). Generating thresholds from a formula keeps pacing predictable and easy to retune.",
+      "related": ["time-to-next", "prestige-loop", "currency-sink"],
+      "docs": "https://create.roblox.com/docs/production/analytics/retention"
+    },
+    {
+      "id": "time-to-next",
+      "term": "Time to next unlock",
+      "short": "How many minutes or drills a player must play to earn the next upgrade or tier.",
+      "thinkOfItAs": "The walking time between mile markers on a trail.",
+      "body": "Players experience progression in minutes, not raw numbers. A 500-coin upgrade feels brisk at 100 coins per minute (5 minutes) and brutal at 10 coins per minute (50 minutes). Designers tune curve parameters until time-to-next hits concrete targets for Session 1, Week 1 and Month 1.",
+      "related": ["progression-curve", "session-pacing"],
+      "docs": "https://create.roblox.com/docs/production/analytics/retention"
+    },
+    {
+      "id": "prestige-loop",
+      "term": "Prestige (rebuild) loop",
+      "short": "An optional veteran reset that trades maxed-out soft progress for a permanent status marker or new modifier.",
+      "thinkOfItAs": "Tearing down a completed yard to rebuild it with a gold plaque on the gate.",
+      "body": "When players finish every tier in the base curve, a prestige loop lets them voluntarily reset coins and tiered gear back to tier 0 in exchange for a permanent marker, title or modest multiplier, while always preserving paid passes and purchase receipts.",
+      "related": ["progression-curve", "meta-loop", "currency-sink"],
+      "docs": "https://create.roblox.com/docs/production/game-design/core-loops"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "staircase-risers",
+      "concept": "A progression curve",
+      "says": "Stairs whose step height grows as your legs get stronger",
+      "side": "data",
+      "maps": [
+        { "analogy": "Low first steps", "real": "Early unlocks earned within the first 2 to 5 minutes so momentum starts immediately" },
+        { "analogy": "Taller upper steps", "real": "Mid and late tiers scaled to higher income and longer play sessions" },
+        { "analogy": "A sudden six-foot ledge", "real": "A progression wall where time-to-next jumps sharply and causes churn" }
+      ],
+      "breaksWhen": "A real staircase stops at the roof; a live game eventually runs out of new floors unless seasonal tracks or a prestige rebuild loop fold veterans back onto a fresh climb",
+      "trueModel": "Progression design pairs an income model with a curve formula so time-to-next-unlock stays smooth across minutes, days and weeks, and adds a repeatable endgame (seasons or prestige) before players hit the ceiling."
+    }
+  ],
+  "citations": []
+}

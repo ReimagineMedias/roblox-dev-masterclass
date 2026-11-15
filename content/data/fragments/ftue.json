@@ -1,0 +1,47 @@
+{
+  "glossary": [
+    {
+      "id": "timed-hint",
+      "term": "Timed hint",
+      "short": "A tutorial cue that appears only after a player stalls past a chosen delay, keeping experienced players uninterrupted.",
+      "thinkOfItAs": "A helper who steps in only when you pause at a crossroads for ten seconds.",
+      "body": "Timed hints let players figure out controls on their own while catching newcomers who get stuck. Set the delay from playtest timings and tune it with Experiments and Configs so veterans never see nagging pop-ups.",
+      "analogy": "ftue-airport-signs",
+      "related": ["onboarding", "funnel", "experience-config"],
+      "docs": "https://create.roblox.com/docs/production/game-design/onboarding-techniques"
+    },
+    {
+      "id": "first-play-bounce-rate",
+      "term": "First-play bounce rate",
+      "short": "The share of new players who leave shortly after joining, tracked as a negative signal by Roblox's discovery system.",
+      "thinkOfItAs": "People who walk through the yard gate, look around for five seconds, and walk straight back out.",
+      "body": "Roblox's discovery documentation lists first-play bounce rate among the most important negative signals for Home recommendations. Fast load times, immediate action and friction-free FTUE reduce early exits.",
+      "related": ["onboarding", "retention", "funnel"],
+      "docs": "https://create.roblox.com/docs/discovery"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "ftue-airport-signs",
+      "concept": "An FTUE with visual cues, timed hints and veteran skip",
+      "says": "Airport wayfinding signs with a fast-track lane for frequent flyers",
+      "side": "client",
+      "maps": [
+        { "analogy": "Overhead gate signs and painted floor lines", "real": "In-world visual elements: spawn sightline, glowing beam and station highlights" },
+        { "analogy": "An attendant who speaks only if you stop", "real": "Contextual prompts and timed hints that wait before appearing" },
+        { "analogy": "The frequent-flyer fast-track lane", "real": "Returning-player skip driven by the server-saved onboardingStep" }
+      ],
+      "breaksWhen": "Wayfinding signs assume you already know how boarding works; a brand-new player who has never held E or equipped a Roblox Tool still needs a clear timed hint when they stall",
+      "trueModel": "A strong FTUE combines visual cues, contextual tutorials and timed hints driven by a server-saved monotonic onboarding step, then measures every step transition in AnalyticsService funnels and tests one change at a time with Experiments."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-onboarding-techniques",
+      "title": "Onboarding techniques",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/onboarding-techniques",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

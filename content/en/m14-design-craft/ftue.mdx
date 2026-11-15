@@ -1,0 +1,432 @@
+---
+title: "The first five minutes: an FTUE that keeps players"
+module: m14-design-craft
+order: 5
+kind: lab
+minutes: 75
+prereqs:
+  - m4-gameplay/core-loop-design
+  - m7-money-analytics/analytics
+  - m7-money-analytics/experiments-and-alerts
+objectives:
+  - Expand Beacon Yard's first-minute beam into a five-step FTUE that teaches by doing
+  - Gate gently with visual cues and timed hints while skipping onboarding cleanly for returning players
+  - Segment the onboarding funnel by platform and locate the largest step-to-step leak
+  - Plan a controlled per-player Experiment on one FTUE lever using ConfigService:GetConfigForPlayerAsync
+summary: "Design, instrument and A/B test a five-minute First-Time User Experience for Beacon Yard that cuts first-play bounce rate without annoying returning players."
+milestone: m15-scale
+---
+
+<Narration>
+
+Every player who joins your game and leaves within thirty seconds hurts you twice. You lose that player, and Roblox's discovery system records a first-play bounce, one of the strongest negative signals against Home recommendations.
+
+Back in Module 4 you added a glowing beam for the first sixty seconds, pointing newcomers to a coin pad and then the beacon. That solves step one and step two. In a live game, players also drop out during their first drill when they forget to equip the wrench, or right after surviving when they never notice the quartermaster shop.
+
+In this lesson you grow that beam into a complete five-step FTUE tied directly to Analytics.luau's onboarding funnel. You learn Roblox's three core techniques, visual elements, contextual tutorials and timed hints, so new players get help only when they stall while returning veterans walk straight into play without seeing a single pop-up. Then you calculate step-to-step drop-offs across mobile and desktop cohorts, and design a clean per-player Experiment to prove whether your change actually lifts Day 1 retention.
+
+</Narration>
+
+<Step id="first-five-minutes" title="The first five minutes decide your recommender fate">
+
+Roblox's discovery documentation lists <Term id="first-play-bounce-rate">first-play bounce rate</Term> among the most important negative signals for Home recommendations<Cite id="rbx-discovery" />. If newcomers spawn, hesitate and leave before feeling the core loop, organic traffic dries up before your mid-game systems ever get seen.
+
+In <XRef to="m4-gameplay/core-loop-design" /> and <XRef to="m7-money-analytics/game-design" /> you met Beacon Yard's five-step onboarding funnel in `Analytics.luau`:
+
+<Source at="m14-ship" file="game/src/server/Analytics.luau" start="export type OnboardingStep" end='local CURRENCY = "Coins"' />
+
+Those five steps cover the full first five minutes: **Joined** (1), **FirstCoin** (2), **StartedDrill** (3), **SurvivedDrill** (4) and **FirstPurchase** (5). A beam that shuts off at step 3 leaves steps 3 to 5 unguided: a phone player may start a drill, get chased by the drone without realizing they have a wrench in their backpack, die, and quit before ever seeing the shop.
+
+<Ask id="ftue-bounce-signal" kind="mcq" skills={["game-design", "onboarding", "beacon-yard"]} data={{
+  prompt: "Why does losing players between Joined and StartedDrill hurt Beacon Yard more than losing players on Day 14?",
+  options: [
+    "First-play bounce rate is a top negative signal in Roblox's discovery system, and players who bounce never reach the core loop or shop",
+    "AnalyticsService refuses to record Day 14 events until 100% of players finish onboarding",
+    "Day 14 players already own Speed, so losing them costs no future revenue",
+    "Players lost on Day 14 are not counted in first-play metrics, so they never show up on the Funnel page"
+  ],
+  answer: 0,
+  why: [
+    "Discovery penalizes high first-play bounce, and every early drop cuts the top of the entire retention and monetization funnel.",
+    "AnalyticsService still logs events at any completion rate.",
+    "Veterans still buy repairs, tiers and Coin Packs; losing them hurts, just less than losing the top of the funnel.",
+    "The Funnel page is not where Day 14 losses show up, but that says nothing about how much each loss costs; first-play bounce is the one discovery weighs."
+  ],
+  hint: "Check what Roblox's discovery guide says about first-play bounce rate.",
+  explain: "Every player lost in the first five minutes shrinks every downstream metric (playtime, D1, D7 and conversion) and sends a negative signal to Home recommendations."
+}} />
+
+</Step>
+
+<Step id="teach-by-doing" title="Teach by doing: visual cues, contextual prompts, timed hints">
+
+Roblox's onboarding guide sets three goals: **teach the essentials**, **get to the fun quickly**, and **leave players wanting more**<Cite id="rbx-onboarding" />. Its companion guide names three practical techniques that avoid walls of text<Cite id="rbx-onboarding-techniques" />:
+
+1. **Visual elements**: sightlines, highlights and beams that clarify where to go without sentences.
+2. **Contextual tutorials**: brief cues triggered by the exact moment a mechanic matters (for instance, highlighting the quartermaster right after the first survived drill, when the player has coins to spend).
+3. **<Term id="timed-hint">Timed hints</Term>**: prompts that wait until a player stalls past the time most players take (say 10 seconds inside their first drill without swinging), so fast learners never see nagging text.
+
+<Analogy id="ftue-airport-signs" stage="introduce" />
+
+<Concept analogy="ftue-airport-signs">
+
+A good FTUE works like airport wayfinding signs: overhead signs guide everyone silently, an attendant speaks only if you pause looking lost, and frequent flyers walk straight through the fast-track lane.
+
+</Concept>
+
+<Diagram id="ftue-five-steps" title="Five-step Beacon Yard FTUE" desc="Five steps from Joined to FirstPurchase arranged in a two-row snake, each showing its visual cue or timed hint." width={480} height={190} caption="Each funnel step pairs with one lightweight cue; Step 3 uses a timed hint so fast players are left alone.">
+<Node id="s1" x={12} y={20} w={132} h={56} side="client" label="1. Joined" sub="beam to coin pad" />
+<Node id="s2" x={174} y={20} w={132} h={56} side="client" label="2. FirstCoin" sub="beam to beacon" />
+<Node id="s3" x={336} y={20} w={132} h={56} side="server" label="3. StartedDrill" sub="timed wrench hint" />
+<Node id="s4" x={336} y={114} w={132} h={56} side="data" label="4. SurvivedDrill" sub="highlight shop" />
+<Node id="s5" x={174} y={114} w={132} h={56} side="shared" label="5. FirstPurchase" sub="FTUE complete" />
+<Edge from="s1" to="s2" side="client" />
+<Edge from="s2" to="s3" side="server" />
+<Edge from="s3" to="s4" side="data" />
+<Edge from="s4" to="s5" side="shared" />
+</Diagram>
+
+<Ask id="ftue-steps-order" kind="order" skills={["onboarding", "beacon-yard"]} data={{
+  prompt: "Put Beacon Yard's five FTUE cues in the order a brand-new player encounters them.",
+  items: [
+    "Beam points from spawn to the nearest glowing coin pad (after Joined)",
+    "Beam swings to the centre beacon with a brief hold-E cue (after FirstCoin)",
+    "Timed hint surfaces the wrench only if the player does not swing within 10 seconds (after StartedDrill)",
+    "Quartermaster stall highlights once the player survives with coins to spend (after SurvivedDrill)",
+    "All FTUE cues shut off permanently and never show on future visits (after FirstPurchase)"
+  ],
+  hint: "Follow Analytics.luau's ONBOARDING array from index 1 to 5.",
+  explain: "Pairing each cue one-to-one with Analytics.ONBOARDING keeps guidance and telemetry locked to the exact same state machine."
+}} />
+
+</Step>
+
+<Step id="gentle-gating-and-skip" title="Gate gently, skip cleanly for veterans">
+
+<Analogy id="ftue-airport-signs" stage="use" />
+
+Hard gates (freezing movement behind a six-slide modal or locking the beacon until the player reads every sign) spike bounce rate on mobile. Gentle gates let the player move freely from frame one, allow them to complete steps out of order, and simply clear any cues they have already surpassed.
+
+Look at how `Analytics.onboarding` in `m14-ship` already enforces monotonic forward progress:
+
+<Source at="m14-ship" file="game/src/server/Analytics.luau" start="function Analytics.onboarding(player: Player, step: OnboardingStep): boolean" end="	return true" />
+
+If a newcomer walks straight to the beacon and starts a drill before grabbing a coin, `index` (3) is greater than `data.onboardingStep` (1), so `onboardingStep` jumps to `3` and never walks backwards to `2`. Players who finished onboarding load with `onboardingStep = 5`, so `FtueClient` skips every cue immediately. Watch the edge in that rule: step 5 is `FirstPurchase`, so a returning player who never buys anything stays at step 4 and sees the quartermaster outline every session. A second exit fixes it: retire the cues once the profile's `drills` count reaches 3, so a player who chooses not to buy is not nudged forever. Beacon Yard's `FtueMachine.shouldSkip(savedStep, drills)` does exactly that, with `SKIP_AFTER_DRILLS = 3`. Think about one edge case where signs alone fail before opening the breakdown below.
+
+<Analogy id="ftue-airport-signs" stage="break" />
+
+<Ask id="predict-ftue-monotonic" kind="predict" skills={["onboarding", "beacon-yard", "luau"]} data={{
+  prompt: "A brand-new player joins (step 1), ignores the coin pads, starts a drill (StartedDrill = 3), and then grabs their first coin (FirstCoin = 2). Based on Analytics.onboarding, what does this print?",
+  code: "local step = 1\nlocal function advance(idx)\n\tif idx <= step then return false end\n\tstep = idx\n\treturn true\nend\nlocal a = advance(3)\nlocal b = advance(2)\nprint(step, a, b)",
+  options: [
+    "3 true false",
+    "2 true true",
+    "3 true true",
+    "1 false false"
+  ],
+  answer: 0,
+  why: [
+    "StartedDrill (3 > 1) advances step to 3 and returns true; FirstCoin (2 <= 3) is ignored and returns false.",
+    "The guard idx <= step prevents step from ever moving backwards to 2.",
+    "Second call compares 2 <= 3, so it returns false, not true.",
+    "3 is greater than 1, so the first call advances step to 3."
+  ],
+  hint: "Trace idx <= step on both calls in order.",
+  explain: "Monotonic progression keeps a player who skipped straight to the drill from being dragged back to a coin-pad tutorial."
+}} />
+
+</Step>
+
+<Step id="segment-the-funnel" title="Read and segment the funnel before touching code">
+
+Never guess which FTUE step is broken. Creator Hub's Funnel page plots every step logged by `AnalyticsService:LogOnboardingFunnelStepEvent` (server-only, published games only; a user's saved funnel step expires after 180 days of inactivity)<Cite id="rbx-funnel-events" />. Remember one quirk from the docs: logging step 3 without logging step 2 still counts step 2 as passed in the chart.
+
+Always segment the funnel by **platform** (Phone vs Desktop vs Console). A 50 percent drop between `FirstCoin` and `StartedDrill` that appears only on Phone usually means the `ProximityPrompt` is too small or hidden behind the touch thumbstick, not that the yard layout is confusing. Funnel filters apply only to the first step, so a player who switches devices counts under the device they joined on<Cite id="rbx-funnel-events" />.
+
+Run this cell to compare step-to-step conversion on Desktop vs Phone cohorts and pinpoint the biggest leak.
+
+<Run id="funnel-diagnostics" expect="Desktop worst: FirstPurchase (30% drop) | Phone worst: StartedDrill (50% drop)">
+
+```luau
+local function worstLeak(funnel)
+	local worstStep, worstDrop = "", -1
+	for i = 2, #funnel do
+		local drop = 1 - (funnel[i].n / funnel[i - 1].n)
+		if drop > worstDrop then
+			worstDrop = drop
+			worstStep = funnel[i].step
+		end
+	end
+	return worstStep, math.floor(worstDrop * 100 + 0.5)
+end
+
+local desktop = {
+	{ step = "Joined", n = 1000 },
+	{ step = "FirstCoin", n = 900 },
+	{ step = "StartedDrill", n = 720 },
+	{ step = "SurvivedDrill", n = 576 },
+	{ step = "FirstPurchase", n = 403 },
+}
+
+local phone = {
+	{ step = "Joined", n = 1000 },
+	{ step = "FirstCoin", n = 840 },
+	{ step = "StartedDrill", n = 420 },
+	{ step = "SurvivedDrill", n = 336 },
+	{ step = "FirstPurchase", n = 252 },
+}
+
+local dStep, dPct = worstLeak(desktop)
+local pStep, pPct = worstLeak(phone)
+print(string.format("Desktop worst: %s (%d%% drop) | Phone worst: %s (%d%% drop)", dStep, dPct, pStep, pPct))
+```
+
+</Run>
+
+<Ask id="funnel-drop-number" kind="number" skills={["onboarding", "analytics"]} data={{
+  prompt: "If 800 new players reach FirstCoin and 520 of them reach StartedDrill, what percentage of FirstCoin players dropped off before starting a drill?",
+  answer: 35,
+  tolerance: 0.5,
+  unit: "%",
+  hint: "(800 - 520) / 800 * 100.",
+  explain: "280 of 800 players left between FirstCoin and StartedDrill, a 35% step-to-step drop. That is the exact leak to target with a visual cue or Experiment."
+}} />
+
+</Step>
+
+<Step id="experiment-on-ftue" title="Test one FTUE change with an Experiment">
+
+Once the funnel shows your biggest leak, change **one** lever and prove it worked with a Roblox **Experiment**<Cite id="rbx-experiments" />. Suppose mobile players stall during their first drill (`StartedDrill` to `SurvivedDrill`) because they do not notice the wrench button.
+
+Create an Experience Config key `ftue_hint_delay` with control `12` seconds and variant `5` seconds (or test `ftue_starter_coins`: `0` vs `10`)<Cite id="rbx-configs" />. Read it on the server with `ConfigService:GetConfigForPlayerAsync(player)` wrapped in `pcall`, never `GetConfigAsync()`, because only the per-player call enrolls players into an Experiment. Make a **custom metric** your goal: per-user funnel conversion on the onboarding funnel with `SurvivedDrill` as the completion step. Check **D1 retention**, which every experiment tracks, to see whether better completion brings players back, and use **playtime** as the guardrail<Cite id="rbx-experiments" />. Target the experiment to **New vs returning = New**, so only first-time players are enrolled; veterans never see step 3 and would only dilute the result<Cite id="rbx-configs" />. Run a simple 50/50 split for at least 14 days, and ship the winner globally via Configs.
+
+<Shot id="onboarding-funnel-segmented" src="/media/ftue/onboarding-funnel-segmented.webp" app="Creator Hub (illustration)" hotspots="/media/ftue/onboarding-funnel-segmented.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Onboarding Funnel comparing Desktop and Phone conversion across Beacon Yard's five steps from Joined to FirstPurchase, highlighting a 50% Phone drop at StartedDrill.">
+The Creator Hub Onboarding Funnel broken down by platform, separating mobile touch friction from desktop behaviour. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="ftue-experiment-call" kind="mcq" skills={["onboarding", "analytics", "experiments"]} data={{
+  prompt: "You want to A/B test a 5-second versus 12-second wrench timed hint for new players. Which server call enrolls each player into the Experiment?",
+  options: [
+    "ConfigService:GetConfigForPlayerAsync(player) wrapped in pcall, falling back to 12",
+    "ConfigService:GetConfigAsync() called once when the server boots",
+    "ConfigService:GetConfigAsync() once per player on join",
+    "ConfigService:GetConfigForPlayerAsync(player) called from a LocalScript so the hint timer is local"
+  ],
+  answer: 0,
+  why: [
+    "GetConfigForPlayerAsync evaluates per-player experiment assignment and records enrollment on the server.",
+    "GetConfigAsync returns a server-wide global config and does not enroll individual players in experiments.",
+    "Calling the global GetConfigAsync per player still returns the server-wide value; only the per-player call assigns and enrolls that player.",
+    "ConfigService is server-only; the client gets the value from the server, for example through an attribute like FtueHintDelay."
+  ],
+  hint: "Check how Experiment enrollment works in Roblox's Experiments docs.",
+  explain: "Every per-player Experiment reads its value on the server via ConfigService:GetConfigForPlayerAsync(player) with a safe fallback default."
+}} />
+
+</Step>
+
+<Step id="build-five-step-ftue" title="Build it: Beacon Yard's five-step FTUE">
+
+Expand the `FirstMinute` beam from <XRef to="m4-gameplay/core-loop-design" /> into a complete five-step FTUE for `m16-design-pass` that mirrors `Analytics.onboardingStep`, supports timed hints from per-player Configs, and skips cleanly for returning players.
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/server/Analytics.luau", "src/shared/FtueMachine.luau", "src/server/FtueService.luau", "src/client/FtueClient.luau", "src/client/Hud.luau", "src/client/init.client.luau"]}>
+
+<Do expect="Every player receives an OnboardingStep attribute on join matching their saved profile, and it updates on every funnel advance.">
+
+In `src/server/Analytics.luau`, set `player:SetAttribute("OnboardingStep", data.onboardingStep)` in `joined` before it logs `Joined`, and set the attribute plus `PlayerState.set(player, "onboardingStep", index)` right after `data.onboardingStep = index` in `Analytics.onboarding`.
+
+</Do>
+
+<Do expect="FtueMachine.luau exports stepIndex, shouldSkip, advance, activeCue and biggestLeak as pure functions, covered by FtueMachine.spec.">
+
+Add `src/shared/FtueMachine.luau`, the finished version of this lesson's level 3 challenge plus one rule: `shouldSkip(savedStep, drills?)` also returns true once `drills` reaches `SKIP_AFTER_DRILLS = 3`. `activeCue(savedStep, elapsedSeconds, hintDelay)` returns `pad_beam`, `beacon_beam`, `wrench_hint`, `shop_highlight` or nothing.
+
+</Do>
+
+<Do expect="Every new player gets FtueHintDelay = 10 on join; once their per-player config snapshot loads, it holds ftue_hint_delay clamped to 3..30.">
+
+Create `src/server/FtueService.luau`. A player that `FtueMachine.shouldSkip` lets through (finished, or three drills played) needs no hint delay, so the service never asks ConfigService for them, which also keeps veterans out of the experiment. For everyone else it sets the default first, then reads `ConfigService:GetConfigForPlayerAsync(player)` in a `pcall` on its own task and passes `snapshot:GetValue("ftue_hint_delay")` through `FtueService.clampDelay`, which turns anything that is not a real number into `10`.
+
+</Do>
+
+<Do expect="Step 1 beams to a pad, step 2 beams to the beacon, step 3 waits FtueHintDelay seconds before showing 'Press F', step 4 outlines the quartermaster, and step 5 turns everything off. A respawn keeps the current cue.">
+
+Create `src/client/FtueClient.luau` driven by the `OnboardingStep` and `FtueHintDelay` attributes and `FtueMachine.activeCue`, cancelling the step 3 hint as soon as `CombatClient.swung` fires. Delete the first-join tutorial toasts from `Hud.luau`, since FtueClient replaces them.
+
+</Do>
+
+<Do expect="Rejoining with onboardingStep = 5, or with three drills played and no purchase, spawns zero beams, zero highlights and zero hints.">
+
+Register `FtueClient.start()` in `src/client/init.client.luau`, playtest a fresh profile through step 5, then rejoin to verify the returning-player skip. `FtueClient` reads `drills` from the Store, so it skips the same players the server does.
+
+</Do>
+
+</BuildAlong>
+
+<Alternatives items={[
+  { name: "Visual cues + contextual timed hints (Beacon Yard)", what: "In-world beams, highlights and delayed hints driven by a server-saved step inside the real yard.", when: "Drop-in multiplayer games where players must feel the real loop in under 60 seconds.", tradeoffs: "Requires testing out-of-order actions and active-round joins cleanly." },
+  { name: "Solo scripted tutorial instance", what: "A private room or separate place that walks players through controlled targets before teleporting to the main yard.", when: "Complex combat, building or strategy games where live multiplayer chaos would overwhelm a newcomer.", tradeoffs: "Adds a teleport loading screen (bounce risk) and delays playing with friends who invited them." },
+  { name: "Multi-slide text pop-up tour", what: "Modal cards explaining controls and rules before play starts.", when: "Almost never as a primary FTUE on Roblox; fine only as an optional Help screen in Settings.", tradeoffs: "Most mobile players dismiss text without reading or bounce on slide two." }
+]} />
+
+<Pro>
+
+Before launching an FTUE Experiment, watch five people who have never seen your game play the first five minutes while you stay completely silent. Every moment they spin the camera in circles, tap a non-clickable sign or ask "what do I press?" is a bug your funnel chart alone would take weeks to explain.
+
+</Pro>
+
+<Ask id="ftue-server-truth" kind="mcq" skills={["onboarding", "client-server", "beacon-yard"]} data={{
+  prompt: "Why does FtueClient read OnboardingStep from a server-replicated Player attribute instead of storing a local boolean inside the client script?",
+  options: [
+    "The saved profile is the single source of truth across devices and sessions, so returning players skip FTUE and the funnel never drifts from the cues",
+    "LocalScripts cannot create Beam instances without a Player attribute",
+    "Attributes automatically run A/B Experiments without ConfigService",
+    "Client booleans reset every time the drone moves"
+  ],
+  answer: 0,
+  why: [
+    "Mirroring data.onboardingStep from ProfileStore ensures cues match funnel analytics and persist when a player switches from PC to phone.",
+    "LocalScripts can create Beams freely; the attribute is for authoritative state sync.",
+    "Experiments still require ConfigService:GetConfigForPlayerAsync on the server.",
+    "Local variables stay alive during a session; they are lost when the player leaves or switches devices."
+  ],
+  hint: "Think about what happens when a player finishes onboarding on PC and logs in on their phone tomorrow.",
+  explain: "One server-saved number drives both Analytics.onboarding and FtueClient, guaranteeing returning players always skip onboarding."
+}} />
+
+</Step>
+
+<Step id="challenges" title="Challenges">
+
+Fix `activeCue` in the cell below so completed players (`step >= 5`) get `"none"` and step 3 waits until `elapsedSeconds >= hintDelay` before showing `"wrench_hint"`.
+
+<Run id="ftue-cue-selector">
+
+```luau
+local COMPLETE_STEP = 5
+
+local function activeCue(savedStep, elapsedSeconds, hintDelay)
+	if savedStep < 1 then
+		return "none"
+	end
+	if savedStep == 1 then
+		return "pad_beam"
+	elseif savedStep == 2 then
+		return "beacon_beam"
+	elseif savedStep == 3 then
+		-- Bug: shows wrench_hint right away instead of waiting for hintDelay
+		return "wrench_hint"
+	elseif savedStep == 4 then
+		return "shop_highlight"
+	end
+	-- Bug: veterans (step >= 5) should return "none"
+	return "shop_highlight"
+end
+
+print(activeCue(3, 4, 10), activeCue(3, 10, 10), activeCue(5, 20, 10))
+```
+
+```luau tests
+assert(activeCue(0, 0, 10) == "none", "unloaded profile gets none")
+assert(activeCue(1, 0, 10) == "pad_beam", "step 1 shows pad_beam")
+assert(activeCue(2, 0, 10) == "beacon_beam", "step 2 shows beacon_beam")
+assert(activeCue(3, 4, 10) == "none", "step 3 before hintDelay must stay quiet")
+assert(activeCue(3, 10, 10) == "wrench_hint", "step 3 at hintDelay shows wrench_hint")
+assert(activeCue(4, 0, 10) == "shop_highlight", "step 4 shows shop_highlight")
+assert(activeCue(5, 25, 10) == "none", "returning player at step 5 skips all cues")
+```
+
+</Run>
+
+<Challenge id="ftue-cue-cell" level={1} runId="ftue-cue-selector" start="m14-ship" criteria={[
+  "Step 3 returns none while elapsedSeconds is less than hintDelay, and wrench_hint at or after hintDelay",
+  "Steps at or above COMPLETE_STEP return none",
+  "All seven assertions in ftue-cue-selector pass"
+]} hints={[
+  "Return none early when savedStep >= COMPLETE_STEP.",
+  "Inside step 3, check if elapsedSeconds >= hintDelay then return \"wrench_hint\" else return \"none\" end."
+]} solution={`local COMPLETE_STEP = 5
+
+local function activeCue(savedStep, elapsedSeconds, hintDelay)
+	if savedStep < 1 or savedStep >= COMPLETE_STEP then
+		return "none"
+	end
+	if savedStep == 1 then
+		return "pad_beam"
+	elseif savedStep == 2 then
+		return "beacon_beam"
+	elseif savedStep == 3 then
+		return if elapsedSeconds >= hintDelay then "wrench_hint" else "none"
+	elseif savedStep == 4 then
+		return "shop_highlight"
+	end
+	return "none"
+end
+
+print(activeCue(3, 4, 10), activeCue(3, 10, 10), activeCue(5, 20, 10))`}>
+
+Fix `activeCue` in `ftue-cue-selector` so timed hints wait for `hintDelay` and veterans skip onboarding cleanly.
+
+</Challenge>
+
+<Challenge id="ftue-experiment-brief" level={2} start="m14-ship" criteria={[
+  "Name one specific funnel leak (for example FirstCoin to StartedDrill on Phone) and write a testable hypothesis before changing code",
+  "Specify the per-player Config key, control value, variant value, rollout split (50/50) and minimum duration (14 days)",
+  "Pick one primary metric, one guardrail metric and a written ship/kill decision rule"
+]} hints={[
+  "Keep the test to one variable (such as ftue_hint_delay or ftue_starter_coins) so you know what caused any lift.",
+  "Make per-user onboarding funnel conversion (a custom metric) the goal, read D1 retention as the check, and use playtime as the guardrail. Target new players only."
+]}>
+
+Write a one-page FTUE Experiment Plan for Beacon Yard ready to configure in Creator Hub Experiments.
+
+</Challenge>
+
+<Concept title="Verifying skip and out-of-order rules in pure Luau">
+
+Keeping the FTUE step table, monotonic transitions, timed-hint check and funnel leak detector in a pure module lets you test veteran skips and skipped steps before touching client beams.
+
+</Concept>
+
+<Challenge id="ftue-state-machine" level={3} start="m14-ship" test="ftue" criteria={[
+  "challenges/work/ftue_machine.luau maps Analytics.luau's five step names to indices 1..5 and unknown names to 0",
+  "shouldSkip returns true at or past step 5; advance moves strictly forward even when steps are skipped",
+  "activeCue implements immediate cues for steps 1, 2 and 4, a timed hint on step 3, and none for veterans",
+  "biggestLeak takes { step, players } rows and returns the worst step and its drop as a fraction from 0 to 1",
+  "RunGameTests:Invoke(\"ftue\", \"ftue-state-machine\") passes all 10 checks"
+]} hints={[
+  "table.find(Ftue.STEPS, stepName) or 0 handles step lookup cleanly.",
+  "In biggestLeak, relative drop at index i is 1 - (funnel[i].players / funnel[i - 1].players)."
+]}>
+
+Start from `m14-ship` in the game repo and implement Beacon Yard's five-step FTUE state machine and funnel leak detector in `challenges/work/ftue_machine.luau`, then verify with `game.ServerScriptService.RunGameTests:Invoke("ftue", "ftue-state-machine")`.
+
+</Challenge>
+
+<Ask id="ftue-flawed-experiment" kind="multi" skills={["onboarding", "experiments"]} data={{
+  prompt: "A teammate proposes an FTUE test: change both the beam color and the starter coin gift at once, enroll players with ConfigService:GetConfigAsync(), and stop the test after 2 days when D1 looks 4% higher. Which flaws break this test?",
+  options: [
+    "Changing two variables at once makes it impossible to know which change moved the metric",
+    "GetConfigAsync() returns a global config and does not enroll players in an Experiment",
+    "Stopping after 2 days ignores the 14-day minimum experiment window and invites noisy false positives",
+    "Testing FTUE changes on new players is forbidden by Roblox Experiments"
+  ],
+  answer: [0, 1, 2],
+  hint: "Check single-variable testing, GetConfigForPlayerAsync and Roblox's experiment duration rules.",
+  explain: "Good Experiments isolate one variable, enroll players with GetConfigForPlayerAsync(player) and run for the full planned window (14 to 60 days)."
+}} />
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="ftue-airport-signs" stage="retire" />
+
+<Recap points={[
+  "First-play bounce rate is a top negative signal for discovery; extend onboarding across all five funnel steps from Joined to FirstPurchase.",
+  "Teach by doing with visual elements, contextual cues and timed hints, and let returning players skip straight to play: at onboardingStep 5, or after a few drills for players who never buy.",
+  "Segment Creator Hub funnels by platform to spot touch-specific leaks before changing layouts or hints.",
+  "Test one FTUE change at a time with ConfigService:GetConfigForPlayerAsync(player), targeted at new players, with funnel conversion as the goal, a guardrail metric and a full 14+ day run."
+]} analogies={["ftue-airport-signs"]} review={["ftue-bounce-signal", "ftue-steps-order", "predict-ftue-monotonic", "funnel-drop-number", "ftue-experiment-call", "ftue-server-truth"]} next="m14-design-craft/game-feel" />
+
+</Step>

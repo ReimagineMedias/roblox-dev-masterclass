@@ -1,0 +1,424 @@
+---
+title: "Progression: curves, unlocks and prestige"
+module: m14-design-craft
+order: 3
+kind: project
+minutes: 80
+prereqs:
+  - m14-design-craft/economy-design
+  - m7-money-analytics/subscriptions
+objectives:
+  - Compare linear, polynomial, exponential and logarithmic curves by time-to-next-unlock
+  - Replace hand-typed threshold tables with a parameterized Luau curve function
+  - Pace tiered wrench and shield upgrades across minutes, days and weeks without dead zones
+  - Design a Rebuild the Yard prestige loop that resets soft progress while keeping identity and paid passes intact
+summary: "Turn raw numbers into lasting momentum: pick curve families by time-to-next-unlock, replace hand-typed tables with Luau formulas, and build a safe Rebuild the Yard prestige loop."
+milestone: m15-scale
+---
+
+<Narration>
+
+Players never feel raw numbers. A five-hundred-coin wrench upgrade means nothing until you divide it by how many coins a player earns per minute. Players feel time to next unlock. If the first upgrade arrives in two minutes, the second in five, and the third suddenly demands two hours of grinding, you did not design a progression system: you built a cliff that drives players away on Day 2.
+
+In Module 7's subscriptions challenge, Beacon Yard's ten-tier season track was typed by hand as a literal list of ten numbers. Hand-typed tables drift the moment you adjust coin value or round length. Pros generate thresholds from curve formulas, check minutes-to-next across every tier, and build a prestige rebuild loop before veterans hit the roof.
+
+In this lesson you will compare the four progression curve families, discover the hidden quadratic formula inside Beacon Yard's own season track, build tiered wrench and shield-plating upgrades, design a Rebuild the Yard prestige reset that never wipes a Robux pass, and pass a pure-Luau curve and prestige verification suite.
+
+</Narration>
+
+<Step id="time-to-next" title="Players feel minutes, not numbers">
+
+Open `Config.luau` at `m14-ship` and look at the combat and shop numbers side by side:
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="DRONE_MAX_HEALTH = 100," end="SHIELD_PRICE = 40," />
+
+A player who grabs 4 pads (`20`), clears 1 crawler (`8`), and survives (`10`) earns `38` coins every `48`-second cycle (`47.5` coins per minute). Buying Speed (`25`) takes `0.53` minutes of earnings, less than one drill. Buying a Shield (`40`) takes `0.84` minutes of earnings, which in practice means finishing a second drill.
+
+Now suppose you design five Wrench tiers (Mk 1 through Mk 5) and three Drone-Shield Plating tiers. If you invent prices by gut feel (`50, 120, 400, 2000, 9000`), look at the jump from tier 3 to tier 4: `400` coins is `8.4` minutes, while `2000` coins is `42` minutes, a `5x` spike in wait time!
+
+<Analogy id="staircase-risers" stage="introduce" />
+
+<Concept analogy="staircase-risers">
+
+Think of a <Term id="progression-curve">progression curve</Term> as a staircase whose step height grows gently as the player's legs (income and skill) grow stronger. A smooth curve keeps <Term id="time-to-next">time to next unlock</Term> predictable; a sudden 5x jump is a six-foot wall in the middle of the stairs.
+
+</Concept>
+
+<Ask id="time-to-next-calc" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A regular Beacon Yard player earns 38 coins per 48-second drill cycle (47.5 coins per minute). How many minutes of active drills does a 190-coin Wrench Mk 2 upgrade take?",
+  answer: 4,
+  tolerance: 0.1,
+  unit: "minutes",
+  hint: "Divide 190 coins by 47.5 coins per minute (or notice 190 / 38 = 5 drills, and 5 * 48 s = 240 s).",
+  explain: "190 / 38 = 5 drills, and 5 * 48 seconds = 240 seconds = 4.0 minutes. Converting every tier cost into minutes exposes pacing walls immediately."
+}} />
+
+</Step>
+
+<Step id="four-curve-families" title="The four curve families">
+
+Most progression systems use one of four curve shapes:
+
+| Curve | Formula (step cost at tier `n`) | Feel | Best fit in Beacon Yard |
+|---|---|---|---|
+| **Linear step** | `base + growth * (n - 1)` | Cumulative total grows quadratically; steady, fair climb | Season pass XP tracks (fixed 4-week cadence) |
+| **Polynomial** | `base * n ^ p` (`p` around `1.5` to `2.2`) | Smoothly stretches early minutes into mid-week goals without exploding | Long gear tracks with many tiers |
+| **Exponential** | `base * r ^ (n - 1)` (`r` around `1.3` to `1.8`) | Constant ratio per tier; matches exponential income multipliers | Short gear tracks: Beacon Yard's Wrench (2 tiers, `r = 2.0`) and Drone shield (3 tiers, `r = 1.8`) at `m16-design-pass`. A ratio near 2 only works on a track this short; steeper or longer only with exponential income |
+| **Logarithmic** | `base + scale * math.log(n + 1)` | Fast early gains that taper toward a soft cap | Stat bonuses (wrench stun or speed) so veterans never break combat |
+
+Here is a secret hiding in Beacon Yard's own `challenges/subscriptions.luau` from Module 7. Its hand-typed ten-tier table is:
+
+```luau
+local TIERS = { 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250 }
+```
+
+Subtract each entry from the next: `+100, +150, +200, +250, +300, +350, +400, +450, +500, +550`. Every single tier simply adds `50` XP to the previous step (`linear` step cost with `base = 100, growth = 50`, producing a clean quadratic cumulative sum)! Replacing hand-typed lists with a curve generator lets you resize a season from 10 tiers to 25 tiers in one line without math errors.
+
+<Diagram id="curve-families" title="Progression curves and the prestige loop" desc="Four progression curve paths: Linear step feeds Season Pass, a gentle exponential feeds Wrench Tiers, Logarithmic caps Stat Gains, and the top Wrench Tier feeds a Rebuild the Yard prestige reset that loops back to Tier 1 with a permanent marker." width={480} height={204} caption="Match the curve family to the system, and close the top with a prestige loop.">
+<Node id="linear" x={12} y={16} w={124} h={48} side="client" label="Linear step" sub="Season XP tiers" />
+<Node id="poly" x={12} y={76} w={124} h={48} side="server" label="Exponential" sub="Wrench tiers 1-2" />
+<Node id="log" x={12} y={136} w={124} h={48} side="shared" label="Logarithmic" sub="Stat soft cap" />
+<Node id="cap" x={204} y={76} w={112} h={48} side="data" label="Top tier" sub="ceiling hit" />
+<Node id="prestige" x={352} y={76} w={116} h={48} side="data" label="Rebuild Yard" sub="reset + marker" />
+<Edge from="poly" to="cap" side="server" label="climb" />
+<Edge from="cap" to="prestige" side="data" label="prestige" />
+<Edge from="linear" to="cap" side="client" dashed label="season" />
+</Diagram>
+
+Run this curve workbench to compare Linear, Polynomial, Exponential and Logarithmic numbers across 10 tiers at Beacon Yard's `47.5` coins/min earning rate.
+
+<Run id="curve-workbench" expect={`Tier 1  | Lin:  100 ( 2.1m) | Poly:   60 ( 1.3m) | Exp:   50 ( 1.1m)
+Tier 5  | Lin:  300 ( 6.3m) | Poly:  671 (14.1m) | Exp:  344 ( 7.2m)
+Tier 10 | Lin:  550 (11.6m) | Poly: 1897 (39.9m) | Exp: 3842 (80.9m)
+Season check matches m7 TIERS: true`}>
+
+```luau
+local COINS_PER_MIN = 38 / (48 / 60) -- 47.5 coins/min
+
+local function stepLinear(n: number, base: number, growth: number): number
+	return base + growth * (n - 1)
+end
+
+local function stepPoly(n: number, base: number, power: number): number
+	return math.floor(base * (n ^ power) + 0.5)
+end
+
+local function stepExp(n: number, base: number, ratio: number): number
+	return math.floor(base * (ratio ^ (n - 1)) + 0.5)
+end
+
+for _, n in { 1, 5, 10 } do
+	local lin = stepLinear(n, 100, 50)
+	local poly = stepPoly(n, 60, 1.5)
+	local exp = stepExp(n, 50, 1.62)
+	print(string.format(
+		"Tier %-2d | Lin:%5d (%4.1fm) | Poly:%5d (%4.1fm) | Exp:%5d (%4.1fm)",
+		n, lin, lin / COINS_PER_MIN, poly, poly / COINS_PER_MIN, exp, exp / COINS_PER_MIN
+	))
+end
+
+-- Verify our linear step generator reproduces Module 7's hand-typed season TIERS.
+local M7_TIERS = { 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250 }
+local sum, matches = 0, true
+for n = 1, 10 do
+	sum += stepLinear(n, 100, 50)
+	if sum ~= M7_TIERS[n] then
+		matches = false
+	end
+end
+print("Season check matches m7 TIERS:", matches)
+```
+
+</Run>
+
+<Ask id="curve-matching" kind="match" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard design goal to the curve family that fits it best.",
+  pairs: [
+    ["A 10-tier Scrap Rush season track whose steps grow by +50 XP each tier", "Linear step (quadratic total)"],
+    ["Wrench damage bonuses that feel strong early but never turn the drone into a one-shot joke", "Logarithmic (diminishing returns)"],
+    ["Upgrade costs in a game where each tier doubles your coin income", "Exponential (constant ratio)"]
+  ],
+  hint: "Check how each curve behaves at Tier 10: steady steps, flat cap, or runaway growth.",
+  explain: "Pair exponential costs only with exponential income; use linear or mild polynomial costs when income stays flat, and logarithmic curves for combat power caps."
+}} />
+
+</Step>
+
+<Step id="unlock-pacing-and-breakpoints" title="Unlock pacing and combat breakpoints">
+
+In an action game, a progression tier should change how a fight feels, not just bump an invisible number. Remember Beacon Yard's real combat math from `Config.luau`:
+
+- `DRONE_MAX_HEALTH = 100`, `WRENCH_DAMAGE = 34` -> `math.ceil(100 / 34) = 3` hits to down the drone.
+- `CRAWLER_MAX_HEALTH = 68`, `WRENCH_DAMAGE = 34` -> `math.ceil(68 / 34) = 2` hits to down a crawler.
+
+If Wrench Mk 2 raises damage from `34` to `38`, how many hits does it take to down a 100-HP drone? Still `3` (`38 * 2 = 76 < 100`). Raising damage from `34` to `38` is a **dead tier**: the player paid coins and sees zero difference in hits-to-kill!
+
+<Concept title="Combat breakpoints over raw numbers">
+
+Every paid combat tier should cross a tangible threshold: one fewer swing against the 100-HP drone (`50` damage drops 3 hits to 2), a longer stun (`2.0` seconds grants an extra pad pickup), or a second Shield slot.
+
+</Concept>
+
+Space your unlocks across three horizons:
+
+- **First session (minutes 1 to 10):** Speed (`25`) in minute 1, then the cheap tiers of both tracks. Every player feels the staircase right away.
+- **Following sessions:** the expensive tiers, each meant to land on a tangible combat breakpoint (fewer hits, longer stun, extra shield charge).
+- **Long term:** the top Wrench tier and the **Rebuild the Yard** prestige unlock, plus rotating seasonal tracks. Roblox's retention guide ties Day 7 retention to the progression system and suggests measuring how many players sit at each level, so you can see where they stall<Cite id="rbx-retention" />.
+
+At `m16-design-pass`, Beacon Yard generates both tracks from `upgrades.json` with `stepCost(tier, base, growth, "exp")`. The Wrench (`base = 200`, `growth = 2`, 2 tiers) costs `200, 400`, and each tier adds `20` damage to the base `34`. The Drone shield (`base = 60`, `growth = 1.8`, 3 tiers) costs `60, 108, 194` and gives one extra shield charge per tier when a drill starts. Run the breakpoint check on the wrench yourself: `34`, `54` and `74` damage take 3, 2 and 2 hits on the drone and 2, 2 and 1 on a crawler. Each tier drops a hit somewhere, and `74` stays below the drone's `100` HP, so no tier is dead and none is a one-shot. `WrenchTiers.spec` checks both rules and the 2.2 pacing on every build.
+
+<Ask id="predict-dead-tier" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "DRONE_MAX_HEALTH is 100. In a draft track, the starting wrench deals 34 damage, Mk 1 deals 40, and Mk 2 deals 50. What hits-to-kill does this print?",
+  code: "local hp = 100\nprint(math.ceil(hp / 34), math.ceil(hp / 40), math.ceil(hp / 50))",
+  options: [
+    "3 3 2",
+    "3 2 2",
+    "4 3 2",
+    "3 2 1"
+  ],
+  answer: 0,
+  why: [
+    "100/34 rounds up to 3, 100/40 (2.5) still rounds up to 3 (a dead tier against drones), and 100/50 drops to 2.",
+    "Two hits at 40 damage only deal 80, leaving the drone at 20 health.",
+    "Three hits at 34 damage deal 102, so the starting wrench already takes 3 hits, not 4.",
+    "Two hits at 50 deal 100; one hit leaves 50 health."
+  ],
+  hint: "Check whether 2 * 40 reaches 100.",
+  explain: "Mk 1 at 40 damage does not change drone hits-to-kill (still 3). Either give Mk 1 a real breakpoint (like stun duration or swing speed) or move its damage to 50."
+}} />
+
+</Step>
+
+<Step id="prestige-rebuild" title="Prestige: Rebuild the Yard without breaking trust">
+
+<Analogy id="staircase-risers" stage="use" />
+
+Eventually a dedicated player buys the top Wrench tier and every shield tier. Without a <Term id="prestige-loop">prestige loop</Term>, they hit the roof and leave.
+
+<Analogy id="staircase-risers" stage="break" />
+
+A prestige reset ("Rebuild the Yard") solves the ceiling by letting maxed players voluntarily restart the climb in exchange for a permanent marker and optionally a modest bonus. Beacon Yard (`prestige.json`) unlocks the Rebuild at Wrench tier 2, appends `Rebuild_1`, `Rebuild_2` and so on to `markers`, shows a small "Rebuilt N" tag over the player's head, and adds `10` percent to every coin pickup per rebuild.
+
+Before touching a single saved field, inspect `DataMigration.luau` at `m14-ship` so you separate **soft progress** (safe to reset) from **identity and paid entitlements** (NEVER reset):
+
+<Source at="m14-ship" file="game/src/server/DataMigration.luau" start="export type ProfileData" end="recentPurchaseIds: { string }," />
+
+The iron rule of prestige design:
+
+- **Reset on Rebuild:** earned coins -> `0`, `wrenchTier` -> `0`, `shieldTier` -> `0`, `wrenchWear` -> `0`, `speedOwned` -> `false`.
+- **Keep forever:** coins bought with Robux (`boughtCoins`, see below), quest progress and the streak, `prestigeCount` (incremented by 1), `markers` (cosmetic rebuild markers), `onboardingStep` (never force veterans through the Day-1 tutorial beam again!), `recentPurchaseIds` (deleting receipt ids would reopen replay bugs!), and any Robux Game Pass like `SpeedPass` (owned on Roblox's side; Beacon Yard's `PassService` checks it with `MarketplaceService:UserOwnsGamePassAsync`).
+- **Show the cost before the click:** the Rebuild button opens a confirm view, "Rebuild the yard?", that lists everything that resets next to the gain and everything that stays, with Cancel selected on a gamepad. For a course aimed at young players, a one-click reset that shows only the gain is a trust failure.
+
+Coins need one more field. A player who bought the Coin Pack paid real money for those coins, so a reset must not destroy them. The profile keeps `boughtCoins`, the part of `coins` that came from Robux, and the pure `CoinSplit` module enforces the rule: spending uses earned coins first, and a Rebuild resets only the earned part.
+
+<Shot id="progression-tier-track" src="/media/progression-design/progression-tier-track.webp" hotspots="/media/progression-design/progression-tier-track.hotspots.json" app="studio" alt="Beacon Yard in Studio Play at sunset with the Yard progress panel open: a Wrench row reading tier 1 of 2 and the next price of 400 coins, a Drone shield row reading tier 0 of 3 and 60 coins, and a greyed-out Rebuild the yard button that needs Wrench tier 2.">
+Making both the next tier's cost and the Rebuild the Yard goal visible in the progress panel (J) gives players a short-term and long-term target at the same time.
+</Shot>
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/shared/ProgressionCurves.luau", "src/shared/data/upgrades.json", "src/shared/data/prestige.json", "src/server/DataMigration.luau", "src/server/UpgradeService.luau", "src/client/ProgressGui.luau", "src/shared/CoinSplit.luau", "src/server/ShopService.luau", "src/shared/EconomyModel.luau", "scripts/lune/economy-report.luau"]}>
+
+<Do expect="ProgressionCurves.luau exports stepCost(tier, base, growth, mode), cumulativeThresholds, minutesToUnlock, checkPacing, canPrestige and applyPrestige as pure functions, covered by ProgressionCurves.spec.">
+
+Create `src/shared/ProgressionCurves.luau`, the finished version of this lesson's level 3 challenge, with the `linear`, `poly` and `exp` curve modes.
+
+</Do>
+
+<Do expect="upgrades.json has a Wrench row (base 200, growth 2, exp, maxTier 2, effectPerTier 20) and a DroneShield row (base 60, growth 1.8, exp, maxTier 3, effectPerTier 1). prestige.json has a Rebuild row (requiredTier 2, coinBonusPercent 10).">
+
+Put the curve parameters in data, not code. `EconomyModel.upgradeCost` turns a row and a tier into coins, so the server and the panel price a tier the same way.
+
+</Do>
+
+<Do expect="DataMigration.template() includes wrenchTier = 0, shieldTier = 0, prestigeCount = 0, wrenchWear = 0, markers = {}, drills = 0 and boughtCoins = 0, filled for old profiles by DataMigration.reconcile.">
+
+Extend `ProfileData` and `DataMigration.template()` with the new progression fields, including `boughtCoins` (always between 0 and `coins`). Add `src/shared/CoinSplit.luau` with `spend`, `rebuild`, `clamp` and `earned`, have `DataService` spend earned coins first, and have `MonetizationService` add the Coin Pack's coins to `boughtCoins` as well as `coins`. `DataService` already calls `session:Reconcile()`, so existing profiles pick up the defaults on their next join. `DataService.syncState` copies the tiers, rebuilds and wear into `PlayerState` for the client.
+
+</Do>
+
+<Do expect="The Upgrade remote accepts Wrench, DroneShield or Rebuild. A Rebuild before Wrench tier 2 answers 'Max out the wrench first'. Pressing Rebuild opens 'Rebuild the yard?' with Rebuild and Cancel; only Rebuild reaches the server. After it, earned coins, tiers, wear and Speed reset, 'Rebuild_1' is added to markers, and boughtCoins, quests, the streak, onboardingStep, recentPurchaseIds and the Speed Pass stay.">
+
+Create `src/server/UpgradeService.luau` with `buy(player, track)`, `repair`, `rebuild`, `wrenchDamage` and `coinBonus`. `rebuild` calls `ProgressionCurves.applyPrestige`, sets the `Prestige` attribute, logs `Analytics.log(player, "yard_rebuilt", data.prestigeCount)` and toasts "Yard rebuilt (1). Pickups pay +10%", adding ", your N bought coins are kept" when there are any. `applyPrestige` zeroes every coin, so `rebuild` puts the bought ones back with `CoinSplit.rebuild`. Then add `src/client/ProgressGui.luau`, the panel that J (or D-pad right) opens, with one button per track and the Rebuild. The Rebuild button opens the confirm view instead of firing at once, and Cancel is the button a gamepad lands on.
+
+</Do>
+
+<Do expect="ShopService routes the upkeep and rebuild kinds to UpgradeService, and every repair and tier logs Analytics.coinSink with the sku WrenchRepair, WrenchTier_<n> or ShieldTier_<n>.">
+
+In `ShopService.luau`, add `upkeep` and `rebuild` handlers for the two rows you added to `items.json` in the economy lesson, plus `ShopService.buyRepair(player)` and `ShopService.buyUpgrade(player, track, tier)`. `buyUpgrade` refuses a tier that is not the next one, so a double click cannot buy twice. Both hand off to `UpgradeService`, which spends through `DataService.trySpend` and logs `Analytics.coinSink`, so every new drain appears in Creator Hub's Economy dashboard next to `Speed` and `Shield`<Cite id="rbx-analytics-economy-events" />.
+
+</Do>
+
+<Do expect="lune run scripts/lune/economy-report prints earned, spent, balance, upgrades and sink ratio for each economy.json row (Casual 0.94, Regular 0.99, Grinder 1.00, all ok), and exits 1 when a row leaves its bands.">
+
+Add `src/shared/EconomyModel.luau`. It reads every price and reward from the data folder, spreads the repair over `Config.WRENCH_REPAIR_EVERY` drills (`20 / 5 = 4` a drill), builds the shopping list from `upgrades.json` (Speed once, then both tracks, then the tracks again after each Rebuild, up to `EconomyModel.REBUILDS = 80`), and checks each `economy.json` row with the `EconomySim.inTargetBands` you wrote in the economy lesson. Then add `scripts/lune/economy-report.luau`; it takes optional `[days] [eventMultiplier]` arguments, so `lune run scripts/lune/economy-report 30 2` replays a Scrap Rush month.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="prestige-keep-list" kind="multi" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A player reaches the top Wrench tier, bought one Coin Pack last week, and chooses 'Rebuild the Yard'. Which MUST survive the reset?",
+  options: [
+    "recentPurchaseIds (so Roblox receipt deduplication keeps working)",
+    "onboardingStep (so a veteran does not replay the FirstMinute tutorial beam)",
+    "SpeedPass ownership (Robux Game Passes belong to the player permanently)",
+    "The 50 coins they bought with Robux (boughtCoins)",
+    "The coins they earned from drills (so they keep all their unspent soft currency)"
+  ],
+  answer: [0, 1, 2, 3],
+  hint: "Prestige resets soft progression only; never wipe receipts, onboarding history or paid passes.",
+  explain: "Wiping recentPurchaseIds breaks receipt safety, wiping onboardingStep annoys veterans with newbie beams, and stripping a paid Game Pass violates player trust. Soft coins and tiers reset to start the fresh climb."
+}} />
+
+</Step>
+
+<Step id="progression-alternatives" title="Comparing progression models">
+
+<Alternatives items={[
+  { name: "Formula-driven vertical curve + prestige", what: "Costs generated by polynomial/linear formulas; maxed players voluntarily rebuild for cosmetic prestige markers.", when: "Action loops and simulators with clear gear tiers (Beacon Yard m16-design-pass).", tradeoffs: "Needs careful breakpoint checks so every tier feels distinct, not just a bigger number." },
+  { name: "Horizontal sidegrades (unlocking playstyles)", what: "New tools trade stats instead of strictly beating old ones (heavy slow hammer vs fast light wrench).", when: "Skill-heavy PvP or co-op games where power creep would ruin balance.", tradeoffs: "Harder to balance and takes more animation and VFX work per item." },
+  { name: "Hand-typed lookup table", what: "Designer types every tier threshold by hand in a config list.", when: "Tiny fixed tracks (5 to 10 tiers) that will never change length.", tradeoffs: "Easy to introduce accidental pacing cliffs when retuning coin income." }
+]} />
+
+<Pro>
+
+Always store the **curve parameters** (`base`, `growth`, `mode`) in your config or Experience Configs instead of baking 50 numbers into code. When Day-3 retention data shows players stalling at Tier 4, nudging `growth` from `1.6` to `1.45` retunes the entire staircase cleanly without touching a single script<Cite id="rbx-configs" />.
+
+</Pro>
+
+<Ask id="curve-tuning-pro" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Telemetry shows 60% of players buy Wrench Mk 2, then quit before reaching Mk 3 because the jump from Mk 2 to Mk 3 takes 3.5x longer than the previous jump. What is the cleanest fix?",
+  options: [
+    "Check the ratio between adjacent tiers, lower the curve's exponent or insert a meaningful intermediate tier so no jump exceeds about 2.2x",
+    "Hide the price of Mk 3 until the player can afford it",
+    "Lower Mk 1's damage to 10 so players feel weaker early",
+    "Raise Mk 3's damage reward so the long wait feels worth it, and keep its price"
+  ],
+  answer: 0,
+  why: [
+    "Smoothing the ratio between adjacent tiers eliminates the dead zone directly while keeping early momentum intact.",
+    "Hiding prices frustrates players and hides progress without shortening the wait.",
+    "Weakening Mk 1 makes Session 1 worse without fixing the Mk 2 to Mk 3 cliff.",
+    "A bigger reward does not shorten a 3.5x wait; players quit before they ever see it, so the cliff stays."
+  ],
+  hint: "A sudden 3.5x jump in time-to-next is a pacing wall.",
+  explain: "Keep adjacent step ratios smooth (typically under 2.0x to 2.2x) and verify the entire schedule in minutes-to-next before shipping."
+}} />
+
+</Step>
+
+<Step id="practice-recap" title="Challenges and recap">
+
+Write `minutesToUnlock(cost, coinsPerRound, roundSeconds)` and verify that a five-tier wrench schedule hits Beacon Yard's pacing targets (Tier 1 under 3 min, Tier 3 between 6 and 12 min, Tier 5 under 30 min).
+
+<Run id="pacing-check">
+
+```luau
+local function minutesToUnlock(cost: number, coinsPerRound: number, roundSeconds: number): number
+	-- Fix: compute coins per minute from coinsPerRound and roundSeconds,
+	-- then return cost / coinsPerMinute.
+	return 0
+end
+
+local coinsPerRound = 38
+local cycleSeconds = 48
+print(string.format("Mk1 (80): %.2f min", minutesToUnlock(80, coinsPerRound, cycleSeconds)))
+print(string.format("Mk3 (320): %.2f min", minutesToUnlock(320, coinsPerRound, cycleSeconds)))
+print(string.format("Mk5 (950): %.2f min", minutesToUnlock(950, coinsPerRound, cycleSeconds)))
+```
+
+```luau tests
+local m1 = minutesToUnlock(80, 38, 48)
+local m3 = minutesToUnlock(320, 38, 48)
+local m5 = minutesToUnlock(950, 38, 48)
+
+assert(math.abs(m1 - (80 / 47.5)) < 0.01, "Mk1 at 47.5 coins/min should be ~1.68 min")
+assert(m1 <= 3, "Tier 1 must unlock within 3 minutes")
+assert(m3 >= 6 and m3 <= 12, "Tier 3 should land between 6 and 12 minutes")
+assert(m5 <= 30, "Tier 5 should stay under 30 minutes")
+```
+
+</Run>
+
+<Challenge id="progression-pacing-fix" level={1} runId="pacing-check" start="m14-ship" criteria={[
+  "Computes coinsPerMinute = coinsPerRound / (roundSeconds / 60)",
+  "Returns cost / coinsPerMinute accurately",
+  "All four assertions in pacing-check pass"
+]} hints={[
+  "At 38 coins per 48 seconds, coinsPerMinute is 38 / 0.8 = 47.5.",
+  "minutesToUnlock(950, 38, 48) is exactly 20.0 minutes."
+]} solution={`local function minutesToUnlock(cost: number, coinsPerRound: number, roundSeconds: number): number
+	local coinsPerMinute = coinsPerRound / (roundSeconds / 60)
+	return cost / coinsPerMinute
+end
+
+local coinsPerRound = 38
+local cycleSeconds = 48
+print(string.format("Mk1 (80): %.2f min", minutesToUnlock(80, coinsPerRound, cycleSeconds)))
+print(string.format("Mk3 (320): %.2f min", minutesToUnlock(320, coinsPerRound, cycleSeconds)))
+print(string.format("Mk5 (950): %.2f min", minutesToUnlock(950, coinsPerRound, cycleSeconds)))`}>
+
+Fix `minutesToUnlock` in the `pacing-check` cell above so all four assertions pass.
+
+</Challenge>
+
+<Challenge id="progression-schedule-audit" level={2} start="m14-ship" criteria={[
+  "Design a 5-tier Wrench track and a 3-tier Shield Plating track with exact coin costs, minutes-to-next at 38 coins/48s, and a concrete gameplay breakpoint for every tier",
+  "Verify no tier is a dead tier against Beacon Yard's real 100-HP drone or 68-HP crawler",
+  "Verify no adjacent tier cost ratio exceeds 2.2x",
+  "Specify the exact Rebuild the Yard prestige gate and list which ProfileData fields reset vs stay"
+]} hints={[
+  "Remember 34 -> 40 damage is a dead tier against a 100-HP drone; use stun duration, swing gap, or 50 damage instead.",
+  "Check both single-tier cost and cumulative minutes to make sure Week 1 feels paced."
+]}>
+
+Write a one-page progression schedule for Beacon Yard's `m16-design-pass` milestone and audit every tier for dead breakpoints and pacing cliffs.
+
+</Challenge>
+
+<Ask id="prestige-ratio-check" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A curve produces five tier costs: { 80, 150, 260, 420, 680 }. Does it pass a max adjacent jump ratio of 2.2x?",
+  options: [
+    "Yes: the steepest jump is 150 / 80 = 1.875x, which is well under 2.2x",
+    "No: 680 / 80 = 8.5x, which breaks the 2.2x rule",
+    "No: 680 - 420 = 260, which is larger than 2.2",
+    "No: 260 / 150 = 1.73x exceeds the 1.6x limit"
+  ],
+  answer: 0,
+  why: [
+    "Adjacent ratios are 1.88x, 1.73x, 1.62x and 1.62x; every single step is under 2.2x.",
+    "8.5x compares Tier 5 to Tier 1, not adjacent tiers.",
+    "2.2x is a multiplicative ratio between adjacent tiers, not a flat coin difference.",
+    "1.6x is not the limit in this question; the rule is 2.2x, and 1.73x is under it."
+  ],
+  hint: "Divide each tier by the tier right before it: 150/80, 260/150, 420/260, 680/420.",
+  explain: "Checking adjacent ratios (`cost[i] / cost[i-1]`) ensures players never hit a sudden progression cliff anywhere along the climb."
+}} />
+
+<Challenge id="progression-design-curves" level={3} start="m14-ship" test="progression-design" criteria={[
+  "stepCost implements 'linear', 'poly' and 'exp' curve modes for tier >= 1",
+  "cumulativeThresholds sums stepCost from 1..count and reproduces Module 7's exact 10-tier season table",
+  "minutesToUnlock converts cost into minutes using coinsPerRound and roundSeconds",
+  "checkPacing enforces strictly increasing costs and adjacent ratios <= maxRatio, returning (ok, firstBadTier)",
+  "canPrestige and applyPrestige gate on requiredTier, reset soft fields only, increment prestigeCount, append 'Rebuild_<n>' to markers, and never touch speedPassOwned or recentPurchaseIds",
+  "challenges/progression-design.luau prints TEST PASS for every check"
+]} hints={[
+  "For 'poly', round to nearest integer with math.floor(base * (tier ^ growth) + 0.5). Same rounding for 'exp': math.floor(base * (growth ^ (tier - 1)) + 0.5).",
+  "In checkPacing, check cost <= prevCost OR cost / prevCost > maxRatio and return false, i on the first failing tier.",
+  "Pure Luau: test with the Luau runner or in Studio with RunGameTests:Invoke('progression-design', 'progression-design-curves')."
+]}>
+
+Implement the curve generator, pacing validator and prestige reset logic in `challenges/work/progression_curves.luau`. The written solution is `challenges/solutions/progression-design.md`. In Play on the server, run `game.ServerScriptService.RunGameTests:Invoke("progression-design", "progression-design-curves")` and paste the pass code here.
+
+</Challenge>
+
+<Analogy id="staircase-risers" stage="retire" />
+
+<Recap points={[
+  "Players experience progression in minutes-to-next-unlock, not raw coin numbers: divide every tier cost by coins per minute.",
+  "Choose the curve family to match the system: linear steps for fixed-length season tracks, polynomial or a gentle short exponential for gear tiers (Beacon Yard uses growth 2.0 on a 2-tier wrench and 1.8 on the shield), steep exponentials only alongside exponential income, and logarithmic for combat stat caps.",
+  "Beacon Yard's Module 7 season track ({ 100, 250, 450, ... 3250 }) is a linear-step formula (base 100, growth 50); generating thresholds from parameters prevents drift and pacing cliffs.",
+  "Audit combat breakpoints (100-HP drone, 68-HP crawler) so no upgrade is a dead tier that leaves hits-to-kill unchanged.",
+  "A Rebuild the Yard prestige loop solves the veteran ceiling by resetting soft coins and tiers for permanent cosmetic markers while preserving onboardingStep, recentPurchaseIds, Robux Game Passes and coins bought with Robux, behind a confirm view that shows every loss."
+]} analogies={["staircase-risers"]} review={["time-to-next-calc", "curve-matching", "predict-dead-tier", "prestige-keep-list", "curve-tuning-pro"]} next="m14-design-craft/retention-design" />
+
+</Step>

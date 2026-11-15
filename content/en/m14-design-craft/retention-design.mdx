@@ -1,0 +1,461 @@
+---
+title: "Retention by design: quests, dailies, streaks, return reasons"
+module: m14-design-craft
+order: 4
+kind: lab
+minutes: 75
+prereqs:
+  - m7-money-analytics/game-design
+  - m7-money-analytics/subscriptions
+  - m11-shipping/social-growth
+objectives:
+  - Structure quests around objective, quantity and reward tied to Beacon Yard's real server gameplay hooks
+  - Rotate three daily quests and one weekly quest on server UTC boundaries without clock exploits
+  - Design a forgiving daily streak with a grace day so one missed visit does not cause churn
+  - Measure quest completion, streak health and coin inflation using custom and economy analytics events
+summary: "Turn Beacon Yard's core loop into a habit players return to on Day 7 and Day 30 with data-driven daily and weekly quests, forgiving streaks, social return reasons and server analytics."
+milestone: m15-scale
+---
+
+<Narration>
+
+A tight forty-second drill can win Day 1 retention, because players understand the yard fast and feel the loop right away. Day 7 and Day 30 are harder. Once someone buys Speed and holds a Shield, Beacon Yard at m14-ship gives them no fresh goal to wake up for tomorrow.
+
+In this lesson you design real return reasons instead of begging players to come back. You start with Roblox's quest anatomy, objective, quantity and reward, and map each quest to the server hooks Beacon Yard already fires for coins, wrench hits, crawlers and survived drills. Next you build deterministic daily and weekly rotation on server UTC day keys, so every server agrees on the midnight reset and no client clock trick can farm rewards twice.
+
+Then you design a daily streak that forgives. Harsh streaks punish players for having exams or travel and trigger sudden drop-off the first time a chain breaks. A single grace day on a seven-day cooldown keeps the habit alive without cheapening the reward. Finally you pair quests with social return reasons and custom analytics events, so you can see which quests players actually finish and make sure daily payouts never drown the shop economy.
+
+</Narration>
+
+<Step id="why-players-return" title="Why players come back on Day 7">
+
+In <XRef to="m7-money-analytics/game-design" /> you saw that Beacon Yard is almost all core loop and very little multi-day progression. Look at what a player's saved profile holds at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/DataMigration.luau" start="export type ProfileData = {" end="}" />
+
+Five fields: `coins`, `speedOwned`, `legacyImported`, `onboardingStep` and `recentPurchaseIds`. Nothing tracks what the player finished today, what they are working toward this week, or how many days in a row they visited the yard.
+
+Roblox's retention guide separates three horizons<Cite id="rbx-retention" />. **Day 1** reflects onboarding, the core loop and performance. **Day 7** depends on progression and short-to-mid-term goals. **Day 30** rests on the ending system: fresh content and social mechanics. Daily stipends from <XRef to="m7-money-analytics/subscriptions" /> only reward clicking join; real retention systems reward playing the core loop in a slightly different way each visit.
+
+<Ask id="profile-gap-d7" kind="mcq" skills={["game-design", "retention", "beacon-yard"]} data={{
+  prompt: "Looking at DataMigration.ProfileData at m14-ship, why does Beacon Yard struggle to hold Day 7 players once they own Speed?",
+  options: [
+    "The profile stores no active quests, weekly goals or streak state, so nothing asks the player to return tomorrow",
+    "ProfileStore deletes saved coins after seven days",
+    "RoundService locks players out after ten drills",
+    "Leaderstats cannot hold values above 100 coins"
+  ],
+  answer: 0,
+  why: [
+    "None of the five persisted fields holds a multi-day goal, so no progress is waiting on the next visit.",
+    "ProfileStore persists data indefinitely unless you erase it.",
+    "RoundService has no drill cap; the problem is a lack of design goals, not a hard lock.",
+    "IntValue leaderstats hold large integers; the issue is that extra coins have no job."
+  ],
+  hint: "Read the five fields of ProfileData in DataMigration.luau.",
+  explain: "Once speedOwned is true, the saved record has no mid-term objective left. Quests, weekly milestones and streaks give the next visit a clear reason."
+}} />
+
+</Step>
+
+<Step id="quest-anatomy" title="Quest structure: objective, quantity, reward">
+
+Roblox's quest design guide breaks every quest into three parts: an **objective** (what action counts), a **quantity** (how many times) and a **reward** (the payout that makes the effort feel worthwhile)<Cite id="rbx-quest-design" />. It separates **achievements** (one-time badges like `FIRST_DRILL` and `DRONE_DOWN`), **quest chains** (one step unlocking the next) and <Term id="daily-quest">daily quests</Term> (short 24-hour tasks sized for one play session).
+
+Good dailies pull players across systems they already enjoy instead of inventing busywork. In Beacon Yard, four server services already know when key actions happen: `CoinService` (pads collected), `CombatService` (the drone brought down), `CrawlerService` (crawlers knocked out) and `RoundService` (drills survived). At `m16-design-pass` they announce those moments through one small module, `GameEvents`, so `QuestService` listens in one place and the services never need to know quests exist.
+
+<Diagram id="quest-board-flow" title="Server hooks feed the quest board" desc="Server gameplay services fire GameEvents, which QuestService listens to; QuestService updates ProfileStore slots and sends snapshots to the client QuestGui." width={480} height={220} caption="Gameplay services report real server events; QuestService owns progress, rollovers and payouts.">
+<Node id="hooks" x={16} y={24} w={132} h={64} side="server" label="GameEvents" sub="coin, crawler, drill" />
+<Node id="quests" x={176} y={24} w={132} h={64} side="server" label="QuestService" sub="progress + UTC reset" />
+<Node id="profile" x={336} y={24} w={128} h={64} side="data" label="ProfileStore" sub="slots + streak state" />
+<Node id="gui" x={176} y={134} w={132} h={64} side="client" label="QuestGui" sub="progress + Claim" />
+<Edge from="hooks" to="quests" side="server" label="event" />
+<Edge from="quests" to="profile" side="data" label="save" />
+<Edge from="quests" to="gui" side="client" label="sync" />
+</Diagram>
+
+<Ask id="quest-hook-match" kind="match" skills={["game-design", "retention", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard daily quest objective to the server service that already owns its truth.",
+  pairs: [
+    ["Collect 20 coins from pads", "CoinService"],
+    ["Bring down the drone once", "CombatService"],
+    ["Knock out 3 scrap crawlers", "CrawlerService"],
+    ["Survive 2 full drills", "RoundService"]
+  ],
+  hint: "Each service decides the outcome for its own gameplay rule on the server.",
+  explain: "Hooking QuestService to existing authoritative server events guarantees a client can never fake quest progress."
+}} />
+
+</Step>
+
+<Step id="daily-weekly-cadence" title="Daily and weekly rotation without clock exploits">
+
+Two bugs ruin live quest boards. First, reading the client's local time lets a player move their phone clock forward a day to reset dailies on demand. Second, storing a random roll per server causes players who server-hop to see a brand-new set of dailies every minute.
+
+The clean fix uses integer division on server UTC time: `dayKey = math.floor(os.time() / 86400)` for dailies and `weekKey = math.floor(os.time() / 604800)` for the weekly milestone. Feed `dayKey` as the seed to a deterministic selector, and every server in the world picks the exact same three distinct dailies for that UTC day with zero extra DataStore calls.
+
+Two details a live team checks before launch. Unix time started on a Thursday (1970-01-01), so `math.floor(os.time() / 604800)` rolls the week over on Thursday 00:00 UTC. For a Monday reset, shift by four days: `math.floor((os.time() - 4 * 86400) / 604800)`. And UTC midnight is mid-afternoon or evening in the Americas, so pick the reset hour for where most of your players live, not for where the server clock happens to be.
+
+Run this cell to test deterministic three-daily selection across two UTC days and confirm no duplicates appear.
+
+<Run id="quest-rotation-sim" expect="Day 20400: 3 distinct | Repeat match: true | Rotated on 20401: true">
+
+```luau
+local POOL = {
+	{ id = "d_coins", event = "coin", target = 20, reward = 15 },
+	{ id = "d_hits", event = "drone_down", target = 1, reward = 15 },
+	{ id = "d_survive", event = "drill_survived", target = 2, reward = 20 },
+	{ id = "d_crawler", event = "crawler_down", target = 2, reward = 15 },
+	{ id = "d_shop", event = "purchase", target = 1, reward = 10 },
+}
+
+local function pickDailies(pool, dayKey, count)
+	local available = table.clone(pool)
+	local picked = {}
+	local state = math.abs(dayKey * 48271 + 17) % 65537
+	for _ = 1, math.min(count, #available) do
+		state = (state * 48271 + 17) % 65537
+		local idx = (state % #available) + 1
+		table.insert(picked, available[idx].id)
+		table.remove(available, idx)
+	end
+	return picked
+end
+
+local a = pickDailies(POOL, 20400, 3)
+local b = pickDailies(POOL, 20400, 3)
+local c = pickDailies(POOL, 20401, 3)
+
+local same = table.concat(a, ",") == table.concat(b, ",")
+local changed = table.concat(a, ",") ~= table.concat(c, ",")
+print(string.format("Day 20400: %d distinct | Repeat match: %s | Rotated on 20401: %s", #a, tostring(same), tostring(changed)))
+```
+
+</Run>
+
+<Ask id="predict-utc-day" kind="predict" skills={["retention", "luau"]} data={{
+  prompt: "A player finishes a daily quest at 23:59:59 UTC (unix = 86399) and joins again two seconds later at 00:00:01 UTC (unix = 86401). What does this print?",
+  code: "local d1 = math.floor(86399 / 86400)\nlocal d2 = math.floor(86401 / 86400)\nprint(d1, d2, d2 > d1)",
+  options: [
+    "0 1 true",
+    "1 1 false",
+    "0 0 false",
+    "0 2 true"
+  ],
+  answer: 0,
+  why: [
+    "86399 / 86400 floors to 0, while 86401 / 86400 floors to 1, triggering a clean rollover.",
+    "86399 is one second short of a full day, so math.floor gives 0, not 1.",
+    "86401 is past 86400 seconds, so math.floor gives 1, not 0.",
+    "Two seconds across midnight advances the UTC day key by 1, not 2."
+  ],
+  hint: "A UTC day has exactly 86,400 seconds.",
+  explain: "Comparing stored dayKey against math.floor(os.time() / 86400) rolls dailies over cleanly at UTC midnight regardless of the player's device clock."
+}} />
+
+</Step>
+
+<Step id="forgiving-streaks" title="Streaks that forgive instead of punish">
+
+<Analogy id="retention-coffee-card" stage="introduce" />
+
+<Concept analogy="retention-coffee-card">
+
+Treat a daily streak like a cafe stamp card that includes one spare punch per week. Visiting tomorrow adds a stamp, missing a busy Tuesday uses your <Term id="grace-day">grace day</Term>, and missing several days starts a fresh card without shaming the player.
+
+</Concept>
+
+Strict streaks backfire in live games. A player on Day 11 who misses one day for travel or homework opens the game, sees **Day 1**, feels their effort was erased, and closes the app for good. Adding a one-day grace window on a seven-day cooldown fixes that cliff:
+
+- `gap == 0`: same UTC day, do nothing (idempotent).
+- `gap == 1`: consecutive day, increment `count`.
+- `gap == 2`: missed one full day. If `lastGraceDay == nil` or `today - lastGraceDay >= 7`, increment `count` and set `lastGraceDay = today`. Otherwise reset `count = 1`.
+- `gap >= 3`: missed two or more days, reset `count = 1`.
+
+<Analogy id="retention-coffee-card" stage="use" />
+
+Now think carefully about where the stamp card stops working before opening the breakdown below.
+
+<Analogy id="retention-coffee-card" stage="break" />
+
+<Ask id="predict-grace-streak" kind="predict" skills={["retention", "luau"]} data={{
+  prompt: "A player has count = 5, lastDay = 100 and lastGraceDay = 95 (cooldown is 7 days). They miss Day 101 and return on Day 102. What does this print?",
+  code: "local count, lastDay, lastGraceDay = 5, 100, 95\nlocal today = 102\nlocal gap = today - lastDay\nlocal graceReady = (today - lastGraceDay) >= 7\nlocal nextCount = if gap == 2 and graceReady then count + 1 else 1\nprint(gap, graceReady, nextCount)",
+  options: [
+    "2 true 6",
+    "2 false 1",
+    "1 true 6",
+    "2 true 5"
+  ],
+  answer: 0,
+  why: [
+    "Gap is 102 - 100 = 2, and 102 - 95 = 7 meets the 7-day cooldown, so grace fires and count becomes 6.",
+    "102 minus 95 is exactly 7, which satisfies >= 7.",
+    "Gap is 102 minus 100, which is 2 days, not 1.",
+    "Using the grace window preserves and increments the streak to 6."
+  ],
+  hint: "Check both 102 - 100 and 102 - 95 >= 7.",
+  explain: "Because 7 days have passed since lastGraceDay (95), the grace window is recharged on Day 102 and saves the player's streak."
+}} />
+
+</Step>
+
+<Step id="social-return-reasons" title="Social return reasons and measuring every hook">
+
+Quests and streaks pull a solo player back. Friends pull them back harder. In <XRef to="m11-shipping/social-growth" /> you saw invites, referrals, opt-in notifications and Experience Events. Pair those with your quest board: a weekly quest like "Survive 5 drills with at least one teammate" gives players a concrete reason to invite a friend, and a scheduled Scrap Rush event creates a shared calendar moment.
+
+A social daily needs a solo fallback. A daily is sized for one session, and a player who logs in alone cannot finish "repair the beacon with another player". Beacon Yard's `Teamwork` quest started as a daily with exactly this flaw: the co-op levers only appear with two or more players. It now sits in the weekly pool ("Repair the beacon with another player", 2 repairs, 60 coins), so a player has the whole week to find a partner.
+
+Every retention feature must be measured on two axes: **does it lift D7 retention**, and **does it break the economy**? Beacon Yard already wraps both analytics calls in `Analytics.luau`:
+
+<Source at="m14-ship" file="game/src/server/Analytics.luau" start="function Analytics.log(" end="end" />
+
+<Source at="m14-ship" file="game/src/server/Analytics.luau" start="function Analytics.coinSource(" end="end" />
+
+Log `quest_completed` and `quest_claimed` with `Analytics.log(player, name, slot.reward, { slot.id })`. A custom event carries one number plus up to three string **custom fields**, and Roblox's guide uses quest names as its own example and recommends fields over extra event names<Cite id="rbx-analytics-custom-events" />. So the reward is the value and the quest id goes in `CustomField01`, which lets the Explore page break completion down by quest. The streak logs one event, `streak_updated`, with the new count as the value and the outcome (`incremented`, `grace_used`, `reset`) as a field. Log every quest or streak coin payout through `Analytics.coinSource` with distinct SKUs (`"DailyQuest"`, `"WeeklyQuest"`, `"StreakBonus"`)<Cite id="rbx-analytics-economy-events" />. Quests use the `Gameplay` transaction type; the StreakBonus is a scheduled daily reward, so it uses `TimedReward`. The streak bonus is small on purpose: 2 coins per streak day, capped at 7 days, so at most 14 coins. On the Economy page, check that quest coins stay a modest supplement (for example, 15 to 25 percent of normal drill income) rather than replacing active play.
+
+<Shot id="quest-board-play" src="/media/retention-design/quest-board-play.webp" app="studio" hotspots="/media/retention-design/quest-board-play.hotspots.json" alt="Beacon Yard in Studio Play showing the Quest Board panel with three daily quests, one active Claim button, a weekly quest row, and a Day 4 streak pill with Grace Ready.">
+Beacon Yard's Quest Board in Play: three rotating dailies, one weekly milestone and a forgiving streak indicator.
+</Shot>
+
+<Ask id="measure-quests-multi" kind="multi" skills={["retention", "analytics", "beacon-yard"]} data={{
+  prompt: "Which practices keep Beacon Yard's quest board measurable and safe for the economy?",
+  options: [
+    "Log quest payouts via Analytics.coinSource with separate SKUs for DailyQuest, WeeklyQuest and StreakBonus",
+    "Log quest_completed and quest_claimed as server custom events so you can check each quest's completion rate",
+    "Keep daily quest totals modest compared to normal drill earnings so players still play rounds instead of farming checklists",
+    "Let the client fire a ClaimQuest remote with the coin reward amount so the server does not need a quest table"
+  ],
+  answer: [0, 1, 2],
+  hint: "Remember who owns truth and how Creator Hub tracks sources.",
+  explain: "Separate economy SKUs reveal whether quests cause inflation, custom events expose unpopular or broken quests, and the server must always look up rewards from its own quest table."
+}} />
+
+</Step>
+
+<Step id="build-quest-board" title="Build it: Beacon Yard's quest board and streak tracker">
+
+Now wire the design into Beacon Yard's `m16-design-pass` milestone. Store the player's quest board and streak inside `DataMigration.ProfileData` so `ProfileStore`'s `session:Reconcile()` automatically fills defaults for existing players with older profiles.
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/server/DataMigration.luau", "src/shared/data/quests.json", "src/shared/Quests.luau", "src/server/GameEvents.luau", "src/shared/AnalyticsFields.luau", "src/server/Analytics.luau", "src/server/QuestService.luau", "src/client/QuestGui.luau"]}>
+
+<Do expect="Existing profiles gain questDayKey = -1, questWeekKey = -1, empty dailySlots and streak = { count = 0 } through Reconcile without losing coins.">
+
+Extend `ProfileData` and `DataMigration.template()` with `questDayKey: number`, `questWeekKey: number`, `dailySlots: { QuestSlot }`, `weeklySlot: QuestSlot?` and `streak: { count, lastDay?, lastGraceDay? }`.
+
+</Do>
+
+<Do expect="quests.json lists five dailies (PadRun, Survivor, Scrapper, DroneDown, Tinkerer) and two weeklies (YardWeek, survive 15 drills for 150 coins; Teamwork, repair the beacon with another player twice for 60 coins), each with id, label, kind, event, target and reward.">
+
+Put the quest pool in `src/shared/data/quests.json`, then add `src/shared/Quests.luau`, the finished version of this lesson's level 3 challenge: `utcDay`, `utcWeek`, `pickDailies`, `recordProgress`, `claimQuest` and `advanceStreak` with a 7-day grace cooldown. It holds rules only, so the pool can change without touching code.
+
+</Do>
+
+<Do expect="GameEvents.fire(player, event) is called with coin, drill_survived, crawler_down, drone_down, purchase, repair and upgrade.">
+
+Create `src/server/GameEvents.luau`, one signal that gameplay services fire. `CoinService`, `CombatService`, `CrawlerService`, `CoopService`, `ShopService` and `UpgradeService` fire it directly, and `RoundService` reaches it through `DrillDirector.afterDrill` for a survived drill.
+
+</Do>
+
+<Do expect="Analytics.log(player, name, value?, fields?) sends up to three string fields as CustomField01 to CustomField03, and AnalyticsFields.build drops empty strings and ignores any past the third.">
+
+Add `src/shared/AnalyticsFields.luau`, a pure `build(fields)` that turns a list of strings into the `CustomField01` to `CustomField03` dictionary, and give `Analytics.log` an optional `fields` argument that passes it to `LogCustomEvent`. Keep field values to a small fixed set (an outcome, a quest id), never a user id or a timestamp.
+
+</Do>
+
+<Do expect="Joining on a new UTC day draws three distinct dailies; a new UTC week draws one weekly. The streak moves on the first drill survived each UTC day, not on join. A Claim pays once, and a growing streak pays a StreakBonus of 2 coins per day, capped at 7 days.">
+
+Create `src/server/QuestService.luau`. `refresh` draws the dailies with `pickDailies(daily, day, 3)` and the weekly with `pickDailies(weekly, week, 1)`. It listens to `GameEvents.fired`, handles the `ClaimQuest` remote behind `RemoteGuard`, and logs `quest_completed` and `quest_claimed` with the quest id as a field, `streak_updated` with the outcome as a field, plus `Analytics.coinSource` with `DailyQuest`, `WeeklyQuest` (both `Gameplay`) or `StreakBonus` (`TimedReward`). `visit` advances the streak from the `drill_survived` game event, so only the first survived drill of a UTC day counts: a streak rewards playing, not logging in.
+
+</Do>
+
+<Do expect="K (or D-pad left) opens QuestGui with the three dailies, the weekly, live progress bars and the streak counter with Grace Ready status.">
+
+Build `src/client/QuestGui.luau` to render the board from the Store and fire `ClaimQuest` with only the quest id when a finished row's button is clicked.
+
+</Do>
+
+</BuildAlong>
+
+<Alternatives items={[
+  { name: "Custom ProfileStore QuestService (Beacon Yard)", what: "Pure Luau rotation, progress and forgiving streak saved inside the player's existing ProfileStore record.", when: "You already use ProfileStore and want atomic coin-plus-claim saves with zero extra DataStore keys.", tradeoffs: "You build and test the quest UI and rollover rules yourself." },
+  { name: "Roblox Missions feature package (beta)", what: "Official Studio package from Creator Store (requires the Core feature package) with mission IDs, categories, tasks and rewards.", when: "Prototyping standard quests quickly on a fresh project without a custom profile schema.", tradeoffs: "Marked beta in Roblox docs as of 2026-11-25; uses its own Core DataStore layer instead of your ProfileStore profile.", link: "https://create.roblox.com/docs/resources/feature-packages/missions" },
+  { name: "External LiveOps backend over HttpService", what: "Quests and schedules pulled from your own web API.", when: "Large multi-game studios running cross-experience campaigns and segmented live offers.", tradeoffs: "Requires hosting, HTTP rate-limit handling, caching and offline fallbacks." }
+]} />
+
+<Pro>
+
+A rule of thumb many teams use is a 60 to 80 percent completion rate on daily quests among returning players; Roblox's quest guide does not give a number, only that dailies should have low requirements and fit one play session<Cite id="rbx-quest-design" />. If a daily sits below 20 percent completion on the Explore dashboard, its quantity is too high or its objective fights the way players naturally play. Keep dailies short enough to finish in 5 to 10 minutes, and save larger grinds for the weekly slot.
+
+</Pro>
+
+<Ask id="claim-atomicity-mcq" kind="mcq" skills={["retention", "datastores", "beacon-yard"]} data={{
+  prompt: "Why should Beacon Yard save slot.claimed = true inside the same ProfileStore Data table where DataService.addCoins adds the reward?",
+  options: [
+    "So a server crash or session handover can never save the coins while forgetting that the quest was already claimed",
+    "Because ProfileStore refuses to store booleans in any other table",
+    "So the client can toggle slot.claimed directly without a remote",
+    "Because AnalyticsService requires coins and quests to share one table"
+  ],
+  answer: 0,
+  why: [
+    "Writing both mutations into the same ProfileStore session record guarantees they commit together on save.",
+    "ProfileStore stores any serializable table; co-locating them is about atomic consistency.",
+    "Clients never touch ProfileStore data directly.",
+    "AnalyticsService logs events independently and does not inspect ProfileStore tables."
+  ],
+  hint: "Think about the two-write window from the monetization and ProfileStore lessons.",
+  explain: "Just like recentPurchaseIds in DataMigration.luau, storing claimed state alongside coins in one ProfileStore record eliminates duplicate-claim exploits across crashes."
+}} />
+
+</Step>
+
+<Step id="challenges" title="Challenges">
+
+Fix `advanceStreak` below so rejoining the same day does nothing, a one-day gap increments, and a two-day gap uses the grace window when at least 7 days have passed since `lastGraceDay`.
+
+<Run id="streak-fix">
+
+```luau
+local GRACE_COOLDOWN = 7
+
+local function advanceStreak(state, today)
+	if state.lastDay == nil then
+		return { count = 1, lastDay = today, lastGraceDay = state.lastGraceDay }, "started"
+	end
+	local gap = today - state.lastDay
+	if gap <= 0 then
+		return { count = state.count, lastDay = state.lastDay, lastGraceDay = state.lastGraceDay }, "same_day"
+	end
+	if gap == 1 then
+		return { count = state.count + 1, lastDay = today, lastGraceDay = state.lastGraceDay }, "incremented"
+	end
+	-- Bug: never checks the 1-day grace window when gap == 2.
+	return { count = 1, lastDay = today, lastGraceDay = state.lastGraceDay }, "reset"
+end
+
+local s1, st1 = advanceStreak({ count = 4, lastDay = 100, lastGraceDay = nil }, 102)
+print(st1, s1.count, s1.lastGraceDay)
+```
+
+```luau tests
+local s1, st1 = advanceStreak({ count = 4, lastDay = 100, lastGraceDay = nil }, 102)
+assert(st1 == "grace_used" and s1.count == 5 and s1.lastGraceDay == 102, "first missed day should use grace")
+
+local s2, st2 = advanceStreak(s1, 104)
+assert(st2 == "reset" and s2.count == 1, "second missed day within 7 days must reset")
+
+local s3, st3 = advanceStreak({ count = 8, lastDay = 110, lastGraceDay = 102 }, 112)
+assert(st3 == "grace_used" and s3.count == 9 and s3.lastGraceDay == 112, "grace should recharge after 7 days")
+
+local s4, st4 = advanceStreak(s1, 102)
+assert(st4 == "same_day" and s4.count == 5, "same day must be idempotent")
+```
+
+</Run>
+
+<Challenge id="retention-streak-cell" level={1} runId="streak-fix" start="m14-ship" criteria={[
+  "gap == 2 triggers grace_used when lastGraceDay is nil or today - lastGraceDay is at least 7",
+  "Using grace increments count and records lastGraceDay = today",
+  "All four assertions in streak-fix pass"
+]} hints={[
+  "Check if gap == 2 before falling through to reset.",
+  "Compute graceReady = state.lastGraceDay == nil or (today - state.lastGraceDay) >= GRACE_COOLDOWN."
+]} solution={`local GRACE_COOLDOWN = 7
+
+local function advanceStreak(state, today)
+	if state.lastDay == nil then
+		return { count = 1, lastDay = today, lastGraceDay = state.lastGraceDay }, "started"
+	end
+	local gap = today - state.lastDay
+	if gap <= 0 then
+		return { count = state.count, lastDay = state.lastDay, lastGraceDay = state.lastGraceDay }, "same_day"
+	end
+	if gap == 1 then
+		return { count = state.count + 1, lastDay = today, lastGraceDay = state.lastGraceDay }, "incremented"
+	end
+	if gap == 2 then
+		local graceReady = state.lastGraceDay == nil or (today - state.lastGraceDay) >= GRACE_COOLDOWN
+		if graceReady then
+			return { count = state.count + 1, lastDay = today, lastGraceDay = today }, "grace_used"
+		end
+	end
+	return { count = 1, lastDay = today, lastGraceDay = state.lastGraceDay }, "reset"
+end
+
+local s1, st1 = advanceStreak({ count = 4, lastDay = 100, lastGraceDay = nil }, 102)
+print(st1, s1.count, s1.lastGraceDay)`}>
+
+Fix `advanceStreak` in the `streak-fix` cell so a single missed day invokes the forgiving grace window on a 7-day cooldown.
+
+</Challenge>
+
+<Challenge id="retention-quest-table" level={2} start="m14-ship" criteria={[
+  "Design a pool of six Beacon Yard daily quests and two weekly quests, each naming its objective, quantity, reward and server hook",
+  "Verify that the three dailies plus a full streak bonus pay at most 25% of a 10-minute player's normal drill income (about 119 of 475 coins)",
+  "Include at least one co-op or social quest that encourages playing with a teammate"
+]} hints={[
+  "A 4-pad drill pays 38 coins every 48 seconds, so 10 minutes (12.5 drills) pays about 475 coins and the cap is about 119. Check the worst draw: Beacon Yard's top three dailies (30 + 25 + 25) plus the 14-coin streak bonus come to 94.",
+  "Tie every quest to an authoritative server hook so none relies on client self-reporting."
+]}>
+
+Write a one-page Beacon Yard Quest & Streak Balance Table that adds daily variety without inflating the coin economy.
+
+</Challenge>
+
+<Concept title="Testing pure retention rules without waiting 24 hours">
+
+Before writing DataStore code, isolate UTC rollovers, deterministic rotation, claim guards and grace-day transitions into a pure Luau module so every edge case runs in milliseconds inside the Course Runner.
+
+</Concept>
+
+<Challenge id="retention-rules-lab" level={3} start="m14-ship" test="retention-design" criteria={[
+  "challenges/work/retention_rules.luau computes UTC day and week keys accurately",
+  "pickDailies returns distinct deterministic quests that rotate across days and clamp to the pool size",
+  "recordProgress filters by event, ignores non-positive values and clamps at target; claimQuest pays once only",
+  "advanceStreak implements started, same_day, incremented, grace_used (7-day cooldown) and reset without mutating input",
+  "RunGameTests:Invoke(\"retention-design\", \"retention-rules-lab\") passes all 15 checks"
+]} hints={[
+  "Use math.floor(unixSeconds / 86400) for utcDay and math.floor(unixSeconds / 604800) for utcWeek.",
+  "Clone the pool in pickDailies and remove each picked entry so duplicates are impossible.",
+  "Check slot.claimed or slot.progress < slot.target before granting a reward."
+]}>
+
+Start from `m14-ship` in the game repo and implement the pure quest rotation, claim and forgiving-streak rules in `challenges/work/retention_rules.luau`, then verify with `game.ServerScriptService.RunGameTests:Invoke("retention-design", "retention-rules-lab")`.
+
+</Challenge>
+
+<Ask id="diagnose-low-completion" kind="mcq" skills={["retention", "analytics"]} data={{
+  prompt: "Two weeks after shipping the quest board, your Explore dashboard shows five dailies at 68 to 76% completion, and one daily ('Destroy 12 crawlers in one day') at 9% completion. What is the best fix?",
+  options: [
+    "Lower the quantity to 2 or 3 crawlers (sized for a single 10-minute session) and keep watching the Explore chart",
+    "Triple the coin reward so players grind crawlers for an hour",
+    "Remove all daily quests from the game",
+    "Let players claim the quest twice without destroying crawlers"
+  ],
+  answer: 0,
+  why: [
+    "A 9% rate while the other dailies sit near 70% shows the target is far above what one normal session produces. Sizing it to one session brings it back into the band.",
+    "Bribing players with huge coin payouts inflates the economy and turns a fun daily into a tedious chore.",
+    "Five of the six quests are healthy; fix the outlier instead of deleting the system.",
+    "Free claims break the connection between play and reward."
+  ],
+  hint: "Remember Roblox's guidance on dailies: simple objectives with low requirements completable in one play session.",
+  explain: "A 9% completion rate signals a quantity mismatch, not a reward shortage. Match the target to one normal play session."
+}} />
+
+</Step>
+
+<Step id="recap" title="Recap">
+
+<Analogy id="retention-coffee-card" stage="retire" />
+
+<Recap points={[
+  "Structure every quest around objective, quantity and reward, wired strictly to authoritative server gameplay hooks.",
+  "Drive daily and weekly resets from server UTC day and week keys with deterministic selection so client clock tricks and server hopping cannot farm extra resets.",
+  "Include a one-day grace window on a cooldown so streaks build habits without punishing real-life schedules.",
+  "Pair quests with social return reasons (co-op weeklies, invites, scheduled events), and give every social daily a solo fallback.",
+  "Track quest_completed, quest_claimed and separate economy SKUs (DailyQuest, WeeklyQuest, StreakBonus) to protect both completion rates and economy balance."
+]} analogies={["retention-coffee-card"]} review={["profile-gap-d7", "quest-hook-match", "predict-utc-day", "predict-grace-streak", "measure-quests-multi", "claim-atomicity-mcq"]} next="m14-design-craft/ftue" />
+
+</Step>

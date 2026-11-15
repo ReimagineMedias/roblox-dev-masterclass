@@ -1,0 +1,55 @@
+{
+  "glossary": [
+    {
+      "id": "daily-quest",
+      "term": "Daily quest",
+      "short": "A short task with a modest reward that resets every 24 hours on a server-controlled UTC clock.",
+      "thinkOfItAs": "A fresh sticky note on the yard notice board each morning.",
+      "body": "Daily quests give returning players a concrete goal they can finish in one short session without distorting the core economy. Rotating quests from a pool on a UTC day seed keeps sessions varied and prevents client clock tampering.",
+      "analogy": "retention-coffee-card",
+      "related": ["retention", "core-loop"],
+      "docs": "https://create.roblox.com/docs/production/game-design/introduction-to-quest-design"
+    },
+    {
+      "id": "grace-day",
+      "term": "Grace day",
+      "short": "A forgiveness window that lets a player miss one calendar day without losing their login or play streak.",
+      "thinkOfItAs": "A spare punch on a coffee card so one busy Tuesday does not wipe out a two-week habit.",
+      "body": "Strict 24-hour streaks cause sharp churn the first time a player misses a day for school, travel or exams. A grace day (for example, one missed day allowed every seven days) preserves the habit while still rewarding regular visits.",
+      "analogy": "retention-coffee-card",
+      "related": ["retention", "daily-quest"],
+      "docs": "https://create.roblox.com/docs/production/analytics/retention"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "retention-coffee-card",
+      "concept": "Dailies and forgiving streaks",
+      "says": "A cafe stamp card with a spare stamp for one missed day",
+      "side": "data",
+      "maps": [
+        { "analogy": "Today's stamp", "real": "One UTC day key (os.time() // 86400) recorded in the server profile" },
+        { "analogy": "Free drink on stamp seven", "real": "A weekly quest or day-seven streak milestone reward" },
+        { "analogy": "One spare stamp per week", "real": "A grace window that preserves the streak after a single missed day on a 7-day cooldown" }
+      ],
+      "breaksWhen": "A stamp card does not care whether the coffee tastes good; quests and streaks that pay for logging in without fun turn play into a chore and collapse Day 30 retention once players tire of the routine",
+      "trueModel": "Quests, dailies and forgiving streaks structure return reasons around actions the player already enjoys. Rollovers use server UTC timestamps, progress hooks fire from server gameplay services, and claims save atomically inside ProfileStore."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-quest-design",
+      "title": "Introduction to quest design",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/introduction-to-quest-design",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-missions-package",
+      "title": "Missions feature package (beta)",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/resources/feature-packages/missions",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

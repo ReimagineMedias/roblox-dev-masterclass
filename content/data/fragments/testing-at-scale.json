@@ -1,0 +1,46 @@
+{
+  "glossary": [
+    {
+      "id": "migration-corpus",
+      "term": "Migration corpus",
+      "short": "A frozen collection of real historical save shapes used to verify every data migration runs safely and idempotently.",
+      "thinkOfItAs": "A museum of every old bank form the vault still has to honour.",
+      "body": "Every time a saved profile schema changes, you freeze a fixture of the old shape and keep it in version control forever. Automated tests run every fixture through the current migrator twice to prove coins are never lost and running a migration again changes nothing.",
+      "related": ["datastore", "profilestore", "unit-test"],
+      "docs": "https://create.roblox.com/docs/cloud-services/data-stores/best-practices"
+    },
+    {
+      "id": "soak-test",
+      "term": "Soak test",
+      "short": "A long-running automated test that repeats joins, leaves and game loops to catch memory leaks and frame-time drift.",
+      "thinkOfItAs": "Running a new engine on a test stand for hours to see if the oil pressure slowly drops.",
+      "body": "Short unit tests miss slow leaks that only crash a server after six hours live. A soak test skips warm-up allocations, samples heap memory and tick time across hundreds of synthetic cycles, and fails CI if memory slopes upward or tail frame time crosses budget.",
+      "related": ["frame-budget", "microprofiler", "ci"],
+      "docs": "https://create.roblox.com/docs/studio/optimization/memory-usage"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "testing-crash-dummy",
+      "concept": "Automated cloud CI, bots and soak tests",
+      "says": "A wind tunnel and crash-test sled run before every flight",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The wind tunnel", "real": "Open Cloud Luau Execution running checks against the exact built place" },
+        { "analogy": "The crash-test dummy", "real": "Simulated players and bot storms testing joins, leaves and lock handoffs" },
+        { "analogy": "The strain gauge", "real": "Soak-test heap slope and p95 tick-time gates that block regressions" }
+      ],
+      "breaksWhen": "A crash dummy never gets bored, never misreads a confusing shop label, and never invents a creative social exploit that real players will find in ten minutes",
+      "trueModel": "Automated cloud tests, bots and soak runs prove that builds load, data survives migrations and servers hold steady under load, freeing human playtesters to judge fun, clarity and edge-case behaviour."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-studio-test-service",
+      "title": "StudioTestService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/StudioTestService",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

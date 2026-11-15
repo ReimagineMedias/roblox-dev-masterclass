@@ -1,0 +1,511 @@
+---
+title: "Tools for your team: plugins, CLIs and code generation"
+module: m13-engineering-at-scale
+order: 11
+kind: project
+minutes: 70
+prereqs:
+  - m1-studio/studio-plugins
+  - m9-pro-workflow/ecosystem-tools
+  - m9-pro-workflow/ci
+  - m9-pro-workflow/deploy
+objectives:
+  - Build the Yard Zone toolbar plugin with one ChangeHistoryService undo step per action, and know how to extend it with a dockable inspector
+  - Share one pure-Luau data validator between the Studio plugin and CI so invalid designer edits fail immediately and never merge
+  - Use the Lune uploader to hash staged texture maps and track their upload ids in a local JSON manifest
+  - Enforce code-generation hygiene so generated manifests stay deterministic, frozen and verified by CI
+summary: "Build the Yard Zone Studio toolbar plugin with undo and export validation, trace a Lune texture uploader with content hashing, and practise deterministic Luau generation."
+milestone: m14-ship
+---
+
+<Narration>
+
+You've used Rojo to sync code into Studio and Wally to install libraries. This time, you'll look at tools the Beacon Yard team can own and change. The game already has one. Gen Assets reads your ids and fills them into model templates, so nobody has to edit the raw model files.
+
+Start in Studio with the Yard Zone plugin. Load Zones turns the shipped data into boxes in the viewport. Add Zone drops a new box where the camera is looking. Move and resize the boxes as you would any other part. Export Zones checks what you've drawn against the same content rules that run in CI. If the export passes, the plugin gives you JSON to paste into the zone data file. Each plugin edit has one undo recording.
+
+Then follow an asset from disk to Roblox. The Lune uploader hashes each staged texture map and compares it with the local upload manifest. A dry run tells you what it would send. An upload saves the returned id so the next run can skip unchanged files. The script prints the ids in order for you to copy into your local ids file.
+
+The lesson shows a dockable inspector separately. The challenge tests its validation and undo logic and a deterministic Luau manifest. You'll see where those fit when a team needs more than the Yard's toolbar and local upload records.
+
+</Narration>
+
+<Step id="why-build-tools" title="From using tools to building them">
+
+Open `scripts/gen-assets.mjs` in Beacon Yard at `m14-ship`. Rather than asking everyone to edit XML mesh files by hand, the repository stores ID-free templates under `assets/templates/` and generates `assets/roblox/` and `assets/materials/` from your `Ids.local.luau` map.
+
+<Source file="game/scripts/gen-assets.mjs" at="m14-ship" start="const missingMeshes =" end="written += 1;" />
+
+That 120-line script saves hours of copy-paste errors every time an asset changes. A team tool does not need to be huge; it just has to remove one repetitive, error-prone task that teammates hit every day.
+
+<Analogy id="tooling-assembly-jig" stage="introduce" />
+
+<Concept analogy="tooling-assembly-jig">
+
+Think of a carpenter's jig. Instead of measuring every cut by hand, the carpenter clamps a fence and a stop to the saw once, and every piece comes out the same size. A go/no-go gauge then checks each piece before it leaves the bench. In a game team, the plugin is the fence that makes designers' edits come out in the right shape, and the shared validator is the gauge that checks them in Studio and again in CI.
+
+</Concept>
+
+<Ask id="gen-assets-skip" kind="mcq" skills={["tooling", "beacon-yard"]} data={{
+  prompt: "In Beacon Yard's scripts/gen-assets.mjs, what happens to assets/roblox/Drone.rbxmx if one of its _MESH_ID placeholders is still 0 in Ids.local.luau?",
+  options: [
+    "The script removes any old generated file for Drone and skips writing it so the game falls back cleanly",
+    "The script writes a zero asset URL into the mesh file",
+    "The script uploads the mesh to Roblox automatically",
+    "The script exits with a fatal crash and stops generating all other models"
+  ],
+  answer: 0,
+  why: [
+    "When missingMeshes has entries, gen-assets.mjs deletes the stale output file, logs skip, and moves on to the next template.",
+    "It specifically avoids writing zeroed mesh IDs into generated models.",
+    "gen-assets.mjs only reads local IDs; uploading is the job of an Open Cloud CLI.",
+    "It skips that model and continues processing the remaining templates."
+  ],
+  hint: "Read the `if (missingMeshes.length > 0)` branch in the excerpt above.",
+  explain: "Cleaning up stale output when inputs are missing is good tool hygiene: teammates never accidentally ship half-generated files."
+}} />
+
+</Step>
+
+<Step id="designer-plugin-ux" title="The Yard Zone plugin designers use daily">
+
+Beacon Yard names places in the yard (Spawn, Beacon, Shop, Gate, Scrap field) with boxes in `src/shared/data/zones.json`. Each row is `{ id, label, center, size, landmark }`. Asking a designer to type centres and sizes into JSON invites mistakes, so at `m15-scale` the team ships a small toolbar plugin instead:
+
+<Source at="m15-scale" file="game/plugins/YardZone/init.server.luau" start='local toolbar = plugin:CreateToolbar("Beacon Yard")' end="exportButton.Click:Connect(export)" />
+
+- **Load zones** clears `Workspace.YardZones` and puts one transparent box per shipped zone in it. The box's name is the zone id; `Label` and `Landmark` are attributes.
+- **Add zone** drops a new 16 by 8 by 16 box where the camera is looking.
+- **Export zones** reads every box, snaps positions and sizes to half a stud, checks the rows, and only when they pass writes the JSON to `ServerStorage.YardZonesExport` and to Output.
+
+The designer moves and resizes boxes with Studio's own tools, so the plugin needs no UI of its own. `toolbar:CreateButton()` is all it takes<Cite id="rbx-plugin-api" />.
+
+### Optional extension: a dockable inspector
+
+When a team wants more per-zone data, for example a spawn cap and a coin multiplier, typing attributes into Properties invites typos (`SpwanCap`, `"1.5"` as a string instead of a number). The next step up is an inspector panel built on top of the toolbar plugin. It is not in the tag; the level 3 challenge practises its validation and undo logic.
+
+Add a toolbar button that opens a dock widget with `plugin:CreateDockWidgetPluginGuiAsync(pluginGuiId, DockWidgetPluginGuiInfo.new(...))` (which supersedes the older `CreateDockWidgetPluginGui`)<Cite id="rbx-plugin-api" /><Cite id="rbx-dock-widget-info" />.
+
+```luau
+local widgetInfo = DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Right,
+	false, -- initialEnabled
+	false, -- override saved restore state
+	320,   -- floating width
+	420,   -- floating height
+	240,   -- min width
+	260    -- min height
+)
+local widget = plugin:CreateDockWidgetPluginGuiAsync("BeaconYard_ZoneEditor", widgetInfo)
+widget.Title = "Yard Zone Editor"
+```
+
+Keep `pluginGuiId` (`"BeaconYard_ZoneEditor"`) constant across plugin updates so Studio remembers where each designer docked the panel<Cite id="rbx-plugin-api" />. Listen to `Selection.SelectionChanged` to load the selected zone box's attributes into the widget automatically.
+
+<Diagram id="shared-validator-flow" title="One validator for Studio and CI" desc="Two inputs on the left, the Yard Zone plugin's Export and the Lune data check in CI, both flow into one shared ZoneValidator module in the middle, which runs the ContentSchema zone rules and feeds valid zone data on the right." width={480} height={150} caption="The plugin and CI call the same ZoneValidator, which runs ContentSchema's zone rules.">
+<Node id="plugin" x={12} y={14} w={120} h={48} side="client" label="Yard Zone Plugin" sub="Export button" />
+<Node id="ci" x={12} y={88} w={120} h={48} side="shared" label="GitHub CI" sub="Lune check" />
+<Node id="val" x={182} y={48} w={125} h={54} side="data" label="ZoneValidator" sub="ContentSchema zones" />
+<Node id="out" x={356} y={48} w={112} h={54} side="server" label="Zone Data" sub="safe to ship" />
+<Edge from="plugin" to="val" side="client" />
+<Edge from="ci" to="val" side="shared" />
+<Edge from="val" to="out" side="data" label="valid" />
+</Diagram>
+
+<Ask id="stable-plugin-id" kind="mcq" skills={["plugins", "tooling"]} data={{
+  prompt: "Why should the first argument to plugin:CreateDockWidgetPluginGuiAsync(\"BeaconYard_ZoneEditor\", widgetInfo) stay the same across plugin versions instead of including a version number like v2?",
+  options: [
+    "Studio uses pluginGuiId to remember each designer's saved dock position and size; changing it resets their layout on every update",
+    "Studio refuses to open any widget whose id contains a digit",
+    "The id must match the place's UniverseId",
+    "Changing the id deletes all attributes in Workspace"
+  ],
+  answer: 0,
+  why: [
+    "The Plugin reference states pluginGuiId is a unique, consistent string used to store the widget's dock state.",
+    "Digits are allowed; the issue is breaking saved dock layout continuity.",
+    "pluginGuiId is an arbitrary unique string chosen by your plugin, not a universe ID.",
+    "Widget IDs affect only Studio's saved panel layout, not Workspace data."
+  ],
+  hint: "Check what the Plugin API uses pluginGuiId to save.",
+  explain: "A stable pluginGuiId keeps a designer's panel docked exactly where they left it after you roll out a plugin update."
+}} />
+
+</Step>
+
+<Step id="undo-and-safety" title="Undoable edits with ChangeHistoryService">
+
+A designer clicks **Load zones** by mistake and wipes the boxes they spent ten minutes arranging. They press **Ctrl+Z** (**Cmd+Z**). If the plugin changed the DataModel directly, nothing undoes, or worse, Studio undoes the last part move from five minutes ago.
+
+Every plugin edit to the DataModel must be wrapped in a <Term id="change-history-recording">ChangeHistory recording</Term> using `ChangeHistoryService:TryBeginRecording()` and `ChangeHistoryService:FinishRecording()`<Cite id="rbx-change-history-service" /><Cite id="rbx-plugins" />. Two edge cases from the Studio docs matter in real tools:
+
+1. **One active recording per plugin.** If `TryBeginRecording` returns `nil`, another recording is already open; abort instead of changing anything silently.
+2. **Always finish on error, and watch reloads.** Wrap the edit body in `pcall`. Commit with `Enum.FinishRecordingOperation.Commit` on success, or revert cleanly with `Enum.FinishRecordingOperation.Cancel` if anything throws. Reloading a plugin during debugging does not cancel an unfinished recording, so store the active recording identifier if needed and cancel it cleanly<Cite id="rbx-plugins" />.
+
+The tagged plugin puts every action through one helper. It returns a boolean and prints the error itself, so a caller only has to check the result:
+
+<Source at="m15-scale" file="game/plugins/YardZone/init.server.luau" start="local function recorded(" end="return ok" />
+
+Export uses that boolean. When the recording fails, it warns `[YardZone] Not exported: ServerStorage.YardZonesExport was not updated` and returns false, so the designer never pastes stale JSON. The cell below is the same pattern with a fake `ChangeHistoryService`:
+
+<Run id="recording-lifecycle-sim" expect={`good: ok=true log=begin:ApplyZone,finish:rec-1:Commit
+bad: ok=false log=begin:BadZone,finish:rec-1:Cancel
+busy: ok=false err=recording_busy`}>
+
+```luau
+type Chs = {
+	TryBeginRecording: (self: Chs, name: string) -> string?,
+	FinishRecording: (self: Chs, id: string, op: string) -> (),
+}
+
+local function withRecording(chs: Chs, name: string, fn: () -> ()): (boolean, string?)
+	local id = chs:TryBeginRecording(name)
+	if id == nil then
+		return false, "recording_busy"
+	end
+	local ok, err = pcall(fn)
+	if ok then
+		chs:FinishRecording(id, "Commit")
+		return true, nil
+	end
+	chs:FinishRecording(id, "Cancel")
+	return false, tostring(err)
+end
+
+local function makeChs(busy: boolean): (Chs, { string })
+	local log = {}
+	local chs = {} :: Chs
+	function chs:TryBeginRecording(name: string): string?
+		if busy then return nil end
+		table.insert(log, "begin:" .. name)
+		return "rec-1"
+	end
+	function chs:FinishRecording(id: string, op: string)
+		table.insert(log, "finish:" .. id .. ":" .. op)
+	end
+	return chs, log
+end
+
+local c1, l1 = makeChs(false)
+local ok1 = withRecording(c1, "ApplyZone", function() end)
+print("good: ok=" .. tostring(ok1) .. " log=" .. table.concat(l1, ","))
+
+local c2, l2 = makeChs(false)
+local ok2 = withRecording(c2, "BadZone", function() error("invalid part") end)
+print("bad: ok=" .. tostring(ok2) .. " log=" .. table.concat(l2, ","))
+
+local c3 = makeChs(true)
+local ok3, err3 = withRecording(c3, "ApplyZone", function() end)
+print("busy: ok=" .. tostring(ok3) .. " err=" .. tostring(err3))
+```
+
+</Run>
+
+<Ask id="recording-error-predict" kind="predict" skills={["plugins", "tooling"]} data={{
+  prompt: "Suppose a plugin calls TryBeginRecording(\"ApplyZone\"), changes two attributes, and then throws an error BEFORE calling FinishRecording (with no pcall wrapper). What happens the next time the designer clicks the same button?",
+  code: "local id = ChangeHistoryService:TryBeginRecording(\"ApplyZone\")\n-- error thrown before FinishRecording!\n-- next click:\nlocal id2 = ChangeHistoryService:TryBeginRecording(\"ApplyZone\")\nprint(id2)",
+  options: [
+    "id2 is nil, because the plugin's first recording was never finished and only one recording per plugin can be active at a time",
+    "Studio automatically commits the half-finished edit and returns a new id",
+    "Studio restarts the plugin cleanly",
+    "ChangeHistoryService deletes the selected part"
+  ],
+  answer: 0,
+  why: [
+    "ChangeHistoryService allows only one active recording per plugin; an unfinished recording makes later TryBeginRecording calls return nil until cancelled or finished.",
+    "Studio never guesses whether a half-written change after an error should be committed.",
+    "Throwing inside a button click callback does not reload the plugin or clear its active recording.",
+    "An error leaves the partial changes dangling in an open recording rather than deleting instances."
+  ],
+  hint: "How many recordings can one plugin keep open at once?",
+  explain: "Always wrap the edit body in pcall and call FinishRecording(id, Enum.FinishRecordingOperation.Cancel) on error so partial writes revert and the recording slot frees up."
+}} />
+
+</Step>
+
+<Step id="shared-validation" title="One validator in the plugin and in CI">
+
+If the plugin validates zones with one set of rules and CI validates them with another, the two drift apart within a month. Beacon Yard keeps the rules in one pure-Luau place. `ZoneExport.check` calls `ZoneValidator.validateZones`, which runs `ContentSchema`'s zone rules: every row has a non-empty id that is unique in the file, a `Yard` row exists, every size is above 0, and every zone sits inside the Yard. `lune run scripts/check-data` runs the same schema in CI before a pull request can merge.
+
+Here is the last rule with a bug in it. It checks only each zone's centre, so a big box near the edge slips through. Fix `inside` so all four tests pass:
+
+<Run id="yard-contain-fix">
+
+```luau
+-- The Yard row from zones.json: every other zone must fit inside it.
+local yard = { center = { 0, 6, 0 }, size = { 96, 12, 96 } }
+
+local function inside(zone)
+	-- Bug: only the centre is checked, not how far the box reaches.
+	for axis = 1, 3 do
+		if math.abs(zone.center[axis] - yard.center[axis]) > yard.size[axis] / 2 then
+			return false
+		end
+	end
+	return true
+end
+
+print(inside({ center = { 44, 4, 0 }, size = { 16, 8, 16 } }))
+```
+
+```luau tests
+assert(inside({ center = { -30, 4, 0 }, size = { 16, 8, 16 } }), "Spawn fits inside the Yard")
+assert(inside({ center = { 0, 4, 40 }, size = { 24, 8, 8 } }), "Gate touches the Yard's edge and still fits")
+assert(not inside({ center = { 44, 4, 0 }, size = { 16, 8, 16 } }), "a box centred at x = 44 reaches x = 52, past the Yard's edge at 48")
+assert(not inside({ center = { 0, 4, 0 }, size = { 16, 20, 16 } }), "a box 20 studs tall pokes out of a 12-stud Yard")
+```
+
+</Run>
+
+<Challenge id="tooling-yard-contain" level={1} runId="yard-contain-fix" start="m14-ship" criteria={[
+  "inside adds half the zone's size to the distance from the Yard's centre on every axis",
+  "A zone exactly on the Yard's edge still fits",
+  "All four assertions in yard-contain-fix pass"
+]} hints={[
+  "A box reaches size / 2 past its centre in both directions.",
+  "Compare math.abs(zone.center[axis] - yard.center[axis]) + zone.size[axis] / 2 with yard.size[axis] / 2."
+]} solution={`-- The Yard row from zones.json: every other zone must fit inside it.
+local yard = { center = { 0, 6, 0 }, size = { 96, 12, 96 } }
+
+local function inside(zone)
+	for axis = 1, 3 do
+		local reach = math.abs(zone.center[axis] - yard.center[axis]) + zone.size[axis] / 2
+		if reach > yard.size[axis] / 2 + 1e-6 then
+			return false
+		end
+	end
+	return true
+end
+
+print(inside({ center = { 44, 4, 0 }, size = { 16, 8, 16 } }))`}>
+
+Fix `inside` in the `yard-contain-fix` cell. `ContentSchema` adds the same tiny tolerance, `1e-6`, so a box that sits exactly on the edge is not refused by rounding.
+
+</Challenge>
+
+The inspector extension needs more rules, because it adds fields. This is the validator the level 3 challenge asks for, run on a good and a bad zone:
+
+<Run id="zone-validator-cell" expect={`valid: ok=true errors=0
+bad: ok=false errors=4`}>
+
+```luau
+type Zone = { id: string, displayName: string, spawnCap: number, coinMultiplier: number }
+
+local function validateZones(zones: { Zone }): (boolean, { string })
+	local errors: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for i, z in zones do
+		if string.match(z.id, "^[a-z0-9-]+$") == nil or seen[z.id] then
+			table.insert(errors, "zone[" .. i .. "] bad or duplicate id")
+		else
+			seen[z.id] = true
+		end
+		if #z.displayName == 0 then
+			table.insert(errors, "zone[" .. i .. "] empty displayName")
+		end
+		if z.spawnCap ~= math.floor(z.spawnCap) or z.spawnCap < 1 or z.spawnCap > 20 then
+			table.insert(errors, "zone[" .. i .. "] spawnCap out of range")
+		end
+		if z.coinMultiplier < 0.5 or z.coinMultiplier > 5.0 then
+			table.insert(errors, "zone[" .. i .. "] coinMultiplier out of range")
+		end
+	end
+	return #errors == 0, errors
+end
+
+local ok1, e1 = validateZones({
+	{ id = "north-dock", displayName = "North Dock", spawnCap = 6, coinMultiplier = 1.0 },
+})
+print("valid: ok=" .. tostring(ok1) .. " errors=" .. tostring(#e1))
+
+local ok2, e2 = validateZones({
+	{ id = "North Dock", displayName = "", spawnCap = 0, coinMultiplier = 9.0 },
+})
+print("bad: ok=" .. tostring(ok2) .. " errors=" .. tostring(#e2))
+```
+
+</Run>
+
+<Analogy id="tooling-assembly-jig" stage="use" />
+
+The toolbar is the fence: every box it adds or loads comes out with a name, a `Label` and a `Landmark` attribute, in one undo step. Export is the gauge: nothing reaches `zones.json` until the rows pass, and CI runs the same gauge again.
+
+<Analogy id="tooling-assembly-jig" stage="break" />
+
+The jig stops empty or duplicate ids, missing sizes and boxes outside the Yard at edit time. It cannot judge whether the Scrap field is a fun place to fight or whether the Beacon is easy to spot from spawn. Tools enforce structure; playtesting evaluates design.
+
+<Ask id="jig-breaks" kind="mcq" skills={["tooling", "game-design"]} data={{
+  prompt: "A designer adds a zone EastAlley with Add zone, drags it into place and clicks Export zones. The plugin and CI's data check both pass. What can the validator NOT guarantee?",
+  options: [
+    "That the zone's layout has good sightlines and fair enemy pacing during a real drill",
+    "That no other zone in zones.json uses the id EastAlley",
+    "That the EastAlley box sits inside the Yard box",
+    "That every side of the box is longer than 0 studs"
+  ],
+  answer: 0,
+  why: [
+    "A schema checks names, sizes and containment, never whether the space feels fun or readable in play.",
+    "ContentSchema requires every id to be unique in its file.",
+    "The zones rule reports any zone that reaches outside the Yard.",
+    "The size field is marked positive, so every component must be above 0."
+  ],
+  hint: "What does a carpenter's jig check versus what only the craftsperson can judge?",
+  explain: "Validators prevent broken schemas and runtime crashes, freeing playtests to judge layout flow and balance."
+}} />
+
+</Step>
+
+<Step id="lune-asset-cli" title="Lune CLI: upload assets and generate a manifest">
+
+Beacon Yard's `scripts/publish-place.mjs` already uploads built places with Open Cloud. You can use the same Open Cloud **Assets API** (`POST https://apis.roblox.com/assets/v1/assets`) from Lune. At `m15-scale`, `scripts/lune/upload-assets.luau` uploads staged texture maps and tracks ids in an <Term id="asset-manifest">asset manifest</Term><Cite id="rbx-cloud-assets" /><Cite id="et-lune-docs" />.
+
+Key documented rules from the Open Cloud Assets usage guide (note the API contains beta endpoints)<Cite id="rbx-cloud-assets" />:
+
+- **One asset per call, up to 20 MB**, sent as `multipart/form-data` with a JSON `request` field and `fileContent`.
+- **Upload textures as `Image`**, not `Decal`, so the returned asset ID works directly in texture properties.
+- **Audio limits:** up to 7 minutes, capped at 100 uploads per month if ID-verified (10 per month if not). Audio and images cannot be updated in place; every upload creates a new asset.
+- **Async operations:** `POST` returns `{ "path": "operations/<id>" }`; poll `GET https://apis.roblox.com/assets/v1/operations/<id>` until `"done": true` to read the new `assetId`.
+
+Uploading an unchanged file can create a duplicate asset. The script checks the local hash before sending any staged texture map.
+
+The uploader compares SHA-256 hashes against the git-ignored `assets/upload-manifest.json`. A dry run prints the plan without uploading or writing the manifest. After each upload the script saves its id and hash immediately, then prints sorted entries for `src/shared/Ids.local.luau`. Run `node scripts/gen-assets.mjs` to build the models from those ids.
+
+<Shot id="yard-zone-plugin" src="/media/team-tooling/yard-zone-plugin.webp" app="studio" hotspots="/media/team-tooling/yard-zone-plugin.hotspots.json" alt="Roblox Studio showing the Yard Zone toolbar, zone boxes in the viewport and the validated JSON in Output." />
+
+<Ask id="hash-skip-reason" kind="mcq" skills={["tooling", "open-cloud"]} data={{
+  prompt: "Why does scripts/lune/upload-assets.luau store each staged texture map's hash in assets/upload-manifest.json and skip uploading files whose hash has not changed?",
+  options: [
+    "Every Image upload creates a new asset and goes through moderation again, so hashing skips files that have not changed",
+    "The Open Cloud Assets API rejects any run that uploads fewer than ten files",
+    "Roblox deletes old assets automatically after 24 hours unless re-hashed",
+    "Lune cannot read binary files more than once"
+  ],
+  answer: 0,
+  why: [
+    "The uploader sends texture maps as Images. Each POST makes a fresh asset id and another moderation pass, so skipping unchanged files keeps ids stable and the manifest clean. Audio has the same rule, plus a monthly upload cap.",
+    "You can upload a single changed file per run.",
+    "Uploaded assets persist; re-uploading creates unnecessary duplicates.",
+    "Lune reads files as many times as needed; hashing is about skipping redundant network uploads."
+  ],
+  hint: "Check what the Assets guide says happens to an image that is uploaded again.",
+  explain: "Content hashing makes the upload CLI idempotent: running it twice in a row uploads zero files on the second run."
+}} />
+
+</Step>
+
+<Step id="codegen-and-choices" title="Code-generation hygiene and choosing your stack">
+
+The challenge practises generating a Luau manifest. The tagged uploader keeps local JSON and prints ids for manual entry. Use the following practices when a project chooses to generate and track a Luau module.
+
+1. **Mark it generated.** Start every file with `--!strict` and `-- DO NOT EDIT: generated by the manifest tool`.
+2. **Sort keys deterministically.** Luau dictionary iteration order is not alphabetical. Sort keys before writing so adding one sound produces a one-line Git diff, not a scrambled file.
+3. **Freeze and verify in CI.** Wrap the returned table in `table.freeze(...)` so runtime scripts cannot mutate IDs by mistake, and run a CI check confirming the generated file matches the manifest on disk.
+
+<Alternatives title="Choosing your internal tooling runtime" items={[
+  { name: "Roblox Studio plugin (Luau)", what: "Runs inside Studio with Selection, DockWidgetPluginGui and ChangeHistoryService.", when: "Visual level editors, attribute inspectors, validators designers run while editing the 3D viewport.", tradeoffs: "Cannot run headless on Linux CI; must guard recordings carefully.", link: "https://create.roblox.com/docs/studio/plugins" },
+  { name: "Lune CLI (Luau)", what: "Standalone Luau runtime (lune-org/lune, MPL-2.0, active) with built-in net, fs, serde and Roblox file libraries.", when: "Sharing the exact same Luau validators between Studio and CI, asset uploaders, Open Cloud ops tools.", tradeoffs: "Small binary teammates install via Rokit.", link: "https://github.com/lune-org/lune" },
+  { name: "Node.js scripts (like gen-assets.mjs)", what: "JavaScript/TypeScript CLI scripts using built-in fetch and fs.", when: "Teams already running Node in CI (like Beacon Yard's check-ids.mjs and publish-place.mjs).", tradeoffs: "Cannot directly require Luau game modules without duplicating validation logic." },
+  { name: "darklua / code generators", what: "AST transformer (seaofvoices/darklua, MIT, active) or custom schema-to-Luau scripts.", when: "Generating typed registries, asset manifests or build-time transforms deterministically.", tradeoffs: "Adds a build step; always check generated outputs or verify them in CI.", link: "https://github.com/seaofvoices/darklua" }
+]} />
+
+<Pro>
+
+Internal tools fail when only the author knows how to run them. Publish team plugins through your Roblox group so updates roll out automatically, keep every CLI behind a single `--dry-run` flag so anyone can preview what would upload or change before touching Roblox, and put the tool's own validator under automated tests just like gameplay code.
+
+</Pro>
+
+<Ask id="sorted-manifest-why" kind="mcq" skills={["tooling", "git"]} data={{
+  prompt: "Why does the challenge's renderManifestLuau sort keys alphabetically before rendering the manifest?",
+  options: [
+    "Luau table iteration order is unspecified; sorting produces deterministic output so Git diffs stay clean and CI drift checks pass reliably",
+    "Roblox refuses to require a ModuleScript whose keys are not alphabetical",
+    "table.freeze only accepts alphabetically sorted keys",
+    "Sorting makes asset IDs load faster on mobile devices"
+  ],
+  answer: 0,
+  why: [
+    "Without sorting, two runs on identical input can reorder lines, causing noisy Git conflicts and failing CI diff checks.",
+    "Luau requires unsorted tables without any issue.",
+    "table.freeze works on any table regardless of key order.",
+    "Dictionary lookup speed in Luau is hash-based and unaffected by source line order."
+  ],
+  hint: "Think about what `git diff` looks like when two engineers run the generator on different machines.",
+  explain: "Deterministic sorted output turns code generation into a clean, repeatable CI-checkable step."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: ship the Yard Zone plugin and asset CLI">
+
+In the tagged build, the plugin has a toolbar for loading, adding and exporting zone boxes. The inspector logic is practised separately in `challenges/work/team_tooling.luau`.
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["plugin.project.json", "plugins/YardZone/init.server.luau", "src/shared/ZoneExport.luau", "src/shared/ZoneValidator.luau", "src/shared/data/zones.json", "scripts/lune/upload-assets.luau", ".gitignore", ".github/workflows/ci.yml"]}>
+
+<Do expect="The Yard Zone toolbar loads and adds boxes under Workspace.YardZones, and Ctrl+Z undoes a toolbar change.">
+
+Build it with `rojo build plugin.project.json -o YardZone.rbxmx` and copy the model into Studio's local Plugins folder. Edit box position and size in the viewport. Name each box with its zone id and use the `Label` and `Landmark` attributes. Run every action through `recorded()`, which returns a boolean and prints the error itself.
+
+</Do>
+
+<Do expect="Export zones validates every box and writes JSON to Output and ServerStorage.YardZonesExport.">
+
+Call `ZoneExport.rows` and `ZoneExport.check` before exporting. The check uses `ContentSchema`, the same schema CI uses. When the write's recording fails, warn that `ServerStorage.YardZonesExport` was not updated and return false. Paste the valid JSON into `src/shared/data/zones.json` and run `lune run scripts/check-data`.
+
+</Do>
+
+<Do expect="Dry run lists new or changed texture maps without uploading them or writing the manifest.">
+
+Run `lune run scripts/lune/upload-assets -- --dry-run` from the game root. The script checks the 20 MB cap and compares hashes to the local `assets/upload-manifest.json`. After an actual upload it saves each returned id and prints sorted entries for `Ids.local.luau`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="team-tooling-plugin-spec" level={2} start="m14-ship" criteria={[
+  "Load zones shows the six shipped zones as boxes in Workspace.YardZones, with Beacon and Shop in the landmark colour",
+  "Add zone, then a drag that leaves part of the new box outside the Yard: Export zones refuses, names the zone and says it reaches outside the Yard, and ServerStorage.YardZonesExport is unchanged",
+  "After moving the box back inside, Export zones prints the JSON and writes YardZonesExport, and lune run scripts/check-data passes with it pasted into zones.json",
+  "One Ctrl+Z undoes each toolbar action on its own: an Add removes just that box, a Load brings back the boxes it cleared"
+]} hints={[
+  "Build the plugin from your copy with rojo build plugin.project.json -o YardZone.rbxmx and put the file in Studio's Plugins folder.",
+  "The Yard box is 96 by 12 by 96 studs around (0, 6, 0), so a box centred at x = 44 that is 16 studs wide already reaches past the edge.",
+  "Your own drag is an undo step too. Undo it first, then the Ctrl+Z after it undoes the plugin's action."
+]}>
+
+Test the Yard Zone plugin from your copy of the build-along in Studio, and write down what you saw in `docs/plugin-qa.md`. This is a self-check; no automated test grades it.
+
+</Challenge>
+
+<Challenge id="team-tooling-pipeline" level={3} start="m14-ship" test="team-tooling" criteria={[
+  "For the inspector extension, validateZones enforces unique lowercase-kebab-case id, non-empty displayName, integer spawnCap 1..20, finite coinMultiplier 0.5..5.0 and positive sizeX/sizeZ",
+  "withRecording returns false, 'recording_busy' when TryBeginRecording returns nil, commits on success and cancels on error via pcall",
+  "planUploads rejects bytes <= 0 or > 20 MB into errors, skips unchanged hashes, queues new or changed files into upload, and sorts all three lists",
+  "renderManifestLuau starts with --!strict, includes a DO NOT EDIT header, sorts keys alphabetically and wraps the table in table.freeze",
+  "challenges/team-tooling.luau prints TEST PASS for all 10 checks"
+]} hints={[
+  "Reject leading hyphens, trailing hyphens and '--' in your kebab-case check before matching '^[a-z0-9-]+$'.",
+  "Remember pcall returns (ok, err); call chs:FinishRecording(id, 'Cancel') before returning false, tostring(err).",
+  "Collect keys into an array, call table.sort(keys), and build output lines with string.format('\\t%s = %d,', key, entry.assetId)."
+]}>
+
+Complete `challenges/work/team_tooling.luau` so the shared zone validator, recording guard, upload planner and manifest renderer pass every check. Run `game.ServerScriptService.RunGameTests:Invoke("team-tooling", "team-tooling-pipeline")` in Studio (or test in the pure Luau runner). Written solution: `challenges/solutions/team-tooling.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="tooling-assembly-jig" stage="retire" />
+
+<Recap points={[
+  "The Yard Zone toolbar plugin loads, adds and exports zone boxes; extend it with a dockable inspector built with CreateDockWidgetPluginGuiAsync and a stable pluginGuiId.",
+  "Wrap every plugin DataModel edit in ChangeHistoryService TryBeginRecording and FinishRecording inside pcall, committing on success and cancelling on error so Ctrl+Z never breaks.",
+  "Share one pure-Luau validator between the Studio plugin and CI (ZoneValidator over ContentSchema) so invalid data fails at edit time and cannot merge.",
+  "The Lune uploader hashes texture maps, keeps upload records in git-ignored JSON and prints sorted id assignments. The challenge practises rendering a frozen Luau manifest."
+]} analogies={["tooling-assembly-jig"]} review={["gen-assets-skip", "stable-plugin-id", "recording-error-predict", "hash-skip-reason"]} next="m14-design-craft/pillars-and-loops" />
+
+</Step>

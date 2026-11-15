@@ -1,0 +1,60 @@
+{
+  "glossary": [
+    {
+      "id": "change-history-recording",
+      "term": "ChangeHistory recording",
+      "short": "A transaction started by a Studio plugin so all of its edits undo and redo as a single Ctrl+Z step.",
+      "thinkOfItAs": "A camera roll that groups fifty tiny brush strokes into one undoable snapshot.",
+      "body": "Plugins call ChangeHistoryService:TryBeginRecording before mutating the DataModel and FinishRecording with Commit on success or Cancel on error. Only one recording per plugin can run at a time, and reloading a plugin does not cancel an unfinished recording.",
+      "related": ["instance", "tag", "attribute"],
+      "docs": "https://create.roblox.com/docs/reference/engine/classes/ChangeHistoryService"
+    },
+    {
+      "id": "asset-manifest",
+      "term": "Asset manifest",
+      "short": "A generated file mapping logical asset names and file hashes to their uploaded Roblox asset IDs.",
+      "thinkOfItAs": "A parts catalogue that links every drawing number on disk to its warehouse barcode.",
+      "body": "The Beacon Yard uploader hashes staged texture maps, uses the Open Cloud Assets API for new or changed files, and records the ids and hashes in git-ignored JSON. It prints sorted assignments for Ids.local.luau.",
+      "related": ["open-cloud", "lune", "ci"],
+      "docs": "https://create.roblox.com/docs/cloud/guides/usage-assets"
+    }
+  ],
+  "analogies": [
+    {
+      "id": "tooling-assembly-jig",
+      "concept": "Custom Studio plugins and CLIs",
+      "says": "A carpenter's jig that cuts every piece to the same spec",
+      "side": "data",
+      "maps": [
+        { "analogy": "The jig fence", "real": "A Studio plugin that loads, adds and exports zone boxes, one Undo step per action" },
+        { "analogy": "The go/no-go gauge", "real": "One shared validator run inside the plugin and again in CI" },
+        { "analogy": "The batch stamper", "real": "A Lune CLI that uploads changed texture maps and tracks their ids and hashes" }
+      ],
+      "breaksWhen": "A jig cuts bad lumber to exact dimensions: valid zone numbers and clean IDs still produce a dull level if the layout itself is not fun",
+      "trueModel": "Internal plugins, validators and code generators remove manual repetition and catch schema mistakes at edit time, while designers still decide layout, pacing and feel."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-change-history-service",
+      "title": "ChangeHistoryService",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/ChangeHistoryService",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-plugin-api",
+      "title": "Plugin",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/classes/Plugin",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-dock-widget-info",
+      "title": "DockWidgetPluginGuiInfo",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/reference/engine/datatypes/DockWidgetPluginGuiInfo",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

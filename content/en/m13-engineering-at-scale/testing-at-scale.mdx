@@ -1,0 +1,454 @@
+---
+title: "Testing at scale: cloud CI, bots and soak tests"
+module: m13-engineering-at-scale
+order: 10
+kind: project
+minutes: 65
+prereqs:
+  - m9-pro-workflow/ci
+  - m9-pro-workflow/deploy
+  - m10-testing-performance/unit-tests
+  - m10-testing-performance/automated-tests
+  - m10-testing-performance/performance
+objectives:
+  - Run automated Luau tests against a built staging place from GitHub Actions using Open Cloud Luau Execution
+  - Build a frozen migration fixture corpus and contract tests that prove every historical save shape upgrades cleanly and idempotently
+  - Test two-server session handoffs, DataStore failure injection and multi-client storms with StudioTestService and synthetic bots
+  - Write a soak gate's rules (warm-up exclusion, memory growth, p95 frame time) as a pure function, plus a disciplined flaky-test quarantine policy
+summary: "Close the biggest gap in most Roblox CI pipelines: execute real Roblox tests in CI via Open Cloud Luau Execution, maintain a migration fixture corpus, simulate two-server locks and bots, and write the rules a nightly soak gate would apply."
+milestone: m14-ship
+---
+
+<Narration>
+
+Look closely at Beacon Yard's GitHub Actions workflow at m14-ship. It formats every file with StyLua, lints with Selene, type-checks with luau-lsp, checks asset IDs, and builds two place files with Rojo: the game place and the unit-test place. Then the job ends without ever running a single line of Luau inside Roblox.
+
+A green build that never runs your tests only proves your code compiles. In this lesson you close that gap. First, you extend CI to publish a staging test place and execute your test modules through Open Cloud Luau Execution, parsing the log output strictly so truncated or empty runs never show green.
+
+Second, you add fixtures for four historical save shapes, so the tests can check that loading a record preserves its fields and that loading it twice gives the same result. Then you use a small simulation to reason about two servers fighting over one profile lock. The tagged smoke test cycles two hundred synthetic player keys through a cleanup scope. For heap growth and frame time under a real join and leave storm, collect those measurements in a separate Studio test.
+
+Finally, you write the soak gate's rules as a pure function, one that skips warm-up allocations and fails when heap memory trends upward or ninety-fifth percentile tick time crosses budget, and see where a nightly run would call it. A quarantine rule makes sure flaky tests get fixed instead of ignored.
+
+</Narration>
+
+<Step id="blind-ci" title="What Beacon Yard's CI skips today">
+
+Open `.github/workflows/ci.yml` at `m14-ship`. The `build` job builds both `default.project.json` and `test.project.json`, then uploads `beacon-yard.rbxlx`. Notice what never runs: `beacon-yard-tests.rbxlx` is built and immediately discarded.
+
+<Source file="game/.github/workflows/ci.yml" at="m14-ship" start="      - name: rojo build" end="          path: build/beacon-yard.rbxlx" />
+
+Static checks catch syntax errors, bad types and lint issues in seconds. They cannot catch a broken `DataMigration` formula, a `ReceiptRules` edge case, or a runtime error when `ServerScriptService` modules require each other inside Roblox.
+
+<Analogy id="testing-crash-dummy" stage="introduce" />
+
+<Concept analogy="testing-crash-dummy">
+
+Think of an aircraft before its first flight. It goes through a wind tunnel, a crash-test sled carries dummies through every impact the team can think of, and strain gauges record how the frame bends over hours of stress. None of that is the flight, but each test catches a failure before a passenger would. Here the wind tunnel is Luau Execution running the built place, the dummies are bots and simulated players, and the strain gauges are the soak test's memory and frame-time numbers.
+
+</Concept>
+
+<Ask id="ci-gap" kind="mcq" skills={["ci", "testing", "beacon-yard"]} data={{
+  prompt: "In Beacon Yard's .github/workflows/ci.yml at m14-ship, what happens to build/beacon-yard-tests.rbxlx after rojo build creates it?",
+  options: [
+    "Nothing; CI builds the test place to prove Rojo succeeds, but never executes the Jest specs inside Roblox",
+    "CI launches Roblox Studio headless and runs every Jest spec automatically",
+    "CI uploads it to the production experience and runs RunGameTests",
+    "CI converts every .spec.luau file into JavaScript and runs it in Node"
+  ],
+  answer: 0,
+  why: [
+    "The build job runs rojo build test.project.json and stops there; executing unit/run.server.luau still requires a manual Studio command-bar run at m14-ship.",
+    "GitHub-hosted Ubuntu runners cannot launch Roblox Studio.",
+    "ci.yml never publishes to production or calls Open Cloud.",
+    "Jest-Lua specs run in Luau, not Node."
+  ],
+  hint: "Read the last six lines of the build job excerpt above.",
+  explain: "At m14-ship, CI checks formatting, lint, types and Rojo assembly, but no automated job executes the Luau test suite on Roblox yet."
+}} />
+
+</Step>
+
+<Step id="cloud-ci-execution" title="Running Roblox tests in CI with Luau Execution">
+
+In <XRef to="m9-pro-workflow/deploy" />, you ran a four-check `tasks/smoke.luau` script against a published staging version using Open Cloud Luau Execution (`universe.place.luau-execution-session:write`)<Cite id="rbx-luau-execution" />. At `m15-scale`, the `luau-execution` job targets a dedicated **CI test experience** on pushes and same-repository pull requests when the test credentials are configured.
+
+<Diagram id="cloud-ci-pipeline" title="Cloud CI test pipeline" desc="Four boxes in sequence: Static Checks, Publish CI Place, Luau Execution Task, and Log Verdict Parser leading to Merge Gate." width={480} height={120} caption="Run cheap static checks first, then publish and execute the built place in Open Cloud.">
+<Node id="static" x={8} y={30} w={95} h={58} side="shared" label="Static CI" sub="lint + types" />
+<Node id="pub" x={128} y={30} w={98} h={58} side="data" label="Publish CI" sub="test place" />
+<Node id="exec" x={252} y={30} w={102} h={58} side="server" label="Luau Exec" sub="run tests" />
+<Node id="parse" x={380} y={30} w={92} h={58} side="server" label="Log Gate" sub="PASS + DONE" />
+<Edge from="static" to="pub" side="shared" />
+<Edge from="pub" to="exec" side="data" />
+<Edge from="exec" to="parse" side="server" />
+</Diagram>
+
+Two critical details make cloud CI safe and reliable:
+
+1. **Protect your Open Cloud secret on pull requests.** Never expose `TEST_ROBLOX_API_KEY`, an Open Cloud key for a test experience only, to untrusted fork pull requests (`pull_request_target` with checkout is a classic secret leak)<Cite id="dp-gh-secrets" />. Static and Lune checks run without the cloud credentials. The tagged cloud job only runs on pushes and same-repository pull requests.
+2. **Parse the log strictly.** A Luau Execution task ends in state `COMPLETE` whenever the script finishes without throwing, even if it printed `TEST FAIL` or zero tests ran. The tagged runner requires `COMPLETE`, a configured completion marker and no configured failure marker. Jest uses `UNIT SUITE DONE` and `UNIT SUITE FAILED`. Smoke uses `SMOKE DONE` and `SMOKE FAILED`. The challenge later in this lesson uses a stricter rule with its own `TEST SUITE DONE` marker and a positive pass count.
+
+Be clear about which job actually gates a merge at `m15-scale`. The first tier is the `specs` job: it runs every Jest spec in Lune, with a small Jest shim, on every push, along with the boot check and the smoke script. The cloud job is the second tier. The tag's own `tasks/run-specs.luau` says it is not verified yet whether Jest-Lua can load modules inside a Luau Execution task, so treat the cloud result as advisory until it has passed once.
+
+<Source at="m15-scale" file="game/.github/workflows/ci.yml" start="  specs:" end="run: lune run scripts/lune/smoke" />
+
+Also check your Jest package choice: Beacon Yard currently pins `jsdotlua/jest@3.10.0` (MIT, last release December 2024)<Cite id="gh-jest-lua" />. Roblox's own `Roblox/jest-roblox` repo (MIT, active) now publishes directly to Wally as `roblox/jest@3.21.0` and `roblox/jest-globals@3.21.0`<Cite id="gh-jest-roblox" />. Keep in mind that `Jest.runCLI` relies on `debug.loadmodule` (documented for Edit mode in `unit/run.server.luau`) and Luau Execution does not start normal game scripts or physics. The tagged `tasks/run-specs.luau` calls `Jest.runCLI` on the test place's specs. `tasks/smoke.luau` checks module contracts directly. Keep `RunGameTests` for Studio Play sessions.
+
+<Ask id="cloud-log-gate" kind="mcq" skills={["ci", "testing"]} data={{
+  prompt: "A Luau Execution task finishes with state COMPLETE and logs: [\"Booting\", \"TEST PASS migration_v1\"]. It crashes silently before printing TEST SUITE DONE. What must your CI gate return?",
+  options: [
+    "Fail, because the TEST SUITE DONE sentinel is missing so the run was truncated",
+    "Pass, because state is COMPLETE and there are zero TEST FAIL lines",
+    "Pass, because at least one TEST PASS line appeared",
+    "Retry forever until TEST SUITE DONE appears"
+  ],
+  answer: 0,
+  why: [
+    "A truncated test run can skip every failing check after line 2; requiring the completion sentinel guarantees the whole suite ran.",
+    "State COMPLETE only means the Lua chunk returned without an uncaught error, not that every test finished.",
+    "One passing check does not cover the remaining unexecuted checks.",
+    "Infinite retries hide real timeouts or script crashes and burn CI minutes."
+  ],
+  hint: "How do you distinguish a finished suite from one that stopped halfway?",
+  explain: "Require all three conditions together: TEST SUITE DONE present, zero TEST FAIL lines, and at least one TEST PASS line."
+}} />
+
+</Step>
+
+<Step id="migration-corpus" title="A migration fixture corpus and data contracts">
+
+Look at `unit/specs/DataMigration.spec.luau` at `m14-ship`: five unit tests cover `DataMigration.apply` for `BeaconYard_v1`. That is a strong start, yet once a game ships ten updates over two years, engineers forget what version 2 or version 4 profiles actually looked like on disk.
+
+<Source file="game/src/server/DataMigration.luau" at="m14-ship" start="function DataMigration.apply(" end="return true" />
+
+Studios solve this with a **<Term id="migration-corpus">migration corpus</Term>**: a folder of immutable fixture records, one for every schema version ever written to production plus known corrupt shapes (empty `nil`, `NaN` coins, negative numbers, string booleans, missing arrays, extra fields from a rolled-back future version)<Cite id="rbx-data-store-best" />. Never edit an old fixture once it has shipped; only add new ones.
+
+Every CI run checks two contracts on every fixture:
+
+- **No silent loss:** expected coins and unlocked items survive the upgrade intact.
+- **Idempotence:** running `migrate(migrate(raw))` produces the exact same output as `migrate(raw)`, so a retry after a network blip never grants a bonus twice.
+
+<Run id="migration-corpus-check" expect={`v0_nil: ok coins=0
+v1_legacy: ok coins=120
+v2_partial: ok coins=45
+v3_corrupt: ok coins=0
+corpus: 4 passed, 0 failed`}>
+
+```luau
+type Profile = { version: number, coins: number, speedOwned: boolean }
+
+local function migrate(raw: unknown): Profile
+	if typeof(raw) ~= "table" then
+		return { version = 3, coins = 0, speedOwned = false }
+	end
+	local t = raw :: { [string]: unknown }
+	local coins = 0
+	if typeof(t.coins) == "number" and t.coins == t.coins and t.coins >= 0 and t.coins < math.huge then
+		coins = math.floor(t.coins)
+	end
+	return { version = 3, coins = coins, speedOwned = t.speedOwned == true }
+end
+
+local fixtures = {
+	{ name = "v0_nil", raw = nil, wantCoins = 0 },
+	{ name = "v1_legacy", raw = { coins = 120.7, speedOwned = true }, wantCoins = 120 },
+	{ name = "v2_partial", raw = { version = 2, coins = 45 }, wantCoins = 45 },
+	{ name = "v3_corrupt", raw = { coins = 0 / 0, speedOwned = "yes" }, wantCoins = 0 },
+}
+
+local passed, failed = 0, 0
+for _, f in fixtures do
+	local first = migrate(f.raw)
+	local second = migrate(first)
+	local ok = first.coins == f.wantCoins
+		and second.coins == first.coins
+		and second.speedOwned == first.speedOwned
+		and second.version == first.version
+	if ok then passed += 1 else failed += 1 end
+	print(string.format("%s: %s coins=%d", f.name, if ok then "ok" else "FAIL", first.coins))
+end
+print(string.format("corpus: %d passed, %d failed", passed, failed))
+```
+
+</Run>
+
+<Ask id="idempotent-migration" kind="mcq" skills={["testing", "datastores"]} data={{
+  prompt: "A v4 migration gives returning v3 players a one-time 50-coin thank-you bonus, but forgets to record a flag or bump the version field. Which corpus check catches the bug immediately?",
+  options: [
+    "The idempotence check: running migrate(migrate(v3_fixture)) produces 50 extra coins on the second call",
+    "StyLua formatting check",
+    "The v0_nil fixture",
+    "Check-ids.mjs"
+  ],
+  answer: 0,
+  why: [
+    "Calling migrate twice on the same output exposes any migration that keeps mutating an already-upgraded record.",
+    "StyLua only checks code style, not runtime logic.",
+    "A brand-new nil player does not exercise the returning-player branch.",
+    "check-ids.mjs only scans for long numeric literals."
+  ],
+  hint: "What happens if the migration runs twice on the same profile?",
+  explain: "Testing migrate(migrate(raw)) == migrate(raw) across every historical fixture catches double-grant bugs before a single player loads the update."
+}} />
+
+</Step>
+
+<Step id="two-server-session" title="Two-server session tests and failure injection">
+
+Beacon Yard's `DataService.luau` uses ProfileStore's `StartSessionAsync` and listens to `session.OnSessionEnd` so a player whose lock moves to another server is kicked instead of spending coins twice. How do you test that without launching two live Roblox servers and timing a teleport by hand?
+
+Build a **pure-Luau two-server lock simulator** and inject failures on purpose:
+
+- Server A acquires the lease on `Player_42`. Server B attempts to acquire while the lease is active and must wait or fail.
+- Server A releases the lock cleanly (or crashes until the lease expires). Server B acquires it.
+- Server A attempts a stale write after losing the lock: the guard must reject it so coins cannot be duplicated across servers.
+- Inject a DataStore throttle error (`502` / request budget exhausted) during a receipt grant or save: verify `ProcessReceipt` returns `NotProcessedYet` and never drops or double-grants the purchase.
+
+<Run id="two-server-lock-sim" expect={`A lock=true B lock=false
+A write=true coins=50
+handoff B lock=true
+stale A write=false coins=50`}>
+
+```luau
+type Entry = { owner: string?, expiresAt: number, coins: number }
+local store: { [string]: Entry } = {}
+
+local function acquire(key: string, srv: string, now: number, lease: number): boolean
+	local e = store[key]
+	if e == nil then
+		store[key] = { owner = srv, expiresAt = now + lease, coins = 0 }
+		return true
+	end
+	if e.owner == nil or e.owner == srv or e.expiresAt <= now then
+		e.owner = srv
+		e.expiresAt = now + lease
+		return true
+	end
+	return false
+end
+
+local function writeCoins(key: string, srv: string, now: number, delta: number): boolean
+	local e = store[key]
+	if e == nil or e.owner ~= srv or now >= e.expiresAt then
+		return false
+	end
+	e.coins += delta
+	return true
+end
+
+local a1 = acquire("Player_42", "srvA", 100, 60)
+local b1 = acquire("Player_42", "srvB", 110, 60)
+print(string.format("A lock=%s B lock=%s", tostring(a1), tostring(b1)))
+
+local wA = writeCoins("Player_42", "srvA", 120, 50)
+print(string.format("A write=%s coins=%d", tostring(wA), store["Player_42"].coins))
+
+store["Player_42"].owner = nil -- Server A releases session on teleport
+local b2 = acquire("Player_42", "srvB", 125, 60)
+print("handoff B lock=" .. tostring(b2))
+
+local staleA = writeCoins("Player_42", "srvA", 126, 500)
+print(string.format("stale A write=%s coins=%d", tostring(staleA), store["Player_42"].coins))
+```
+
+</Run>
+
+<Ask id="stale-server-predict" kind="predict" skills={["testing", "datastores"]} data={{
+  prompt: "In the Run cell above, suppose Server B's lease was 60 seconds starting at t=125 (so expiresAt = 185). Server B hangs and misses its heartbeat. At t=190, Server C calls acquire(\"Player_42\", \"srvC\", 190, 60), then Server B wakes up at t=191 and calls writeCoins(\"Player_42\", \"srvB\", 191, 25). What happens?",
+  code: "local c = acquire(\"Player_42\", \"srvC\", 190, 60)\nlocal b = writeCoins(\"Player_42\", \"srvB\", 191, 25)\nprint(c, b, store[\"Player_42\"].coins)",
+  options: [
+    "true, false, and 50",
+    "false, true, and 75",
+    "true, true, and 75",
+    "false, false, and 50"
+  ],
+  answer: 0,
+  why: [
+    "At t=190, Server B's lease (185) has expired, so Server C takes ownership. When Server B wakes at t=191, e.owner is no longer srvB so its write is rejected and coins stay 50.",
+    "Once expiresAt <= now, Server C is allowed to take over the stale lock.",
+    "writeCoins checks e.owner == srv, so Server B cannot write after losing ownership.",
+    "Server C succeeds because 185 <= 190."
+  ],
+  hint: "Compare 190 against expiresAt (185), then check who owns the lock at 191.",
+  explain: "Lease expiry lets a new server recover from a crashed server without letting the frozen old server corrupt the balance if it wakes back up."
+}} />
+
+</Step>
+
+<Step id="bots-and-studio-test" title="Multiplayer bots, StudioTestService and where automation stops">
+
+Unit tests and mocks verify rules in milliseconds, yet some bugs only appear with multiple live clients: a player leaving mid-round while holding the beacon prompt, or eight players triggering coin pads simultaneously.
+
+Roblox's `StudioTestService` lets a Studio plugin drive real automated sessions<Cite id="rbx-studio-test-service" />:
+
+- `StudioTestService:ExecutePlayModeAsync(args)` starts a solo Play test and returns whatever the server passes to `StudioTestService:EndTest(result)`.
+- `StudioTestService:ExecuteMultiplayerTestAsync(numPlayers, args)` launches one server and 1 to 8 simulated client DataModels, with `StudioTestService:LeaveTest()` on a client to test disconnect and cleanup paths automatically.
+
+For higher concurrency (like 50 simulated players), complement `StudioTestService` with a server-side **bot harness** that feeds synthetic join, move, swing and leave events into your services directly.
+
+<Analogy id="testing-crash-dummy" stage="use" />
+
+The eight clients are the crash-test sled: few, but real, with real replication and real disconnects. The bot harness is a rack of dummies: many more of them, but each one only does what its script says.
+
+<Analogy id="testing-crash-dummy" stage="break" />
+
+A crash dummy proves the frame holds under fifty simulated joins and that no table leaks on leave. It cannot tell you whether the shop prices feel stingy, whether a newcomer notices the beacon beam, or whether two players will invent a hilarious way to block a doorway. Automated testing protects reliability so human playtesters can focus on fun.
+
+<Ask id="crash-dummy-break" kind="mcq" skills={["testing", "game-design"]} data={{
+  prompt: "Your 50-bot soak test and 8-client StudioTestService storm both pass with zero errors and flat memory. Which problem can STILL ship to players?",
+  options: [
+    "New players overlook the beacon prompt and quit in the first two minutes because the yard's visual cues are unclear",
+    "A per-player table in CombatService leaks memory on PlayerRemoving",
+    "A v1 legacy profile loses coins during DataMigration.apply",
+    "An error is logged whenever two players trigger the shop prompt on the same frame"
+  ],
+  answer: 0,
+  why: [
+    "Bots follow scripted paths and never experience confusion, boredom or unclear visual hierarchy.",
+    "The soak test catches per-player table leaks across repeated joins and leaves.",
+    "The migration fixture corpus verifies v1 coin preservation.",
+    "The 8-client multiplayer test catches concurrent prompt errors."
+  ],
+  hint: "What can a human playtester notice that a scripted bot never feels?",
+  explain: "Bots catch leaks, crashes and concurrency bugs. Human playtests catch clarity, pacing and fun."
+}} />
+
+</Step>
+
+<Step id="soak-and-perf-gate" title="Soak tests, performance gates and flaky quarantine">
+
+A server in a hit game can stay live for 12 hours or longer. A tiny 8 KB leak per player leave is invisible in a two-minute playtest, yet it grows the server's memory by tens of megabytes a day and never comes back down.
+
+A **<Term id="soak-test">soak test</Term>** runs an accelerated storm (say 200 simulated join/leave cycles and 20 short rounds, or a nightly 30-minute staging run) and records `{ heapKb, tickMs }` samples after every cycle<Cite id="rbx-memory-usage" />. Two rules keep the gate trustworthy:
+
+1. **Skip warm-up samples.** The first few cycles allocate caches, pools and lazy module state. Measure memory growth from the post-warm-up baseline to the final sample (for example, fail above 5% growth).
+2. **Gate on p95 tick time, not average.** Averages hide periodic spikes caused by garbage collection or unbatched pathfinding; gating on the 95th percentile (`p95Ms`) catches regressions early.
+
+<Shot id="cloud-ci-run" src="/media/testing-at-scale/cloud-ci-run.webp" app="browser" hotspots={[]} alt="GitHub Actions workflow showing passing static jobs and an expanded unit specs (roblox) smoke log with TEST PASS lines and SMOKE DONE." />
+
+When a test flakes in CI (passes 9 runs, fails 1), never train the team to click **Re-run** blindly. Move the flaky spec into an explicit **quarantine** list with an owner and a linked issue, keep running it non-blocking so you still collect failure traces, and fix or delete it within a week.
+
+<Ask id="warmup-samples" kind="mcq" skills={["testing", "performance"]} data={{
+  prompt: "Why does evaluateSoak skip the first warmupCount samples before measuring heap growth percentage?",
+  options: [
+    "Initial rounds populate one-time caches and lazy tables; skipping warm-up measures steady-state leaks instead of startup allocation",
+    "Luau does not report memory usage during the first minute",
+    "Skipping samples makes the soak test run faster",
+    "Garbage collection is disabled during warm-up"
+  ],
+  answer: 0,
+  why: [
+    "Cold startup always allocates caches and module state once; comparing against sample 1 produces false leak failures on healthy code.",
+    "gcinfo() and Stats memory counters work from frame 1.",
+    "The soak still runs the warm-up cycles; it only excludes them from the growth baseline.",
+    "Luau's garbage collector runs normally from boot."
+  ],
+  hint: "What happens to server memory during the very first round compared to round 10 through 50?",
+  explain: "Excluding warm-up isolates steady-state memory drift from legitimate one-time startup allocations."
+}} />
+
+</Step>
+
+<Step id="tool-choices" title="Choosing your test runners and frameworks">
+
+<Alternatives title="Where and how studios run Roblox tests" items={[
+  { name: "Open Cloud Luau Execution", what: "Runs a Luau task against a published place version on Roblox's cloud servers.", when: "PR and staging CI smoke/contract suites on GitHub Actions.", tradeoffs: "Does not start game scripts or physics; needs a dedicated CI place and API key.", link: "https://create.roblox.com/docs/cloud/reference/features/luau-execution" },
+  { name: "StudioTestService", what: "Built-in Studio plugin API driving solo Play, Run and 1-to-8 client multiplayer tests.", when: "Full engine integration tests, disconnect cleanup and physics/remote verification.", tradeoffs: "Requires Roblox Studio; not natively available on Linux CI runners.", link: "https://create.roblox.com/docs/reference/engine/classes/StudioTestService" },
+  { name: "Lune (pure Luau)", what: "Standalone Luau runtime (lune-org/lune, MPL-2.0, active) running pure logic locally or in CI in under a second.", when: "Fast feedback on pure modules (migrations, token buckets, economy math) without Roblox instances.", tradeoffs: "No Roblox engine APIs unless stubbed.", link: "https://github.com/lune-org/lune" },
+  { name: "Roblox/jest-roblox vs jsdotlua/jest-lua", what: "Roblox/jest-roblox (MIT, active, Wally roblox/jest@3.21.0) vs jsdotlua/jest-lua (MIT, quiet since Dec 2024, Wally jsdotlua/jest@3.10.0 in Beacon Yard). TestEZ (Apache-2.0) is archived: do not use.", when: "Unit and contract test suites inside Studio or a Luau harness; prefer roblox/jest for new projects.", tradeoffs: "Jest.runCLI relies on Edit-mode module loading; run-in-roblox (MIT, stale since Mar 2024) should be avoided in favour of Open Cloud.", link: "https://github.com/Roblox/jest-roblox" }
+]} />
+
+<Pro>
+
+Large teams split tests into three tiers by speed: sub-second static and pure-Luau checks on every push, a 2-to-5 minute Open Cloud Luau Execution + migration corpus gate on every pull request into `main`, and a nightly 30-minute soak test plus `StudioTestService` multiplayer sweep that posts memory and p95 frame trends to the engineering channel.
+
+</Pro>
+
+<Ask id="pick-test-tier" kind="match" skills={["testing", "ci"]} data={{
+  prompt: "Match each Beacon Yard bug to the cheapest test layer that catches it reliably.",
+  pairs: [
+    ["A v1 profile with decimal coins fails to round down", "Pure-Luau migration corpus test"],
+    ["A Rojo project.json typo drops ReceiptRules from the built place", "Open Cloud Luau Execution smoke test on the built place"],
+    ["Eight players touching Pad1 at once leaves a stuck debounce", "StudioTestService multiplayer test"],
+    ["A per-player table grows by 4 KB on every leave over 500 visits", "Nightly soak test with heap-growth gate"]
+  ],
+  hint: "Pick the lowest, fastest layer that actually exercises the broken boundary.",
+  explain: "Pure math belongs in instant unit/corpus tests; build assembly belongs in cloud Luau Execution; multi-client engine interaction needs StudioTestService; slow leaks need a soak test."
+}} />
+
+</Step>
+
+<Step id="build-it" title="Build along: wire cloud CI, corpus checks and a soak gate">
+
+Extend your copy of Beacon Yard from `m14-ship` on a branch. Start with the pure-logic harness in `challenges/work/test_harness.luau`, then add the migration corpus and CI job in your local copy.
+
+<BuildAlong from="m14-ship" to="m15-scale" files={["unit/specs/DataMigration.spec.luau", "src/server/DataMigration.luau", "tasks/run-specs.luau", "tasks/smoke.luau", "scripts/lune/smoke.luau", "scripts/run-luau-tests.mjs", ".github/workflows/ci.yml"]}>
+
+<Do expect="Four historical record shapes reconcile into complete profiles and pass the idempotence test.">
+
+Use `v1_record`, `m10_profile`, `m12_profile` and `m14_profile` in `unit/specs/DataMigration.spec.luau`. Copy each fixture before invoking `DataMigration.reconcile` and compare once and twice reconciled copies. Separately check that `DataMigration.apply` imports the v1 record only once.
+
+</Do>
+
+<Do expect="The smoke script checks content, a packet round trip and 200 join and leave cycles.">
+
+Validate the content with `ContentSchema` and round-trip a `DronePacket`. Use `Scope` to register cleanup across 200 simulated cycles, then check the cleanup count and remaining entries. Run `lune run scripts/lune/smoke` locally. The soak checks leftover entries, while the challenge below practises a heap growth budget.
+
+</Do>
+
+<Do expect="The trusted CI job publishes the test place and runs the spec and smoke tasks separately.">
+
+Use the `luau-execution` job in `.github/workflows/ci.yml`. It builds `test.project.json`, publishes `build/beacon-yard-tests.rbxl`, and passes the published version to `scripts/run-luau-tests.mjs`. The runner checks for task completion and the task's pass or fail marker. The job skips the cloud steps unless all three test secrets are configured, and its result stays advisory until it has passed once; the Lune `specs` job is the merge gate.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="testing-at-scale-ci-plan" level={2} start="m14-ship" criteria={[
+  "A three-tier test matrix (every PR, merge to main, nightly/pre-release) naming exact tools, budgets and target places",
+  "A secret-safety rule explaining why fork PRs never read TEST_ROBLOX_API_KEY",
+  "A flaky-test quarantine rule with owner assignment, tracking issue and maximum days before fix or removal",
+  "At least four concrete soak thresholds (heap growth %, p95 server tick ms, cycle count, zero unexpected Output errors)"
+]} hints={[
+  "Keep PR checks under 3 minutes so developers do not bypass them.",
+  "Name the exact CI place vs staging place vs production place so tests never write to player DataStores.",
+  "Define what happens automatically when a quarantined test misses its expiry date."
+]}>
+
+Write a one-page Testing & Quarantine Policy (`docs/testing-policy.md` in your copy of Beacon Yard). This is a self-check; no automated test grades it.
+
+</Challenge>
+
+<Challenge id="testing-at-scale-suite" level={3} start="m14-ship" test="testing-at-scale" criteria={[
+  "verifyCorpus checks expected coins and speedOwned, non-negative integer coins, and idempotence (second migrate matches first)",
+  "acquire, write and release enforce single-server lease ownership, expiry takeover and stale-server write rejection",
+  "evaluateSoak skips warmupCount samples, requires at least 2 post-warmup samples, and checks both heap growth percentage and p95 tick time",
+  "parseCloudLog returns ok = true only when TEST SUITE DONE is present, failed == 0, and passed > 0",
+  "challenges/testing-at-scale.luau prints TEST PASS for all 13 checks"
+]} hints={[
+  "In verifyCorpus, pass the table returned by the first migrateFn(fixture.raw) directly back into migrateFn(first).",
+  "In evaluateSoak, sort a copy of post-warmup tickMs values and pick index math.ceil(0.95 * #ticks).",
+  "In parseCloudLog, check exact line equality for 'TEST SUITE DONE' and string.sub(line, 1, 10) for 'TEST PASS ' and 'TEST FAIL '."
+]}>
+
+Complete `challenges/work/test_harness.luau` so the migration corpus runner, two-server session lock simulator, soak gate and cloud log parser pass every check. Run `game.ServerScriptService.RunGameTests:Invoke("testing-at-scale", "testing-at-scale-suite")` in Studio (or test in the pure Luau runner). Written solution: `challenges/solutions/testing-at-scale.md`.
+
+</Challenge>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="testing-crash-dummy" stage="retire" />
+
+<Recap points={[
+  "Run Lune checks without cloud credentials. The cloud runner uses a dedicated test place and checks the task state plus the unit or smoke completion marker. The challenge's parser also requires a positive pass count.",
+  "Freeze every shipped save shape in a migration fixture corpus and assert both data preservation and idempotence (migrate twice equals migrate once).",
+  "Simulate two-server session lock handoffs and DataStore failure injection in pure Luau, and use StudioTestService (up to 8 clients) for live multiplayer disconnect and concurrency checks.",
+  "Run soak tests that skip warm-up allocations and gate on steady-state heap growth and p95 tick time, and quarantine flaky tests with an owner and expiry instead of blindly clicking re-run."
+]} analogies={["testing-crash-dummy"]} review={["ci-gap", "cloud-log-gate", "idempotent-migration", "stale-server-predict"]} next="m13-engineering-at-scale/team-tooling" />
+
+</Step>

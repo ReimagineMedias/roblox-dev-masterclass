@@ -1,0 +1,82 @@
+{
+  "analogies": [
+    {
+      "id": "metrics-dashboard-vitals",
+      "concept": "Reading retention, engagement and monetization metrics together",
+      "says": "A hospital monitor with separate traces for heart rate, oxygen and blood pressure",
+      "maps": [
+        {
+          "analogy": "Each separate trace on the screen",
+          "real": "Retention (D1/D7/D30), engagement (session time) and monetization (conversion, ARPPU, ARPDAU)"
+        },
+        {
+          "analogy": "A strong pulse hiding falling oxygen",
+          "real": "High ARPPU masking low ARPDAU, or high play-through rate masking a 60-second bounce"
+        },
+        {
+          "analogy": "Watching trends over hours, not one heartbeat",
+          "real": "Comparing cohorts across updates rather than reacting to one noisy day"
+        }
+      ],
+      "breaksWhen": "Human vitals share one healthy range across patients, whereas game benchmarks shift by genre, audience age and acquisition source",
+      "trueModel": "Retention, engagement and monetization measure different parts of a live game's health and trade off against each other. Studios read them together by cohort and compare against similar games rather than chasing one number in isolation.",
+      "side": "data"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "arpdau",
+      "term": "ARPDAU",
+      "short": "Average revenue per daily active user: total daily revenue divided by daily active users.",
+      "thinkOfItAs": "What one average player in the building is worth today.",
+      "body": "Creator Hub's Monetization overview reports ARPDAU alongside payer conversion rate and ARPPU. Mathematically, ARPDAU equals conversion rate multiplied by ARPPU, so raising either one raises ARPDAU.",
+      "related": ["arppu", "payer-conversion", "ltv"],
+      "docs": "https://create.roblox.com/docs/production/analytics/monetization"
+    },
+    {
+      "id": "arppu",
+      "term": "ARPPU",
+      "short": "Average revenue per paying user: total revenue divided by the number of users who spent.",
+      "thinkOfItAs": "The average receipt size among players who actually bought something.",
+      "body": "ARPPU tracks spending depth among paying players. A high ARPPU paired with a low ARPDAU means revenue depends on a narrow subset of buyers rather than a broad player base.",
+      "related": ["arpdau", "payer-conversion"],
+      "docs": "https://create.roblox.com/docs/production/analytics/monetization"
+    },
+    {
+      "id": "payer-conversion",
+      "term": "Payer conversion rate",
+      "short": "The percentage of daily active users who make a purchase.",
+      "thinkOfItAs": "How many visitors walk up to the register.",
+      "body": "On Roblox's Monetization dashboard, conversion rate is paying users divided by daily active users. Improving shop visibility, price variety and starter value raises conversion without squeezing existing buyers.",
+      "related": ["arpdau", "arppu"],
+      "docs": "https://create.roblox.com/docs/production/analytics/monetization"
+    },
+    {
+      "id": "ltv",
+      "term": "Lifetime value (LTV)",
+      "short": "The cumulative revenue an average new player generates over a fixed window, such as 7 or 30 days.",
+      "thinkOfItAs": "The total a player spends before they eventually move on.",
+      "body": "Roblox's cohort table reports cumulative 7-day and 30-day revenue per user. Studios compare net LTV in USD (after platform fees and DevEx conversion) against paid acquisition cost before spending on Sponsored Ads.",
+      "related": ["cohort", "arpdau"],
+      "docs": "https://create.roblox.com/docs/production/analytics/retention"
+    },
+    {
+      "id": "cohort",
+      "term": "Cohort",
+      "short": "A group of players who first joined the game during the same day or week.",
+      "thinkOfItAs": "One graduating class tracked through the same calendar.",
+      "body": "Cohort analysis groups players by their first play date so updates, events and traffic sources can be compared cleanly. Recent cohorts leave D7 or D30 cells empty until those days have actually passed.",
+      "related": ["ltv"],
+      "docs": "https://create.roblox.com/docs/production/analytics/retention"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-analytics-acquisition",
+      "title": "Acquisition analytics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/acquisition",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

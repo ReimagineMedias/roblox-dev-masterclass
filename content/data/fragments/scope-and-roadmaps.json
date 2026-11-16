@@ -1,0 +1,54 @@
+{
+  "analogies": [
+    {
+      "id": "vertical-slice-cake",
+      "concept": "A vertical slice compared with building systems horizontally",
+      "says": "One finished slice of a layered cake, not ten bare sponge layers with no frosting",
+      "maps": [
+        {
+          "analogy": "Sponge, filling and frosting together in one piece",
+          "real": "Gameplay, final-quality art, UI, sound and analytics working together for one short playable loop"
+        },
+        {
+          "analogy": "Tasting one slice before baking for the whole party",
+          "real": "Measuring quality and real production speed before committing to a six-month content list"
+        },
+        {
+          "analogy": "Baking only dry sponge first",
+          "real": "Building every backend system for months without proving the finished player experience"
+        }
+      ],
+      "breaksWhen": "In a live Roblox game, shared foundations like saving, networking and data schemas sit underneath every future feature, so you still build horizontal engineering support beneath the first slice",
+      "trueModel": "A vertical slice proves final quality, art-to-code integration and real production velocity on a small chunk of the game. It reduces risk before scaling content, while still resting on clean shared systems.",
+      "side": "shared"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "vertical-slice",
+      "term": "Vertical slice",
+      "short": "A small, representative chunk of the game built to shippable quality across code, art, UI, audio and telemetry.",
+      "thinkOfItAs": "One finished room in a house before you furnish the other nine.",
+      "body": "Unlike a graybox prototype (which tests only the mechanic), a vertical slice proves the full pipeline end to end so the team can measure how long real shippable content takes.",
+      "related": ["mvp", "sprint"],
+      "docs": "https://create.roblox.com/docs/get-started/strategies"
+    },
+    {
+      "id": "sprint",
+      "term": "Sprint",
+      "short": "A fixed work cycle, usually one or two weeks, with a committed list of tasks and a playable build at the end.",
+      "thinkOfItAs": "One lap with a stopwatch and a finish line.",
+      "body": "Sprints turn a six-month roadmap into small, inspectable deliveries. At the end of each sprint the team plays the build, counts what finished, and adjusts estimates for the next sprint.",
+      "related": ["vertical-slice", "critical-path"],
+      "docs": "https://create.roblox.com/docs/production/game-design/content-updates"
+    },
+    {
+      "id": "critical-path",
+      "term": "Critical path",
+      "short": "The longest chain of dependent tasks that decides the earliest possible ship date.",
+      "thinkOfItAs": "The slowest lane in a relay; speeding up another lane does not change the finish time.",
+      "body": "Even if a team has spare artist days, a release cannot ship until every dependent step on its critical path finishes. Producers cut or split work on the critical path first.",
+      "related": ["sprint"]
+    }
+  ]
+}

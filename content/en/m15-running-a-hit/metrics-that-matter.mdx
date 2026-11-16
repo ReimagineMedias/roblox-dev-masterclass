@@ -1,0 +1,555 @@
+---
+title: "The metrics that matter: retention, ARPDAU, conversion, LTV"
+module: m15-running-a-hit
+order: 2
+kind: lab
+minutes: 70
+prereqs:
+  - m15-running-a-hit/picking-an-idea
+  - m7-money-analytics/analytics
+  - m7-money-analytics/monetization
+objectives:
+  - Compute D1, D7 and D30 retention, average session time, payer conversion rate, ARPPU, ARPDAU and cumulative LTV from a cohort CSV export
+  - Diagnose live-game bottlenecks by reading retention, engagement and monetization metrics together across acquisition sources
+  - Map every documented Roblox Home recommendation signal to concrete Beacon Yard server events and player behaviours
+  - Use Creator Hub benchmarks and DevEx net-LTV math to decide what to fix first and whether paid ads make sense
+summary: "Compute and interpret studio-grade Roblox metrics (D1/D7/D30 cohorts, session time, conversion, ARPPU, ARPDAU and LTV) using a downloadable Beacon Yard cohort CSV, Luau calculators and Roblox discovery signals."
+milestone: m14-ship
+---
+
+<Narration>
+
+Running a live Roblox game by player count alone is like flying by looking out the side window. Concurrent players tell you how busy the room is right now, not whether tomorrow's room will be empty or whether your store is carrying the team.
+
+Studios read a small set of connected numbers from Creator Hub cohorts. Retention asks who comes back: Day one, Day seven and Day thirty, always grouped by the day a player first joined so updates can be compared cleanly. Engagement asks how long they stay per session. Monetization links three numbers by one exact formula: payer conversion rate times average revenue per paying user equals average revenue per daily active user.
+
+Think of a hospital monitor with separate traces for pulse, oxygen and blood pressure. One healthy line can hide a collapse on another. High spend per payer looks great until you notice only half a percent of players ever buy. High clicks on Home look great until you see players bouncing in under sixty seconds. Here the analogy breaks: humans share one healthy range, while game benchmarks depend on genre, audience and traffic source.
+
+In this lesson you will download a synthetic Beacon Yard cohort export and a daily export, compute every metric in Luau, turn thirty-day player spend into the creator's DevEx dollars, and pair Roblox's eight Home recommendation signals with Beacon Yard's own diagnostic events.
+
+</Narration>
+
+<Step id="cohort-download" title="The Beacon Yard cohort export">
+
+Every number in this lesson comes from two realistic, synthetic Beacon Yard exports pulled on **2026-11-05**. They cover a soft launch, a broad Sponsored Ads test, an onboarding patch, a Scrap Rush event, a friend-invite push, and one recent cohort that is only 17 days old. Download them if you want to inspect them in a spreadsheet alongside the Luau cells:
+
+- [Download beacon-yard-cohorts.csv](/media/metrics-that-matter/beacon-yard-cohorts.csv): one row per first-play cohort, split by acquisition source.
+- [Download beacon-yard-daily.csv](/media/metrics-that-matter/beacon-yard-daily.csv): one row per calendar day for the whole game, all sources together.
+
+The two files measure different populations, so they never share a row. **Cohort table** (players who first joined on that date from that source, observed on 2026-11-05; spend is gross Robux paid by buyers for this game's passes and developer products):
+
+| Cohort date | Source | New users | D1 | D7 | D30 | 7D playtime (min) | 7D spend (R$) | 30D spend (R$) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 2026-09-07 | HomeRecommendations | 2,000 | 320 | 120 | 40 | 40,000 | 2,400 | 4,800 |
+| 2026-09-14 | SponsoredAds | 1,500 | 150 | 45 | 12 | 9,000 | 600 | 1,200 |
+| 2026-09-21 | HomeRecommendations | 2,500 | 550 | 225 | 75 | 75,000 | 4,500 | 9,500 |
+| 2026-09-28 | HomeRecommendations | 3,000 | 720 | 330 | 120 | 108,000 | 7,500 | 16,500 |
+| 2026-10-05 | FriendInvites | 1,000 | 340 | 170 | 70 | 55,000 | 3,800 | 8,200 |
+| 2026-10-19 | HomeRecommendations | 2,800 | 672 | 308 | *(pending)* | 100,800 | 7,000 | *(pending)* |
+
+**Daily table** (everyone who played that calendar day, all sources):
+
+| Date | DAU | Sessions | Play minutes | Paying users | Gross spend (R$) |
+|---|---:|---:|---:|---:|---:|
+| 2026-09-07 | 5,000 | 10,000 | 80,000 | 100 | 15,000 |
+| 2026-09-14 | 6,000 | 9,000 | 54,000 | 90 | 10,800 |
+| 2026-09-21 | 6,400 | 14,080 | 154,880 | 160 | 25,600 |
+| 2026-09-28 | 8,000 | 19,200 | 230,400 | 240 | 43,200 |
+| 2026-10-05 | 7,000 | 18,200 | 273,000 | 280 | 56,000 |
+| 2026-10-19 | 8,500 | 20,400 | 244,800 | 255 | 45,900 |
+
+A <Term id="cohort">cohort</Term> groups users by their **first play date**, exactly as Creator Hub's Retention dashboard does<Cite id="rbx-retention" />. Grouping by first play lets you see whether players who joined after the September 21 onboarding fix actually retained better than players who joined on September 7. The October 5 cohort turned 30 days old on November 4, so its D30 is real by November 5; the October 19 cohort is not there yet.
+
+<Shot id="cohort-table" src="/media/metrics-that-matter/cohort-table.webp" app="Creator Hub (illustration)" hotspots="/media/metrics-that-matter/cohort-table.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Retention cohort table grouping players by first-play date and traffic source with D1, D7, D30 and down-funnel 7D and 30D revenue columns.">
+Creator Hub's Retention page includes daily and weekly cohorts plus down-funnel 7D and 30D revenue per user. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="metrics-why-pending" kind="mcq" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "In beacon-yard-cohorts.csv (observed 2026-11-05), the 2026-10-19 cohort has blank cells for d30_retained and gross_spend_30d_robux. How should your analysis treat those blanks?",
+  options: [
+    "Leave them as pending (nil), because only 17 of the 30 days have passed since October 19",
+    "Replace them with 0 so the average across all six cohorts stays clean",
+    "Copy the September 28 numbers into October 19 as an estimate",
+    "Delete the entire October 19 row from the spreadsheet"
+  ],
+  answer: 0,
+  why: [
+    "D30 retention and 30-day revenue only exist after 30 days have passed; treating blanks as missing prevents false alarms.",
+    "Replacing pending cells with zero artificially drags down your 30-day averages and looks like a collapse.",
+    "Copying another cohort's data invents results that have not happened yet.",
+    "The row already has valid D1, D7, 7D playtime and 7D spend you can read today."
+  ],
+  hint: "How many days sit between October 19 and November 5?",
+  explain: "Roblox's retention docs note that the most recent dates on D7 and D30 charts are empty until 7 or 30 days have passed. Always keep immature metrics as nil, never zero."
+}} />
+
+</Step>
+
+<Step id="retention-cohorts" title="Computing D1, D7 and D30 retention">
+
+Retention divides returning cohort players by that cohort's `new_users`:
+
+- **D1 retention** (`d1_retained / new_users`): driven mainly by your core loop, first-time user experience (FTUE) and stability<Cite id="rbx-retention" />.
+- **D7 retention** (`d7_retained / new_users`): driven by your progression system, content variety and mid-term goals<Cite id="rbx-retention" />.
+- **D30 retention** (`d30_retained / new_users`): driven by your ending system, regular updates (minor cadence every 2 to 4 weeks, bigger features every 2 to 3 months) and social mechanics<Cite id="rbx-retention" />.
+
+Run the cell below on all six cohorts from `beacon-yard-cohorts.csv`. Watch how immature D30 cells are skipped rather than printed as `0.0%`.
+
+<Run id="retention-cohorts-calc" expect={`2026-09-07 (HomeRecommendations): D1 16.0% | D7 6.0% | D30 2.0%
+2026-09-14 (SponsoredAds): D1 10.0% | D7 3.0% | D30 0.8%
+2026-09-21 (HomeRecommendations): D1 22.0% | D7 9.0% | D30 3.0%
+2026-09-28 (HomeRecommendations): D1 24.0% | D7 11.0% | D30 4.0%
+2026-10-05 (FriendInvites): D1 34.0% | D7 17.0% | D30 7.0%
+2026-10-19 (HomeRecommendations): D1 24.0% | D7 11.0% | D30 pending`}>
+
+```luau
+local cohorts = {
+	{ date = "2026-09-07", source = "HomeRecommendations", newUsers = 2000, d1 = 320, d7 = 120, d30 = 40 },
+	{ date = "2026-09-14", source = "SponsoredAds", newUsers = 1500, d1 = 150, d7 = 45, d30 = 12 },
+	{ date = "2026-09-21", source = "HomeRecommendations", newUsers = 2500, d1 = 550, d7 = 225, d30 = 75 },
+	{ date = "2026-09-28", source = "HomeRecommendations", newUsers = 3000, d1 = 720, d7 = 330, d30 = 120 },
+	{ date = "2026-10-05", source = "FriendInvites", newUsers = 1000, d1 = 340, d7 = 170, d30 = 70 },
+	{ date = "2026-10-19", source = "HomeRecommendations", newUsers = 2800, d1 = 672, d7 = 308, d30 = nil },
+}
+
+for _, c in cohorts do
+	local d1Pct = c.d1 / c.newUsers * 100
+	local d7Pct = c.d7 / c.newUsers * 100
+	local d30Text = if c.d30 ~= nil then string.format("%.1f%%", c.d30 / c.newUsers * 100) else "pending"
+	print(string.format("%s (%s): D1 %.1f%% | D7 %.1f%% | D30 %s", c.date, c.source, d1Pct, d7Pct, d30Text))
+end
+```
+
+</Run>
+
+Compare the September 14 Sponsored Ads row (10.0% D1, 3.0% D7) with the October 5 Friend Invites row (34.0% D1, 17.0% D7). Traffic source changes retention dramatically, which is why Creator Hub lets you filter retention by **Source** (Home recommendation, search, teleports, sponsored ads)<Cite id="rbx-analytics-dashboard" />.
+
+<Ask id="metrics-d7-jump" kind="number" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "In the Beacon Yard cohort table, D7 retention for HomeRecommendations rose from 6.0% on 2026-09-07 to 11.0% on 2026-09-28. By how many percentage points did D7 increase?",
+  answer: 5,
+  unit: "percentage points",
+  hint: "Subtract 6.0 from 11.0.",
+  explain: "11.0 minus 6.0 is 5 percentage points (an 83% relative lift). Separating percentage points from relative percent keeps studio reports unambiguous."
+}} />
+
+</Step>
+
+<Step id="monetization-math" title="Conversion, ARPPU, ARPDAU and session time">
+
+Roblox's Monetization overview reports three connected ratios alongside daily revenue and paying users<Cite id="rbx-analytics-monetization" />:
+
+- **<Term id="payer-conversion">Payer conversion rate</Term>** = `paying_users / dau`
+- **<Term id="arppu">ARPPU</Term>** = `revenue_robux / paying_users`
+- **<Term id="arpdau">ARPDAU</Term>** = `revenue_robux / dau`
+
+Notice the exact identity: **`ARPDAU = conversion * ARPPU`**. Because `paying_users` cancels out (`(paying / dau) * (revenue / paying) = revenue / dau`), every monetization change pulls one of those two levers. Roblox's docs warn that a **high ARPPU paired with a low ARPDAU** means revenue relies on a tiny group of heavy spenders; broadening price points and store visibility lifts conversion and protects long-term health<Cite id="rbx-analytics-monetization" />.
+
+These are **daily** measures. Paying users and DAU are counted per calendar day across every player, so they come from the daily table, not the cohort table. Pair them with **average session time** (`total_play_minutes / sessions`) from the Engagement dashboard<Cite id="rbx-analytics-engagement" />. Run the cell below on the six days in `beacon-yard-daily.csv`:
+
+<Run id="monetization-metrics-calc" expect={`2026-09-07: sess 8.0m | conv 2.00% | ARPPU 150.00 R$ | ARPDAU 3.00 R$
+2026-09-14: sess 6.0m | conv 1.50% | ARPPU 120.00 R$ | ARPDAU 1.80 R$
+2026-09-21: sess 11.0m | conv 2.50% | ARPPU 160.00 R$ | ARPDAU 4.00 R$
+2026-09-28: sess 12.0m | conv 3.00% | ARPPU 180.00 R$ | ARPDAU 5.40 R$
+2026-10-05: sess 15.0m | conv 4.00% | ARPPU 200.00 R$ | ARPDAU 8.00 R$
+2026-10-19: sess 12.0m | conv 3.00% | ARPPU 180.00 R$ | ARPDAU 5.40 R$`}>
+
+```luau
+-- beacon-yard-daily.csv: whole game, all sources, one calendar day per row
+local rows = {
+	{ date = "2026-09-07", dau = 5000, sessions = 10000, mins = 80000, paying = 100, rev = 15000 },
+	{ date = "2026-09-14", dau = 6000, sessions = 9000, mins = 54000, paying = 90, rev = 10800 },
+	{ date = "2026-09-21", dau = 6400, sessions = 14080, mins = 154880, paying = 160, rev = 25600 },
+	{ date = "2026-09-28", dau = 8000, sessions = 19200, mins = 230400, paying = 240, rev = 43200 },
+	{ date = "2026-10-05", dau = 7000, sessions = 18200, mins = 273000, paying = 280, rev = 56000 },
+	{ date = "2026-10-19", dau = 8500, sessions = 20400, mins = 244800, paying = 255, rev = 45900 },
+}
+
+for _, r in rows do
+	local avgSession = r.mins / r.sessions
+	local conv = r.paying / r.dau
+	local arppu = r.rev / r.paying
+	local arpdau = r.rev / r.dau
+	-- Verify identity: conv * arppu == arpdau
+	assert(math.abs(conv * arppu - arpdau) < 1e-6)
+	print(string.format("%s: sess %.1fm | conv %.2f%% | ARPPU %.2f R$ | ARPDAU %.2f R$",
+		r.date, avgSession, conv * 100, arppu, arpdau))
+end
+```
+
+</Run>
+
+<Ask id="metrics-arpdau-calc" kind="number" skills={["analytics", "monetization"]} data={{
+  prompt: "A Beacon Yard weekend event has 2,500 DAU, a 3.2% payer conversion rate, and an ARPPU of 200 Robux. What is its ARPDAU in Robux?",
+  answer: 6.4,
+  tolerance: 0.01,
+  unit: "Robux",
+  hint: "ARPDAU = conversion rate (0.032) * ARPPU (200).",
+  explain: "0.032 * 200 = 6.40 Robux per DAU (80 paying users spending 200 Robux each = 16,000 Robux across 2,500 DAU)."
+}} />
+
+</Step>
+
+<Step id="ltv-and-devex" title="Cohort LTV and real DevEx dollars">
+
+ARPDAU is a one-day snapshot. To know what acquiring one new player is worth over a week or a month, compute cumulative <Term id="ltv">lifetime value (LTV)</Term>: total cumulative Robux spent by a cohort divided by `new_users`. Creator Hub's Retention cohort table displays **7D revenue per user (cumulative)** and **30D revenue per user (cumulative)** directly<Cite id="rbx-retention" />.
+
+In our synthetic export, `gross_spend_7d_robux` and `gross_spend_30d_robux` are **gross buyer spend**: the full Robux price players paid for Beacon Yard's passes and developer products. Before comparing LTV against ad spend or contractor budgets, turn that gross spend into cash, once:
+
+1. On passes and developer products the creator keeps **70%** of gross buyer spend as Earned Robux (Roblox keeps 30%). Apply this share to gross figures only. If a report already shows earned or net Robux, the fee is already gone; do not take it out again.
+2. At the standard Developer Exchange rate checked on 2026-11-25, each Earned Robux converts at **$0.0038 USD**, and you can only cash out once you hold at least 30,000 Earned Robux<Cite id="rbx-devex" />.
+
+Run the cell below to see gross 7D and 30D LTV in Robux and the 30D DevEx value per new player across our cohorts:
+
+<Run id="cohort-ltv-calc" expect={`2026-09-07: 7D LTV 1.20 R$ | 30D LTV 2.40 R$ | net DevEx $0.0064
+2026-09-14: 7D LTV 0.40 R$ | 30D LTV 0.80 R$ | net DevEx $0.0021
+2026-09-21: 7D LTV 1.80 R$ | 30D LTV 3.80 R$ | net DevEx $0.0101
+2026-09-28: 7D LTV 2.50 R$ | 30D LTV 5.50 R$ | net DevEx $0.0146
+2026-10-05: 7D LTV 3.80 R$ | 30D LTV 8.20 R$ | net DevEx $0.0218
+2026-10-19: 7D LTV 2.50 R$ | 30D LTV pending`}>
+
+```luau
+local CREATOR_SHARE = 0.70 -- applied once, to gross buyer spend only
+local DEVEX_RATE = 0.0038
+
+-- rev7 / rev30 = gross_spend_7d_robux / gross_spend_30d_robux
+local cohorts = {
+	{ date = "2026-09-07", newUsers = 2000, rev7 = 2400, rev30 = 4800 },
+	{ date = "2026-09-14", newUsers = 1500, rev7 = 600, rev30 = 1200 },
+	{ date = "2026-09-21", newUsers = 2500, rev7 = 4500, rev30 = 9500 },
+	{ date = "2026-09-28", newUsers = 3000, rev7 = 7500, rev30 = 16500 },
+	{ date = "2026-10-05", newUsers = 1000, rev7 = 3800, rev30 = 8200 },
+	{ date = "2026-10-19", newUsers = 2800, rev7 = 7000, rev30 = nil },
+}
+
+for _, c in cohorts do
+	local ltv7 = c.rev7 / c.newUsers
+	if c.rev30 == nil then
+		print(string.format("%s: 7D LTV %.2f R$ | 30D LTV pending", c.date, ltv7))
+	else
+		local ltv30 = c.rev30 / c.newUsers
+		local netUsd = ltv30 * CREATOR_SHARE * DEVEX_RATE
+		print(string.format("%s: 7D LTV %.2f R$ | 30D LTV %.2f R$ | net DevEx $%.4f", c.date, ltv7, ltv30, netUsd))
+	end
+end
+```
+
+</Run>
+
+Notice the Sponsored Ads cohort on September 14: gross 30D LTV is `0.80 R$`, which becomes just `0.56` Earned Robux (`$0.0021 USD`) per acquired player. If the campaign cost 4 Robux of ad credit per new player, the cohort ran an **average shortfall of about 3.44 Robux per acquired player by day 30**. That is an average across all 1,500 players, not a loss on each click: a few buyers earned their cost back and most spent nothing.
+
+<Ask id="metrics-ltv-ads" kind="mcq" skills={["analytics", "monetization"]} data={{
+  prompt: "Beacon Yard's SponsoredAds cohort has a gross 30D LTV of 0.80 Robux per acquired player (0.56 Earned Robux after the creator's 70% share). The ad test cost 3.50 Robux of ad credit per acquired player. What does the math say at day 30?",
+  options: [
+    "Stop scaling those ads: the average acquired player cost 3.50 Robux and returned 0.56 Earned Robux by day 30",
+    "Double the ad budget so volume pushes LTV above 3.50 Robux",
+    "Keep running them because Sponsored Ads directly increase Recommended for You ranking",
+    "Compare 3.50 Robux against ARPPU (120 Robux) instead of LTV"
+  ],
+  answer: 0,
+  why: [
+    "Per acquired player, cost (3.50 R$) is over six times the 30-day Earned Robux (0.56 R$), an average shortfall of 2.94 R$ that grows with every extra player bought.",
+    "Buying more low-retention traffic does not raise per-user LTV; it multiplies the loss.",
+    "Discovery docs state that ad-acquired users' engagement and retention are not counted in Home ranking.",
+    "ARPPU is a daily figure for the few players who paid that day; you pay the ad cost for every acquired player, so compare against LTV per acquired player."
+  ],
+  hint: "You pay the ad cost for every acquired user, not only for paying users. Keep both sides per acquired player at day 30.",
+  explain: "Profitable paid acquisition needs Earned Robux LTV per acquired player (plus any organic lift) above cost per acquired player, measured over the same window."
+}} />
+
+</Step>
+
+<Step id="recommender-signals" title="Mapping Roblox discovery signals to Beacon Yard">
+
+Roblox's Discovery guide lists the eight signals used to rank organic Home recommendations (Recommended for You), all aimed at long-term retention<Cite id="rbx-discovery" />. Every signal is calculated as a **per-user average** rather than a raw total, so a small game with strongly engaged players is not disadvantaged against huge titles<Cite id="rbx-discovery" />.
+
+Roblox computes these signals only for users who **organically joined from Recommended for You**, and you read the results in the **Home Recommendation** tab of Creator Analytics<Cite id="rbx-discovery" />. Your game cannot measure them directly. What it can do is log local diagnostics that move with each signal, so a drop on the dashboard points at a place in the code. The left columns are Roblox's metrics; the right column is Beacon Yard's own proxy at `m14-ship`, not the Roblox metric itself:
+
+| Priority | Roblox signal (Home Recommendation tab) | Time window | Beacon Yard diagnostic at `m14-ship` |
+|---|---|---|---|
+| Most important | **Play through rate** | N/A | None in code; the input is the custom 16:9 Home thumbnails you set in Creator Hub |
+| Most important | **First play bounce rate** (negative) | `<60s`, `61-180s` | `Analytics.luau` funnel timing from `Joined` to `FirstCoin` and `StartedDrill` |
+| Most important | **Play days per user** | D1, D2-7, D8-28 | None logged yet (`DataService` profiles do not store visit days); Scrap Rush days from `FlagService` give players a reason to return |
+| Most important | **Playtime per user** (max 60 min/day) | D1, D2-7, D8-28 | `RoundService` 40 s drills, crawler waves and the shop loop |
+| Important | **Intentional co-play days** | D1, D2-7, D8-28 | Queue activity in `QueueService` and `MatchService` (no friend-invite prompt yet) |
+| Important | **Qualified play sessions** | D1, D2-7, D8-28 | `SurvivedDrill` count, a local sign that a session went past a quick bounce; Roblox decides what counts as qualified |
+| Important | **Spend days per user** | D1, D2-7, D8-28 | Purchase days for the Coin Pack (`MonetizationService`) and Speed Pass (`PassService`) |
+| Important | **Robux spent per user** | D1, D2-7, D8-28 | `MonetizationService` receipt handler and `PassService` pass checks, plus store variety |
+
+Look at `Analytics.luau` at `m14-ship`: Beacon Yard's five-step onboarding funnel covers the same window where **first play bounce rate** (`<60s` and `61-180s`) is measured, so it shows *where* new players stop.
+
+<Source file="game/src/server/Analytics.luau" at="m14-ship" start="local ONBOARDING: { OnboardingStep }" end='local CURRENCY = "Coins"' />
+
+<Ask id="metrics-signal-match" kind="match" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard problem to the Roblox discovery signal it hurts most directly.",
+  pairs: [
+    ["New players spawn and cannot find the beacon within 90 seconds", "First play bounce rate (negative signal)"],
+    ["Players join once, buy Speed, and never come back the next week", "Play days per user (D2-7 and D8-28)"],
+    ["Lobby queue requires 2 players, and players rarely invite friends", "Intentional co-play days per user"],
+    ["The store only has one 25-coin item and one pass, so veterans stop spending", "Spend days and Robux spent per user"]
+  ],
+  hint: "Match each symptom to its time window: first 3 minutes, return days, friends, or spending.",
+  explain: "Discovery signals mirror real player experience. Fixing the first 180 seconds reduces bounce; adding return goals lifts play days; friend mechanics lift co-play; store variety lifts spend days."
+}} />
+
+</Step>
+
+<Step id="vitals-and-benchmarks" title="Reading metrics together and using benchmarks">
+
+<Analogy id="metrics-dashboard-vitals" stage="introduce" />
+
+<Concept analogy="metrics-dashboard-vitals">
+
+Treat your analytics dashboard like a hospital monitor. Heart rate, blood oxygen and blood pressure sit side by side because one healthy trace can mask a crisis on another. A high ARPPU hides a tiny payer base; high clicks hide a 60-second bounce.
+
+</Concept>
+
+Creator Hub overlays **benchmarks** (50th to 90th percentile ranges) comparing your experience against **Games with similar players** (or Genre / All experiences until enough similar games with 100+ DAU exist)<Cite id="rbx-analytics-dashboard" />. One detail from the Discovery docs surprises many developers: **benchmarks do not impact the Recommended for You algorithm in any way**<Cite id="rbx-discovery" />. They are strictly a diagnostic compass to show which signal is lagging.
+
+<Analogy id="metrics-dashboard-vitals" stage="use" />
+
+Use the monitor pattern to diagnose three classic studio scenarios:
+
+1. **High Play-Through Rate + High `<60s` Bounce + Low D1:** Your thumbnail or title over-promises, or the spawn room fails immediately. Fix onboarding and thumbnail honesty before buying ads.
+2. **Strong D7 + Strong Session Time + Low Play-Through Rate:** Players who get inside love the loop, but Home users scroll past your card. Test 3 to 5 clear new thumbnails with thumbnail personalization.
+3. **Healthy D1/D7 + High ARPPU + Low ARPDAU:** A handful of dedicated fans spend well, while 99% of players never convert. Check your shop visibility, add low-cost starter value, and track a shop funnel.
+
+<Analogy id="metrics-dashboard-vitals" stage="break" />
+
+Here is where the hospital monitor analogy breaks: human vitals share universal healthy ranges, whereas game metrics vary wildly by genre, device mix and age group. A 5-minute puzzle obby and a 35-minute roleplay hangout should never chase the same session-time target.
+
+<Ask id="metrics-vitals-break" kind="mcq" skills={["analytics", "game-design"]} data={{
+  prompt: "Beacon Yard's average session time is 12 minutes, while a friend's AFK tycoon averages 42 minutes. Both have strong Home impressions. Why is chasing 42 minutes in Beacon Yard the wrong move?",
+  options: [
+    "Benchmarks depend on genre and loop shape; Beacon Yard is a fast 40-second action loop, so it should compare against similar games and watch D1/D7",
+    "Roblox caps playtime at 10 minutes per day anyway",
+    "Session time is not used by Home recommendations at all",
+    "AFK time is the best way to build long-term retention in an action game"
+  ],
+  answer: 0,
+  why: [
+    "Action games and AFK tycoons have different natural session lengths; compare against games with similar players and watch retention alongside playtime.",
+    "Discovery docs state the playtime cap is 60 minutes per user, per game, per day, not 10 minutes.",
+    "Playtime per user is one of the four most important Home recommendation signals.",
+    "Forcing idle waiting into an active defense loop damages core enjoyment and hurts D1/D7."
+  ],
+  hint: "Why does Creator Hub group benchmarks by 'games with similar players' instead of one global target?",
+  explain: "Every genre has its own healthy vitals. Always judge against similar-player benchmarks and your own cohort trend across updates."
+}} />
+
+</Step>
+
+<Step id="alternatives-and-pro" title="Analytics tools studios pair together">
+
+<Alternatives items={[
+  { name: "Creator Hub Analytics + Explore", what: "Built-in retention cohorts, monetization, acquisition, Home recommendations, benchmarks, CSV export and calculated formulas.", when: "Every Roblox game; free, zero external infrastructure and direct access to Home discovery signals.", tradeoffs: "Event data rolls off after 90 days; full dashboard needs >10 DAU and 10 play hours for 7 consecutive days.", link: "https://create.roblox.com/docs/production/analytics/analytics-dashboard" },
+  { name: "Spreadsheet or Luau / Python CSV scripts", what: "Download Creator Hub CSVs (cohorts, sales, feedback) to compute custom LTV, ad ROI and update diffs.", when: "Weekly KPI reviews, investor/team decks and paid acquisition break-even checks.", tradeoffs: "Manual export unless paired with external warehousing; easy to introduce formula bugs if not tested." },
+  { name: "Creator Hub Insights & AI Reports", what: "Automated daily outlier alerts (100+ DAU) and weekly/monthly AI summaries (1,000+ DAU).", when: "Live games looking for sudden platform or country regressions without manual slicing.", tradeoffs: "Threshold-gated; Roblox notes AI reports can make mistakes and must be checked against raw charts.", link: "https://create.roblox.com/docs/production/analytics/insights" },
+  { name: "External data warehouse via HttpService", what: "Stream custom JSON events to your own database and BI tool.", when: "Large studios running cross-experience attribution or >90-day player histories.", tradeoffs: "You pay for hosting, obey HttpService limits, and handle right-to-erasure deletion yourself." }
+]} />
+
+<Pro>
+
+Producers and data analysts never report one metric alone. Every weekly review pairs **one growth/entry number** (Play-Through Rate or Bounce), **one retention pair** (D1 and D7 by cohort), and **one monetization pair** (Conversion and ARPDAU), filtered by traffic source. If an update raises ARPDAU by 15% while dropping D7 by 3 percentage points, they treat it as a regression, not a win.
+
+</Pro>
+
+<Ask id="metrics-tradeoff-pro" kind="mcq" skills={["analytics", "monetization"]} data={{
+  prompt: "After a shop popup update, Beacon Yard's payer conversion rises from 2.5% to 3.1%, ARPDAU rises from 4.00 to 4.65 R$, and D1 retention on Home cohorts drops from 24% to 17%. What should the studio do?",
+  options: [
+    "Roll back or soften the popup: a 7-point D1 drop will shrink Home distribution and reduce 30-day revenue far more than the short-term conversion bump",
+    "Keep the popup because ARPDAU went up by 16%",
+    "Raise prices by 50% to make up for the lost players",
+    "Ignore D1 because monetization is the only number that pays DevEx"
+  ],
+  answer: 0,
+  why: [
+    "Long-term retention drives Home recommendations; trading 7 points of D1 for a small daily bump destroys future DAU and total revenue.",
+    "Short-term ARPDAU gains from aggressive popups routinely collapse total revenue over 30 days as traffic dries up.",
+    "Raising prices while retention is falling worsens both conversion and player sentiment.",
+    "Total DevEx revenue equals DAU times ARPDAU; shrinking DAU via poor retention shrinks total payout."
+  ],
+  hint: "Total revenue is DAU multiplied by ARPDAU. What happens to DAU next month when D1 falls from 24% to 17%?",
+  explain: "Retention is the multiplier on everything else. Never sacrifice core retention for a short-lived conversion spike."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="metrics-csv-audit" level={1} start="beacon-yard-cohorts.csv and beacon-yard-daily.csv (links in Step 1)" criteria={[
+  "In the cohort sheet, add formula columns for D1%, D7%, D30%, 7D playtime per user, 7D LTV and 30D LTV",
+  "In the daily sheet, add formula columns for Avg Session, Conversion%, ARPPU and ARPDAU, and keep the two sheets separate",
+  "Handle the blank October 19 D30 cells cleanly without showing #DIV/0! or 0%",
+  "Write two sentences explaining why the September 14 SponsoredAds cohort underperformed the September 21 HomeRecommendations cohort"
+]} hints={[
+  "In Excel or Google Sheets, wrap D30 formulas in IF(G7=\"\", \"pending\", G7/D7).",
+  "Compare 7D playtime per user (6 vs 30 minutes) and D1 retention (10% vs 22%)."
+]}>
+
+Open the two downloadable Beacon Yard exports in a spreadsheet and build a clean studio KPI sheet from them.
+
+</Challenge>
+
+<Ask id="metrics-practice-zero" kind="mcq" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "On a quiet Tuesday with 40 DAU and 0 paying users, your spreadsheet computes ARPPU as revenue / paying_users and prints #DIV/0!. What should clean KPI code return instead?",
+  options: [
+    "0 (guarded against dividing by zero), never NaN or an error",
+    "Infinity, because 0 payers means unlimited headroom",
+    "Delete Tuesday from the table so DAU averages stay clean",
+    "Set paying_users to 1 so the division works"
+  ],
+  answer: 0,
+  why: [
+    "Guarding denominator <= 0 to return 0 keeps automated summaries clean without distorting averages.",
+    "Infinity or NaN breaks downstream sums, charts and assertions.",
+    "Dropping quiet days hides real traffic and revenue history.",
+    "Faking a paying user corrupts both conversion rate and ARPPU."
+  ],
+  hint: "A safe divide helper returns 0 when the denominator is 0 or less.",
+  explain: "Always guard zero denominators in KPI code so empty or quiet days return 0 cleanly instead of NaN."
+}} />
+
+<Challenge id="metrics-signal-map" level={2} start="Beacon Yard at m14-ship (src/server/Analytics.luau and Config.luau)" criteria={[
+  "List all eight Roblox Home recommendation signals (four Most Important, four Important)",
+  "For each signal, name the Beacon Yard diagnostic event or feature that moves with it (label it as a local proxy) and one concrete update you would ship if that signal fell below the 50th percentile",
+  "Include a guardrail metric for each proposed update so you do not break retention while lifting monetization"
+]} hints={[
+  "Use Analytics.luau's five onboarding steps for first-play bounce rate.",
+  "Pair any monetization change with D1 or D7 retention as its guardrail."
+]}>
+
+Write a one-page Beacon Yard Discovery Signal Playbook pairing all eight Home signals (read in the Home Recommendation tab) with your own diagnostics and planned updates.
+
+</Challenge>
+
+<Challenge id="metrics-cohort-calc" level={3} runId="metrics-triage-run" start="The Luau cell below (runs in your browser)" criteria={[
+  "summarizeCohort computes d1, d7, d30, playtime7PerUser, ltv7 and ltv30 from one cohort row, with every rate per new user",
+  "summarizeCohort returns nil for d30 and ltv30 when d30_retained or gross_spend_30d_robux is nil (immature cohort)",
+  "summarizeDay computes avgSession, conversion, arppu and arpdau from one daily row, and ARPDAU equals conversion * ARPPU",
+  "Both functions return 0 (never NaN or inf) when a denominator such as new_users, paying_users, dau or sessions is 0"
+]} hints={[
+  "Write a tiny helper safeDiv(num, den) that returns 0 when den <= 0, and use it in both functions.",
+  "Check if row.d30_retained ~= nil before dividing; otherwise leave d30 as nil.",
+  "Keep rates as decimals (0.24 for 24%, 0.03 for 3%) so conversion * arppu equals arpdau directly."
+]} solution={"local function safeDiv(num, den)\n\tif den == nil or den <= 0 then\n\t\treturn 0\n\tend\n\treturn num / den\nend\n\nlocal function summarizeCohort(row)\n\treturn {\n\t\td1 = safeDiv(row.d1_retained, row.new_users),\n\t\td7 = safeDiv(row.d7_retained, row.new_users),\n\t\td30 = if row.d30_retained ~= nil then safeDiv(row.d30_retained, row.new_users) else nil,\n\t\tplaytime7PerUser = safeDiv(row.playtime_7d_minutes, row.new_users),\n\t\tltv7 = safeDiv(row.gross_spend_7d_robux, row.new_users),\n\t\tltv30 = if row.gross_spend_30d_robux ~= nil then safeDiv(row.gross_spend_30d_robux, row.new_users) else nil,\n\t}\nend\n\nlocal function summarizeDay(row)\n\treturn {\n\t\tavgSession = safeDiv(row.total_play_minutes, row.sessions),\n\t\tconversion = safeDiv(row.paying_users, row.dau),\n\t\tarppu = safeDiv(row.gross_spend_robux, row.paying_users),\n\t\tarpdau = safeDiv(row.gross_spend_robux, row.dau),\n\t}\nend"}>
+
+Write `summarizeCohort(row)` for rows of `beacon-yard-cohorts.csv` and `summarizeDay(row)` for rows of `beacon-yard-daily.csv`. Keep them separate: a cohort row and a day row describe different players.
+
+</Challenge>
+
+<Run id="metrics-triage-run" exercise={true}>
+
+```luau
+-- Rates are decimals (0.24 for 24%, 0.03 for 3%).
+-- summarizeCohort: one row of beacon-yard-cohorts.csv. Divide by new_users.
+--   Return nil for d30 / ltv30 when d30_retained / gross_spend_30d_robux is nil.
+-- summarizeDay: one row of beacon-yard-daily.csv (whole game, one day).
+-- Return 0 (never NaN) when any denominator is 0.
+local function summarizeCohort(row)
+	return {
+		d1 = 0,
+		d7 = 0,
+		d30 = nil,
+		playtime7PerUser = 0,
+		ltv7 = 0,
+		ltv30 = nil,
+	}
+end
+
+local function summarizeDay(row)
+	return {
+		avgSession = 0,
+		conversion = 0,
+		arppu = 0,
+		arpdau = 0,
+	}
+end
+```
+
+```luau tests
+local function approx(a, b)
+	return a ~= nil and math.abs(a - b) < 1e-6
+end
+
+local mature = summarizeCohort({
+	new_users = 3000,
+	d1_retained = 720,
+	d7_retained = 330,
+	d30_retained = 120,
+	playtime_7d_minutes = 108000,
+	gross_spend_7d_robux = 7500,
+	gross_spend_30d_robux = 16500,
+})
+assert(approx(mature.d1, 0.24), "d1 should be 0.24")
+assert(approx(mature.d7, 0.11), "d7 should be 0.11")
+assert(approx(mature.d30, 0.04), "d30 should be 0.04")
+assert(approx(mature.playtime7PerUser, 36), "playtime7PerUser should be 36")
+assert(approx(mature.ltv7, 2.5), "ltv7 should be 2.5")
+assert(approx(mature.ltv30, 5.5), "ltv30 should be 5.5")
+
+local immature = summarizeCohort({
+	new_users = 2800,
+	d1_retained = 672,
+	d7_retained = 308,
+	d30_retained = nil,
+	playtime_7d_minutes = 100800,
+	gross_spend_7d_robux = 7000,
+	gross_spend_30d_robux = nil,
+})
+assert(immature.d30 == nil, "immature cohort d30 must be nil")
+assert(immature.ltv30 == nil, "immature cohort ltv30 must be nil")
+assert(approx(immature.d7, 0.11), "immature cohort d7 should still compute")
+assert(approx(immature.ltv7, 2.5), "immature cohort ltv7 should still compute")
+
+local day = summarizeDay({
+	dau = 8000,
+	sessions = 19200,
+	total_play_minutes = 230400,
+	paying_users = 240,
+	gross_spend_robux = 43200,
+})
+assert(approx(day.avgSession, 12.0), "avgSession should be 12.0")
+assert(approx(day.conversion, 0.03), "conversion should be 0.03")
+assert(approx(day.arppu, 180.0), "arppu should be 180.0")
+assert(approx(day.arpdau, 5.4), "arpdau should be 5.4")
+assert(approx(day.conversion * day.arppu, day.arpdau), "ARPDAU must equal conversion * ARPPU")
+
+local quietDay = summarizeDay({
+	dau = 40,
+	sessions = 0,
+	total_play_minutes = 0,
+	paying_users = 0,
+	gross_spend_robux = 0,
+})
+assert(quietDay.arppu == 0 and quietDay.arppu == quietDay.arppu, "zero payers must give 0, not NaN")
+assert(quietDay.avgSession == 0 and quietDay.avgSession == quietDay.avgSession, "zero sessions must give 0, not NaN")
+
+local emptyCohort = summarizeCohort({
+	new_users = 0,
+	d1_retained = 0,
+	d7_retained = 0,
+	d30_retained = 0,
+	playtime_7d_minutes = 0,
+	gross_spend_7d_robux = 0,
+	gross_spend_30d_robux = 0,
+})
+assert(emptyCohort.d1 == 0 and emptyCohort.ltv30 == 0, "an empty cohort must give 0, not NaN")
+print("ALL PASS")
+```
+
+</Run>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="metrics-dashboard-vitals" stage="retire" />
+
+<Recap points={[
+  "Group players into first-play cohorts so updates and traffic sources stay separated, and leave immature D7 or D30 cells as pending rather than zero.",
+  "Daily monetization obeys ARPDAU = payer conversion rate * ARPPU; keep daily measures apart from cohort measures, and compare cohort LTV per acquired player (gross spend times the 70% creator share, applied once) against ad cost per acquired player over the same window.",
+  "Roblox Home recommendations rely on per-user averages from organic Recommended for You players, led by play-through rate, first-play bounce rate (negative), play days and playtime (capped at 60 min/day); your own events are diagnostics that point at code, not the Roblox metrics.",
+  "Read retention, engagement and monetization together against similar-game benchmarks, and never trade core retention for a short-term monetization spike."
+]} analogies={["metrics-dashboard-vitals"]} review={["metrics-why-pending", "metrics-ltv-ads", "metrics-signal-match", "metrics-vitals-break"]} next="m15-running-a-hit/scope-and-roadmaps" />
+
+</Step>

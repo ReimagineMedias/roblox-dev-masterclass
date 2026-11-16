@@ -1,0 +1,37 @@
+{
+  "analogies": [
+    {
+      "id": "idea-funnel-sieve",
+      "concept": "Validating a game idea with a short prototype and kill criteria",
+      "says": "A gold prospector's test pan before digging a mine",
+      "maps": [
+        {
+          "analogy": "Swirling one pan of gravel in a creek",
+          "real": "Building a two-week graybox prototype of the core mechanic"
+        },
+        {
+          "analogy": "Looking for flakes before buying drills and timber",
+          "real": "Testing kill criteria before committing months of art and backend work"
+        },
+        {
+          "analogy": "Walking away from a dry creek",
+          "real": "Killing a weak concept early while the sunk cost is tiny"
+        }
+      ],
+      "breaksWhen": "A creek either holds gold or it does not, whereas a flat prototype can become a strong game after one sharp pivot on controls, camera or pacing",
+      "trueModel": "Prototypes and kill criteria stop a team from spending months polishing a loop nobody wants. They tell you whether to keep, pivot one specific assumption, or kill the idea while the cost is still measured in days."
+      ,"side": "shared"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "kill-criteria",
+      "term": "Kill criteria",
+      "short": "Measurable thresholds written before a prototype starts that decide whether the team keeps, pivots or stops the project.",
+      "thinkOfItAs": "The stop sign you paint before you start driving.",
+      "body": "Without written kill criteria, teams fall in love with half-built work and spend months trying to rescue a weak core loop. Good kill criteria name a minimum tester sample, a first-session time or bounce limit, and a Day 1 return target agreed in advance.",
+      "related": ["mvp", "qptr"],
+      "docs": "https://create.roblox.com/docs/production/game-design/prototyping"
+    }
+  ]
+}

@@ -1,0 +1,506 @@
+---
+title: "Picking and validating an idea"
+module: m15-running-a-hit
+order: 1
+kind: concept
+minutes: 55
+prereqs:
+  - m11-shipping/producing-a-live-game
+  - m11-shipping/marketing
+  - m7-money-analytics/game-design
+objectives:
+  - Run a structured market scan using public charts, Roblox discovery signals and your own data without copying an existing game
+  - Score competing game ideas on hook clarity, retention depth, scope fit and co-play pull, including Beacon Yard as a baseline
+  - Scope a two-week graybox prototype with written kill criteria before investing in art, saving or full production
+  - Design honest thumbnail and title tests using Roblox thumbnail personalization and qualified play-through rate
+summary: "Pick and validate a Roblox game idea like a studio: market scans, weighted scoring on Beacon Yard and a fork concept, two-week prototypes with written kill criteria, and thumbnail tests."
+milestone: m14-ship
+---
+
+<Narration>
+
+Good engineering cannot rescue the wrong game idea. Many small teams spend six months on art, shops and saving for a concept that loses half its players in the first minute. Strong studios flip that order. They test the idea cheaply first, and they decide what failure looks like before anyone plays.
+
+In this lesson you work through the four gates a studio lead uses. You read the market for gaps without copying anyone. You score Beacon Yard and a fork idea side by side, so the team argues about real weaknesses instead of gut feeling. You plan a two-week graybox prototype that leaves saving, art and monetization out on purpose. And you write keep, pivot and kill numbers before the first tester joins.
+
+Last, you test thumbnails honestly. Roblox can rotate several Home thumbnails across different groups of players, and the thumbnail that wins the most plays is not always the one that brings players who stay.
+
+By the end you will have a scored pitch, a prototype plan and a kill gate you can defend in a team meeting.
+
+</Narration>
+
+<Step id="why-ideas-fail" title="The wrong idea cannot be saved by clean code">
+
+At `m14-ship`, Beacon Yard has strict Luau, ProfileStore, Jest tests, streaming, localization and an Open Cloud deploy pipeline. None of those systems can fix a premise that players scroll past on Home or close after one minute.
+
+Studios treat idea selection as risk reduction. Before a team commits three months of art and engineering, it walks every candidate through four gates: scan the market, score the pitch, build a two-week graybox prototype, and make a keep, pivot or kill call against targets written in advance.
+
+<Diagram id="validation-gate" title="Four-stage idea validation funnel" desc="Four boxes left to right: Market scan feeds into Score and rank, which feeds into Two-week prototype, which ends in Keep, pivot or kill." width={480} height={110} caption="Cheap questions come first; full production starts only after the prototype clears its gate.">
+<Node id="scan" x={8} y={25} w={102} h={60} side="data" label="Scan" sub="charts & gaps" />
+<Node id="score" x={128} y={25} w={102} h={60} side="shared" label="Score" sub="5 criteria" />
+<Node id="proto" x={248} y={25} w={102} h={60} side="client" label="Prototype" sub="2 weeks max" />
+<Node id="gate" x={368} y={25} w={104} h={60} side="server" label="Decide" sub="keep / kill" />
+<Edge from="scan" to="score" side="data" />
+<Edge from="score" to="proto" side="shared" />
+<Edge from="proto" to="gate" side="server" />
+</Diagram>
+
+Look at how small Beacon Yard's real core loop actually is in `Config.luau`. Ten numbers define the round length, coin value, drone threat, wrench swing and both shop upgrades:
+
+<Source file="game/src/shared/Config.luau" at="m14-ship" start="ROUND_SECONDS = 40," end="SHIELD_PRICE = 40," />
+
+Everything else in the repository exists to support those ten numbers. When you pitch a new game or a major fork, you are testing whether a small core like that is worth months of infrastructure.
+
+<Ask id="idea-why-prototype-first" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A two-person team wants to build a Beacon Yard sequel with 40 weapons, ProfileStore trading and three planets. What should they build in weeks 1 and 2?",
+  options: [
+    "A graybox prototype of the single new core mechanic with no saving and placeholder parts",
+    "The full ProfileStore inventory and cross-server trading system first",
+    "Ten Blender weapon meshes and a finished lobby map so thumbnails look sharp",
+    "An Ads Manager campaign to pre-register players before any build exists"
+  ],
+  answer: 0,
+  why: [
+    "Proving the core 30 seconds in graybox finds design flaws before weeks of backend or art work are sunk.",
+    "Trading and saving are expensive infrastructure that add zero value if the core loop is not fun.",
+    "Polished art cannot rescue a weak loop and slows down every early gameplay change.",
+    "Buying traffic before a playable loop exists wastes budget and gives no real gameplay signal."
+  ],
+  hint: "Which step tests the riskiest unknown for the least time?",
+  explain: "Roblox's prototyping guide recommends testing preliminary ideas early so design flaws surface in pre-production instead of months later."
+}} />
+
+</Step>
+
+<Step id="market-scan" title="Reading the market without cloning it">
+
+A studio market scan answers two questions: **where do players already spend time**, and **what gap can a small team fill better than incumbents**?
+
+Start with three free inputs:
+
+1. **Public Discover charts and trending sorts.** Open Roblox's Discover page and study top and trending experiences by genre: session shape, player counts per server, onboarding speed and monetization hooks<Cite id="rbx-discovery" />. Note patterns across a genre, never copy one game's art, title or layout.
+2. **Discovery quality rules.** Roblox explicitly lowers recommendation exposure for **non-unique games** whose title, visuals and place files closely resemble an existing experience, and for games that lead with giveaways or mismatched metadata<Cite id="rbx-discovery" />. Adding your own mechanical spin to a known genre is encouraged; cloning is penalized.
+3. **Your own data.** If you already run a live game or a community group, check Analytics Demographics (age groups, platforms, countries) and Feedback comments<Cite id="rbx-analytics-dashboard" />. A game built for phones needs a different camera and UI density than one built for desktop.
+
+For Beacon Yard, a market scan highlights a real strength and a real gap. Co-op wave defense and quick-round action work well on mobile and desktop, and friend co-play is a documented signal in Roblox's Home recommendation system<Cite id="rbx-discovery" />. The gap is clear too: pure 40-second arena survival with two shop buttons runs out of goals fast unless paired with a stronger hook or meta loop.
+
+<Ask id="idea-market-copy" kind="mcq" skills={["marketing", "game-design"]} data={{
+  prompt: "A team spots a trending co-op defense genre on Discover. Which approach fits Roblox's discovery best practices?",
+  options: [
+    "Use the genre's proven session structure, add a distinct mechanic and original art, and write metadata that matches the real loop",
+    "Copy the top game's title, icon style and map layout with a slightly different colour palette",
+    "Title the game 'Free Robux Defense!' to raise click-through rate on Home",
+    "Publish with the default auto-generated thumbnail until D7 retention is proven"
+  ],
+  answer: 0,
+  why: [
+    "Roblox's discovery docs advise adding your own spin to trends with original imagery and accurate metadata.",
+    "Non-unique games that closely resemble existing titles and visuals lose recommendation priority.",
+    "Leading with giveaways or monetary implications reduces recommendation exposure.",
+    "A custom thumbnail is required to receive impressions from Home recommendations at all."
+  ],
+  hint: "Check the 'Issues that limit exposure' rules in the Discovery docs.",
+  explain: "Discovery rewards original presentation and accurate expectations. Copies, giveaway bait and default thumbnails all hurt or block Home reach."
+}} />
+
+</Step>
+
+<Step id="scoring-ideas" title="Score ideas before falling in love with one">
+
+Every team has ten ideas and time for one. A simple weighted scorecard forces the team to argue about concrete weaknesses before opening Studio. Score each candidate from 1 to 5 on five criteria:
+
+| Criterion | Weight | What a 5 looks like |
+|---|---|---|
+| Hook clarity | 25% | A stranger understands the fantasy from one thumbnail and 15 seconds of play |
+| Retention depth | 25% | Clear reasons to return on Day 7 and Day 30 (progression, mastery, social rituals) |
+| Scope fit | 20% | Your real team can ship a vertical slice in 4 to 8 weeks |
+| Audience demand | 15% | Active genre demand on Roblox without needing a 30-person art team to compete |
+| Co-play pull | 15% | Playing with a friend is noticeably more fun or rewarding than playing solo |
+
+Add one **hard floor**: any idea that scores 1 on Scope Fit or Retention Depth is flagged, even if its weighted total looks decent.
+
+Run the scorecard below on three pitches: Beacon Yard as shipped at `m14-ship`, a focused fork (**Beacon Relay**, where two players split roles to power a moving convoy), and an overscoped open-world RPG pitch. Commit to a prediction first.
+
+<Diagram id="scorecard-two-gates" title="Two separate scorecard gates" desc="Five criterion scores feed a weighted total box and, separately, a floor check box. Both feed the final verdict box, which prints PASS or a FLAG." width={480} height={130} caption="A high weighted total cannot clear a floor: the floor check runs on its own.">
+<Node id="scores" x={8} y={35} w={110} h={60} side="data" label="Five scores" sub="1 to 5 each" />
+<Node id="total" x={160} y={8} w={140} h={50} side="shared" label="Weighted total" sub="how attractive" />
+<Node id="floor" x={160} y={72} w={140} h={50} side="server" label="Floor check" sub="scope or retention = 1" />
+<Node id="verdict" x={342} y={35} w={130} h={60} side="client" label="Verdict" sub="PASS or FLAG" />
+<Edge from="scores" to="total" side="shared" />
+<Edge from="scores" to="floor" side="server" />
+<Edge from="total" to="verdict" side="shared" />
+<Edge from="floor" to="verdict" side="server" />
+</Diagram>
+
+<Ask id="idea-score-predict" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Before you run the scorecard: Beacon Yard scores hook 4, retention 2, scope 5, demand 3, co-play 3. The Open-World Scrap MMO scores hook 5, retention 5, scope 1, demand 4, co-play 2. Which line will the cell print for the MMO?",
+  code: "-- weights: hook 0.25, retention 0.25, scope 0.20, demand 0.15, coplay 0.15\n-- floor: scope <= 1 or retention <= 1 is flagged",
+  options: [
+    "A higher total than Beacon Yard, with a scope floor flag",
+    "A lower total than Beacon Yard, because scope 1 costs 0.80 points",
+    "A higher total than Beacon Yard, marked PASS",
+    "The same total as Beacon Yard, because both sum to 17 raw points"
+  ],
+  answer: 0,
+  why: [
+    "Hook and retention carry half the weight, so the MMO's 5s outscore Beacon Yard (3.60 vs 3.40), but scope 1 trips the floor.",
+    "Losing 0.80 on scope is more than made up by +0.25 hook, +0.75 retention and +0.15 demand.",
+    "The floor runs after the weighted sum, so a high total cannot clear a scope score of 1.",
+    "Raw sums ignore the weights; Beacon Yard's raw sum is 17 and the MMO's is 17, yet the weighted totals differ."
+  ],
+  hint: "Weigh each difference, then check the floor rule on its own.",
+  explain: "A weighted total and a hard floor answer different questions: how attractive the pitch is, and whether this team can ship it at all."
+}} />
+
+<Run id="idea-scorecard" expect={`Beacon Relay: 4.15 (PASS)
+Beacon Yard (m14-ship): 3.40 (PASS)
+Open-World Scrap MMO: 3.60 (FLAG: scope floor)`}>
+
+```luau
+local weights = {
+	hook = 0.25,
+	retention = 0.25,
+	scope = 0.20,
+	demand = 0.15,
+	coplay = 0.15,
+}
+
+local ideas = {
+	{ name = "Beacon Relay", hook = 4, retention = 4, scope = 4, demand = 4, coplay = 5 },
+	{ name = "Beacon Yard (m14-ship)", hook = 4, retention = 2, scope = 5, demand = 3, coplay = 3 },
+	{ name = "Open-World Scrap MMO", hook = 5, retention = 5, scope = 1, demand = 4, coplay = 2 },
+}
+
+for _, idea in ideas do
+	local total = idea.hook * weights.hook
+		+ idea.retention * weights.retention
+		+ idea.scope * weights.scope
+		+ idea.demand * weights.demand
+		+ idea.coplay * weights.coplay
+	local flag = "PASS"
+	if idea.scope <= 1 then
+		flag = "FLAG: scope floor"
+	elseif idea.retention <= 1 then
+		flag = "FLAG: retention floor"
+	end
+	print(string.format("%s: %.2f (%s)", idea.name, total, flag))
+end
+```
+
+</Run>
+
+Notice the lesson in those numbers. The Open-World Scrap MMO outscores Beacon Yard at `3.60` versus `3.40`, yet they are completely different risks: Beacon Yard is tiny and shippable (`scope = 5`) with a weak meta (`retention = 2`), while the MMO fails the scope floor (`scope = 1`) and would stall halfway through production.
+
+<Ask id="idea-score-beacon" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "In the scorecard above, if Beacon Yard keeps hook=4, scope=5, demand=3, coplay=3, and a meta-game update raises its retention score from 2 to 4 (weight 0.25), what is its new weighted score? Give two decimals.",
+  answer: 3.9,
+  tolerance: 0.01,
+  hint: "Raising a 0.25-weighted score by 2 points adds 2 * 0.25 to 3.40.",
+  explain: "2 * 0.25 = 0.50, so 3.40 + 0.50 = 3.90. Scoring shows exactly which weakness gives the biggest return."
+}} />
+
+</Step>
+
+<Step id="two-week-prototype" title="The two-week graybox prototype">
+
+Once one idea wins the scorecard, do not start building the final game. Build a **graybox prototype** in 2 to 14 days to test the single riskiest assumption. Roblox's prototyping guide splits early exploration into two speeds<Cite id="rbx-prototyping" />:
+
+- **Paper prototyping** (minutes to hours): index cards, tokens or sketches to test economy loops, wave pacing or UI layouts before opening Studio. Fast, but cannot test 3D movement, combat feel or phone controls.
+- **Studio prototyping** (days to two weeks): untextured Parts, simple scripts and zero saving, built directly in the engine so you test real controls, camera and multiplayer timing.
+
+<Analogy id="idea-funnel-sieve" stage="introduce" />
+
+<Concept analogy="idea-funnel-sieve">
+
+A two-week prototype is a prospector's test pan. You scoop gravel from the creek and swirl it to see whether flecks of gold appear before spending a fortune on drills and timber. If the pan comes up empty, you walk away with almost nothing lost.
+
+</Concept>
+
+For **Beacon Relay** (our fork of Beacon Yard), what belongs inside a two-week prototype and what stays out?
+
+| Inside the 2-week prototype | Explicitly banned until it passes |
+|---|---|
+| One greybox lane with two levers and a moving beacon cart | ProfileStore saving and DataMigrations |
+| One drone wave using Beacon Yard's `Config` numbers | Blender meshes, PBR textures and rigging |
+| Two-player co-op test (Team Test or Playtesters group) | Monetization, game passes and shop UI polish |
+| Five onboarding funnel events or a manual timer sheet | Localization, settings menus and lobby queues |
+
+<Ask id="idea-proto-cut" kind="multi" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "You have 10 days to prototype the Beacon Relay co-op convoy fork. Which items belong in the prototype?",
+  options: [
+    "Unpainted Parts for the convoy track and cover",
+    "One core co-op objective that requires two players to coordinate",
+    "A complete DataStore migration and backup script",
+    "A 30-tier season pass with localized Spanish strings"
+  ],
+  answer: [0, 1],
+  hint: "Keep only what tests whether two players enjoy the core 60 seconds.",
+  explain: "Greybox geometry and the core co-op interaction directly test the premise. Saving, seasons and localization are production work for ideas that survive the gate."
+}} />
+
+</Step>
+
+<Step id="kill-criteria" title="Writing kill criteria before anyone plays">
+
+<Analogy id="idea-funnel-sieve" stage="use" />
+
+Teams almost never kill their own prototype unless they wrote <Term id="kill-criteria">kill criteria</Term> before testing started. Without written numbers, every bad playtest gets explained away ("they just need better art", "once we add 15 more upgrades it will click").
+
+Write four lines in a repository issue before inviting testers:
+
+1. **Minimum sample:** enough sessions to avoid reacting to one player (for example, at least 20 blind players on a closed test, or 500 organic/test plays on a soft-test place).
+2. **First-play survival:** share of players still in the game after 3 minutes (the flip side of Roblox's documented **first play bounce rate** at under 60 seconds and 61 to 180 seconds<Cite id="rbx-discovery" />).
+3. **Core retention signal:** Day 1 return rate (or, in a 48-hour small blind test, whether testers voluntarily ask to play a second round without prompting). On a soft-test place that already gets Home impressions, add a QPTR floor as well.
+4. **Decision rule:** exact thresholds for **keep** (advance to vertical slice), **pivot** (change one named assumption and re-test once in 7 days), or **kill** (archive the branch and pick the next scored idea).
+
+<Ask id="idea-kill-predict" kind="predict" skills={["game-design", "analytics"]} data={{
+  prompt: "A soft test's written gate is below. After a weekend, what should decidePrototype return?",
+  code: "targets = { minPlayers = 20, minD1 = 0.20, minStay3m = 0.55, minQptr = 0.025 }\nsample  = { players = 28, d1 = 0.11, stay3m = 0.62, qptr = 0.04 }\n-- 1. players below minPlayers -> need_data\n-- 2. d1 below 60% of minD1 is a fatal miss -> kill\n-- 3. count misses on d1, stay3m, qptr: 0 -> keep, 1 -> pivot, 2+ -> kill",
+  options: [
+    "kill, because D1 (0.11) is below 60% of 0.20 (0.12), even though stay3m and QPTR pass",
+    "pivot, because D1 is the only gate that misses",
+    "need_data, because 28 testers is under 100",
+    "keep, then lower minD1 to 0.10 in the issue"
+  ],
+  answer: 0,
+  why: [
+    "Players tried the prototype long enough to understand it (62% stayed 3 minutes), yet 0.11 is under the 0.12 fatal line, so rule 2 returns kill before misses are counted.",
+    "Counting misses is rule 3; rule 2 already caught a fatal D1 miss, so the one-miss pivot never applies.",
+    "The written minimum sample was 20, and 28 exceeds it.",
+    "Moving targets after seeing the numbers defeats the entire purpose of kill criteria."
+  ],
+  hint: "Work out 60% of 0.20 before you count misses.",
+  explain: "High 3-minute stay with very low D1 is a classic novelty trap: the toy is easy to understand once, then gives no reason to return."
+}} />
+
+</Step>
+
+<Step id="sieve-breaks" title="Where the prospector's pan breaks">
+
+<Analogy id="idea-funnel-sieve" stage="break" />
+
+A creek either holds gold or it does not. A game prototype is not fixed ore. Sometimes the core fantasy is strong, but a sluggish camera, a confusing spawn room, or a 10-second wait before anything happens hides the fun. If you kill every prototype on the first rough test without diagnosing *why* players bounced, you throw away salvageable hits.
+
+That is why studios distinguish **pivot** from **kill**. You allow **one timeboxed pivot** (typically one week) when observation points to a specific fixable blocker (such as players missing the beacon prompt) rather than apathy toward the core action. If the pivoted test still misses, you kill it cleanly.
+
+<Ask id="idea-sieve-break-ask" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "In a Beacon Relay prototype test, 18 of 25 testers laugh and replay once they reach the moving cart, but 7 quit in the first 45 seconds because the spawn room door is unmarked. What is the right call?",
+  options: [
+    "Pivot for one week: remove the spawn room, spawn players beside the cart, and re-run the same test",
+    "Kill the project immediately because 7 early bounces prove the mechanic is weak",
+    "Keep as-is and move straight into six months of Blender art",
+    "Pivot by adding a tutorial video, five new upgrades and a new map, then re-test"
+  ],
+  answer: 0,
+  why: [
+    "The players who reached the core loop loved it; the failure is a clear, fixable onboarding obstacle worth one bounded re-test.",
+    "Killing a loop that worked for 18 of 25 testers confuses an entry bug with a bad mechanic.",
+    "Ignoring a 28% first-minute bounce carries a known discovery penalty into production.",
+    "Changing three things at once means the re-test cannot tell you which change helped, and it no longer fits a one-week pivot."
+  ],
+  hint: "Separate 'players did not reach the loop' from 'players tried the loop and did not care'.",
+  explain: "One focused pivot fixes an obvious entry flaw and checks whether the numbers recover. If players reach the loop and still leave bored, kill it."
+}} />
+
+</Step>
+
+<Step id="thumbnail-tests" title="Testing titles, thumbnails and hooks honestly">
+
+Before scaling traffic, studios test whether players actually want the fantasy shown on the store card. On Roblox, a **custom thumbnail** is mandatory to receive impressions from Home recommendations<Cite id="rbx-discovery" />. Upload 16:9 images (ideally 1920 by 1080 pixels, under 3 MB) and keep essential elements out of the bottom edge where player counts and metadata overlap<Cite id="rbx-thumbnails" />.
+
+<Shot id="thumbnail-personalization" src="/media/picking-an-idea/thumbnail-personalization.webp" app="Creator Hub (illustration)" hotspots="/media/picking-an-idea/thumbnail-personalization.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Home Page thumbnail personalization strip with three active thumbnails and a Thumbnail Performance table comparing QPTR and Average Playtime.">
+The Home Page tab in Creator Hub lets you run 2 to 5 thumbnails together and compare QPTR alongside Average Playtime. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+Creator Hub provides **Home page thumbnail personalization**<Cite id="rbx-thumbnails" />:
+
+- In Creator Hub, open **Configurations > Places**, pick the place, click **Thumbnails**, and on the **Home Page** tab click **Edit active thumbnails**. Activate **2 to 5 thumbnails**, save, and confirm **Start** in the dialog.
+- Roblox first shows each thumbnail to a random set of users, then gives **more impressions to the winning thumbnail for each user group** while keeping a little traffic on the others. The **Thumbnail Performance** table reports **Impressions**, **Qualified Plays**, **Average Playtime** (minutes per qualified play) and <Term id="qptr">Qualified Play Through Rate (QPTR)</Term> (qualified plays divided by Home impressions).
+- This is personalization, not a clean A/B split. Each thumbnail's totals come from a different mix of players, so the overall QPTR leader is not proof that its art is better for everyone. That is why the docs say to keep multiple thumbnails active rather than picking one winner; they also report an average **+8.5% QPTR** lift during testing (some games saw up to +50%)<Cite id="rbx-thumbnails" />.
+
+Never test clickbait thumbnails that promise mechanics not in the game. Mismatched thumbnails inflate raw clicks while spiking **first play bounce rate** (a documented negative signal in Recommended for You) and can trigger reduced exposure for mismatched metadata<Cite id="rbx-discovery" />.
+
+
+<Ask id="idea-thumb-trap" kind="mcq" skills={["marketing", "analytics"]} data={{
+  prompt: "Two weeks into personalization, Beacon Yard's Thumbnail Performance table shows: A (real co-op drill) 90,000 impressions, QPTR 3.0%, 11 min average playtime. B (real shop and wrench upgrades) 30,000 impressions, QPTR 2.4%, 14 min, and it wins one user group. C (a giant boss drone that is not in the game) 40,000 impressions, QPTR 3.6%, 6 min. What should the team change?",
+  options: [
+    "Deactivate C because it shows content the game does not have, and keep A and B both active",
+    "Keep only C, because it has the highest QPTR",
+    "Keep only A, because it leads on impressions and is honest",
+    "Pause personalization and run A, B and C alone for one week each"
+  ],
+  answer: 0,
+  why: [
+    "C wins plays by promising a boss fight players never get, which is the mismatched metadata Discovery penalizes; A and B are honest and each wins a different group.",
+    "QPTR counts qualified plays, so C really does pull players in, but the promise is false and those players leave sooner (6 min), which feeds bounce and playtime signals.",
+    "Removing B throws away the group it wins; the docs advise keeping several thumbnails active so personalization can keep matching groups.",
+    "Back-to-back weeks mix in weekly and seasonal traffic changes and switch off the per-group matching you are trying to use."
+  ],
+  hint: "Separate two questions: is the thumbnail honest, and does it win any group of players?",
+  explain: "Judge thumbnails on honesty first, then on QPTR with playtime beside it. Personalization works best with several honest thumbnails left running."
+}} />
+
+</Step>
+
+<Step id="alternatives-and-pro" title="How studios validate ideas in practice">
+
+<Alternatives items={[
+  { name: "Two-week Studio graybox + Playtesters group", what: "A minimal playable build tested with 20 to 40 real testers against written kill criteria.", when: "Any new mechanic or fork where controls, physics or co-op feel are the core risk.", tradeoffs: "Small sample gives strong qualitative insight but noisy D7 numbers; still needs soft launch for discovery metrics.", link: "https://create.roblox.com/docs/production/game-design/prototyping" },
+  { name: "Paper or spreadsheet prototype first", what: "Cards, diagrams or Luau economy scripts tested before building a 3D place.", when: "Economy-heavy, tycoon, strategy or card-driven ideas where math breaks before controls do.", tradeoffs: "Cannot test 3D feel, camera readability or mobile touch ergonomics.", link: "https://create.roblox.com/docs/production/game-design/prototyping" },
+  { name: "Small Ads Manager concept test", what: "A short Plays campaign on a live MVP. Read ad click-through rate and plays per impression in Ads Manager, and the ad cohort's bounce and D1 in Creator Hub filtered by source. Write down the traffic source, the minimum unique users and the exposure window before launch.", when: "After blind playtests are clean and you need numbers from strangers rather than friends.", tradeoffs: "Costs ad credit. The Plays objective targets people likely to start a session, so ad players are a chosen sample, not a neutral one, and ad metrics use a different denominator from Home QPTR. Compare Home QPTR separately once organic Home traffic arrives.", link: "https://create.roblox.com/docs/production/promotion/ads-manager" },
+  { name: "Multi-prototype jam (3 concepts in 3 weeks)", what: "Build three tiny 48-hour concepts and only fund the single strongest one.", when: "Teams with an open slate deciding their next 6-month bet.", tradeoffs: "Requires discipline to kill two working prototypes without attachment." }
+]} />
+
+<Pro>
+
+Studio leads never ask "is this a cool idea?" in a vacuum. They ask "what is the single riskiest assumption, how can we test it in ten days without art or DataStores, and what exact numbers will make us kill it?" Writing the kill criteria in a public team doc before opening Studio turns an emotional argument into a calm engineering decision.
+
+</Pro>
+
+<Ask id="idea-sample-size" kind="mcq" skills={["game-design", "analytics"]} data={{
+  prompt: "Your Beacon Relay blind playtest had 25 players: 5 came back the next day (D1 20%) and 7 got stuck at the spawn door. The lead wants to use 20% as the D1 target for the launch plan. What can 25 players tell you?",
+  options: [
+    "Big, visible problems like the door, but not D1 to within a few points; a soft launch with hundreds of strangers is needed for that",
+    "D1 to within about 1 point, because every tester was tracked",
+    "Nothing useful; skip playtests and go straight to a soft launch",
+    "Run 25 more friends next weekend, then 50 players give a launch-grade D1"
+  ],
+  answer: 0,
+  why: [
+    "At n = 25 a 20% rate has a standard error near 8 points (about plus or minus 16 at 95%), so the D1 number is a rough hint while 7 of 25 stuck at one door is a clear signal.",
+    "Tracking everyone does not shrink sampling noise; the interval depends on how many players you have.",
+    "Soft launch traffic on a broken spawn door spends real impressions to learn what 25 testers already showed you, and it cannot tell you why players left.",
+    "50 players still leave roughly plus or minus 11 points, and friends are not the strangers who will find the game on Home."
+  ],
+  hint: "Work out the standard error: square root of 0.2 * 0.8 / 25.",
+  explain: "Small blind tests find blockers and show whether the core loop lands. Rates you plan around, like D1 and QPTR, need a soft launch with enough strangers to narrow the interval."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="idea-scorecard-write" level={1} start="Beacon Yard at m14-ship" criteria={[
+  "Score Beacon Yard (m14-ship) and two original fork ideas across all five criteria (hook, retention, scope, demand, co-play)",
+  "Write one sentence justifying each score so a teammate could challenge it",
+  "Name the single riskiest assumption for your winning idea"
+]} hints={[
+  "Be honest about Beacon Yard's retention score: two shop items stall quickly.",
+  "A good fork keeps one proven system (like the round loop or crawler) and changes one clear player verb."
+]}>
+
+Score Beacon Yard as if pitching it to a studio lead, then pitch and score two fork ideas against it.
+
+</Challenge>
+
+<Ask id="idea-practice-floor" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Two fork ideas tie at 3.80 on your weighted scorecard. Idea A scores 2 on Scope Fit and 5 on Hook; Idea B scores 4 on Scope Fit and 4 on Hook. Why does a small team pick Idea B first?",
+  options: [
+    "Idea B fits the team's real capacity so it can reach a playable prototype and live feedback faster",
+    "Idea A's score of 5 on Hook automatically breaks every tie",
+    "Scope Fit is ignored until after the game launches",
+    "Small teams should always build both ideas at the same time"
+  ],
+  answer: 0,
+  why: [
+    "Shipping a fast prototype you can test with players beats stalling halfway through an overscoped pitch.",
+    "A strong hook on paper cannot ship if Scope Fit is weak.",
+    "Scope risk is the #1 reason small teams abandon projects before testing them.",
+    "Splitting a small team across two prototypes halves focus and doubles the time to first playtest."
+  ],
+  hint: "Which idea actually reaches real players in two weeks?",
+  explain: "Scope fit determines whether a team survives to see live player data."
+}} />
+
+<Challenge id="idea-two-week-plan" level={2} start="A blank Markdown document or GitHub issue" criteria={[
+  "Lists what is inside the two-week graybox prototype and at least four production systems explicitly banned from it",
+  "States numeric kill criteria written in advance: minimum testers, 3-minute stay rate, and D1 return or replay target",
+  "Defines the exact condition for one 7-day pivot versus an immediate kill",
+  "Includes two distinct, honest thumbnail concepts with what each promises in the first 30 seconds"
+]} hints={[
+  "Ban DataStores, Blender art passes, monetization and localization from week 1 and 2.",
+  "Make sure both thumbnail concepts depict real gameplay that happens within 30 seconds of spawning."
+]}>
+
+Write a one-page two-week prototype and kill-criteria plan for your winning Beacon Yard fork.
+
+</Challenge>
+
+<Challenge id="idea-kill-gate" level={2} runId="kill-gate-run" start="A teammate's buggy kill gate in the Luau cell below (runs in your browser)" criteria={[
+  "Finds and fixes the three planted bugs in decidePrototype without rewriting its structure",
+  "A sample below targets.minPlayers returns 'need_data' even when its rates look fatal",
+  "A rate exactly equal to its target counts as a pass, and D1 below 60% of target (not 50%) returns 'kill'",
+  "Every test report in the tests block passes, including the 28-player soft test from the predict question"
+]} hints={[
+  "Read the gate rules in the comment, then compare the order of the checks in the code against them.",
+  "Look at every comparison operator: is a value equal to its target a miss or a pass?",
+  "0.20 / 2 is 0.10, but the written fatal line is 60% of the target."
+]} solution={"local function decidePrototype(sample, targets)\n\tif sample.players < targets.minPlayers then\n\t\treturn \"need_data\"\n\tend\n\tif sample.d1 < targets.minD1 * 0.6 then\n\t\treturn \"kill\"\n\tend\n\tlocal misses = 0\n\tif sample.d1 < targets.minD1 then\n\t\tmisses += 1\n\tend\n\tif sample.stay3m < targets.minStay3m then\n\t\tmisses += 1\n\tend\n\tif sample.qptr < targets.minQptr then\n\t\tmisses += 1\n\tend\n\tif misses == 0 then\n\t\treturn \"keep\"\n\telseif misses == 1 then\n\t\treturn \"pivot\"\n\tend\n\treturn \"kill\"\nend"}>
+
+A teammate wrote the kill gate for the Beacon Relay soft test, and it already sent one prototype to the archive by mistake. The written rules are in the comment. Three bugs make the code disagree with them. Find and fix all three so every test report passes.
+
+</Challenge>
+
+<Run id="kill-gate-run" exercise={true}>
+
+```luau
+-- Written gate (agreed before testing):
+-- 1. sample.players below targets.minPlayers -> "need_data" (never judge a tiny sample)
+-- 2. sample.d1 below 60% of targets.minD1 -> "kill" (fatal retention miss)
+-- 3. Count misses (value below target) across d1, stay3m and qptr:
+--    0 -> "keep", 1 -> "pivot", 2 or more -> "kill". Equal to target is a pass.
+local function decidePrototype(sample, targets)
+	if sample.d1 < targets.minD1 / 2 then
+		return "kill"
+	end
+	if sample.players < targets.minPlayers then
+		return "need_data"
+	end
+	local misses = 0
+	if sample.d1 <= targets.minD1 then
+		misses += 1
+	end
+	if sample.stay3m <= targets.minStay3m then
+		misses += 1
+	end
+	if sample.qptr <= targets.minQptr then
+		misses += 1
+	end
+	if misses == 0 then
+		return "keep"
+	elseif misses == 1 then
+		return "pivot"
+	end
+	return "kill"
+end
+```
+
+```luau tests
+local targets = { minPlayers = 20, minD1 = 0.20, minStay3m = 0.55, minQptr = 0.025 }
+
+assert(decidePrototype({ players = 12, d1 = 0.30, stay3m = 0.70, qptr = 0.04 }, targets) == "need_data", "below minPlayers must be need_data")
+assert(decidePrototype({ players = 12, d1 = 0.05, stay3m = 0.40, qptr = 0.01 }, targets) == "need_data", "a tiny sample must be need_data even when its rates look fatal")
+assert(decidePrototype({ players = 20, d1 = 0.20, stay3m = 0.55, qptr = 0.025 }, targets) == "keep", "exact target boundary must keep")
+assert(decidePrototype({ players = 30, d1 = 0.24, stay3m = 0.48, qptr = 0.03 }, targets) == "pivot", "one non-fatal miss must pivot")
+assert(decidePrototype({ players = 30, d1 = 0.16, stay3m = 0.65, qptr = 0.03 }, targets) == "pivot", "mild D1 miss (80% of target) alone must pivot")
+assert(decidePrototype({ players = 28, d1 = 0.11, stay3m = 0.62, qptr = 0.04 }, targets) == "kill", "D1 0.11 is below the 0.12 fatal line and must kill")
+assert(decidePrototype({ players = 30, d1 = 0.17, stay3m = 0.45, qptr = 0.03 }, targets) == "kill", "two misses must kill")
+print("ALL PASS")
+```
+
+</Run>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="idea-funnel-sieve" stage="retire" />
+
+<Recap points={[
+  "Validate ideas in four cheap stages (market scan, weighted scorecard, two-week graybox prototype, written decision gate) before writing production saving, art or monetization.",
+  "Roblox Discovery lowers reach for clones, giveaway titles and mismatched thumbnails; build a distinct mechanical spin on a proven genre and use custom 16:9 thumbnails.",
+  "Write kill criteria before testing: check minimum sample first, separate a fixable one-week pivot from a fatal retention miss, and never move targets after results arrive.",
+  "Home thumbnail personalization serves each of 2 to 5 thumbnails to the user groups it wins, so it is not a clean A/B test: drop any thumbnail that misrepresents the game, read QPTR with Average Playtime, and keep several honest thumbnails active."
+]} analogies={["idea-funnel-sieve"]} review={["idea-why-prototype-first", "idea-market-copy", "idea-kill-predict", "idea-thumb-trap"]} next="m15-running-a-hit/metrics-that-matter" />
+
+</Step>

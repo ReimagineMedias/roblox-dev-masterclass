@@ -1,0 +1,446 @@
+---
+title: "Scope, vertical slice and roadmaps for a team"
+module: m15-running-a-hit
+order: 3
+kind: concept
+minutes: 65
+prereqs:
+  - m15-running-a-hit/metrics-that-matter
+  - m11-shipping/producing-a-live-game
+objectives:
+  - Distinguish a graybox prototype, a vertical slice and a full production release, and decide when to build each
+  - Estimate team sprint capacity per discipline (scripter, artist, designer) after accounting for bug budgets, reviews and dependencies
+  - Cut scope cleanly around the critical path rather than total headcount days
+  - Structure a two-sprint GitHub milestone plan and a 6-month Now/Next/Later roadmap tied directly to metric targets
+summary: "Plan and cut scope for a multi-person Roblox team: vertical slices, per-role sprint capacity, critical-path cut lists, two-sprint GitHub milestones for Scrap Rush Season 1, and a 6-month metric-driven roadmap."
+milestone: m14-ship
+---
+
+<Narration>
+
+Planning for yourself is arithmetic. Planning for a team of four is choreography. When one developer slips by two days, one schedule moves. When a scripter finishes a quest board on Tuesday, an artist finishes the icons on Friday, and nobody wired the analytics event, the update misses the weekend anyway.
+
+That is why studios plan in three layers. First comes a vertical slice: one small, representative loop built all the way to shippable quality across code, art, UI, sound and telemetry. Think of one finished slice of a layered cake rather than ten dry sponge layers with no frosting. Tasting one slice tells you how good the game feels and how fast your team actually ships. Here the cake picture breaks: in a live game, shared foundations like data schemas and networking still sit underneath every future slice.
+
+Second comes sprint cadence. A two-week sprint turns a huge wish list into a committed list of issues sized per discipline, with room reserved for bugs, code reviews and live support. Cutting scope means checking each role's bottleneck and task dependencies, never just summing everyone's days into one pile.
+
+Third comes the six-month roadmap: detailed milestones for the next four weeks, metric-tied themes for months two and three, and rough bets beyond that. In this lesson you will scope Beacon Yard's Scrap Rush Season 1 as a real two-sprint team release.
+
+</Narration>
+
+<Step id="prototype-vs-slice" title="Graybox, vertical slice and full production">
+
+In `producing-a-live-game` you cut a solo 90-day roadmap by counting one developer's days. With a multi-discipline team (scripter, 3D artist, UI/designer, QA), a single bucket of days hides the real failure modes: art waiting on code, code waiting on specs, and half-finished features piling up across every system.
+
+Studios move through three distinct milestones before scaling content:
+
+| Stage | Goal | Art & polish | What it proves |
+|---|---|---|---|
+| **Graybox prototype** | Test the core 30-second verb | Untextured Parts | Is the mechanic fun? |
+| **<Term id="vertical-slice">Vertical slice</Term>** | One finished 5-minute loop end to end | Shippable art, UI, audio, telemetry | Can this team build at target quality, and how long does one unit of content really take? |
+| **Live production** | Repeatable content cadence + expansions | Modular kits, data-driven tables | Can we sustain updates every 2 to 4 weeks without burnout? |
+
+<Analogy id="vertical-slice-cake" stage="introduce" />
+
+<Concept analogy="vertical-slice-cake">
+
+A vertical slice is one finished slice of a layered cake: sponge, filling and frosting together. Building all ten maps in greybox before wiring a single UI screen or sound effect is baking ten dry sponges and hoping the frosting works on launch week.
+
+</Concept>
+
+Look at what Beacon Yard already ships at `m14-ship` in `FlagService.luau`. The event toggle and clamped coin multiplier exist, but there is no season reward track, no themed HUD banner, and no event quest yet:
+
+<Source file="game/src/server/FlagService.luau" at="m14-ship" start="local FLAG_KEY" end="return Config.EVENT_DEFAULT_MULTIPLIER" />
+
+Knowing what already exists lets the team scope **Scrap Rush Season 1** around real gaps instead of rebuilding the flag system.
+
+<Ask id="scope-slice-vs-proto" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's core loop is already proven. Before committing to a 12-week content calendar with six themed events, the 4-person team builds one complete Scrap Rush weekend (config schedule, HUD banner, 1 themed drone skin, 3 event quests, analytics events). What is this milestone?",
+  options: [
+    "A vertical slice, because it proves the full art, UI, code and analytics pipeline on one shippable event",
+    "A paper prototype, because it uses a schedule table",
+    "A graybox prototype, because it only tests whether players like drones",
+    "A post-mortem, because it happens after launch"
+  ],
+  answer: 0,
+  why: [
+    "One complete, shippable event proves quality, handoffs and true team speed before multiplying the work by six.",
+    "A paper prototype happens outside Studio before engine work begins.",
+    "A graybox skips final art, UI and analytics to test a bare mechanic.",
+    "A post-mortem reviews a finished release or incident after the fact."
+  ],
+  hint: "Notice that every discipline (art, UI, code, analytics) finishes one narrow chunk to shippable quality.",
+  explain: "A vertical slice measures your real end-to-end production speed on one full piece of content so your 6-month roadmap rests on measured velocity, not guesses."
+}} />
+
+</Step>
+
+<Step id="slice-breaks" title="Where the layered cake picture breaks">
+
+<Analogy id="vertical-slice-cake" stage="use" />
+
+The cake slice helps teams stop hoarding half-built features. Still, software is not pastry.
+
+<Analogy id="vertical-slice-cake" stage="break" />
+
+If you hack together one Scrap Rush event with hardcoded `if` branches scattered across six scripts just to make one slice look pretty, event number two will take just as long as event number one. Roblox's Content Updates guide makes the exact same distinction: a sustainable **content cadence** draws on reusable gameplay systems so small releases need little or no new engineering, whereas adding new systems for every drop turns every patch into an unsustainable expansion<Cite id="rbx-content-updates" />.
+
+So a studio vertical slice includes **just enough horizontal foundation** (like `FlagService` and a clean data table) to make slice two cheaper than slice one, without spending two months over-engineering systems nobody has used yet.
+
+<Ask id="scope-cake-break" kind="mcq" skills={["game-design", "team-workflow"]} data={{
+  prompt: "Why does the 'cake slice' analogy break if a team takes it too literally when building Scrap Rush Season 1?",
+  options: [
+    "A live game needs clean shared foundations (like config flags and data tables) under the first slice so later events are cheap to ship",
+    "You must finish all 12 months of art assets before writing any server code",
+    "Vertical slices are never allowed to include UI or audio",
+    "Roblox blocks experiences from updating more than once every three months"
+  ],
+  answer: 0,
+  why: [
+    "Hardcoding one event without reusable data hooks makes every future event slow; you need lean shared foundations beneath the slice.",
+    "Building a year of art up front is horizontal batching, the exact trap vertical slices avoid.",
+    "Including shippable UI and audio is the whole point of a vertical slice.",
+    "Roblox's guides describe minor content updates every 1 to 4 weeks alongside larger updates every 2 to 3 months."
+  ],
+  hint: "What happens when you try to ship Season 2 if Season 1 was glued together with one-off hacks?",
+  explain: "Build one complete slice on top of clean, reusable hooks. That proves both player quality and repeatable live-ops speed."
+}} />
+
+</Step>
+
+<Step id="role-capacity" title="Estimating capacity per discipline, not in one pile">
+
+A solo developer counts one pool of days. A studio counts **one pool per role**, because an artist cannot write server ProfileStore migrations and a scripter cannot model a rigged boss drone.
+
+Three hidden drains shrink every team <Term id="sprint">sprint</Term>:
+
+1. **Live bugs and support (15% to 20%):** Error Report fixes, player tickets and Roblox engine updates arrive every week whether you plan for them or not.
+2. **Team coordination tax (10% to 15%):** pull-request reviews, playtest sessions, asset handoffs and planning meetings.
+3. **Time off and holidays:** never count a 10-day sprint as 10 feature days per person.
+
+Run the cell below for a 2-week (10 working day) sprint on Beacon Yard with 1 scripter, 1 3D/UI artist, and 1 designer/QA lead:
+
+<Run id="team-sprint-capacity" expect={`scripter: 7.0 feature days
+artist: 7.0 feature days
+designer: 6.3 feature days
+total team pool: 20.3 days (but bottleneck is per role)`}>
+
+```luau
+local sprintDays = 10
+local bugReserve = 0.15
+local reviewTax = 0.15
+local factor = 1 - bugReserve - reviewTax -- 0.70
+
+local team = {
+	{ role = "scripter", daysPresent = 10 },
+	{ role = "artist", daysPresent = 10 },
+	{ role = "designer", daysPresent = 9 }, -- 1 day PTO
+}
+
+local total = 0
+for _, member in team do
+	local usable = member.daysPresent * factor
+	total += usable
+	print(string.format("%s: %.1f feature days", member.role, usable))
+end
+print(string.format("total team pool: %.1f days (but bottleneck is per role)", total))
+```
+
+</Run>
+
+Look closely at that output. The team has `20.3` total feature days, yet if your sprint plan contains 11 days of scripting and 2 days of art, the sprint is already broken on day one.
+
+<Ask id="scope-estimate-bias" kind="number" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "Using the same 70% usable factor (15% bug reserve + 15% review tax), two scripters each work 10 days in a two-week sprint. How many usable scripting feature days does the team have?",
+  answer: 14,
+  unit: "days",
+  hint: "Multiply 20 total scripter days by 0.70.",
+  explain: "2 * 10 * 0.70 = 14 feature days. Keeping the 30% buffer stops bug fixes and PR reviews from blowing up every sprint."
+}} />
+
+</Step>
+
+<Step id="critical-path-cuts" title="Cutting scope around the critical path">
+
+When a team's plan overflows, amateurs cut whatever looks easiest. Producers look at the **<Term id="critical-path">critical path</Term>**: the longest chain of dependent tasks that decides when the release can actually ship.
+
+<Diagram id="season-critical-path" title="Critical path for Scrap Rush Season 1" desc="Config schedule leads to Quest tracker which leads to QA soak on the top row. Drone skin on the bottom row feeds into QA soak independently." width={480} height={160} caption="Top chain takes 9 days; trimming the 3-day skin does not move the ship date.">
+<Node id="cfg" x={10} y={16} w={116} h={52} side="server" label="Config dates" sub="2d scripter" />
+<Node id="quests" x={166} y={16} w={124} h={52} side="server" label="Event quests" sub="5d scripter" />
+<Node id="qa" x={352} y={54} w={118} h={52} side="data" label="QA & balance" sub="2d designer" />
+<Node id="skin" x={166} y={92} w={124} h={52} side="client" label="Drone skin" sub="3d artist" />
+<Edge from="cfg" to="quests" side="server" />
+<Edge from="quests" to="qa" side="server" />
+<Edge from="skin" to="qa" side="client" />
+</Diagram>
+
+In this diagram, cutting the 3-day artist drone skin saves zero days off the release date, because the 9-day chain (`Config dates` -> `Event quests` -> `QA & balance`) still controls the finish line. To ship on time, you cut or simplify work **on the critical path** (for example, trim event quests from 8 custom quest types down to 3 existing coin/drill counters).
+
+Keep a written **Definition of Done** so tasks are not marked "finished" while half-wired:
+
+- Code reviewed, formatted (`stylua`), linted (`selene`) and type-checked (`luau-lsp`) in CI.
+- Tested in Studio on both desktop and phone aspect ratios.
+- Analytics events verified in Creator Hub **View Events** on a staging server.
+
+<Ask id="scope-critical-ask" kind="mcq" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "In the Scrap Rush Season 1 graph above, the team must ship 2 days earlier, and the 2-day QA & balance gate stays as it is. Which change moves the ship date by 2 days?",
+  options: [
+    "Simplify Event quests on the scripter's critical path from 5 days to 3 days",
+    "Cut the 3-day Drone skin from the artist's queue",
+    "Hand QA & balance to the artist, who is free once the skin is done, so the designer can start the next sprint",
+    "Add a second artist to finish the Drone skin in 1.5 days"
+  ],
+  answer: 0,
+  why: [
+    "Event quests sits on the 9-day critical path, so 2 + 3 + 2 = 7 days pulls the whole release in by 2 days with QA intact.",
+    "The Drone skin runs in parallel and takes only 3 days; cutting it leaves the 9-day critical path unchanged.",
+    "QA still takes 2 days and still waits for Event quests, so the chain stays 2 + 5 + 2 = 9 days; only the person changes.",
+    "Speeding up a non-critical branch never moves the finish line."
+  ],
+  hint: "Trace the longest dependent path from start to finish.",
+  explain: "Always cut or split work on the critical path. Cutting parallel work frees a different role without changing the ship date."
+}} />
+
+</Step>
+
+<Step id="two-sprint-plan" title="Planning Scrap Rush Season 1 in two sprints">
+
+Roblox's Content Updates guide recommends spending **fewer than three weeks' effort** on each content cadence update so releases stay rapid and leave room for other LiveOps work<Cite id="rbx-content-updates" />. Scrap Rush Season 1 is **not** one of those updates. It is a **setup project**: it builds the season plumbing (schedule window, quest counters, event analytics, banner slot) once, so every later Scrap Rush weekend is a cheap content beat. Plan it as a **two-sprint (4-week)** project in GitHub milestones<Cite id="gh-milestones" /><Cite id="gh-labels" />:
+
+- **Milestone `season-1-sprint-1` (Weeks 1 to 2, build & wire):**
+  - `Config` schedule window + clamp tests (`role:scripter`, 2d)
+  - 3 daily Scrap Rush quest counters wired to existing `CoinService` and `RoundService` hooks (`role:scripter`, 3d)
+  - Event HUD banner and reward icon pass (`role:artist`, 4d)
+  - Economy & reward curve check + Experience Event listing draft (`role:designer`, 3d)
+- **Milestone `season-1-sprint-2` (Weeks 3 to 4, polish, test & ship):**
+  - Event analytics events + custom dashboard verification on staging (`role:scripter`, 2d)
+  - 3 Home thumbnails for thumbnail personalization (`role:artist`, 3d)
+  - 5-player closed playtest, balance tuning and soft-launch checklist (`role:designer`, 4d)
+  - Playtest fixes (`role:scripter`, 3d, planned feature work)
+
+Check every role against the capacity from the cell above (70% of working days). The playtest fixes are planned work, so they come out of feature capacity; the 15% bug reserve stays for live bugs in the current build. Nothing is counted twice:
+
+| Sprint | Role | Working days | Reserved (bugs + reviews, 30%) | Feature capacity | Committed | Remaining |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Scripter | 10 | 3.0 | 7.0 | 5 (config 2, quests 3) | 2.0 |
+| 1 | Artist | 10 | 3.0 | 7.0 | 4 (banner, icon) | 3.0 |
+| 1 | Designer | 9 | 2.7 | 6.3 | 3 (economy, listing) | 3.3 |
+| 2 | Scripter | 10 | 3.0 | 7.0 | 5 (analytics 2, playtest fixes 3) | 2.0 |
+| 2 | Artist | 10 | 3.0 | 7.0 | 3 (thumbnails) | 4.0 |
+| 2 | Designer | 10 | 3.0 | 7.0 | 4 (playtest, tuning) | 3.0 |
+
+The setup project costs **24 committed role-days over 4 weeks of calendar time**. The payoff is the first repeatable beat, the second Scrap Rush weekend, which reuses all of that plumbing:
+
+| First repeatable beat: Scrap Rush weekend 2 | Effort | Elapsed |
+|---|---:|---:|
+| New schedule window in `Config` (scripter) | 0.5 d | |
+| New quest targets in the data table (designer) | 1 d | |
+| New banner art and one thumbnail refresh (artist) | 3 d | |
+| QA soak and balance check (designer) | 1 d | |
+| **Total** | **5.5 role-days** | **about 1 week** |
+
+That second number is the one to hold to the under-three-weeks guidance. If weekend 2 needed new engineering, the setup project left a gap.
+
+<Shot id="sprint-milestone-board" src="/media/scope-and-roadmaps/sprint-milestone-board.webp" app="browser" hotspots="/media/scope-and-roadmaps/sprint-milestone-board.hotspots.json" alt="GitHub Milestones page for Beacon Yard showing season-1-sprint-1 and season-1-sprint-2 with due dates and progress bars beside an undated later milestone.">
+Two fixed-length sprint milestones hold committed work; everything cut goes into the undated later list.
+</Shot>
+
+<Ask id="scope-sprint-order" kind="order" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "Put the four steps of a two-week studio sprint in order.",
+  items: [
+    "Count usable capacity per role after bug reserve, review tax and time off",
+    "Pull priority issues whose dependencies and role budgets fit into the GitHub sprint milestone",
+    "Build, review PRs and merge to staging while protecting the sprint from mid-sprint wish-list additions",
+    "Run a playable build review, record actual days spent, and roll unfinished work back into triage"
+  ],
+  hint: "Capacity first, then commit, then execute, then measure.",
+  explain: "Measuring actual velocity at the end of every sprint makes next sprint's estimates sharper and stops hidden scope creep."
+}} />
+
+</Step>
+
+<Step id="six-month-roadmap" title="A 6-month roadmap tied to metric targets">
+
+A list of features with no metric target is a wish list. Roblox's LiveOps Planning guide emphasizes tying every planned event or update to specific **KPI objectives** and comparing event periods against the week before and after<Cite id="rbx-liveops-planning" />. Meanwhile, the Strategies guide recommends maintaining a 6-to-12-month view with minor content drops every 1 to 2 weeks and major system updates every 2 to 3 months<Cite id="rbx-strategies" />.
+
+Studios structure that 6-month view in three confidence horizons (**Now / Next / Later**):
+
+| Horizon | Timeframe | Confidence | Beacon Yard theme | Primary metric target |
+|---|---|---|---|---|
+| **Now** (committed) | Month 1 (Sprints 1 to 2) | High (issues estimated) | Scrap Rush Season 1 + FTUE clarity pass | Lift D1 from 16% to 22%, cut `<60s` bounce |
+| **Next** (planned) | Months 2 to 3 | Medium (epic level) | Tiered wrench upgrades + co-op beacon lever | Lift D7 from 6% to 11%, lift co-play days |
+| **Later** (bets) | Months 4 to 6 | Low (one-line bets) | Second yard zone + Prestige rebuild + Season 2 | Lift D30 to 4%+, sustain ARPDAU > 5 R$ |
+
+Notice how detail fades with distance. Only **Now** has exact dates and GitHub issues. **Next** can shift if Month 1 telemetry reveals a bigger bottleneck (for example, if D1 stays stuck at 16%, Month 2 stays on onboarding instead of jumping to co-op levers).
+
+<Ask id="scope-roadmap-pivot" kind="mcq" skills={["game-design", "analytics"]} data={{
+  prompt: "Month 1's Scrap Rush Season 1 ships, and D1 retention stays flat at 15% because 40% of new players still bounce before starting a drill. What should the producer do with Month 2's planned 'Prestige rebuild' feature?",
+  options: [
+    "Push Prestige back to Later and dedicate Month 2 to fixing the first-three-minute onboarding drop",
+    "Ship Prestige anyway because it is already written on the 6-month roadmap",
+    "Add both Prestige and an onboarding overhaul into Sprint 3 without cutting anything",
+    "Delete the 6-month roadmap and stop tracking metrics"
+  ],
+  answer: 0,
+  why: [
+    "Prestige only serves players who reach day 14+; fixing a 40% first-minute drop is the prerequisite for every later metric.",
+    "A roadmap is a hypothesis tied to metrics, not a suicide pact when the data shows a bigger leak.",
+    "Doubling sprint scope guarantees missed dates and half-finished work.",
+    "Updating Next/Later horizons from live data is how roadmaps stay useful."
+  ],
+  hint: "Who actually sees a Prestige system if 40% of players leave in the first 3 minutes?",
+  explain: "Metric-tied roadmaps let you re-order Next and Later calmly whenever live cohorts show an earlier funnel leak."
+}} />
+
+</Step>
+
+<Step id="alternatives-and-pro" title="Roadmap tools and studio habits">
+
+<Alternatives items={[
+  { name: "GitHub Issues + Milestones + Projects", what: "Milestones for sprints, labels for roles and metrics, and a kanban/roadmap view linked directly to PRs.", when: "Small-to-mid Roblox studios already using Rojo and GitHub.", tradeoffs: "Artists working only in Studio and Blender may need a producer to keep their cards current.", link: "https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/about-milestones" },
+  { name: "Linear or Jira", what: "Dedicated issue trackers with sprint cycles, velocity charts and dependency links.", when: "Teams of 8+ people running parallel live-ops and feature squads.", tradeoffs: "Monthly per-seat cost and extra admin overhead for a 3-person team." },
+  { name: "Notion / Google Sheets Now-Next-Later doc", what: "A single one-page executive view showing themes, metric targets and dates without task clutter.", when: "Sharing the 6-month picture with contractors, partners or community leads.", tradeoffs: "Never use it as the daily engineering tracker; keep task status in GitHub." }
+]} />
+
+<Pro>
+
+Senior producers guard two rules ruthlessly. First, **no mid-sprint swaps without a trade**: if a new idea enters Sprint 1, an equal-sized task for the same role leaves Sprint 1. Second, **separate content cadence from system expansions**: build reusable systems once so weekly or biweekly events take days of data and art, never emergency rewrites.
+
+</Pro>
+
+<Ask id="scope-mid-sprint" kind="mcq" skills={["team-workflow"]} data={{
+  prompt: "On Wednesday of Week 1, a teammate pitches a 'cool new drone laser' that takes 3 scripter days. Sprint 1's scripter budget is already 100% full. What does a producer say?",
+  options: [
+    "Put it in triage for Sprint 2, or name which 3-day scripter task leaves Sprint 1 to make room",
+    "Add it to Sprint 1 and tell the scripter to work the weekend",
+    "Move 3 days of the artist's spare time onto the scripter's task",
+    "Approve it verbally without adding an issue so the milestone looks clean"
+  ],
+  answer: 0,
+  why: [
+    "An explicit trade or deferral protects sprint predictability and keeps scope visible to everyone.",
+    "Crunching for unscheduled wishes causes burnout and introduces live bugs.",
+    "Artist days cannot substitute for scripter days on a code feature.",
+    "Hidden off-board work breaks velocity tracking and causes surprise delays."
+  ],
+  hint: "Remember the rule: nothing enters a full sprint for free.",
+  explain: "Saying 'yes, if we cut X' or 'let's score it for Sprint 2' keeps creative energy alive without breaking the ship date."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="scope-season-roadmap" level={1} start="Beacon Yard at m14-ship" criteria={[
+  "Write a 6-month Now / Next / Later table for Beacon Yard with 3 themes",
+  "Tie every theme to a specific numeric metric target (such as D1, D7, session time or ARPDAU)",
+  "List at least four cut items that stay out of Months 1 and 2 with a one-line reason each"
+]} hints={[
+  "Keep Month 1 focused on Scrap Rush Season 1 and onboarding clarity.",
+  "Put high-risk systems like trading or a level editor into Later or Cut."
+]}>
+
+Draft a one-page 6-month metric-driven roadmap for Beacon Yard.
+
+</Challenge>
+
+<Ask id="scope-practice-dep" kind="mcq" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "In Sprint 1, task 'trading-ui' (2 artist days) depends on 'trading-booth' (5 scripter days). The scripter has only 1 day left, so 'trading-booth' is skipped. The artist still has 7 days free. Should planSprint keep 'trading-ui'?",
+  options: [
+    "No: keeping UI whose server dependency was cut produces orphaned work that cannot ship in Sprint 1",
+    "Yes: always keep any task whose role budget still has free days",
+    "Yes: move the 5 scripter days onto the artist instead",
+    "No: stop the entire sprint whenever any task is skipped"
+  ],
+  answer: 0,
+  why: [
+    "Dependent work cannot be tested or shipped without its prerequisite, so skipping it frees the artist for independent Sprint 1 items like HUD banners.",
+    "Filling spare artist time with unshippable dependent UI creates dead branches and rework.",
+    "Role budgets are not interchangeable across disciplines.",
+    "Skipping one task that does not fit lets smaller independent tasks further down the list still ship."
+  ],
+  hint: "Check both conditions in planSprint: dependency kept AND role budgets fit.",
+  explain: "Checking dependencies alongside role budgets keeps every kept task actually shippable at sprint end."
+}} />
+
+<Challenge id="scope-github-sprints" level={2} start="Your Beacon Yard GitHub repository" criteria={[
+  "Create two GitHub milestones (season-1-sprint-1 and season-1-sprint-2) with due dates two weeks apart, plus an undated later milestone",
+  "Add role labels (role:scripter, role:artist, role:designer) and file at least 8 scoped issues with day estimates and a Definition of Done checklist",
+  "Verify that no role exceeds 70% of its working days in either sprint"
+]} hints={[
+  "Mark explicit task dependencies in the issue body ('Depends on #12').",
+  "Reserve at least 2 scripter days in Sprint 2 for playtest fixes."
+]}>
+
+Build the real two-sprint GitHub milestone plan for Beacon Yard's Scrap Rush Season 1.
+
+</Challenge>
+
+<Challenge id="scope-bottleneck-check" level={3} runId="sprint-bottleneck-run" start="The Luau cell below (runs in your browser)" criteria={[
+  "planSprint walks tasks in priority order and keeps a task only if its dependency (if any) is already kept AND every role cost fits in remaining budgets",
+  "Subtracts kept task costs from the remaining role budgets before checking later tasks",
+  "Skips tasks that do not fit or whose dependency was skipped, and keeps checking later tasks",
+  "Returns keptIds (array in kept order) and remaining (table of leftover days per role)"
+]} hints={[
+  "Clone the budgets table into remaining so you do not mutate the caller's input.",
+  "Keep a lookup table keptSet[task.id] = true so dependency checks are O(1).",
+  "Verify every role in task.cost fits before subtracting any of them, so a partial fit never corrupts remaining."
+]} solution={"local function planSprint(tasks, budgets)\n\tlocal remaining = {}\n\tfor role, days in budgets do\n\t\tremaining[role] = days\n\tend\n\tlocal keptIds = {}\n\tlocal keptSet = {}\n\tfor _, task in tasks do\n\t\tlocal depOk = task.dependsOn == nil or keptSet[task.dependsOn] == true\n\t\tlocal fits = true\n\t\tif depOk then\n\t\t\tfor role, cost in task.cost do\n\t\t\t\tif (remaining[role] or 0) < cost then\n\t\t\t\t\tfits = false\n\t\t\t\t\tbreak\n\t\t\t\tend\n\t\t\tend\n\t\telse\n\t\t\tfits = false\n\t\tend\n\t\tif fits then\n\t\t\tfor role, cost in task.cost do\n\t\t\t\tremaining[role] -= cost\n\t\t\tend\n\t\t\ttable.insert(keptIds, task.id)\n\t\t\tkeptSet[task.id] = true\n\t\tend\n\tend\n\treturn keptIds, remaining\nend"}>
+
+Write `planSprint(tasks, budgets)` in the cell below so role budgets and dependencies are enforced automatically.
+
+</Challenge>
+
+<Run id="sprint-bottleneck-run" exercise={true}>
+
+```luau
+-- Keep each task in priority order if:
+-- 1. task.dependsOn is nil or already kept, AND
+-- 2. every role cost in task.cost fits in remaining[role].
+-- Subtract costs for kept tasks; skip tasks that do not fit and continue.
+-- Return keptIds (list of kept task.id) and remaining (copy of budgets left).
+local function planSprint(tasks, budgets)
+	return {}, {}
+end
+```
+
+```luau tests
+local budgets = { scripter = 7, artist = 7, designer = 6 }
+local tasks = {
+	{ id = "config-dates", cost = { scripter = 2, designer = 1 } },
+	{ id = "event-quests", dependsOn = "config-dates", cost = { scripter = 4, designer = 1 } },
+	{ id = "trading-booth", cost = { scripter = 5, artist = 2 } }, -- scripter only has 1 day left -> skip
+	{ id = "trading-ui", dependsOn = "trading-booth", cost = { artist = 2 } }, -- dependency skipped -> skip
+	{ id = "hud-banner", cost = { artist = 4, scripter = 1 } }, -- fits (scripter 1, artist 4) -> keep
+	{ id = "playtest-plan", cost = { designer = 3 } }, -- fits -> keep
+}
+
+local kept, rem = planSprint(tasks, budgets)
+assert(#kept == 4, "expected 4 kept tasks, got " .. tostring(#kept))
+assert(kept[1] == "config-dates", "1st should be config-dates")
+assert(kept[2] == "event-quests", "2nd should be event-quests")
+assert(kept[3] == "hud-banner", "3rd should be hud-banner")
+assert(kept[4] == "playtest-plan", "4th should be playtest-plan")
+assert(rem.scripter == 0, "scripter remaining should be 0")
+assert(rem.artist == 3, "artist remaining should be 3")
+assert(rem.designer == 1, "designer remaining should be 1")
+assert(budgets.scripter == 7, "must not mutate caller budgets")
+print("ALL PASS")
+```
+
+</Run>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="vertical-slice-cake" stage="retire" />
+
+<Recap points={[
+  "Use a graybox to test the mechanic, a vertical slice to prove end-to-end quality and team speed on clean reusable foundations, and short sprints for repeatable live production.",
+  "Estimate usable sprint capacity per discipline (typically 65% to 70% of working days after bugs and reviews) because roles are not interchangeable.",
+  "Cut scope along the critical path of dependent tasks, keep a written Definition of Done, and never add mid-sprint work without trading equal capacity.",
+  "Tie your 6-month Now/Next/Later roadmap to measurable KPIs and re-order Next or Later whenever live cohorts reveal an earlier bottleneck."
+]} analogies={["vertical-slice-cake"]} review={["scope-slice-vs-proto", "scope-cake-break", "scope-critical-ask", "scope-roadmap-pivot"]} next="m15-running-a-hit/team-production" />
+
+</Step>

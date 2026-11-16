@@ -1,0 +1,69 @@
+{
+  "analogies": [
+    {
+      "id": "playtest-one-way-mirror",
+      "concept": "Moderated blind playtesting and neutral observation",
+      "says": "Watching a usability lab through one-way glass",
+      "maps": [
+        {
+          "analogy": "Standing silently behind the glass",
+          "real": "Letting a new player struggle without explaining controls or defending the design"
+        },
+        {
+          "analogy": "Watching their hands instead of trusting polite praise",
+          "real": "Recording timestamps, pauses and missed buttons rather than 'yeah, it's fun'"
+        },
+        {
+          "analogy": "Comparing five sessions side by side",
+          "real": "Counting unique testers who hit the same blocker before prioritising fixes"
+        }
+      ],
+      "breaksWhen": "Multiplayer Roblox games rely on chat, social cues and other players in the room, so isolated solo sessions miss group chaos and co-play friction that only appear in live shared servers",
+      "trueModel": "Studio playtesting pairs silent observation of real behaviour with structured tagging and live telemetry. Solo blind tests expose onboarding and UI breaks; group sessions expose social pacing and team confusion.",
+      "side": "client"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "think-aloud",
+      "term": "Think-aloud protocol",
+      "short": "A playtesting method where the tester speaks their expectations and confusion aloud while playing unassisted.",
+      "thinkOfItAs": "Turning on subtitles for what a new player is thinking.",
+      "body": "Asking testers to narrate what they expect a button or landmark to do reveals mental-model mismatches that raw clicks cannot explain, as long as the moderator avoids hints or leading prompts.",
+      "related": ["leading-question", "triangulation"]
+    },
+    {
+      "id": "leading-question",
+      "term": "Leading question",
+      "short": "A prompt that nudges a tester toward the answer you want, such as 'Did you like the new beacon glow?'",
+      "thinkOfItAs": "Putting your thumb on the scale while weighing the game.",
+      "body": "Testers try to be polite. Replacing leading prompts with neutral behavioural questions like 'What did you try first after spawning?' produces honest findings you can act on.",
+      "related": ["think-aloud", "triangulation"]
+    },
+    {
+      "id": "triangulation",
+      "term": "Triangulation (notes + telemetry)",
+      "short": "Matching qualitative playtest observations against quantitative analytics so you know both how big a problem is and why it happens.",
+      "thinkOfItAs": "A thermometer tells you there is a fever; an exam tells you the cause.",
+      "body": "Analytics funnels show where players drop off (for example, between FirstCoin and StartedDrill), while playtest videos and tagged notes show what confused them at that exact moment.",
+      "related": ["think-aloud", "leading-question"],
+      "docs": "https://create.roblox.com/docs/production/analytics/feedback"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-analytics-feedback",
+      "title": "Feedback analytics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/feedback",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-analytics-insights",
+      "title": "Analytics insights",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/insights",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

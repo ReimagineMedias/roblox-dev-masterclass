@@ -1,0 +1,384 @@
+---
+title: "Running a team: roles, contracts, rev share, pipelines"
+module: m15-running-a-hit
+order: 4
+kind: concept
+minutes: 65
+prereqs:
+  - m15-running-a-hit/scope-and-roadmaps
+  - m9-pro-workflow/groups-ownership
+  - m9-pro-workflow/team-workflow
+  - m11-shipping/career
+objectives:
+  - Define clear decision rights across producer, design lead, tech lead, art lead and contractors so work never stalls on conflicting feedback
+  - Write a concrete contractor brief with objective acceptance criteria, milestone payments and written IP assignment terms
+  - Model Roblox group payout splits (game splits, group splits, studio reserve and DevEx) and follow group role security rules
+  - Run a repeatable art-and-code pipeline and execute an access and IP offboarding checklist when someone leaves
+summary: "Run a multi-discipline Roblox game team: lead decision rights, contractor briefs and acceptance checklists for a Beacon Yard art pass, group payout splits, Team Create age rules, and offboarding."
+milestone: m14-ship
+---
+
+<Narration>
+
+Shipping a hit with one person takes skill. Running a studio of five people and two contractors takes structure. Most small Roblox teams do not fail because nobody can code or model. They fail because two leads give conflicting notes to a contractor, a mesh arrives with forty thousand triangles and no rig, or a departing member still holds edit rights and a group revenue split.
+
+Start with decision rights. Every area needs one final owner: the producer owns schedule and budget, the design lead owns rules and economy, the tech lead owns architecture and code review, and the art lead owns visual readability.
+
+Next, treat every contractor handoff like a relay team passing a baton inside a marked zone. The brief and acceptance checklist are the painted lines on the track. You specify exact triangle counts, texture sizes, bone names, milestone payments and written ownership before work starts. Here the relay picture breaks: art, design and engineering iterate in parallel loops rather than strictly one after another, so handoffs are staged checkpoints rather than one-shot passes.
+
+Finally, protect the group and the money. Use least-privilege roles with two-step verification on sensitive permissions, keep a group reserve before splitting revenue, respect Team Create age rules, and run an offboarding checklist the same day anyone leaves.
+
+</Narration>
+
+<Step id="lead-decision-rights" title="Decision rights: producer, design lead, tech lead">
+
+In `m0-orientation/industry` you learned the studio role names, and in `m9-pro-workflow/groups-ownership` you moved Beacon Yard into a Roblox group. Once a team grows past two people, listing roles is not enough. You need **decision rights**: who has the single final call when two teammates disagree.
+
+| Role | Owns the final call on | Beacon Yard example |
+|---|---|---|
+| **Producer** | Scope, sprint dates, contractor budget, cut lists, offboarding | Cuts a third map zone so Scrap Rush Season 1 ships on Friday |
+| **Design lead** | Core loop, economy tables, progression curves, playtest priorities | Sets `SPEED_PRICE`, quest pacing and wave difficulty |
+| **Tech lead** | Code architecture, PR approvals (`CODEOWNERS`), perf & security gates | Requires strict Luau, server checks and green CI before merging |
+| **Art lead** | Visual hierarchy, triangle/texture budgets, lighting readability | Rejects a 15,000-triangle prop that tanks mobile FPS |
+
+On a three-person team, one person wears two hats (for example, Tech Lead + Producer). Even then, write down which hat decides each dispute so contractors never receive opposite instructions from two people in the same Discord channel.
+
+<Ask id="team-decision-owner" kind="match" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard disagreement to the lead who holds the final call.",
+  pairs: [
+    ["A contract artist submits a boss drone with 22,000 triangles and 4K textures", "Art lead"],
+    ["Two teammates argue over whether Scrap Rush should cut a feature or slip by a week", "Producer"],
+    ["A PR bypasses server distance validation in CombatService to save 20 lines", "Tech lead"],
+    ["Testers say Shield feels too cheap compared with Speed in Config.luau", "Design lead"]
+  ],
+  hint: "Separate visual budgets, schedule/scope, code safety, and gameplay balance.",
+  explain: "Clear single owners stop endless debates and protect contractors from contradictory feedback."
+}} />
+
+</Step>
+
+<Step id="contractor-brief" title="Writing a contractor brief and acceptance checklist">
+
+<Analogy id="studio-relay-baton" stage="introduce" />
+
+<Concept analogy="studio-relay-baton">
+
+Working with a contractor is a relay handoff inside a marked zone. The brief and <Term id="acceptance-criteria">acceptance criteria</Term> are the painted lines on the track: both sides know the exact shape of the baton, when it changes hands, and what counts as a clean pass.
+
+</Concept>
+
+Suppose your studio hires a freelance 3D artist for a **Beacon Yard Art Pass**: three modular scrap-yard props and one rigged Overseer boss drone. A vague brief ("make a cool boss drone") guarantees paid rework. A studio brief lists six testable items:
+
+1. **Deliverables and formats:** `.fbx` meshes plus `.png` PBR maps (`Color`, `Normal`, `Roughness`, `Metalness`), plus source `.blend` files.
+2. **Engine budgets:** boss drone under 4,000 triangles, each prop under 1,200 triangles, 1024 by 1024 max texture maps, origin at the base, Y-up facing `-Z` on import into Studio.
+3. **Rig and naming (this brief's proposed spec):** bones named `Root`, `Hull`, `RotorL` and `RotorR`. `Root` and `Hull` are this studio's own convention; only the rotor names matter to code today (see below).
+4. **Milestones and payment:** 30% on approved greybox silhouette, 40% on a textured, rigged FBX that passes the Studio 3D Importer, 30% after final revisions, plus a **kill fee** if the studio cancels mid-project.
+5. **Revisions:** two rounds per milestone; extra rounds at a stated hourly rate.
+6. **<Term id="work-for-hire">Work-for-hire / IP assignment</Term>:** the studio owns usage and copyright on payment, and the artist may or may not show renders in a portfolio after launch. (Studio practice, not legal advice; check local law, especially when contracting with minors.)
+
+This is how `RotorClient.luau` decides which joints in a drone are rotors at `m14-ship`:
+
+<Source file="game/src/client/RotorClient.luau" at="m14-ship" start="local function isRotorJoint" end="return false" />
+
+So `RotorL` and `RotorR` will spin, but names alone prove nothing about the imported asset. Acceptance means importing the rig, swapping it in for the tagged drone model, and watching the rotors spin in a play test. Check hit registration separately with real wrench swings, because `CombatService` registers a hit when its server raycast reaches a part under the `Drone`-tagged model, not by bone name.
+
+<Ask id="team-brief-fix" kind="fix" skills={["industry", "beacon-yard"]} data={{
+  prompt: "One line in this Beacon Yard contractor brief cannot be tested objectively at milestone review. Which line needs fixing?",
+  lines: [
+    "Deliverable: 1 rigged boss drone (.fbx + .blend) and 3 modular scrap props",
+    "Triangle budget: <= 4,000 tris for drone, <= 1,200 tris per prop, 1024 px PBR maps",
+    "Drone must feel super epic and match top Roblox games",
+    "Payment: 30% silhouette approval, 40% Studio import pass, 30% final delivery (2 revision rounds)"
+  ],
+  answer: 2,
+  fixed: "Silhouette must read cleanly at 60 studs on a 390 px phone screen using Beacon Yard's copper, charcoal and cyan palette",
+  hint: "Which line could the artist think they passed while you think they failed?",
+  explain: "'Feel super epic' is subjective and causes disputes. Replace it with concrete visual targets: palette, silhouette readability and attached mood-board references."
+}} />
+
+</Step>
+
+<Step id="pipelines-and-relay-break" title="Running art and code pipelines together">
+
+<Analogy id="studio-relay-baton" stage="use" />
+
+Look at Beacon Yard's `default.project.json` at `m14-ship`. Notice how clean the boundary is between code folders (`src/shared`, `src/server`, `src/client`) and imported Roblox assets (`assets/roblox`):
+
+<Source file="game/default.project.json" at="m14-ship" start='"name": "beacon-yard"' end='"StarterPlayer":' />
+
+Studios keep that boundary strict across three tools:
+
+- **Code in Git + Rojo + `CODEOWNERS`:** scripters work on branches, CI runs `stylua`, `selene`, `luau-lsp` and tests, and `CODEOWNERS` routes server economy or security PRs to the tech lead<Cite id="tw-codeowners" />.
+- **3D worlds and props in Team Create + Packages:** builders and artists assemble maps in a staging cloud place and publish reusable models as Roblox **Packages**<Cite id="tw-packages" />.
+- **Age-based collaboration check:** before inviting a contractor into Team Create, check Roblox's documented **age-based collaboration requirements**<Cite id="rbx-collaboration" />. Every Team Create collaborator must complete an age check, and creators outside compatible age bands (for example, 18+ with under 16) cannot join the same Team Create session unless they meet Roblox's trusted-friend or parental-control requirements. (They can still deliver `.fbx`/`.rbxm` files or work via Git/Open Cloud if Team Create is blocked.)
+
+<Analogy id="studio-relay-baton" stage="break" />
+
+Here the relay baton analogy breaks: a real game team does not finish all art, hand it over once, and walk away. Scripters need a rough greybox collider on day 2 so combat hitboxes and animations can be tested while the artist finishes UVs and PBR maps. Plan **two staged checkpoints** (blockout first, final art second) rather than one blind handoff at the end of the month.
+
+<Ask id="team-relay-break-ask" kind="mcq" skills={["team-workflow", "beacon-yard"]} data={{
+  prompt: "A contract 3D artist is building Beacon Yard's new boss drone over two weeks while your scripter writes its attack patterns. Why should the artist hand over a greybox rig on day 3 instead of waiting for final textures on day 14?",
+  options: [
+    "So the scripter can verify bone names, scale and hitboxes in parallel before final texturing locks in",
+    "Because Roblox Studio cannot import textured FBX files after day 3",
+    "So the studio can skip paying the second milestone",
+    "Because Team Create deletes meshes older than 7 days"
+  ],
+  answer: 0,
+  why: [
+    "Early greybox handoffs catch wrong scale, flipped axes and mismatched bone names while changes take minutes instead of days.",
+    "Studio imports textured FBX files at any time; the risk is late integration bugs, not an engine timer.",
+    "Staged checkpoints protect both sides and tie directly to the agreed milestone payments.",
+    "Team Create does not delete meshes on a 7-day timer."
+  ],
+  hint: "What breaks if you only discover on day 14 that the drone faces backward and is twice too tall?",
+  explain: "Parallel iteration with an early greybox checkpoint catches integration mistakes days before final polish."
+}} />
+
+</Step>
+
+<Step id="group-payouts-scale" title="Group payout splits, reserves and real math">
+
+Roblox groups let owners (or members with Group Revenue permission and two-step verification) pay teams in two ways from **Finances > Payouts**<Cite id="rbx-groups" />:
+
+1. **One-time payouts:** batch payouts to members, including uploading a `.csv` with `userId` and `payoutInRobux` columns (protected by 2FA checks and member eligibility checks).
+2. **Recurring percentage splits:** **game splits** pay named members first from a game's net Robux; the remainder flows through **group splits**, and whatever is left enters the group's treasury balance<Cite id="rbx-groups" />.
+
+Watch two documented Roblox caveats before promising percentages<Cite id="rbx-groups" />:
+
+- **Paid access in local currency** cannot be shared through group payouts.
+- **Private server subscription splits lock at purchase time:** if you change recurring split percentages later, existing private server subscriptions keep the old percentages until cancelled.
+
+Add one rule of your own. Roblox does not set a reserve; **this studio's policy** is to keep 15% to 25% of received Robux in the group treasury before paying revenue share, because ads, one-time art commissions and emergency fixes come out of the treasury.
+
+Run the cell below. It starts from **100,000 Robux of gross first-party sales** (what players paid for Beacon Yard's passes and developer products), applies the example 30% marketplace fee once to get the Robux the group actually receives, then pays game splits and leaves the rest in the treasury. The dollar figures are a **pre-tax DevEx equivalent** at $0.0038 per Earned Robux. A member only gets that cash if they meet DevEx eligibility, including the 30,000 Earned Robux minimum<Cite id="rbx-devex" />:
+
+<Run id="studio-payout-model" expect={`Group receives after 30% fee: 70000 R$
+lead_scripter: 21000 R$ (pre-tax DevEx equivalent $79.80)
+design_lead: 14000 R$ (pre-tax DevEx equivalent $53.20)
+art_lead: 14000 R$ (pre-tax DevEx equivalent $53.20)
+group_treasury: 21000 R$ (30% reserve)`}>
+
+```luau
+local grossSales = 100000 -- gross first-party pass and developer product sales
+local netRobux = grossSales * 0.70 -- what the group receives after the example 30% fee
+local devexRate = 0.0038 -- USD per Earned Robux, before tax, if eligible
+
+local gameSplits = {
+	{ name = "lead_scripter", pct = 0.30 },
+	{ name = "design_lead", pct = 0.20 },
+	{ name = "art_lead", pct = 0.20 },
+}
+
+print(string.format("Group receives after 30%% fee: %d R$", netRobux))
+local paidTotal = 0
+for _, member in gameSplits do
+	local cut = math.floor(netRobux * member.pct)
+	paidTotal += cut
+	print(string.format("%s: %d R$ (pre-tax DevEx equivalent $%.2f)", member.name, cut, cut * devexRate))
+end
+local treasury = netRobux - paidTotal
+print(string.format("group_treasury: %d R$ (%d%% reserve)", treasury, math.round(treasury / netRobux * 100)))
+```
+
+</Run>
+
+Notice the gap between headline sales and money a member can actually cash out: `100,000` Robux of gross sales leaves a 30% lead with `21,000` Earned Robux, a pre-tax DevEx equivalent of `$79.80`. That is still under the `30,000` Earned Robux minimum, so right now it cannot be cashed out at all. Showing that table up front prevents painful surprises when hiring on revenue share.
+
+<Ask id="team-payout-private-server" kind="mcq" skills={["industry", "monetization"]} data={{
+  prompt: "A teammate leaves the Beacon Yard studio, and you set their recurring game split to 0%. Which existing revenue stream from that experience can still keep paying their old split percentage?",
+  options: [
+    "Existing private server subscriptions bought while the old split was active, until those subscriptions are cancelled",
+    "All future Developer Product purchases for the next 90 days",
+    "All future Game Pass sales forever",
+    "None: Roblox retroactively reverses past payouts automatically"
+  ],
+  answer: 0,
+  why: [
+    "Roblox's Groups docs explicitly warn that split percentages at the time a player buys a private server subscription continue to apply to that subscription until it is cancelled.",
+    "Developer products use the active split at the time of each new purchase.",
+    "New game pass sales use the updated split percentages.",
+    "Changing a split never retroactively reverses completed payouts."
+  ],
+  hint: "Check the warning under Recurring payouts in Roblox's Groups documentation.",
+  explain: "Keep contractors on fixed milestone payouts (or one-time CSV payouts) rather than recurring splits whenever possible, especially if your game sells private server subscriptions."
+}} />
+
+</Step>
+
+<Step id="security-and-offboarding" title="Group security, IP protection and offboarding">
+
+Roblox's Groups docs state clearly that **Roblox cannot arbitrate internal group disputes**<Cite id="rbx-groups" />. Protecting the studio's code, assets and money is your operational job from day one:
+
+- **Least-privilege roles + 2FA:** Roblox requires two-step verification to grant sensitive permissions (`RoleManager`, `RoleAssigner`, `ManageGroupGames`, `GroupRevenueManager`, `DataStoresDeleter`)<Cite id="rbx-groups" />. Never give a contract artist or QA tester `Edit all group experiences` if they only need a staging place or `.fbx` handoff.
+- **Disable Place Copying:** Roblox explicitly warns that anyone with edit rights on a group game can turn on **Allow Copying**, exposing the entire place and its assets to the public<Cite id="rbx-groups" /><Cite id="rbx-configure-games" />. Keep Place Copying off and review **Collaboration > Activity History** (or the Community **Audit Log**) regularly<Cite id="rbx-activity-history" />.
+- **Group-owned assets:** upload final animations, meshes and audio under the **group**, never under a contractor's personal account, so the game still loads if that account leaves or is moderated.
+
+<Shot id="group-roles-audit" src="/media/team-production/group-roles-audit.webp" app="Creator Hub (illustration)" hotspots="/media/team-production/group-roles-audit.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Creator Hub Studio Roles and Permissions page showing the role hierarchy on the left and the Contract Artist role on the right with Private role visibility and all 2FA-gated sensitive permissions off.">
+Separate permanent leads from scoped contractor roles so removing access is one predictable checklist. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+Run this **<Term id="offboarding">offboarding</Term> checklist** the same day any teammate or contractor finishes:
+
+1. Remove or downgrade their Roblox group role and verify recurring payout splits are updated.
+2. Remove them from GitHub repository collaborators and any project boards or Discord staff channels.
+3. Rotate any shared Open Cloud API keys, webhook URLs or `HttpService` secrets they ever had access to.
+4. Check **Activity History** and confirm **Place Copying** is still disabled and final assets are uploaded under the group.
+
+<Ask id="team-offboard-multi" kind="multi" skills={["team-workflow", "security"]} data={{
+  prompt: "A contract scripter who helped set up Beacon Yard's deploy pipeline finishes their contract today. Which actions belong on your same-day offboarding checklist?",
+  options: [
+    "Remove their Roblox group edit role and GitHub repository access",
+    "Rotate any Open Cloud API keys or webhook secrets they could read",
+    "Check Creator Hub Activity History and verify Place Copying is still off",
+    "Wait 30 days before removing access in case they want to look around"
+  ],
+  answer: [0, 1, 2],
+  hint: "Think about every place code, keys and publishing permissions live.",
+  explain: "Revoking roles, rotating shared secrets and auditing Activity History on the same day prevents accidental edits, leaked keys and IP exposure."
+}} />
+
+</Step>
+
+<Step id="alternatives-and-pro" title="Team setups studios use at each stage">
+
+<Alternatives items={[
+  { name: "Fixed-milestone contractors + small core group", what: "1 to 3 core leads hold recurring splits and group ownership; art, audio and UI are hired per milestone.", when: "Most successful indie Roblox teams under 100k USD/year revenue.", tradeoffs: "Requires upfront cash or group Robux reserve, plus sharp contractor briefs.", link: "https://create.roblox.com/docs/projects/groups" },
+  { name: "All-rev-share indie collective", what: "Everyone works for recurring group splits with no upfront pay.", when: "Close friends building a first game together with zero budget.", tradeoffs: "High drop-off before launch; hard to rebalance splits fairly when someone stops contributing." },
+  { name: "Incorporated studio with salaries + formal contracts", what: "A legal entity owns the group, signs written work-for-hire contracts, pays payroll/invoices in local currency.", when: "Funded studios or hits earning steady DevEx revenue.", tradeoffs: "Legal, accounting and tax overhead; requires real revenue runway." }
+]} />
+
+<Pro>
+
+Experienced studio founders never pay short-term contractors with permanent recurring percentage splits. They pay fixed milestones against an objective acceptance checklist, upload every approved asset under the group, keep at least 20% of net Robux in the group treasury for growth and emergencies, and treat offboarding as a routine 10-minute checklist rather than an awkward confrontation.
+
+</Pro>
+
+<Ask id="team-pro-contractor-pay" kind="mcq" skills={["industry"]} data={{
+  prompt: "You need three custom scrap-yard props from a freelance 3D artist (about 12 hours of work). Which deal structure avoids long-term operational headaches?",
+  options: [
+    "A fixed milestone fee with written acceptance criteria, IP assignment and group-owned upload upon delivery",
+    "A permanent 5% recurring game split on Beacon Yard forever",
+    "Giving them full group Owner access so they can pay themselves later",
+    "An unwritten handshake agreement to 'figure it out after launch'"
+  ],
+  answer: 0,
+  why: [
+    "Fixed milestone pay matches bounded art work cleanly, avoids permanent split drag and guarantees clean ownership.",
+    "A permanent 5% split for 12 hours of props misaligns long-term incentives and complicates future hires.",
+    "Never give contractors Owner or unrestricted revenue permissions.",
+    "Unwritten deals are the #1 cause of Roblox team disputes, which Roblox will not arbitrate."
+  ],
+  hint: "Match the payment duration to the duration of the contribution.",
+  explain: "Save recurring revenue share for long-term core partners who stay through live-ops; pay bounded freelance tasks on fixed milestones."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="team-art-brief" level={1} start="Beacon Yard at m14-ship" criteria={[
+  "Write a one-page contractor brief for a Beacon Yard art pass: 3 modular scrap-yard props + 1 rigged boss drone",
+  "Include numeric triangle limits, texture sizes, file formats, a proposed bone-name spec, 3 payment milestones and 2 included revision rounds",
+  "Include a 5-item binary (pass/fail) acceptance checklist you can run inside Studio before paying milestone 2, with rotor spin on the imported rig and wrench hit registration as two separate checks"
+]} hints={[
+  "Check how src/client/RotorClient.luau finds rotors (names starting with Rotor) and the art specs in m8-art.",
+  "Avoid subjective adjectives like 'cool' or 'epic'; use measurable pass/fail checks."
+]}>
+
+Write a ready-to-send contractor brief and Studio acceptance checklist for a Beacon Yard art pass.
+
+</Challenge>
+
+<Ask id="team-practice-reserve" kind="number" skills={["industry", "beacon-yard"]} data={{
+  prompt: "Beacon Yard sells 100,000 Robux of passes and developer products (gross), and the group receives 70,000 Robux after the example 30% fee. Your studio's own policy keeps at least 20% of received Robux in the treasury. What is the minimum Robux that must remain in the group treasury?",
+  answer: 14000,
+  unit: "Robux",
+  hint: "Multiply the 70,000 Robux the group received by 0.20.",
+  explain: "70,000 * 0.20 = 14,000 Robux kept in the treasury for ads, commissions and unexpected fixes."
+}} />
+
+<Challenge id="team-role-offboard" level={2} start="A Markdown document in your studio notes" criteria={[
+  "Define a 5-role group permission matrix (Owner, Lead Scripter, Design Lead, Contract Artist, QA Tester) with least-privilege permissions",
+  "Mark which permissions require 2FA and how Team Create age-group rules affect onboarding a contractor",
+  "Write a 6-step same-day offboarding checklist covering Roblox group, GitHub, Open Cloud keys, assets and Activity History"
+]} hints={[
+  "Contract Artist and QA Tester should not hold GroupRevenueManager, DataStoresDeleter or ManageGroupGames.",
+  "Remember to verify Place Copying is disabled in Activity History."
+]}>
+
+Build your Beacon Yard studio role matrix and same-day offboarding runbook.
+
+</Challenge>
+
+<Challenge id="team-payout-validator" level={3} runId="payout-audit-run" start="The Luau cell below (runs in your browser)" criteria={[
+  "validatePayouts rejects any negative percentage, any gameSplit sum over 1.0, or any groupSplit sum over 1.0 (returns nil and an error reason)",
+  "Treats grossRobux as gross first-party pass and product sales, applies the example 30% fee once (net = floor(grossRobux * 0.70)), then game splits, then group splits on the remainder",
+  "Rejects any configuration that leaves less than minReservePct (the studio's own policy, e.g. 0.15) of net Robux in the group treasury",
+  "Returns a payouts table (member -> Robux) and treasury Robux when valid"
+]} hints={[
+  "Validate all percentages before calculating money: check pct < 0, sum(gameSplits) > 1, sum(groupSplits) > 1.",
+  "Compute net = math.floor(grossRobux * 0.70), pay game splits from net, then pay group splits from (net - gamePaid).",
+  "Check treasury < math.floor(net * minReservePct) before returning success."
+]} solution={"local function validatePayouts(grossRobux, gameSplits, groupSplits, minReservePct)\n\tlocal gameSum = 0\n\tfor _, pct in gameSplits do\n\t\tif pct < 0 then\n\t\t\treturn nil, \"negative_split\"\n\t\tend\n\t\tgameSum += pct\n\tend\n\tif gameSum > 1 + 1e-9 then\n\t\treturn nil, \"game_split_overflow\"\n\tend\n\tlocal groupSum = 0\n\tfor _, pct in groupSplits do\n\t\tif pct < 0 then\n\t\t\treturn nil, \"negative_split\"\n\t\tend\n\t\tgroupSum += pct\n\tend\n\tif groupSum > 1 + 1e-9 then\n\t\treturn nil, \"group_split_overflow\"\n\tend\n\tlocal net = math.floor(grossRobux * 0.70)\n\tlocal payouts = {}\n\tlocal gamePaid = 0\n\tfor name, pct in gameSplits do\n\t\tlocal cut = math.floor(net * pct)\n\t\tpayouts[name] = (payouts[name] or 0) + cut\n\t\tgamePaid += cut\n\tend\n\tlocal pool = net - gamePaid\n\tlocal groupPaid = 0\n\tfor name, pct in groupSplits do\n\t\tlocal cut = math.floor(pool * pct)\n\t\tpayouts[name] = (payouts[name] or 0) + cut\n\t\tgroupPaid += cut\n\tend\n\tlocal treasury = pool - groupPaid\n\tif treasury < math.floor(net * minReservePct) then\n\t\treturn nil, \"reserve_too_low\"\n\tend\n\treturn payouts, treasury\nend"}>
+
+Implement `validatePayouts(grossRobux, gameSplits, groupSplits, minReservePct)` in the cell below to audit group splits before saving them in Creator Hub.
+
+</Challenge>
+
+<Run id="payout-audit-run" exercise={true}>
+
+```luau
+-- Audit group payout splits. grossRobux = gross first-party pass and product sales.
+-- Apply the example 30% fee once to get net Robux the group receives.
+-- 1. Reject any pct < 0 ("negative_split"), sum(gameSplits) > 1 ("game_split_overflow"),
+--    or sum(groupSplits) > 1 ("group_split_overflow").
+-- 2. net = math.floor(grossRobux * 0.70). Game splits pay from net (math.floor).
+--    Group splits pay from the remainder pool (math.floor).
+-- 3. Reject if treasury < math.floor(net * minReservePct) ("reserve_too_low").
+-- Return payouts table and treasury Robux on success, or nil and reason string on error.
+local function validatePayouts(grossRobux, gameSplits, groupSplits, minReservePct)
+	return nil, "not_implemented"
+end
+```
+
+```luau tests
+-- Valid case: 100,000 gross -> 70,000 net.
+-- Game splits: ana 40% (28,000), ben 30% (21,000). Pool = 21,000.
+-- Group splits: ana 20% of pool (4,200). Treasury = 16,800 (24% of net >= 15%).
+local payouts, treasury = validatePayouts(100000, { ana = 0.40, ben = 0.30 }, { ana = 0.20 }, 0.15)
+assert(payouts ~= nil, "valid split must succeed")
+assert(payouts.ana == 32200, "ana should receive 32200, got " .. tostring(payouts.ana))
+assert(payouts.ben == 21000, "ben should receive 21000, got " .. tostring(payouts.ben))
+assert(treasury == 16800, "treasury should be 16800, got " .. tostring(treasury))
+
+-- Negative split rejected
+local badNeg, errNeg = validatePayouts(10000, { ana = -0.1 }, {}, 0.15)
+assert(badNeg == nil and errNeg == "negative_split", "negative split must fail")
+
+-- Overflow rejected
+local badOver, errOver = validatePayouts(10000, { ana = 0.6, ben = 0.5 }, {}, 0.15)
+assert(badOver == nil and errOver == "game_split_overflow", "overflow must fail")
+
+-- Reserve too low rejected (leaves 10% < 15%)
+local badRes, errRes = validatePayouts(10000, { ana = 0.90 }, {}, 0.15)
+assert(badRes == nil and errRes == "reserve_too_low", "low reserve must fail")
+print("ALL PASS")
+```
+
+</Run>
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="studio-relay-baton" stage="retire" />
+
+<Recap points={[
+  "Assign one clear decision owner per area (producer, design lead, tech lead, art lead) so contractors and teammates never receive conflicting directions.",
+  "Write contractor briefs with measurable acceptance criteria, milestone payments, staged greybox checkpoints and written IP assignment before work starts.",
+  "Model group payouts from the Robux the group receives (gross pass and product sales minus the 30% fee, applied once), keep a treasury reserve as studio policy, and quote dollars as a pre-tax DevEx equivalent that needs eligibility and the 30,000 Earned Robux minimum; paid access in local currency cannot be split and private-server subscription splits lock at purchase.",
+  "Enforce least-privilege 2FA-gated group roles, keep Place Copying off, check Team Create age requirements, and run a same-day offboarding checklist whenever someone leaves."
+]} analogies={["studio-relay-baton"]} review={["team-decision-owner", "team-brief-fix", "team-payout-private-server", "team-offboard-multi"]} next="m15-running-a-hit/playtesting-like-a-studio" />
+
+</Step>

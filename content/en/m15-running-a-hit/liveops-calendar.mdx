@@ -1,0 +1,358 @@
+---
+title: "The live-ops calendar: seasons, events and the content pipeline"
+module: m15-running-a-hit
+order: 6
+kind: concept
+minutes: 50
+prereqs:
+  - m11-shipping/live-ops
+  - m7-money-analytics/experiments-and-alerts
+objectives:
+  - Build a 12-week live-ops calendar balancing content cadence, quality-of-life fixes and major updates
+  - Enforce content pipeline stages, content lock dates and QA gates before any event goes live
+  - Drive Beacon Yard's Scrap Rush event through Experience Configs, FlagService clamps and Open Cloud
+  - Measure each event against pre-event and post-event baselines without contaminating active experiments
+summary: "Plan and operate a 12-week Roblox live-ops calendar with a downloadable CSV template, content pipeline QA gates, config-driven Scrap Rush events through FlagService, and pre/post KPI reviews."
+milestone: m16-design-pass
+---
+
+<Narration>
+
+Shipping a game is the start of the real schedule. Even your most loyal players run out of things to earn within a few weeks if the yard never changes. Top Roblox studios do not improvise Friday updates on Thursday night. They run a twelve-week live-ops calendar where every event, quality-of-life patch and major season beat has an owner, a content lock date, a staging check and a metric target.
+
+In this lesson you download a twelve-week calendar template for Beacon Yard and learn how to mix repeatable cadence beats with major updates. You wire those beats into real code using Experience Configs and FlagService so a weekend event like Scrap Rush turns on and off cleanly with hard multiplier clamps and zero emergency place publishes.
+
+We walk through the four-stage content pipeline from pitch to post-event review, show why overlapping events poison your experiment baselines, and finish with a Level 3 Luau challenge that tests your schedule windows, clamp guards, overlap detector and KPI lift math.
+
+</Narration>
+
+<Step id="four-pillars" title="Four kinds of live-ops work">
+
+After launch, players quickly exhaust a static yard. Roblox's LiveOps guidance breaks post-launch work into four distinct tracks<Cite id="rbx-liveops-essentials" />:
+
+- **<Term id="content-cadence">Content cadence</Term>**: weekly or bi-weekly drops that reuse existing systems (a double-coin Scrap Rush weekend, a new cosmetic wrench, a seasonal track) without requiring new engine code.
+- **Major updates**: new permanent systems (a second yard zone, co-op levers, a new season pass) that take months of engineering, design and art.
+- **Quality-of-life (QoL) updates**: small fixes to friction, mobile buttons or HUD clarity that build player goodwill at low risk.
+- **Bug fixes**: targeted repairs that never bundle unreviewed features.
+
+<Concept analogy="liveops-timetable">
+
+Think of a live-ops calendar as a railway timetable. Regular commuter trains (cadence beats) keep riders returning on a predictable rhythm while the depot builds the next express train (a major update).
+
+</Concept>
+
+<Analogy id="liveops-timetable" stage="introduce" />
+
+If every week requires a brand-new server system, the team burns out and bugs pile up. Cadence releases exist specifically to keep engagement high on existing code while engineers build the next major milestone<Cite id="rbx-liveops-essentials" />.
+
+<Ask id="cadence-vs-major" kind="match" skills={["liveops-calendar"]} data={{
+  prompt: "Match each Beacon Yard release to its LiveOps track.",
+  pairs: [
+    ["Scrap Rush double-coin weekend via FlagService", "Content cadence (reuses existing config flag)"],
+    ["New three-zone yard layout with co-op levers", "Major update (new permanent systems)"],
+    ["Enlarging mobile swing hit targets after playtest feedback", "Quality-of-life update (polishes existing play)"],
+    ["Fixing a nil error when a player leaves mid-swing", "Bug fix (targeted stability repair)"]
+  ],
+  hint: "Ask whether the release adds a brand-new permanent system or reuses what already ships.",
+  explain: "Cadence beats reuse shipped systems like FlagService; major updates add permanent mechanics; QoL polishes existing feel; bug fixes repair defects without expanding scope."
+}} />
+
+</Step>
+
+<Step id="twelve-week-template" title="The 12-week calendar template">
+
+Studios usually plan one quarter (12 weeks) ahead so art, engineering and QA never scramble at the last minute. That is studio practice, not a Roblox rule. Beacon Yard's first season is already written down: `src/shared/data/season.json` at `m17-live-season` lists every beat with UTC dates. The template below is built from that file, with one quiet baseline week (W0) in front of it:
+
+| Week (Mon, UTC) | Beat type | Beat | season.json id / config | Kill switch | Primary KPI |
+|---|---|---|---|---|---|
+| W0 2026-11-23 | Baseline | No event: telemetry check | none | none | Crash rate, D1, coin sink ratio |
+| W1 2026-11-30 | Cadence | Scrap Rush weekend, x2 (Dec 4 to 6) | `rush-1` | `season_s01_enabled` | Session time, D7 |
+| W2 2026-12-07 | Cadence | Repair week, beacon repair x2 (Dec 9 to 16) | `repair-week-1` | `season_s01_enabled` | Co-op repairs per DAU |
+| W3 2026-12-14 | Cadence | Scrap Rush weekend, x2 (Dec 18 to 20) | `rush-2` | `season_s01_enabled` | Session time, D7 |
+| W4 2026-12-21 | Cadence | Holiday Scrap Rush, x3 (Dec 24 to 27) | `holiday-rush` | `season_s01_enabled` | DAU, coin sink ratio |
+| W5 2026-12-28 | QoL | Mobile controls and HUD polish (code publish) | none | previous place version | First-play bounce |
+| W6 2027-01-04 | Cadence | Repair week, x2 (Jan 6 to 13) | `repair-week-2` | `season_s01_enabled` | Co-op repairs per DAU |
+| W7 2027-01-11 | Cadence | Scrap Rush weekend, x2 (Jan 15 to 17) | `rush-3` | `season_s01_enabled` | Session time, D7 |
+| W8 2027-01-18 | Experiment | 14-day FTUE beam test starts (Jan 18 to Feb 1) | `ftue_beam_hint` | stop the experiment | StartedDrill reach |
+| W9 2027-01-25 | Observation | Experiment week 2: no event, bug fixes only | none | none | Experiment guardrails |
+| W10 2027-02-01 | Cadence | Repair week, x2 (Feb 3 to 10) | `repair-week-3` | `season_s01_enabled` | Co-op repairs per DAU |
+| W11 2027-02-08 | Cadence | Scrap Rush weekend, x2 (Feb 12 to 14) | `rush-4` | `season_s01_enabled` | Session time, D7 |
+| W12 2027-02-15 | Wrap | Season finale Scrap Rush, x3 (Feb 19 to 22), season review | `finale-rush` | `season_s01_enabled` | D30, coin sink ratio |
+
+Two columns need a word. Every season beat shares one kill switch, `season_s01_enabled`: it stops all beats at once, and there is no switch for a single beat, so a broken rush turns the whole season's beats off until you fix it. In staging, `season_beat` forces one beat on so QA can test it before its date. The QoL week ships code, so its way back is the previous place version, not a config.
+
+[Download the 12-week LiveOps calendar template (CSV)](/downloads/beacon-yard-12-week-liveops-calendar.csv) and import it into Google Sheets, Excel or Notion. Every row carries an owner, a content lock date, a staging QA date, a kill-switch key and a post-event review date.
+
+<Ask id="why-baseline-week" kind="mcq" skills={["liveops-calendar"]} data={{
+  prompt: "Why does Beacon Yard's calendar open with W0, a week with no event, before the first Scrap Rush?",
+  options: [
+    "You need a clean baseline of normal retention, economy and error rates before measuring whether Week 2's event helped",
+    "Experience Configs cannot be used during the first week of a published game",
+    "Players dislike double-coin weekends right after launch",
+    "Roblox blocks Experience Events for the first 30 days"
+  ],
+  answer: 0,
+  why: [
+    "Roblox's LiveOps planning guide compares event data against non-event baselines; without a normal week first, you cannot tell what the event lifted.",
+    "ConfigService works as soon as an experience is published, so platform limits are not the reason.",
+    "Players enjoy events, but launching one on day one hides whether the core loop holds players on its own.",
+    "There is no 30-day block; the gap is deliberate measurement hygiene."
+  ],
+  hint: "How do you know if rush-1 lifted D7 retention if you have never measured a normal week?",
+  explain: "Measuring an event requires comparing event days against a clean non-event baseline week before and after the event."
+}} />
+
+</Step>
+
+<Step id="pipeline-and-gates" title="The content pipeline and QA gates">
+
+A beat on a spreadsheet does not ship itself. Every row moves through four gated stages before players ever see it.
+
+<Diagram id="liveops-pipeline" title="Four-stage LiveOps content pipeline" desc="Four boxes in a row: Content Lock leads to Staging QA, which leads to Config Publish, which leads to KPI Review." width={480} height={116} caption="No beat skips Staging QA, and every beat ends in a dated KPI review.">
+<Node id="lock" x={8} y={24} w={100} h={64} side="shared" label="1. Lock" sub="T-7 days" />
+<Node id="qa" x={128} y={24} w={104} h={64} side="data" label="2. Stage QA" sub="T-3 days" />
+<Node id="pub" x={252} y={24} w={104} h={64} side="server" label="3. Publish" sub="Day 0" />
+<Node id="kpi" x={376} y={24} w={96} h={64} side="client" label="4. Review" sub="T+7 days" />
+<Edge from="lock" to="qa" side="shared" />
+<Edge from="qa" to="pub" side="data" />
+<Edge from="pub" to="kpi" side="server" />
+</Diagram>
+
+Before a beat passes **Stage QA**, four items must be true:
+
+1. **Staged test passed**: every Experience Config starts in a **staged** state visible only in Studio play sessions<Cite id="rbx-configs" />. Test the staged keys in Studio before publishing live.
+2. **Kill-switch key named**: every event or new system reads a boolean config key so you can disable it in under a minute without a place rollback.
+3. **Rollback plan written**: if a code publish accompanies the beat, the previous place version number is recorded in the ticket.
+4. **KPI target set**: Roblox's LiveOps planning guide stresses defining which KPI you expect to move (such as D7 retention or coin sinks) *before* launch<Cite id="rbx-liveops-planning" />.
+
+<Ask id="staged-visibility" kind="mcq" skills={["liveops-calendar", "live-ops"]} data={{
+  prompt: "You create a new scrap_rush_multiplier = 3 config on Creator Hub and click Save, but have not clicked Publish yet. Who sees the value 3?",
+  options: [
+    "Only your team in Studio test sessions, because unsent edits remain staged",
+    "All live players within 15 seconds",
+    "Ten percent of live players in a gradual rollout",
+    "Nobody, not even Studio, until you restart all servers"
+  ],
+  answer: 0,
+  why: [
+    "Roblox docs specify that new or edited configs enter a staged state visible in Studio play sessions and hidden from live players until published.",
+    "Live players receive a value only after Publish now (about 15 to 60 seconds) or Publish over 15 min.",
+    "Gradual rollout starts only after clicking Publish over 15 min, not while staged.",
+    "Studio reads staged configs directly, and Experience Configs never require server restarts."
+  ],
+  hint: "Check how Creator Hub separates staged drafts from published configs.",
+  explain: "Staged configs let you verify FlagService behaviour in Studio safely before pressing Publish now or Publish over 15 min."
+}} />
+
+</Step>
+
+<Step id="scrap-rush-code" title="Config-driven Scrap Rush in Beacon Yard">
+
+At `m14-ship`, Beacon Yard already separates event logic from hard-coded constants inside `src/server/FlagService.luau` and `src/shared/Config.luau`. Read the pure multiplier guard first:
+
+<Source at="m14-ship" file="game/src/server/FlagService.luau" start="function FlagService.multiplier(enabled: unknown, value: unknown): number" end="return Config.EVENT_DEFAULT_MULTIPLIER" />
+
+And here are the bounds `FlagService` reads from `Config.luau`:
+
+<Source at="m14-ship" file="game/src/shared/Config.luau" start="EVENT_DEFAULT_MULTIPLIER = 2," end="EVENT_MAX_MULTIPLIER = 5," />
+
+Look closely at what that 10-line function prevents. If a tired producer types `scrap_rush_multiplier = 500` instead of `2`, `math.clamp` caps it at `Config.EVENT_MAX_MULTIPLIER` (`5`). If someone passes `"true"` (a string) instead of boolean `true`, `enabled ~= true` returns `1`. Even `0 / 0` (`NaN`) is caught by `value == value`.
+
+<Shot id="configs-scrap-rush" src="/media/liveops-calendar/configs-scrap-rush.webp" app="browser" hotspots="/media/liveops-calendar/configs-scrap-rush.hotspots.json" alt="Creator Hub Configs page with 3 staged changes to the Scrap Rush keys scrap_rush, scrap_rush_multiplier and scrap_rush_window, the Publish now menu open with Publish over 15 min, and the Active configs list below.">
+Staged Scrap Rush Experience Configs on Creator Hub before publishing to live servers.
+</Shot>
+
+`FlagService.start()` returns at once and loads the snapshot in its own thread, so Experience Configs never delay boot; until it lands the event is off. Once it has loaded, FlagService listens to `snapshot.UpdateAvailable`, refreshes the snapshot when the event flips live, and broadcasts a toast through `Remotes`:
+
+<Source at="m14-ship" file="game/src/server/FlagService.luau" start="current.UpdateAvailable:Connect(function()" end='Remotes.fireAll("Feedback", "toast", "Scrap Rush is over")' />
+
+You can also toggle these keys from CI or a scheduled GitHub Action using `scripts/set-config.mjs` in the game repo, which patches a draft via Open Cloud and publishes by `draftHash` so two operators never overwrite each other's staged edits.
+
+<Source at="m14-ship" file="game/scripts/set-config.mjs" start="// PATCH changes only the keys sent." end="deploymentStrategy: strategy," />
+
+<Ask id="flag-clamp-predict" kind="predict" skills={["liveops-calendar", "live-ops"]} data={{
+  prompt: "Using Beacon Yard's real FlagService.multiplier (EVENT_DEFAULT_MULTIPLIER = 2, EVENT_MAX_MULTIPLIER = 5), what does this print?",
+  code: "local function multiplier(enabled, value)\n\tif enabled ~= true then return 1 end\n\tif typeof(value) == \"number\" and value == value then\n\t\treturn math.clamp(value, 1, 5)\n\tend\n\treturn 2\nend\nprint(multiplier(true, 99), multiplier(true, 0/0), multiplier(\"true\", 3))",
+  options: ["5 2 1", "99 2 3", "5 1 1", "5 0 1"],
+  answer: 0,
+  why: [
+    "99 clamps to EVENT_MAX_MULTIPLIER (5), NaN fails value == value and falls back to 2, and string \"true\" fails enabled ~= true and returns 1.",
+    "99 is clamped rather than returned raw, and string \"true\" is not boolean true.",
+    "NaN skips the numeric branch and returns EVENT_DEFAULT_MULTIPLIER (2), not 1.",
+    "The fallback is EVENT_DEFAULT_MULTIPLIER (2), never 0."
+  ],
+  hint: "Check each branch in order: boolean check first, NaN check second, clamp third.",
+  explain: "99 clamps to 5, NaN falls back to the default 2, and string \"true\" is rejected as off (1). Note one subtle edge case in m14-ship: math.huge passes value == value and clamps to 5; your challenge will reject infinity explicitly too."
+}} />
+
+</Step>
+
+<Step id="timetable-breaks" title="Where the timetable picture breaks">
+
+<Analogy id="liveops-timetable" stage="use" />
+
+In Beacon Yard the timetable is `season.json`, the signal box is `FlagService` reading `scrap_rush`, `scrap_rush_multiplier` and `scrap_rush_window` from Experience Configs, and the platform inspection is the staging check and kill switch you test before each beat goes live. Switching a Scrap Rush on needs no new place version.
+
+<Analogy id="liveops-timetable" stage="break" />
+
+A calendar looks neat until two beats collide. Season 1's first draft left `rush-4` (Jan 29 to 31) inside the 14-day FTUE experiment (Jan 18 to Feb 1). Even though both arms see Scrap Rush, a coin multiplier skews `FirstPurchase` timing, so the template moves `rush-4` to W11 and keeps W9 quiet.
+
+Roblox experiments run 14 to 60 days, needing two clean weeks<Cite id="rbx-experiments" />:
+
+- **Check MDE first:** if the minimum detectable effect exceeds your expected lift, the test cannot answer your question.
+- **Read the confidence interval, not the point estimate:** a result counts only when its interval does not cross 0%.
+- **Run the full window:** early novelty swings results, so never stop at day 4.
+
+Before pressing Run, predict whether the rush is active at `now = 1500`, what multiplier `12` clamps to under cap `5`, and whether `1000..2000` overlaps `1800..2600`.
+
+<Run id="calendar-sim" env="luau" expect={`active=true mult=5 overlap=true lift=25.0%`}>
+
+```luau
+local function isActive(beat, now)
+	if beat.enabled ~= true then return false end
+	if beat.startsAt and beat.endsAt and beat.endsAt <= beat.startsAt then return false end
+	if beat.startsAt and now < beat.startsAt then return false end
+	if beat.endsAt and now >= beat.endsAt then return false end
+	return true
+end
+
+local function clampMult(enabled, raw, defM, maxM)
+	if enabled ~= true then return 1 end
+	if typeof(raw) == "number" and raw == raw and raw ~= math.huge and raw ~= -math.huge then
+		return math.clamp(raw, 1, maxM)
+	end
+	return math.clamp(defM, 1, maxM)
+end
+
+local function overlaps(a, b)
+	return a.startsAt < b.endsAt and b.startsAt < a.endsAt
+end
+
+local rush = { enabled = true, startsAt = 1000, endsAt = 2000 }
+local experiment = { enabled = true, startsAt = 1800, endsAt = 2600 }
+local lift = ((25 - 20) / 20) * 100
+print(string.format(
+	"active=%s mult=%d overlap=%s lift=%.1f%%",
+		tostring(isActive(rush, 1500)),
+	clampMult(true, 12, 2, 5),
+		tostring(overlaps(rush, experiment)),
+	lift
+))
+```
+
+</Run>
+
+<Ask id="overlap-boundary" kind="mcq" skills={["liveops-calendar"]} data={{
+  prompt: "Event A runs from timestamp 1000 to 2000 (end-exclusive) and Event B runs from 2000 to 3000. Do they overlap?",
+  options: [
+    "No, because half-open intervals [1000, 2000) and [2000, 3000) share zero instants",
+    "Yes, because timestamp 2000 belongs to both events",
+    "Yes, because two events may never run in adjacent weeks",
+    "Only if both events change the same Config key"
+  ],
+  answer: 0,
+  why: [
+    "Using startsAt <= now < endsAt means Event A ends the instant Event B starts, so there is no gap and no double-activation at 2000.",
+    "End-exclusive intervals exclude 2000 from Event A, preventing a 1-second double payout.",
+    "Back-to-back beats are common for season handoffs as long as they do not overlap.",
+    "Overlap checks time windows first regardless of config key."
+  ],
+  hint: "Check whether timestamp 2000 satisfies now < 2000.",
+  explain: "Half-open windows [startsAt, endsAt) guarantee every instant maps to at most one back-to-back beat with no gap and no collision."
+}} />
+
+</Step>
+
+<Step id="scheduling-options" title="How studios trigger timed events">
+
+You have three common ways to turn an event on and off across thousands of live servers.
+
+<Alternatives items={[
+  { name: "Experience Configs + UTC schedule JSON (Beacon Yard)", what: "Store enabled, multiplier, startsAt and endsAt in one Experience Config read by FlagService, published from Creator Hub or scripts/set-config.mjs.", when: "Weekend events, seasonal tracks and balance multipliers that need instant kill switches and gradual rollout.", tradeoffs: "Requires server-side ConfigService polling/Refresh; changes still take 15 to 60 seconds to reach all servers.", link: "https://create.roblox.com/docs/production/configs" },
+  { name: "Pure deterministic UTC clock in code", what: "Compute active windows from os.time() modulo an hourly or weekly cycle with zero network calls.", when: "Recurring hourly world rituals (e.g., an Overcharge Storm at :00 and :30) that run identically on every server forever.", tradeoffs: "Cannot be turned off or rescheduled without publishing a new place version unless paired with a kill-switch config." },
+  { name: "External backend + Open Cloud MessagingService", what: "A studio ops dashboard pushes live event triggers to running servers over Open Cloud.", when: "Live developer-hosted shows or synchronized countdowns across multiple experiences.", tradeoffs: "Extra server infrastructure and secrets to maintain; MessagingService is best-effort delivery, not durable state." }
+]} />
+
+<Pro>
+
+Always pair an Experience Event RSVP page on Roblox<Cite id="rbx-promo-events" /> with your config-driven calendar 5 to 7 days in advance. Players who click Notify Me receive a reminder when the beat begins, and Roblox's LiveOps planning guide recommends checking same-day hourly economy data on day one so you can clamp or disable a runaway reward before the weekend ends<Cite id="rbx-liveops-planning" />.
+
+</Pro>
+
+<BuildAlong from="m16-design-pass" to="m17-live-season" files={["src/shared/LiveFlags.luau", "src/server/FlagService.luau", "src/shared/LiveOpsCalendar.luau", "src/shared/SeasonPlan.luau", "src/shared/data/season.json", "src/server/SeasonService.luau", "src/server/CoinService.luau"]}>
+
+Now build the season into your own copy. Start from `m16-design-pass`; each step ends with something you can check.
+
+<Do expect="LiveFlags.FLAGS declares scrap_rush_window as a window flag. LiveFlags.window returns nil for a missing, non-finite or inverted window, and LiveFlags.inWindow is true only for startsAt <= now < endsAt.">
+
+Create `src/shared/LiveFlags.luau`, one table of every key the live team can change without a deploy. Give each row a `key`, a `type`, a `default` and, for numbers, `min` and `max`. Start with `scrap_rush` (boolean, default false), `scrap_rush_multiplier` (number, default 2, from 1 to 5) and a new `scrap_rush_window` of type `"window"`. Write `LiveFlags.window(raw)`: return `{ startsAt, endsAt }` only when both are finite numbers and `endsAt > startsAt`, otherwise nil. Write `LiveFlags.inWindow(window, now)` with the half-open rule. Then, in `FlagService.luau`, add `windowedMultiplier(enabled, value, rawWindow, now)`: no window means the flag alone decides, a broken window turns the event off, and a good window pays only inside it. While you are there, make `FlagService.multiplier` send `math.huge` and `-math.huge` to the default.
+
+</Do>
+
+<Do expect="LiveOpsCalendar.spec.luau and SeasonPlan.spec.luau pass, SeasonPlan.problems reports nothing for the shipped season.json and experiments.json, and lune run scripts/check-data prints that the content files are valid.">
+
+Copy your finished challenge from the end of this lesson into `src/shared/LiveOpsCalendar.luau`. Then write the season itself: `src/shared/data/season.json` holds one row per beat (`id`, `label`, `kind`, `starts`, `ends`, `multiplier`, `enabled`) with UTC text dates such as `"2026-12-04T18:00Z"`, copied from the calendar above. In `src/shared/SeasonPlan.luau`, write `SeasonPlan.beats` to turn the dates into Unix seconds and `SeasonPlan.problems(beats, experiments?)` to list bad dates, inverted beats and overlapping enabled beats. Experiments live in their own file, `src/shared/data/experiments.json`, one row per experiment: `{ "id": "ftue-beam-hint-1", "flag": "ftue_beam_hint", "starts": "2027-01-18T00:00Z", "ends": "2027-02-01T00:00Z" }`, where `flag` names a `LiveFlags` key. When `problems` gets that list as its second argument, it also reports an enabled beat that overlaps an experiment (touching ends are fine), an experiment shorter than 14 days or longer than 60, and a season whose enabled beats span less than 14 days. With one argument it gives the old answer. Put `rush-4` on its old January 29 date first and watch `problems` catch it, then move it to February 12. `lune run scripts/check-data` runs the same rules on the data files.
+
+</Do>
+
+<Do expect="With season_beat set to rush-1 in a staged config, Studio Play shows a 'Scrap Rush weekend! x2' toast and a 5-coin pickup pays 10.">
+
+Create `src/server/SeasonService.luau`. Every `Config.SEASON_TICK_SECONDS` (30), and at once when `season_s01_enabled` or `season_beat` changes, pick the active beat with `LiveOpsCalendar.isBeatActive`. When a beat starts, toast it and log one custom event for every player, `Analytics.log(player, "season_beat", 1, { beat.id })`: one event name for every beat, with the beat id as its custom field, so each beat's numbers can be compared with the weeks around it. Add `SeasonService.coinMultiplier()`, which returns `math.max` of the beat's multiplier and `FlagService.coinMultiplier()`, so a manual rush and a season rush never stack. In `CoinService`, replace `FlagService.coinMultiplier()` with `SeasonService.coinMultiplier()` in the pickup, work out the coins the event added (`bonus`), and log `Analytics.log(player, "event_coin_bonus", bonus)` when it is above 0. Add `"SeasonService"` to `CoinService.deps`. SeasonService can start before the config snapshot lands, because `FlagService.start` never waits for it. So when the snapshot arrives, FlagService fires `FlagService.changed` once for each key that is not at its default (`FlagService.landedKeys` lists them), and a staged `season_beat` still starts its beat. The playtest `flag_start_fast` checks that `start` returned in under a second. The review below reads that event.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="kpi-review-and-challenge" title="Post-event KPI review and repo challenge">
+
+Within seven days after a beat ends, compare three windows side by side: **before**, **during** and **after** (the hangover check)<Cite id="rbx-liveops-planning" />. Match the days. Home traffic has a weekly cycle that usually peaks on Saturday<Cite id="rbx-discovery" />, so a Friday-to-Sunday rush beats a whole baseline week with no help from the event. Compare the event days with the same weekdays in the two weeks before, then run `kpiLiftPercent` on those matched days. For a big beat, go one step further and keep a holdout: an experiment arm that does not get the event.
+
+A healthy event lifts D7 and session time during the beat *without* crashing coin spending the week after because players hoarded too much currency.
+
+<Ask id="hangover-metric" kind="mcq" skills={["liveops-calendar"]} data={{
+  prompt: "Scrap Rush boosted active players by 22% during the weekend, but in the post-event week shop coin spending dropped 35% and average player coin balances doubled. What happened?",
+  options: [
+    "The event poured in coins without a matching coin sink, causing short-term inflation that saturated the shop",
+    "FlagService failed to refresh when the event ended",
+    "Players stopped playing Beacon Yard altogether",
+    "AnalyticsService double-counted sinks as sources"
+  ],
+  answer: 0,
+  why: [
+    "The event_coin_bonus total for the weekend was far bigger than what players spend per week across the sink SKUs, so they bought what they wanted during the event and had nothing left to buy after it.",
+    "A stuck flag would show inflated sources continuing into the post-event week, not just saturated spending.",
+    "A spending drop with doubled balances means players still hold coins; they have nothing left to buy.",
+    "AnalyticsService logs sources and sinks separately; this pattern is classic post-event saturation."
+  ],
+  hint: "In your m17 game, compare the event_coin_bonus total with the coins spent per sink SKU (Speed, Shield, Repair, the upgrade tracks) in the Economy dashboard.",
+  explain: "Every faucet event needs a matching sink or cap, otherwise players buy out your whole store in one weekend and have nothing to spend coins on next week."
+}} />
+
+Now implement the five pure LiveOps calendar rules in `challenges/work/liveops_calendar.luau` and grade them against `challenges/liveops-calendar.luau`.
+
+<Challenge id="liveops-calendar-rules" level={3} start="m14-ship" test="liveops-calendar" criteria={[
+  "isBeatActive checks enabled == true, rejects inverted windows (endsAt <= startsAt), and enforces startsAt <= now < endsAt",
+  "resolveMultiplier returns 1 when disabled, clamps finite numbers to [1, maxMult] (the game passes Config.EVENT_MAX_MULTIPLIER), and falls back to defaultMult (Config.EVENT_DEFAULT_MULTIPLIER) on NaN, infinity or non-numbers",
+  "hasOverlap detects overlapping enabled beats while allowing back-to-back beats (a.endsAt == b.startsAt) and ignoring disabled beats",
+  "qaGateReady enforces stagedTested, non-empty killSwitchKey, rollbackPlan, and non-empty kpiTarget in order",
+  "kpiLiftPercent computes ((eventValue - baseline) / baseline) * 100 and returns nil when baseline <= 0"
+]} hints={[
+  "Check rawValue ~= math.huge and rawValue ~= -math.huge in addition to rawValue == rawValue to guard against infinity.",
+  "Use strict inequality (a.startsAt < b.endsAt and b.startsAt < a.endsAt) so touching endpoints do not trigger overlap.",
+  "Run game.ServerScriptService.RunGameTests:Invoke(\"liveops-calendar\", \"liveops-calendar-rules\") in the server command bar."
+]}>
+
+The challenge files ship in every tag from `m14-ship` on, so you can solve it in the same checkout you built the season in. Edit `challenges/work/liveops_calendar.luau` and run `challenges/liveops-calendar.luau` through the Course Runner. Solution: `challenges/solutions/liveops-calendar.md`.
+
+</Challenge>
+
+<Recap points={[
+  "Mix repeatable content cadence beats with QoL fixes and planned major updates across a 12-week calendar so the team ships predictably.",
+  "Gate every beat on Content Lock, Staging QA (staged Experience Configs tested in Studio), a named kill-switch key, a rollback plan and a pre-written KPI target.",
+  "Clamp every config-driven multiplier on the server (`FlagService.multiplier` against `Config.EVENT_MAX_MULTIPLIER`) and use half-open `[startsAt, endsAt)` UTC windows so events never collide.",
+  "Compare pre-event, event and post-event weeks to spot economy saturation before scheduling the next beat.",
+]} review={["cadence-vs-major", "why-baseline-week", "staged-visibility", "flag-clamp-predict", "overlap-boundary", "hangover-metric"]} analogies={["liveops-timetable"]} next="m15-running-a-hit/incidents" />
+
+</Step>

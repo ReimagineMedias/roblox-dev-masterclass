@@ -1,0 +1,30 @@
+{
+  "analogies": [
+    {
+      "id": "liveops-timetable",
+      "concept": "A live-ops calendar",
+      "says": "A railway timetable for releases and events",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The timetable", "real": "The 12-week schedule of cadence beats, QoL fixes and major updates" },
+        { "analogy": "The signal box", "real": "Experience Configs and FlagService switching events on and off without a new place version" },
+        { "analogy": "The platform inspection", "real": "Staging QA gates, kill switches and rollback plans checked before publish" }
+      ],
+      "breaksWhen": "Trains run on fixed tracks, whereas a live event changes player behaviour and can inflate your economy or break an active experiment if two beats collide",
+      "trueModel": "A live-ops calendar coordinates content production, QA gates, Experience Config windows and KPI measurement across weeks so every release ships predictably and can be rolled back or measured against a clean baseline."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "content-cadence",
+      "term": "Content cadence",
+      "short": "A repeatable schedule of smaller releases that build on existing game systems between major updates.",
+      "thinkOfItAs": "Regular commuter trains running between big holiday specials.",
+      "body": "Content cadence releases reuse existing code systems (such as FlagService events, shop items or seasonal tracks) so designers and artists can ship predictably while engineers build the next major update.",
+      "analogy": "liveops-timetable",
+      "related": ["feature-flag"],
+      "docs": "https://create.roblox.com/docs/production/game-design/liveops-essentials"
+    }
+  ],
+  "citations": []
+}

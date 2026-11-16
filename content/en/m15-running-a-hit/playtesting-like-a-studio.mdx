@@ -1,0 +1,502 @@
+---
+title: "Playtesting like a studio: protocols, surveys, observation"
+module: m15-running-a-hit
+order: 5
+kind: lab
+minutes: 65
+prereqs:
+  - m15-running-a-hit/team-production
+  - m11-shipping/producing-a-live-game
+  - m7-money-analytics/analytics
+objectives:
+  - Write a focused studio playtest plan with concrete research questions, unbiased participant mix and device coverage
+  - Moderate a silent think-aloud playtest without leading questions, hints or defending the game
+  - Design short behavioural surveys and tag timestamped observations by severity and unique testers affected
+  - Triangulate playtest notes against Beacon Yard's onboarding funnel, New User First Session Retention and Feedback dashboard
+summary: "Run studio-grade playtests on Beacon Yard's first five minutes: test plans, neutral think-aloud moderation, unbiased surveys, severity-tagged synthesis across unique testers, and telemetry triangulation."
+milestone: m17-live-season
+---
+
+<Narration>
+
+Watching a friend play your game while you sit beside them explaining every button is not a playtest. It is a live demo. The moment strangers join your game from Home, nobody will be sitting next to them to say "walk to the glowing pillar" or "press E to open the shop".
+
+Studio playtesting is built to reveal that gap before launch. Start with a one-page test plan naming two or three concrete questions, such as whether a first-time phone player reaches their first drill within ninety seconds. Recruit testers who did not build the game, including mobile players.
+
+During the session, act like a researcher behind one-way glass. Use a think-aloud protocol: ask the player to speak what they expect before they click, and stay completely silent when they hesitate. Never ask leading questions like "did you like the new beacon?" Ask "what did you expect to happen when you walked over there?" Here the one-way glass analogy breaks: in a multiplayer Roblox game, other players and chat change how people explore, so solo lab tests must be paired with live group sessions.
+
+After five sessions, tag every timestamped note by severity and count unique testers affected, not how many times one vocal player repeated a complaint. Then match your notes against Beacon Yard's onboarding funnel and Creator Hub Feedback so you pick the two fixes that actually move retention.
+
+</Narration>
+
+<Step id="test-plan" title="Writing a playtest plan before inviting anyone">
+
+In `producing-a-live-game` you set up a Roblox testers group with Play access and the **Playtesters** audience<Cite id="rbx-publish-experiences" />. Running a *studio-grade* playtest starts before anyone opens that link, with a half-page **test plan**. Test the build you actually own. At `m17-live-season`, Beacon Yard's first session is driven by `FtueMachine`: a beam over the coin pad at step 1, a beam over the beacon at step 2, a wrench hint at step 3 that waits `ftue_hint_delay` seconds, and a shop highlight at step 4. The `ftue_beam_hint` experiment has two arms, `pad_then_beacon` and `beacon_only`.
+
+1. **Two or three concrete questions (never "is it fun?"):**
+   - Does a brand-new player follow the pad beam to a coin and then the beacon beam to a drill within 90 seconds?
+   - In the `beacon_only` arm, with no pad beam, do testers still find their first coin, or do they walk straight past the pads?
+   - When the step 3 wrench hint appears, have testers already swung, or does the hint arrive too late to matter?
+2. **Participant mix (5 to 8 fresh testers):** friends who watched you build the game already know every shortcut. Recruit people who have never played Beacon Yard, and include at least **2 phone or tablet players** alongside desktop players.
+
+<Ask id="pt-plan-question" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Which research question belongs in a studio playtest plan for Beacon Yard's first five minutes?",
+  options: [
+    "What share of first-time testers follow the pad beam and then the beacon beam into a drill within 90 seconds, on phone and desktop?",
+    "Do testers think Beacon Yard is cool and fun?",
+    "Can our lead scripter survive three drills in a row?",
+    "What is each tester's real name and age?"
+  ],
+  answer: 0,
+  why: [
+    "It is observable, time-bounded, tests real devices and maps directly to FtueMachine's cues and the StartedDrill funnel step.",
+    "'Cool and fun' invites polite yes answers and tells you nothing about what to fix.",
+    "The lead scripter already knows every mechanic and cannot simulate a new player.",
+    "Playtest notes must never collect personal identifying information."
+  ],
+  hint: "Pick the question you can verify with a stopwatch and observation.",
+  explain: "Good playtest questions test observable player actions in a specific window, never polite opinions."
+}} />
+
+</Step>
+
+<Step id="session-setup" title="Setting up the session safely">
+
+Before testers join, fix the session setup:
+
+1. **Fixed build and reset state:** lock one staging version, give every tester a fresh test account or a wiped test profile so they genuinely see the first-time user experience (FTUE), and turn off developer debug overlays. To replay the FTUE on your own account in Studio, run `game.ServerScriptService.ResetOnboarding:Invoke()` from the server command bar, then rejoin: it sets your saved onboarding step and drill count back to 0, and the cues start on the next join. It works in Studio only. To test one experiment arm, run the session in a private server and set the arm first in the Developer Console with `ConfigService:SetTestingValue("ftue_beam_hint", "beacon_only")` (or `"pad_then_beacon"` for the other arm), then have testers join. A testing value lasts for that server only and never reaches live players<Cite id="rbx-configs" />.
+2. **Safety and privacy:** collect zero personal details (no real names, emails, ages or home locations in notes or survey forms). Label testers `P1` through `P5` with device type only.
+3. **Recording rules:** never record voice or camera from a tester under 13, and record a teen only with a parent or guardian's consent. Prefer screen-only capture or moderator notes, name files `P1` to `P5`, and delete recordings once the synthesis is written.
+
+<Ask id="pt-recording-rule" kind="mcq" skills={["game-design", "safety-compliance"]} data={{
+  prompt: "A 12-year-old tester joins your remote Beacon Yard session and offers to turn on their webcam and microphone so you can hear them think aloud. What do you do?",
+  options: [
+    "Keep camera and voice off, capture the screen only, and type their spoken comments into your notes as P3",
+    "Record it, because the tester offered",
+    "Record it and blur the face later",
+    "End the session, because under-13 players can never playtest"
+  ],
+  answer: 0,
+  why: [
+    "Voice and face are personal data, and the rule is no voice or camera from testers under 13. Screen capture plus moderator notes keeps the think-aloud value with no personal data.",
+    "A child offering does not make it safe to record them; the rule does not bend for consent from the tester alone.",
+    "The raw file still holds the face and voice, and editing later does not undo collecting it.",
+    "Under-13 players are a big part of Roblox's audience; they can test safely without being recorded."
+  ],
+  hint: "Which capture keeps the session useful without storing who the child is?",
+  explain: "Run playtests with young players, but record only the screen and write their comments down yourself."
+}} />
+
+</Step>
+
+<Step id="think-aloud" title="Moderating a think-aloud session without interfering">
+
+<Analogy id="playtest-one-way-mirror" stage="introduce" />
+
+<Concept analogy="playtest-one-way-mirror">
+
+Moderation is standing silently behind one-way glass. Your job is to watch where the player's hands go, where they pause and where they misunderstand a sign, never to rescue them or explain what you *meant* to build.
+
+</Concept>
+
+Use the **<Term id="think-aloud">think-aloud protocol</Term>** for moderated sessions:
+
+- **Opening script (30 seconds):** "We are testing the game, not you. You cannot make a mistake. Please say out loud what you are looking for and what you expect things to do. I will stay quiet while you play."
+- **The 60-second silence rule:** when a tester gets stuck looking for the beacon or shop, count to 60 in your head before saying anything. That awkward pause is pure gold; it shows the exact spot where real Home players would click Leave.
+- **Neutral prompts only:** if a tester falls silent, ask "What are you thinking right now?" or "What did you expect that button to do?" Avoid **<Term id="leading-question">leading questions</Term>** such as "Did you see the glowing blue beacon?" or "Wasn't the drone fight exciting?"
+- **Hard-block escape hatch:** intervene only if a tester hits a crash or soft-lock and cannot continue; note `S0 blocker (needed rescue)` with the timestamp and move on.
+
+<Ask id="pt-neutral-prompt" kind="match" skills={["game-design"]} data={{
+  prompt: "Match each biased moderator line to its neutral studio replacement.",
+  pairs: [
+    ["'Did you notice the glowing arrow pointing to the beacon?'", "'Where are you thinking of going next, and why?'"],
+    ["'Did you enjoy the new wrench stun effect?'", "'What happened to the drone when you swung at it?'"],
+    ["'Oh, press E to open the shop over there.'", "(Stay silent for 60 seconds and record the pause)"],
+    ["'Would you definitely buy the Speed Pass?'", "'Was there anything in the shop you looked at, and what made you skip or buy it?'"]
+  ],
+  hint: "Never point out missed UI, never ask 'did you like', and never ask hypothetical 'would you buy' questions.",
+  explain: "Neutral questions ask what the player saw, expected and did. Leading prompts trigger polite agreement and hide real bugs."
+}} />
+
+</Step>
+
+<Step id="mirror-breaks" title="Where the one-way glass breaks">
+
+<Analogy id="playtest-one-way-mirror" stage="use" />
+
+One-on-one silent observation exposes confusing buttons, unreadable fonts and broken controls faster than any spreadsheet. Still, one-on-one testing has a blind spot on Roblox.
+
+<Analogy id="playtest-one-way-mirror" stage="break" />
+
+Roblox games are social spaces. A player alone in an empty Beacon Yard server behaves differently from a player in a six-player server where teammates run toward the beacon, steal coin pads, trigger drills early and type in chat. Solo blind tests find **UI and comprehension bugs**; group playtests find **pacing, crowding, griefing and social confusion**. Studios run both: 3 to 5 solo think-aloud sessions first to fix glaring onboarding breaks, then a 6-to-12-player shared server playtest.
+
+<Ask id="pt-mirror-break-ask" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Five solo think-aloud testers breeze through Beacon Yard's onboarding with zero issues. When you open a 6-player group playtest, new players report dying immediately because veterans trigger the drill while newcomers are still reading the HUD. Why did solo tests miss this?",
+  options: [
+    "Solo sessions cannot reproduce multiplayer timing and other players triggering shared round states",
+    "Think-aloud protocols do not work on Roblox",
+    "Five testers is too large a sample for solo tests",
+    "Group servers disable AnalyticsService"
+  ],
+  answer: 0,
+  why: [
+    "Beacon Yard's RoundService shares one global drill phase per server, so social timing hazards only appear with multiple players at different skill levels.",
+    "Think-aloud excels at solo UI comprehension; it simply needs a group session alongside it for multiplayer dynamics.",
+    "Five testers is a standard usability sample size for solo observation.",
+    "AnalyticsService runs normally on multi-player live servers."
+  ],
+  hint: "Think about which Beacon Yard state is shared across everyone in the server.",
+  explain: "Pair solo blind observation (comprehension and controls) with a group playtest (shared state, pacing and social behaviour)."
+}} />
+
+</Step>
+
+<Step id="surveys-that-dont-lie" title="Short surveys that measure reality, not politeness">
+
+If you hand testers a 25-question survey, they click middle answers to finish. Keep post-test surveys to **5 to 7 questions (under 3 minutes)**, and follow three rules:
+
+1. **Ask about behaviour before opinion:** "Which step took you longest to figure out?" beats "Rate the tutorial 1 to 10."
+2. **Use anchored scales:** instead of `1 = Bad, 5 = Good`, write `1 = Couldn't tell what hurt me, 3 = Understood after 2 hits, 5 = Clear on the first hit`.
+3. **Never ask "would you buy this?"** Players over-report willingness to pay in surveys by a wide margin. Test purchase appeal in real gameplay funnels or experiments, not questionnaires.
+
+<Challenge id="pt-rewrite-prompts" level={1} start="A text document" criteria={[
+  "Write five realistic leading playtest or survey questions a developer might accidentally ask about Beacon Yard",
+  "Rewrite each into a neutral behavioural prompt or anchored Likert item",
+  "State in one sentence what bias each rewrite removes"
+]} hints={[
+  "Target the beacon, wrench combat, crawler, shop prices and the Speed Pass.",
+  "Replace 'did you like...' and 'would you buy...' with 'what did you expect...' and 'what happened when...'."
+]}>
+
+Build a neutral moderation and survey cheat sheet by rewriting five leading questions for Beacon Yard.
+
+</Challenge>
+
+Now test your eye on a real survey.
+
+<Ask id="pt-survey-fix" kind="fix" skills={["game-design"]} data={{
+  prompt: "One item in this 4-question Beacon Yard post-playtest survey will produce misleading answers. Which one?",
+  lines: [
+    "1. Which device did you play on? (Phone / Tablet / Computer / Console)",
+    "2. What was the first moment where you were unsure what to do next? (Short text)",
+    "3. How clear was the drone's attack range? (1 = Never clear, 5 = Clear on first hit)",
+    "4. Would you buy the Coin Pack if it went on sale tomorrow? (Yes / No)"
+  ],
+  answer: 3,
+  fixed: "4. Which item in the shop (if any) did you work toward during your session, and why?",
+  hint: "Which question asks testers to predict future spending?",
+  explain: "Hypothetical purchase questions generate polite 'yes' answers that rarely match real conversion rates. Ask what they actually tried to earn or click today."
+}} />
+
+</Step>
+
+<Step id="tagging-and-synthesis" title="Tagging notes and counting unique testers">
+
+Raw pages of playtest transcripts never get fixed. Studios log every observation in one structured row:
+
+`timestamp | tester | device | funnel_step | tag | severity | behaviour_observed`
+
+Use four clear severity tiers:
+
+- **`S0` Blocker:** crash, soft-lock, or tester could not progress without rescue.
+- **`S1` Major:** severe confusion or friction that caused >30 s hesitation, repeated death, or missed core feature.
+- **`S2` Minor:** awkward UI or small annoyance that the player worked around.
+- **`S3` Polish / Wish:** cosmetic preference or feature request.
+
+These tiers are for playtest findings only. The next lessons use a separate SEV-1 to SEV-4 scale for live incidents, where SEV-1 is the worst. Keep the `S` prefix in playtest notes so nobody mixes the two up.
+
+One rule saves hours of wasted work: **count unique testers affected, not raw note count.** If `P2` complains four times about the wall colour (`S3`) while `P1`, `P3`, `P4` and `P5` all miss the beacon prompt (`S1`), the beacon prompt wins by 4 testers to 1.
+
+Run the synthesis script below on a realistic 5-player Beacon Yard playtest log:
+
+<Run id="playtest-synthesis" expect={`[S0] mobile-shop-overlap: 2/5 testers (2 notes)
+[S1] missed-beacon-prompt: 4/5 testers (5 notes)
+[S1] silent-wrench-hit: 3/5 testers (3 notes)
+[S2] coin-respawn-unclear: 2/5 testers (2 notes)
+[S3] wall-color-preference: 1/5 testers (4 notes)`}>
+
+```luau
+local notes = {
+	{ tester = "P1", device = "desktop", tag = "missed-beacon-prompt", sev = "S1" },
+	{ tester = "P1", device = "desktop", tag = "missed-beacon-prompt", sev = "S1" },
+	{ tester = "P2", device = "desktop", tag = "wall-color-preference", sev = "S3" },
+	{ tester = "P2", device = "desktop", tag = "wall-color-preference", sev = "S3" },
+	{ tester = "P2", device = "desktop", tag = "wall-color-preference", sev = "S3" },
+	{ tester = "P2", device = "desktop", tag = "wall-color-preference", sev = "S3" },
+	{ tester = "P2", device = "desktop", tag = "silent-wrench-hit", sev = "S1" },
+	{ tester = "P3", device = "phone", tag = "missed-beacon-prompt", sev = "S1" },
+	{ tester = "P3", device = "phone", tag = "mobile-shop-overlap", sev = "S0" },
+	{ tester = "P3", device = "phone", tag = "coin-respawn-unclear", sev = "S2" },
+	{ tester = "P4", device = "phone", tag = "missed-beacon-prompt", sev = "S1" },
+	{ tester = "P4", device = "phone", tag = "silent-wrench-hit", sev = "S1" },
+	{ tester = "P4", device = "phone", tag = "mobile-shop-overlap", sev = "S0" },
+	{ tester = "P5", device = "tablet", tag = "missed-beacon-prompt", sev = "S1" },
+	{ tester = "P5", device = "tablet", tag = "silent-wrench-hit", sev = "S1" },
+	{ tester = "P5", device = "tablet", tag = "coin-respawn-unclear", sev = "S2" },
+}
+
+local sevRank = { S0 = 0, S1 = 1, S2 = 2, S3 = 3 }
+local groups = {}
+for _, n in notes do
+	local g = groups[n.tag]
+	if g == nil then
+		g = { tag = n.tag, sev = n.sev, testers = {}, count = 0 }
+		groups[n.tag] = g
+	end
+	g.count += 1
+	g.testers[n.tester] = true
+	if sevRank[n.sev] < sevRank[g.sev] then
+		g.sev = n.sev
+	end
+end
+
+local list = {}
+for _, g in groups do
+	local unique = 0
+	for _ in g.testers do
+		unique += 1
+	end
+	g.unique = unique
+	table.insert(list, g)
+end
+
+table.sort(list, function(a, b)
+	if sevRank[a.sev] ~= sevRank[b.sev] then
+		return sevRank[a.sev] < sevRank[b.sev]
+	end
+	if a.unique ~= b.unique then
+		return a.unique > b.unique
+	end
+	return a.tag < b.tag
+end)
+
+for _, g in list do
+	print(string.format("[%s] %s: %d/5 testers (%d notes)", g.sev, g.tag, g.unique, g.count))
+end
+```
+
+</Run>
+
+Look at how cleanly the synthesis surfaces the top two fixes to ship before launch: `mobile-shop-overlap` (`S0` blocker on both phone testers, P3 and P4) and `missed-beacon-prompt` (`S1`, hit by 4 of 5 testers), while pushing `P2`'s four repeated `S3` wall-colour comments to the bottom.
+
+<Ask id="pt-unique-testers" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "In the 5-player synthesis above, wall-color-preference appeared in 4 notes while mobile-shop-overlap appeared in 2 notes. Why does mobile-shop-overlap rank #1?",
+  options: [
+    "It is an S0 blocker affecting 2 distinct phone testers, whereas wall-color-preference is an S3 opinion from 1 tester repeated 4 times",
+    "Because S3 comes before S0 alphabetically",
+    "Because desktop issues are ignored during playtests",
+    "Because notes from P2 are always discarded"
+  ],
+  answer: 0,
+  why: [
+    "Severity (S0 blocker) and unique tester breadth (both phone testers, P3 and P4) outweigh repeated cosmetic notes from one individual.",
+    "S0 is the highest severity tier (blocker), ranked ahead of S1, S2 and S3.",
+    "Both desktop and mobile issues matter; blockers on phone stop an entire platform segment.",
+    "P2's S1 observation on silent-wrench-hit was kept and counted alongside P4 and P5."
+  ],
+  hint: "Check both severity tier and unique tester count.",
+  explain: "Counting unique testers and ranking by severity keeps one vocal player from hijacking your sprint backlog."
+}} />
+
+</Step>
+
+<Step id="triangulation" title="Tying playtest notes to Beacon Yard telemetry">
+
+Qualitative notes explain **why**; analytics telemetry proves **how big**. Pairing both is **<Term id="triangulation">triangulation</Term>**.
+
+Look at Beacon Yard's `Analytics.onboarding` at `m17-live-season`. Every player's furthest step (`Joined` -> `FirstCoin` -> `StartedDrill` -> `SurvivedDrill` -> `FirstPurchase`) is logged once per player<Cite id="rbx-funnel-events" />:
+
+<Source file="game/src/server/Analytics.luau" at="m17-live-season" start="function Analytics.onboarding(player: Player, step: OnboardingStep): boolean" end="return true" />
+
+Read the guard before you read the funnel. The profile saves the furthest step, and a step at or below it is never logged. A player who starts a drill before touching a coin jumps to `StartedDrill` and never logs `FirstCoin`. So a gap between `FirstCoin` and `StartedDrill` can be an ordering effect, not players leaving.
+
+To find the leakiest step, the game ships `FtueMachine.biggestLeak`. It compares each step with the one before it and returns the step with the largest relative drop:
+
+<Source file="game/src/shared/FtueMachine.luau" at="m17-live-season" start="function Ftue.biggestLeak(funnel: { StepCount }): (string?, number)" end="return worstStep, worstDrop" />
+
+<Ask id="pt-biggest-leak-predict" kind="mcq" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "Predict first. A week of the beacon_only arm gives Joined 1000, FirstCoin 520, StartedDrill 480, SurvivedDrill 300, FirstPurchase 24. What does FtueMachine.biggestLeak return, and what do you check before acting on it?",
+  options: [
+    "FirstPurchase (a 92% drop). Buying is optional, so also look at FirstCoin's 48% and check it against the playtest notes on the missing pad beam",
+    "FirstCoin, because it loses the most players",
+    "SurvivedDrill, because combat is the hardest step",
+    "nil, because the funnel has more than two steps"
+  ],
+  answer: 0,
+  why: [
+    "The relative drops are 48%, 7.7%, 37.5% and 92%, so FirstPurchase wins. A purchase step is expected to leak; the FTUE question is FirstCoin, and in the beacon_only arm some of that gap can be players who skipped the pads and went straight to a drill.",
+    "FirstCoin loses 480 players, the most in absolute terms, but biggestLeak ranks relative drops, and 92% beats 48%.",
+    "SurvivedDrill's 37.5% is only the third-largest relative drop.",
+    "biggestLeak returns nil only for fewer than 2 steps or when no previous step has players."
+  ],
+  hint: "Work out 1 - current/previous for each step, then ask which step is optional.",
+  explain: "biggestLeak finds the largest relative drop. Read it next to the funnel's logging rule and your playtest tags before you pick a fix."
+}} />
+
+Combine three Creator Hub views with your tagged playtest notes:
+
+1. **Onboarding Funnel + New User First Session Retention:** Engagement's **New User First Session Retention** chart shows what share of new players are still playing X minutes after joining for the first time<Cite id="rbx-analytics-engagement" />. If the curve drops sharply at minute 2 and your playtest tag `missed-beacon-prompt` hit 4/5 testers around 1:30, you have a confirmed match.
+2. **Feedback Dashboard:** Audience > **Feedback** displays upvote/downvote trends and a detailed table of **Rating, Device Type, Platform and Comment** (filtered for safety), with a **CSV export** button in the upper right<Cite id="rbx-analytics-feedback" />.
+3. **Player Feedback Reports (Insights):** once a live game collects 20+ comments, Creator Hub generates AI-summarized Player Feedback Reports; Roblox notes these AI summaries can make mistakes, so always verify themes against raw comments and your own playtest tags<Cite id="rbx-analytics-insights" />.
+
+<Shot id="feedback-dashboard" src="/media/playtesting-like-a-studio/feedback-dashboard.webp" app="Creator Hub (illustration)" hotspots="/media/playtesting-like-a-studio/feedback-dashboard.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Feedback dashboard detailed table pairing Rating, Device Type, Platform and safety-filtered comments with Date Range and Export CSV.">
+Creator Hub's Feedback table pairs comments with device and OS so you can spot mobile-only blockers immediately. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="pt-triangulate-match" kind="match" skills={["analytics", "beacon-yard"]} data={{
+  prompt: "Match each live telemetry spike in Beacon Yard to the playtest tag that explains it.",
+  pairs: [
+    ["Funnel drops 45% between FirstCoin and StartedDrill", "missed-beacon-prompt (testers could not find how to start the round)"],
+    ["Feedback dashboard shows downvotes concentrated on Phone / iOS", "mobile-shop-overlap (shop button covered the thumbstick on 390 px screens)"],
+    ["Funnel drops sharply between StartedDrill and SurvivedDrill", "silent-wrench-hit (testers did not realize hits stunned the drone)"],
+    ["New User First Session Retention drops before 60 seconds with Error Report spike", "S0 join crash on low-memory devices"]
+  ],
+  hint: "Match each funnel boundary or platform slice to the exact player breakdown.",
+  explain: "Telemetry tells you where and on which device players leave; playtest observation tells you what to change in the game."
+}} />
+
+</Step>
+
+<Step id="alternatives-and-pro" title="Playtesting methods at different studio sizes">
+
+<Alternatives items={[
+  { name: "Moderated 1-on-1 think-aloud (5 testers)", what: "Screen-share or in-person blind session with silent observation and timestamped tagging.", when: "Testing FTUE, new UI flows or core combat readability before a public beat.", tradeoffs: "Takes 30 to 45 minutes per tester; misses multi-player server dynamics unless paired with a group test." },
+  { name: "Closed group playtest (Playtesters audience)", what: "15 to 40 volunteers playing together in a live private build while you watch and log raw View Events.", when: "Testing round pacing, lobby matchmaking, co-op synergy and server stability.", tradeoffs: "Harder to hear individual thought processes; capture notes in a shared sheet or GitHub issue form.", link: "https://create.roblox.com/docs/production/publishing/publish-experiences-and-places" },
+  { name: "Unmoderated video + short survey", what: "Testers record 10 minutes of blind first play and answer 5 behavioural questions.", when: "Remote teams testing across time zones and diverse low-end phones.", tradeoffs: "Cannot ask neutral follow-up questions; watch for audio privacy and never collect PII." },
+  { name: "Live Feedback dashboard + CSV export", what: "Continuous post-launch ratings and filtered comments segmented by device and OS.", when: "After public launch to spot regressions right after an update ships.", tradeoffs: "Self-selected vocal players skew negative; always cross-check with funnel and retention data.", link: "https://create.roblox.com/docs/production/analytics/feedback" }
+]} />
+
+<Pro>
+
+Top studios treat playtesting as a weekly calendar habit, not a last-minute panic before launch. They watch **five fresh players** every major milestone, enforce the 60-second silence rule, pick **only the top two or three highest-impact fixes** per round, and verify each fix against the exact same funnel step in the next test.
+
+</Pro>
+
+<Ask id="pt-pro-pick-two" kind="mcq" skills={["game-design", "team-workflow"]} data={{
+  prompt: "After a 5-player Beacon Yard FTUE test, your tagged log contains 18 findings across S0, S1, S2 and S3. What is the strongest studio move before next week's re-test?",
+  options: [
+    "Fix the top 2 S0/S1 findings (mobile shop overlap and beacon clarity), ship to staging, and re-test those exact steps",
+    "Try to fix all 18 findings at once, including cosmetic wall-colour opinions",
+    "Discard all notes because 5 testers is not statistically significant",
+    "Ask the same 5 testers to replay and see if they remember where the beacon is now"
+  ],
+  answer: 0,
+  why: [
+    "Fixing the top two severe findings fast lets you verify causal improvement cleanly without delaying the next iteration.",
+    "Fixing 18 items at once slows the sprint and mixes verified blockers with one-off preferences.",
+    "Five blind testers routinely catch the majority of severe usability blockers even though the sample is too small for statistical retention rates.",
+    "Returning testers already learned the workaround; onboarding tests require fresh first-time players."
+  ],
+  hint: "Can someone who already found the beacon yesterday test whether a brand-new player can find it today?",
+  explain: "Ship the top two high-severity fixes quickly and validate them with fresh testers who have never seen the build."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges">
+
+<Challenge id="pt-five-player-test" level={2} start="A private server of your Beacon Yard at m17-live-season" criteria={[
+  "A half-page test plan with 2 to 3 concrete questions about the FTUE cues (pad beam, beacon beam, step 3 wrench hint) and zero PII collected",
+  "Both ftue_beam_hint arms tested with fresh testers, each arm forced with ConfigService:SetTestingValue in its own private server",
+  "Timestamped observation notes from at least 5 fresh testers (at least 2 on phone or Device Emulator), each tagged with the arm, a step name from FtueMachine.STEPS, a tag and an S0-S3 severity",
+  "A synthesis table counting unique testers per tag and arm, read next to the onboarding funnel with the furthest-step caveat",
+  "Top two changes selected with the exact before/after metric you will re-check"
+]} hints={[
+  "Set the arm before testers join; a testing value applies to the whole server.",
+  "Enforce the 60-second silence rule on every hesitation.",
+  "Count unique testers per tag so one player's four notes never outrank three players hitting a blocker."
+]}>
+
+Run a structured blind playtest of both FTUE arms in Beacon Yard's first five minutes, synthesize the log and pick the top two changes.
+
+</Challenge>
+
+<Challenge id="playtest-triage-rank" level={3} runId="triage-rank-run" start="The Luau cell below (runs in your browser)" criteria={[
+  "rankFindings deduplicates notes by (tag, tester) so each tester is counted at most once per tag",
+  "Tracks the highest (most severe) severity seen for each tag: S0 > S1 > S2 > S3",
+  "Filters out one-off S3 polish notes (severity == 'S3' and uniqueTesters < 2)",
+  "Sorts remaining findings by severity rank ascending (S0 first), then uniqueTesters descending, then tag name alphabetically"
+]} hints={[
+  "Map severities to numbers: { S0 = 0, S1 = 1, S2 = 2, S3 = 3 }.",
+  "If a tag has one S2 note and one S1 note from different testers, its highest severity becomes S1 and uniqueTesters becomes 2.",
+  "Drop entries where highestSev == 'S3' and uniqueTesters < 2 before sorting."
+]} solution={"local SEV = { S0 = 0, S1 = 1, S2 = 2, S3 = 3 }\n\nlocal function rankFindings(notes)\n\tlocal byTag = {}\n\tfor _, note in notes do\n\t\tlocal entry = byTag[note.tag]\n\t\tif entry == nil then\n\t\t\tentry = { tag = note.tag, severity = note.severity, testers = {} }\n\t\t\tbyTag[note.tag] = entry\n\t\tend\n\t\tentry.testers[note.tester] = true\n\t\tif SEV[note.severity] < SEV[entry.severity] then\n\t\t\tentry.severity = note.severity\n\t\tend\n\tend\n\tlocal out = {}\n\tfor _, entry in byTag do\n\t\tlocal count = 0\n\t\tfor _ in entry.testers do\n\t\t\tcount += 1\n\t\tend\n\t\tif not (entry.severity == \"S3\" and count < 2) then\n\t\t\ttable.insert(out, { tag = entry.tag, severity = entry.severity, uniqueTesters = count })\n\t\tend\n\tend\n\ttable.sort(out, function(a, b)\n\t\tif SEV[a.severity] ~= SEV[b.severity] then\n\t\t\treturn SEV[a.severity] < SEV[b.severity]\n\t\tend\n\t\tif a.uniqueTesters ~= b.uniqueTesters then\n\t\t\treturn a.uniqueTesters > b.uniqueTesters\n\t\tend\n\t\treturn a.tag < b.tag\n\tend)\n\treturn out\nend"}>
+
+Write `rankFindings(notes)` in the cell below so playtest synthesis deduplicates testers, keeps the highest severity per tag and filters one-off cosmetic noise.
+
+</Challenge>
+
+<Run id="triage-rank-run" exercise={true}>
+
+```luau
+-- Group playtest notes by tag, counting unique testers per tag and keeping
+-- the highest severity seen (S0 > S1 > S2 > S3).
+-- Drop any finding with severity == "S3" and uniqueTesters < 2.
+-- Return array of { tag, severity, uniqueTesters } sorted by:
+--   1. severity (S0 first)
+--   2. uniqueTesters (highest first)
+--   3. tag (alphabetical)
+local function rankFindings(notes)
+	return {}
+end
+```
+
+```luau tests
+local log = {
+	{ tester = "P1", tag = "wall-tint", severity = "S3" },
+	{ tester = "P1", tag = "wall-tint", severity = "S3" }, -- same tester twice -> still 1 unique S3 -> dropped
+	{ tester = "P2", tag = "beacon-missed", severity = "S2" },
+	{ tester = "P3", tag = "beacon-missed", severity = "S1" }, -- escalates tag to S1, 2 unique testers
+	{ tester = "P4", tag = "beacon-missed", severity = "S1" }, -- 3 unique testers
+	{ tester = "P1", tag = "shop-overlap", severity = "S0" },
+	{ tester = "P2", tag = "shop-overlap", severity = "S0" },
+	{ tester = "P3", tag = "font-small", severity = "S3" },
+	{ tester = "P5", tag = "font-small", severity = "S3" }, -- 2 unique S3 -> kept
+	{ tester = "P4", tag = "audio-loud", severity = "S1" },
+	{ tester = "P5", tag = "audio-loud", severity = "S1" }, -- S1 with 2 testers (below beacon-missed's 3)
+}
+
+local ranked = rankFindings(log)
+assert(#ranked == 4, "expected 4 kept findings (wall-tint dropped), got " .. tostring(#ranked))
+assert(ranked[1].tag == "shop-overlap" and ranked[1].severity == "S0" and ranked[1].uniqueTesters == 2, "1st must be shop-overlap S0 (2)")
+assert(ranked[2].tag == "beacon-missed" and ranked[2].severity == "S1" and ranked[2].uniqueTesters == 3, "2nd must be beacon-missed S1 (3)")
+assert(ranked[3].tag == "audio-loud" and ranked[3].severity == "S1" and ranked[3].uniqueTesters == 2, "3rd must be audio-loud S1 (2)")
+assert(ranked[4].tag == "font-small" and ranked[4].severity == "S3" and ranked[4].uniqueTesters == 2, "4th must be font-small S3 (2)")
+print("ALL PASS")
+```
+
+</Run>
+
+<Ask id="pt-practice-escalate" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "During synthesis, tester P2 logs tag 'beacon-missed' as S2 (minor) and tester P3 logs the same tag as S1 (major). What severity and unique tester count should rankFindings record for 'beacon-missed'?",
+  options: [
+    "S1 and 2 unique testers, because a tag keeps its highest observed severity and counts distinct testers",
+    "S2 and 2 unique testers, because the first note sets the severity",
+    "S1 and 1 unique tester, because only the S1 note counts",
+    "Drop the tag because the two testers disagreed on severity"
+  ],
+  answer: 0,
+  why: [
+    "Keeping the highest severity ensures real blockers are never downgraded by a milder note, while counting both P2 and P3 shows breadth.",
+    "Using the first note's severity would hide a major failure seen by a later tester.",
+    "Ignoring P2 undercounts how many testers actually hit the problem.",
+    "Different players experience different degrees of friction on the same bug; both notes confirm the issue."
+  ],
+  hint: "Check how rankFindings tracks highest severity and unique testers.",
+  explain: "Tags always bubble up to their worst observed severity while deduplicating by unique tester."
+}} />
+
+</Step>
+
+<Step id="wrap-up" title="Recap">
+
+<Analogy id="playtest-one-way-mirror" stage="retire" />
+
+<Recap points={[
+  "Start every playtest with a short plan naming 2 to 3 observable questions, fresh testers across desktop and mobile, reset profiles and zero PII.",
+  "Moderate blind think-aloud sessions silently (60-second pause rule, neutral behavioural prompts, no leading questions) and pair them with live group sessions to catch multiplayer timing issues.",
+  "Tag timestamped notes with S0 to S3 severities and rank by unique testers affected so one vocal player never overrides a real blocker.",
+  "Triangulate playtest tags against Beacon Yard's onboarding funnel, New User First Session Retention and Creator Hub's Feedback table before picking the top two changes to ship."
+]} analogies={["playtest-one-way-mirror"]} review={["pt-plan-question", "pt-neutral-prompt", "pt-unique-testers", "pt-triangulate-match"]} next="m15-running-a-hit/liveops-calendar" />
+
+</Step>

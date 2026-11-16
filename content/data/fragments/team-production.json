@@ -1,0 +1,62 @@
+{
+  "analogies": [
+    {
+      "id": "studio-relay-baton",
+      "concept": "Cross-discipline handoffs between leads, scripters and contractors",
+      "says": "A relay team passing a baton inside a marked handoff zone",
+      "maps": [
+        {
+          "analogy": "Each runner's lane",
+          "real": "Clear ownership for engineering, design, art and production"
+        },
+        {
+          "analogy": "The painted handoff zone",
+          "real": "A written brief and objective acceptance checklist"
+        },
+        {
+          "analogy": "Dropping the baton outside the zone",
+          "real": "Receiving an unrigged mesh or untested script with no spec and losing a week to rework"
+        }
+      ],
+      "breaksWhen": "A real game team does not run strictly one after another; art, design and scripting iterate in parallel loops, so handoffs are staged checkpoints rather than one-shot passes",
+      "trueModel": "Multi-discipline studios stay fast by naming one decision owner per area, specifying exact file formats and limits up front, checking work at milestones, and revoking access cleanly when a contract ends.",
+      "side": "server"
+    }
+  ],
+  "glossary": [
+    {
+      "id": "acceptance-criteria",
+      "term": "Acceptance criteria",
+      "short": "A checklist of objective, testable conditions a deliverable must pass before a milestone is approved and paid.",
+      "thinkOfItAs": "The inspection sheet before you sign for a delivery.",
+      "body": "Replacing subjective notes like 'looks polished' with concrete checks such as triangle count, texture resolution, rig bone names and in-Studio test results prevents disputes with contractors.",
+      "related": ["offboarding", "work-for-hire"]
+    },
+    {
+      "id": "offboarding",
+      "term": "Offboarding",
+      "short": "The checklist of access revocations, asset transfers and key rotations run whenever a teammate or contractor leaves.",
+      "thinkOfItAs": "Collecting the spare keys and changing the door code when a lease ends.",
+      "body": "Clean offboarding removes Roblox group roles and GitHub access, rotates shared Open Cloud API keys and webhooks, checks Activity History, and confirms all deliverables live in group-owned assets and repos.",
+      "related": ["acceptance-criteria", "work-for-hire"],
+      "docs": "https://create.roblox.com/docs/projects/groups"
+    },
+    {
+      "id": "work-for-hire",
+      "term": "Work-for-hire / IP assignment",
+      "short": "Contract terms stating that the studio owns the copyright and usage rights to paid deliverables once payment clears.",
+      "thinkOfItAs": "Making sure the house you paid to build actually has your name on the deed.",
+      "body": "In many jurisdictions, an independent contractor retains copyright by default unless a written agreement assigns rights to the studio. Always use written agreements reviewed for your local laws; this is general studio practice, not legal advice.",
+      "related": ["acceptance-criteria", "offboarding"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-group-guidelines",
+      "title": "Group guidelines",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/projects/group-guidelines",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

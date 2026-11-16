@@ -1,0 +1,27 @@
+{
+  "analogies": [
+    {
+      "id": "genre-recipe",
+      "concept": "A genre's conventions",
+      "says": "A recipe card",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The ingredients the card lists", "real": "The loop, economy shape and retention hooks players of the genre expect" },
+        { "analogy": "A diner noticing a missing ingredient", "real": "Players leaving in the first minute when a genre promise is broken" },
+        { "analogy": "The amounts on the card", "real": "The core number each genre tunes: cost curve, pass rate, payback time, wave health, pacing, time to kill, XP curve" },
+        { "analogy": "Your own seasoning", "real": "The one change your game makes that the genre's usual recipe does not have" }
+      ],
+      "breaksWhen": "A recipe card never changes and anyone can cook from it. A genre's expectations drift as players play new games, and cooking the recipe exactly gives a dish players can already get from many other games",
+      "trueModel": "A teardown card records what players of a genre expect today, as patterns rather than any one game's content. Use it to meet those expectations and to see the genre's costs and risks, update it when the charts shift, and put your effort into one thing the recipe lacks."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-experience-genres",
+      "title": "Experience genres",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/publishing/experience-genres",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+---
+title: "Monetization design players respect"
+module: m14-design-craft
+order: 9
+kind: concept
+minutes: 75
+prereqs:
+  - m7-money-analytics/monetization
+  - m7-money-analytics/game-design
+objectives:
+  - Lay out a value ladder where every step is worth more than it costs and the first step is small
+  - Design a contextual offer with rules for when it may appear, how often, and what it says
+  - Use anchoring, regional pricing and price tests honestly, and know what each one needs
+  - Audit a store against Roblox's guidelines on pressure, minors and paid random items
+summary: Design monetization players respect, with Beacon Yard's store as the case study, covering value ladders, contextual offers, anchoring, regional pricing, price tests, minors, pressure tactics, paid random items and an ethics audit.
+milestone: m15-scale
+---
+
+<Narration>
+
+Two games can sell exactly the same things, through exactly the same Roblox purchase prompt, and one earns far more than the other, and its players still feel it is fair. The difference is design: what is for sale, in what order, at which moment, and in what words.
+
+In this lesson you put Beacon Yard's store under a designer's eye. It sells four things: Speed and a Shield for coins, a Coin Pack and a Speed Pass for Robux. You lay them out as a ladder, from the first thing a new player can earn to the biggest thing a fan can buy, and you look for the rungs that are missing.
+
+Then you design one contextual offer: a small banner after a drill the player nearly lost. You will write the rules that keep it fair. It never appears during a drill. It shows at most twice a session. It offers the Shield for coins before it ever asks for Robux. And its words carry no pressure.
+
+You will also read Roblox's own guidelines: discounts must be genuine, countdowns must be true, pushy language is out with younger players, and random rewards bought with Robux must show their odds. Many Roblox players are children, so those rules come first in the design.
+
+Last, you argue for or against your own offer, and decide how you would measure it.
+
+</Narration>
+
+<Step id="the-store" title="What Beacon Yard sells, and how it asks">
+
+Every word on the Quartermaster panel comes from one table. Here it is at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/shared/ShopLabels.luau" start='["shop.title"] = "Quartermaster",' end='["shop.pass.sale"] = "+{bonus} speed for good, Robux",' />
+
+Four products, two currencies:
+
+| Product | Currency | What it does | Where the price comes from |
+|---|---|---|---|
+| Speed | 25 coins | Walk at 24 instead of 16, for good | `Config.SPEED_PRICE` |
+| Shield | 40 coins | Blocks one drone or crawler hit, then breaks | `Config.SHIELD_PRICE` |
+| Coin Pack | Robux | Adds 50 coins | Set in Creator Hub |
+| Speed Pass | Robux | +4 speed on top, for good | Set in Creator Hub |
+
+By this point in the module the store has grown. The earlier lessons added coin sinks the ladder must include:
+
+| Added in this module (m16) | Currency | What it does |
+|---|---|---|
+| Repair | 20 coins | Upkeep: restores the wrench after `WRENCH_REPAIR_EVERY` drills |
+| Wrench and Drone shield tiers | Coins, from `upgrades.json` | Permanent upgrades, each tier pricier than the last |
+| Rebuild | Free | Prestige: resets coins and tiers for a permanent marker |
+
+Every one of them is coin-only. Look at the last column of the first table. The two coin prices are on the buttons. The two Robux prices are not shown anywhere in the game; the player first sees them in Roblox's purchase prompt.
+
+<Shot id="quartermaster-panel" src="/media/monetization-design/quartermaster-panel.webp" app="studio" hotspots="/media/monetization-design/quartermaster-panel.hotspots.json" alt="Beacon Yard's Quartermaster shop panel in a Studio playtest, with the Speed and Shield buttons showing coin prices and the Coin Pack and Speed Pass buttons showing no Robux price.">
+The Quartermaster panel at m14-ship: coin prices on the buttons, Robux prices only in Roblox's prompt.
+</Shot>
+
+<Ask id="store-price-shown" kind="mcq" skills={["monetization", "beacon-yard"]} data={{
+  prompt: "A player opens the Quartermaster at m14-ship. Which statement about the Coin Pack button is true?",
+  options: [
+    "It shows 50 coins, the amount the pack adds, but not its Robux price",
+    "It shows the Robux price read from Creator Hub",
+    "It shows a hard-coded Robux price from Config.luau",
+    "It is hidden until the player has 0 coins"
+  ],
+  answer: 0,
+  why: [
+    "shop.pack.ready is \"{n} coins\" with the pack size. Nothing in SOURCE carries a Robux amount.",
+    "The game never calls GetProductInfoAsync for the pack, so no live price reaches the button.",
+    "Config.luau holds COIN_PACK_COINS = 50, the coins granted, and no Robux price at all.",
+    "The button shows whenever the panel is open; no rule hides it by balance."
+  ],
+  hint: "Read the shop.pack.ready template in the table above.",
+  explain: "The player learns the Robux price only inside Roblox's prompt. That is not against any rule, but showing the live price on the button (from GetProductInfoAsync) is more honest and lets price tests change it without a code edit."
+}} />
+
+</Step>
+
+<Step id="value-ladder" title="A ladder, not a wall">
+
+Designers lay a store out as a **value ladder**: a row of steps from free to the biggest commitment, each a bit higher than the last. A player climbs only as far as the game is worth to them. Two rules hold it up. **Every step is worth more than it costs**, so nobody regrets a rung. And **the first paid step is small**, so trying it is low risk. Roblox's monetization guide also splits items into **durable** (kept) and **consumable** (used up), and into **enhancement** and **expression**<Cite id="rbx-monetization-foundations" />, which tells you what a rung gives.
+
+<Analogy id="corner-shop" stage="introduce" />
+
+<Concept analogy="corner-shop">
+
+A good store is like a corner shop that knows its regulars. It stocks small things you buy on the way past and a few treats for a good day, it never shoves the expensive shelf in your face, and you come back because last time felt fair.
+
+</Concept>
+
+<Diagram id="beacon-value-ladder" title="Beacon Yard's value ladder" desc="Five boxes rising from left to right: free coins from play, Speed for 25 coins, Shield for 40 coins, the Coin Pack for Robux, and the Speed Pass for Robux, with a gap marked where a cosmetic rung could go." width={480} height={260} caption="Earned rungs in gold, paid rungs in copper. The ladder has no expression rung.">
+<Node id="earn" x={10} y={190} w={86} h={56} side="data" label="Play" sub="+5, +10" />
+<Node id="speed" x={104} y={150} w={86} h={56} side="data" label="Speed" sub="25 coins" />
+<Node id="shield" x={198} y={110} w={86} h={56} side="data" label="Shield" sub="40 coins" />
+<Node id="pack" x={292} y={70} w={86} h={56} side="server" label="Coin Pack" sub="Robux" />
+<Node id="pass" x={386} y={20} w={86} h={56} side="server" label="Speed Pass" sub="Robux" />
+<Label x={150} y={40} text="no cosmetic rung" side="shared" />
+</Diagram>
+
+<Ask id="ladder-order" kind="order" skills={["monetization", "game-design", "beacon-yard"]} data={{
+  prompt: "Order these rungs for a new Beacon Yard player, from the first thing they can get to the biggest commitment.",
+  items: [
+    "Coins from coin pads and surviving a drill",
+    "Speed for 25 coins",
+    "A Shield for 40 coins",
+    "The Coin Pack for 25 Robux (example price), a one-off top-up",
+    "The Speed Pass for 99 Robux (example price), a permanent upgrade"
+  ],
+  hint: "Free first, then coins, then Robux; within each currency, cheaper first.",
+  explain: "Earned rungs teach the value of coins before any Robux is asked for, and each step costs a little more than the one before. The upgrade tiers and Repair from this module sit among the coin rungs, between the Shield and the first Robux rung. The ladder has no expression rung (a cosmetic), which is where a cooperative game usually earns without changing who wins."
+}} />
+
+</Step>
+
+<Step id="prices" title="Anchoring, regional prices and price tests">
+
+**Anchoring** is the habit of judging a price against the one next to it. Show a 1,000-coin bundle beside a 300-coin one and the smaller looks modest. Anchoring is honest when every option is real and the bigger one really is better value per Robux. It is a trick when the "was" price never existed: Roblox's guidelines say a discount is not genuine if the item is always on sale, and not fair if it is offered only for a very short time to pressure a purchase<Cite id="rbx-monetization" />.
+
+Two Roblox systems change prices for you, both under **Managed Pricing**<Cite id="rbx-managed-pricing" />:
+
+- **Regional pricing** sets prices by region from signals such as purchasing power. A regional price is never more than 70% below your default and never above it<Cite id="rbx-regional-pricing" />. For developer products you must first read prices dynamically and implement `MarketplaceService:GetUsersPriceLevelsAsync` checks. Passes are regionally priced by default, so Beacon Yard's Speed Pass already costs different amounts in different regions.
+- **Price optimization** splits users into groups that see different prices, then applies new prices only if they raise total revenue. A test takes about three weeks, and the docs say a game usually needs at least 60,000 transactions in the previous 30 days for useful data<Cite id="rbx-price-optimization" />.
+
+Both need the game to read prices, for example `PriceInRobux` from `GetProductInfoAsync`, not hard-code them. This cell checks that a set of packs anchors honestly: a bigger pack never gives fewer coins per Robux.
+
+<Run id="honest-anchors" expect={`Small: 1.11 coins per Robux
+Medium: 1.25 coins per Robux
+Large: 1.20 coins per Robux
+honest: false`}>
+
+```luau
+local packs = {
+	{ name = "Small", coins = 50, robux = 45 },
+	{ name = "Medium", coins = 250, robux = 200 },
+	{ name = "Large", coins = 600, robux = 500 },
+}
+
+local honest = true
+local previous = 0
+for _, pack in packs do
+	local rate = pack.coins / pack.robux
+	print(string.format("%s: %.2f coins per Robux", pack.name, rate))
+	if rate < previous then
+		honest = false
+	end
+	previous = rate
+end
+print("honest: " .. tostring(honest))
+```
+
+</Run>
+
+<Ask id="anchor-fix" kind="mcq" skills={["monetization", "game-design"]} data={{
+  prompt: "The cell says the Large pack anchors dishonestly. Which change fixes that without inventing a fake discount?",
+  options: [
+    "Raise the Large pack to 700 coins for 500 Robux, so it gives 1.40 coins per Robux",
+    "Label the Large pack \"Best value\"",
+    "Show a crossed-out \"was 800 Robux\" price next to it",
+    "Add a 10-minute countdown to the Large pack"
+  ],
+  answer: 0,
+  why: [
+    "700 / 500 is 1.40, above Medium's 1.25, so the biggest pack really is the best value per Robux.",
+    "The label would be false: Large gives fewer coins per Robux than Medium.",
+    "A price it never had is the kind of discount the guidelines call not genuine.",
+    "A short timer to push a purchase is exactly the unfair discount the guidelines describe."
+  ],
+  hint: "Change the value, not the wording.",
+  explain: "An anchor only helps the player when the numbers behind it are true. Fix the offer, and the label becomes honest by itself."
+}} />
+
+</Step>
+
+<Step id="contextual" title="Contextual offers: the right item at the right time">
+
+A **contextual purchase** is an offer outside the shop, at a moment a player wants something. Roblox's guide groups them as in-play, pre-play, lobby, complementary and UI offers, and warns about two things: an in-play offer must leave time for the whole "buy Robux" flow, and offers must not stack modal windows on top of each other<Cite id="rbx-contextual-purchases" />.
+
+Here is Beacon Yard's candidate. After a drill the player **nearly lost** (they were downed, or survived with 15 health or less, one drone hit), show a small banner during Cooldown. The rules:
+
+1. **Never during a drill.** Only in Cooldown.
+2. **Only after a near miss.** An easy drill gets no offer.
+3. **At most 2 a session**, and none within 10 minutes of the last offer or the last purchase.
+4. **Not to a player who already has a Shield.**
+5. **Coins before Robux.** If the player has 40 coins, offer the Shield for coins.
+6. **No Robux offer before the third drill.** A new player learns the loop first.
+
+<Run id="offer-rules">
+
+```luau
+local NEAR_MISS_HEALTH = 15
+local SHIELD_PRICE = 40
+
+local function nearMiss(downed: boolean, endHealth: number): boolean
+	return downed or (endHealth > 0 and endHealth <= NEAR_MISS_HEALTH)
+end
+
+local function decide(phase: string, downed: boolean, endHealth: number, coins: number, drillsPlayed: number): string
+	if not nearMiss(downed, endHealth) then
+		return "none"
+	end
+	if coins >= SHIELD_PRICE then
+		return "shield"
+	end
+	if drillsPlayed < 3 then
+		return "none"
+	end
+	return "coin-pack"
+end
+
+print(decide("Cooldown", true, 0, 12, 5))
+print(decide("Active", true, 0, 12, 5))
+```
+
+```luau tests
+assert(decide("Cooldown", true, 0, 12, 5) == "coin-pack", "a downed regular with 12 coins sees the Coin Pack")
+assert(decide("Cooldown", false, 15, 45, 5) == "shield", "a close win with 45 coins sees the Shield for coins")
+assert(decide("Cooldown", false, 70, 12, 5) == "none", "an easy drill gets no offer")
+assert(decide("Active", true, 0, 12, 5) == "none", "never during a drill")
+assert(decide("Idle", true, 0, 12, 5) == "none", "only in Cooldown")
+```
+
+</Run>
+
+<Challenge id="offer-phase-rule" level={1} runId="offer-rules" start="m14-ship" criteria={[
+  "decide returns none whenever phase is not Cooldown",
+  "The near-miss, Shield and newcomer rules still work",
+  "All five tests in offer-rules pass"
+]} hints={[
+  "Check the phase before anything else.",
+  "if phase ~= \"Cooldown\" then return \"none\" end"
+]} solution={`local NEAR_MISS_HEALTH = 15
+local SHIELD_PRICE = 40
+
+local function nearMiss(downed: boolean, endHealth: number): boolean
+	return downed or (endHealth > 0 and endHealth <= NEAR_MISS_HEALTH)
+end
+
+local function decide(phase: string, downed: boolean, endHealth: number, coins: number, drillsPlayed: number): string
+	if phase ~= "Cooldown" then
+		return "none"
+	end
+	if not nearMiss(downed, endHealth) then
+		return "none"
+	end
+	if coins >= SHIELD_PRICE then
+		return "shield"
+	end
+	if drillsPlayed < 3 then
+		return "none"
+	end
+	return "coin-pack"
+end
+
+print(decide("Cooldown", true, 0, 12, 5))
+print(decide("Active", true, 0, 12, 5))`}>
+
+The `offer-rules` cell forgets rule 1. Add it so no offer ever appears during a drill.
+
+</Challenge>
+
+<Ask id="offer-predict" kind="predict" skills={["monetization", "beacon-yard"]} data={{
+  prompt: "With all six rules in place, a player on their second drill is downed and has 12 coins. Nothing has been offered this session. What does the banner show?",
+  code: "local drillsPlayed, coins, downed = 2, 12, true\nlocal SHIELD_PRICE = 40\nif coins >= SHIELD_PRICE then print(\"shield\")\nelseif drillsPlayed < 3 then print(\"none\")\nelse print(\"coin-pack\") end",
+  options: [
+    "none: the player cannot afford the Shield and is too new for a Robux offer",
+    "shield",
+    "coin-pack",
+    "Both offers, one after the other"
+  ],
+  answer: 0,
+  why: [
+    "12 coins is under 40, and 2 drills is under 3, so the rules show nothing.",
+    "The Shield costs 40 coins and the player has 12.",
+    "The newcomer rule holds Robux offers back until the third drill.",
+    "Rule 3 and the stacking warning both say one offer at a time."
+  ],
+  hint: "Walk the coins check, then the drills check.",
+  explain: "A new player who just lost is the easiest person to sell to and the one most likely to feel tricked. Waiting until they know the loop is a design choice that trades a little revenue for trust."
+}} />
+
+</Step>
+
+<Step id="pressure" title="Pressure, minors and the rules">
+
+Roblox's monetization guidelines are short and blunt. Players "must never be misled, confused, or pressured into purchases in ways they did not intend". Do not claim an item is almost out of stock or only available for a short time if it is not. Do not use a countdown that is inaccurate or restarts for the same item. And since Roblox is for all ages, avoid pushy language with minors: the guide's own table swaps "GET IT NOW" for "View Item" and "LAST CHANCE, ACT NOW" for "See Price"<Cite id="rbx-monetization" />.
+
+Random rewards add rules of their own. If a player can use Robux, or a currency bought with Robux, to get a random reward, you must show every outcome with its odds as percentages that sum to exactly 100% (or, when you round long decimals, add a note that the shown odds may not add up), and an (i) icon on its own is not enough; free, earnable random rewards need no odds<Cite id="rbx-paid-random-items" />. You must also use `PolicyService` to block paid random items for players who may not use them<Cite id="rbx-policyservice" />. The same call tells you whether a player may buy subscriptions or commerce products, trade paid items, or see immersive ads; Roblox requires you to check whichever of those your game uses<Cite id="rbx-monetization" />. Beacon Yard's Coin Pack makes coins Robux-bought, so a coin-priced crate would count.
+
+<Analogy id="corner-shop" stage="use" />
+
+The corner shopkeeper sees who is at the counter and can tell a child from a parent. Your game cannot. Answer the question below before you open the breakdown.
+
+<Analogy id="corner-shop" stage="break" />
+
+<Ask id="pressure-multi" kind="multi" skills={["monetization", "safety-compliance"]} data={{
+  prompt: "Which of these would break Roblox's monetization guidelines?",
+  options: [
+    "A \"Deal of the day, 24 hours only\" banner that shows the same deal to every player every day",
+    "A countdown on the Coin Pack that resets to 10:00 each time the shop opens",
+    "A Scrap Crate bought with coins that lists its cosmetics but not their odds",
+    "A Shield banner after a near miss that says \"Shield for the next drill: 40 coins\"",
+    "Showing the live Robux price from GetProductInfoAsync on the Coin Pack button"
+  ],
+  answer: [0, 1, 2],
+  hint: "Two options are the honest versions of the others.",
+  explain: "A deal that never ends is false urgency, a restarting timer is an inaccurate countdown, and coins can be bought with Robux, so a coin crate needs full odds. A calm banner with the real price and a live price on the button are what the guidelines ask for."
+}} />
+
+</Step>
+
+<Step id="trust" title="Measure trust: guardrail metrics">
+
+Roblox's monetization dashboard gives you three numbers to read together<Cite id="rbx-analytics-monetization" />: **conversion rate**, the percent of daily active users who pay; **ARPPU**, average revenue per paying user; and **ARPDAU**, average revenue per daily active user, which combines the two. A pushier store can raise ARPDAU this week and lower retention next month. Roblox's recommender is built to favour long-term retention, and a drop there costs you Home impressions<Cite id="rbx-discovery" />, so every monetization change ships with a **guardrail**: a metric, usually D7 retention, that must not fall. Experiments report their own set: ARPU, ARPPU, payer conversion, and D1 and D7 retention of new players<Cite id="rbx-experiments" />.
+
+Now argue about your own offer.
+
+| For the near-miss offer | Against it |
+|---|---|
+| It answers a problem the player just felt | A near miss is a frustrated moment; selling then can feel like a trap |
+| It offers coins before Robux | Players may learn that losing makes the shop appear |
+| It is capped and never interrupts a drill | Two banners a session may still be two too many for some |
+
+A studio would not settle this by argument. It would ship the Shield-for-coins banner first, as an Experiment with D7 retention as the guardrail, and add the Coin Pack arm only if the first one did no harm. Beacon Yard ships that way: `Config.OFFER_ROBUX_ARM = false`, so a Coin Pack decision becomes no offer (reason `robux-arm-off`) until the Shield-only Experiment shows D7 held.
+
+<Ask id="guardrail-read" kind="mcq" skills={["monetization", "analytics"]} data={{
+  prompt: "Your Experiment shows the near-miss banner raised ARPU by 6% and lowered D7 retention (new players) from 12% to 10.5%. What do you do?",
+  options: [
+    "Do not ship it as it is: the guardrail fell, so try a softer version, such as the Shield-for-coins banner only",
+    "Ship it, because revenue went up",
+    "Ship it, and fix retention later with a bigger daily reward",
+    "Ignore D7 and look at D1, which updates faster"
+  ],
+  answer: 0,
+  why: [
+    "A guardrail exists for this case. Losing an eighth of the players who stay a week usually costs more than 6% today.",
+    "Revenue per user went up while fewer users stay, which shrinks the base the revenue comes from.",
+    "Treating one harm with another feature hides the cause and makes the next test harder to read.",
+    "Switching metrics after seeing the result is how teams fool themselves."
+  ],
+  hint: "What was the guardrail for?",
+  explain: "Decide the guardrail before the test, then respect it. The offer is not dead; it needs a version that does not cost retention."
+}} />
+
+</Step>
+
+<Step id="audit" title="Build along: the audit and the offer">
+
+Run this checklist against the Quartermaster at `m14-ship` before you build anything:
+
+| Check | Beacon Yard at m14-ship |
+|---|---|
+| Every price the player pays is visible before the prompt | Coin prices yes; Robux prices only in Roblox's prompt |
+| No false urgency, no restarting timers | Yes, there are none |
+| Calm words, no "NOW" or "LAST CHANCE" | Yes |
+| Paid random items, subscriptions, trading and ads respect `PolicyService` | None sold; `PolicyProbe` already stores `ArePaidRandomItemsRestricted` |
+| Free players can reach every gameplay item | No: Speed and Shield are coin items, but the Speed Pass's +4 is Robux-only |
+| Every upgrade tier is coin-only | Yes |
+| An expression rung for players who want to support the game | Missing |
+
+<BuildAlong from="m15-scale" to="m16-design-pass" files={["src/shared/OfferRules.luau", "src/server/RoundService.luau", "src/server/OfferService.luau", "src/client/OfferBanner.luau", "src/client/ShopGui.luau", "src/client/ShopApp.luau", "src/shared/ShopLabels.luau", "src/server/Remotes.luau", "src/server/RemoteGuard.luau", "src/server/init.server.luau", "src/shared/Config.luau"]}>
+
+<Do expect="OfferRules.luau has nearMiss, decide and copy, and the Level 3 test passes against your work file.">
+
+Write the rules in `challenges/work/offer_rules.luau` until `monetization-design` passes, then copy them into `src/shared/OfferRules.luau`.
+
+</Do>
+
+<Do expect="At the end of each drill the server knows, for every player, whether they were downed and their health at the end.">
+
+In `RoundService.luau`, record per player whether a `Humanoid.Died` happened during Active, and have `awardSurvival` return each living player's health. When the phase becomes Cooldown, fire `RoundService.drillEnded` with `{ downed, endHealth }` for every player.
+
+</Do>
+
+<Do expect="Remotes.get('Offer') returns a RemoteEvent, RemoteGuard rejects Offer from clients, and OfferService boots with the Yard role.">
+
+Add `"Offer"` to the remote names in `Remotes.luau` and to `RemoteGuard.SERVER_ONLY`, because only the server fires it. Add `OfferService` to the Yard role in `init.server.luau`, or the service never starts.
+
+</Do>
+
+<Do expect="After a near miss with 40 or more coins, a banner reads Shield for the next drill: 40 coins, with Open shop and Close buttons; it never shows during a drill. With OFFER_ROBUX_ARM false, no Coin Pack offer ever appears.">
+
+In `OfferService.luau`, listen to `RoundService.drillEnded` and build the `OfferRules.decide` state from the profile (`coins`, and `drillsPlayed` from `data.drills`), the `ShieldCharges` attribute and per-visit counters. A `purchase` or `upgrade` game event starts the quiet period after a buy. With `Config.OFFER_ROBUX_ARM` off, turn a `coin-pack` answer into `none, "robux-arm-off"`. Fire the `Offer` remote with `(kind, price?)` only when the answer is not none (the price is the Shield's coin price, nothing for the Coin Pack), and log one `offer_shown` event with the kind as a field. `OfferBanner.luau` shows the text with Open shop and Close; Open shop calls a new client signal, `ShopGui.requestOpen()`, because a client cannot fire the server's `ShopOpen` remote at itself. `OfferBanner.copyFor(kind, price)` builds the line on the client. For the Coin Pack it reads `PriceInRobux` with its own `GetProductInfoAsync` call, because a server call returns the default price, not the player's regional one, and Roblox expects prices read from a client script<Cite id="rbx-regional-pricing" />. Until the price loads, or if the call fails, the line reads "Coin Pack, 50 coins: Robux".
+
+</Do>
+
+<Do expect="The Coin Pack and Speed Pass buttons show a number of Robux that matches the purchase prompt. Until the price loads, or if the call fails, the Coin Pack reads 50 coins, Robux.">
+
+In `ShopApp.luau`, read `PriceInRobux` for both products with `MarketplaceService:GetProductInfoAsync` once when the panel mounts, inside `pcall`. Pass it to `ShopLabels.pack` and `ShopLabels.pass`, which fill a `{price}` slot through the new `ShopLabels.robux` helper and fall back to the word Robux.
+
+</Do>
+
+</BuildAlong>
+
+<Alternatives items={[
+  { name: "Shop only", what: "Everything for sale lives in one panel the player opens.", when: "Small games, and any game whose players are mostly young.", tradeoffs: "Lowest pressure, but players who would buy never see the right item at the right time." },
+  { name: "Contextual offers", what: "Small offers at moments of need, with caps and cooldowns.", when: "Round-based games with natural pauses, like the Cooldown phase.", tradeoffs: "Easy to overdo; needs a guardrail metric and an Experiment." },
+  { name: "Starter pack", what: "A one-time bundle for new players, worth clearly more than its price.", when: "Games with a clear first purchase; Roblox's guide describes it as shown in the first few minutes.", tradeoffs: "Roblox's contextual purchases guide says it is not appropriate on the loading screen of a first visit, but can be in later sessions." },
+  { name: "Personalized ranking", what: "MarketplaceService:RankProductsAsync orders up to 50 products for the player.", when: "Large catalogues where order matters more than which item exists.", tradeoffs: "Throttled to 10 requests a minute on the client; you give up control of the order.", link: "https://create.roblox.com/docs/reference/engine/classes/MarketplaceService" }
+]} />
+
+<Pro>
+
+Studios write the store's rules before its art: what may be offered, when, how often, to whom, and in what words. They keep that in one module with tests, like `OfferRules`, so a designer can read it and a reviewer can check it. Every price shown in game is read live, never typed in, so regional pricing and price tests can change it. Every offer and purchase is logged as an economy event, every change goes out as an Experiment with a retention guardrail, and anything involving random rewards gets a compliance check against the paid random items policy and `PolicyService` before it ships. With a young audience, they read every line of store copy out loud and cut anything that sounds like a push.
+
+</Pro>
+
+<Ask id="audit-gap" kind="mcq" skills={["monetization", "game-design", "beacon-yard"]} data={{
+  prompt: "The audit found no expression rung. Which addition fits Beacon Yard's co-op design best?",
+  options: [
+    "A cosmetic wrench trail sold as a pass, which changes looks and not damage or speed",
+    "A pass that doubles wrench damage",
+    "A Robux-only Shield that blocks every hit for a whole drill",
+    "A paid crate of random coin amounts"
+  ],
+  answer: 0,
+  why: [
+    "Expression items let fans support the game without changing who succeeds, which keeps the drill fair for free players.",
+    "That is an enhancement; in a shared drill it shortens the fight for everyone and makes coins less meaningful.",
+    "That removes the danger from the drill for payers, so it is pay-to-win against the game itself.",
+    "A paid random item needs odds, PolicyService gating and careful copy, and it sells luck, not value."
+  ],
+  hint: "Expression or enhancement?",
+  explain: "A cosmetic is the safest new rung: it adds a reason to pay without touching balance, odds or the drill."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+<Challenge id="store-ethics-audit" level={2} start="Your own game, or Beacon Yard at m14-ship" criteria={[
+  "A value ladder from free to the biggest purchase, with the price and what each rung gives",
+  "Every item checked against the six audit rows in this lesson, with yes or no and the evidence",
+  "One contextual offer with its trigger, caps, cooldown, words and who never sees it",
+  "The Experiment you would run for it, with its guardrail metric and the result that would make you drop it"
+]} hints={[
+  "Read the store copy out loud to someone younger than you; mark every phrase that sounds like a push.",
+  "Use the conversion rate, ARPPU and ARPDAU definitions from the monetization dashboard."
+]}>
+
+Audit a store on one page: the ladder, the six checks, one offer and its test.
+
+</Challenge>
+
+<Challenge id="monetization-design" level={3} start="m14-ship" test="monetization-design" criteria={[
+  "nearMiss is true for a downed player or one left alive with 15 health or less",
+  "decide returns the first failing reason in this order: in-drill, not-cooldown, no-near-miss, session-cap, cooldown, just-bought, shielded",
+  "The Shield for coins comes before the Coin Pack, and no Robux offer reaches a player before the third drill",
+  "copy names the price, fits in 48 characters and uses no pressure words (whole words, so know and snow are fine)"
+]} hints={[
+  "Return as soon as a rule fails, with that rule's reason.",
+  "A small helper, within(at, now), keeps the two cooldown checks short."
+]}>
+
+In the game repo, edit `challenges/work/offer_rules.luau` until `RunGameTests:Invoke("monetization-design")` passes in the Course Runner.
+
+</Challenge>
+
+<Analogy id="corner-shop" stage="retire" />
+
+<Recap points={[
+  "A value ladder climbs from free to the biggest purchase; every rung is worth more than it costs, and the first paid one is small.",
+  "Beacon Yard sells two coin items and two Robux items, shows no Robux price in game, and has no expression rung.",
+  "A contextual offer needs rules: never mid-drill, only after a near miss, capped, cooled down, coins before Robux, and calm words.",
+  "Regional pricing and price tests need prices read live; discounts must be genuine and countdowns true; paid random items need odds and PolicyService.",
+  "Every monetization change ships with a guardrail, usually D7 retention, decided before the test."
+]} analogies={["corner-shop"]} review={["store-price-shown", "anchor-fix", "offer-predict", "pressure-multi", "guardrail-read"]} next="m14-design-craft/genre-teardowns-1" />
+
+</Step>

@@ -1,0 +1,34 @@
+{
+  "analogies": [
+    {
+      "id": "corner-shop",
+      "concept": "A store players trust",
+      "says": "A corner shop that knows its regulars",
+      "side": "data",
+      "maps": [
+        { "analogy": "Small things bought on the way past", "real": "Low rungs of the value ladder: coin items and a small first purchase" },
+        { "analogy": "A treat for a good day, never shoved in your face", "real": "A contextual offer at a moment of need, capped and never during a drill" },
+        { "analogy": "Prices on the shelf", "real": "Live prices read with GetProductInfoAsync and shown before the prompt" },
+        { "analogy": "Coming back because last time felt fair", "real": "Retention as the guardrail on every monetization change" }
+      ],
+      "breaksWhen": "The shopkeeper sees who is at the counter, can tell a child from a parent, and knows when to stop. A game cannot see age, mood or how much a player has already spent this week, and it is open at any hour in the player's pocket",
+      "trueModel": "The game writes its restraint into rules because it cannot use judgement at the counter: offers never during a drill, caps per session, cooldowns after an offer or a purchase, calm copy for an audience that includes minors, odds and PolicyService checks for anything random bought with Robux, and an Experiment with a retention guardrail before any change ships."
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-contextual-purchases",
+      "title": "Contextual purchases",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/game-design/contextual-purchases",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-managed-pricing",
+      "title": "Managed pricing",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/monetization/managed-pricing",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

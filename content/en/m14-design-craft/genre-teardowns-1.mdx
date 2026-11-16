@@ -1,0 +1,553 @@
+---
+title: "Genre teardowns, part 1: simulator, obby, tycoon, tower defense"
+module: m14-design-craft
+order: 10
+kind: concept
+minutes: 55
+prereqs:
+  - m14-design-craft/monetization-design
+objectives:
+  - Tear down a genre into its loop, economy shape, retention hooks, monetization pattern, tech risk and team size
+  - Place the simulator, obby, tycoon and tower defense patterns in Roblox's official genre list
+  - Model each genre's core number (cost curve, stage pass rate, payback time, wave health) in Luau
+  - Map which Beacon Yard systems each genre would reuse, and what it would need instead
+summary: Tear down four Roblox genres as patterns, not named games, covering the incremental simulator, obby, tycoon and tower defense loops, their economy shapes, retention, monetization, tech risks and what each reuses from Beacon Yard.
+milestone: m14-ship
+---
+
+<Narration>
+
+Every successful Roblox genre is a set of promises. A player who opens a tycoon expects to watch money pile up and spend it on the next button. A player who opens an obby expects a jump that is hard, and a checkpoint that keeps the progress. Break a promise and players leave in the first minute. Keep every promise and nothing else, and your game is one more of hundreds.
+
+In these two lessons you take eight genres apart the way a studio does before it commits to one. You will not look at any particular game. You will look at the patterns that a whole genre shares, so the lesson stays true when this year's hits are forgotten.
+
+For each genre you fill in the same card. What is the loop? What shape does the economy have? What brings players back tomorrow? How does the genre usually make money, and where does that turn unfair? What will break in the code first? And how big a team does it really take?
+
+Part one covers four genres built on numbers going up: the incremental simulator, the obby, the tycoon and tower defense. You will model the one number at the heart of each in a few lines of Luau: a cost curve, a stage pass rate, a payback time and a wave's health.
+
+Last, for each genre, you ask what Beacon Yard already gives you, and what you would have to build from nothing.
+
+</Narration>
+
+<Step id="the-card" title="The teardown card">
+
+A teardown answers the same seven questions for every genre. Studios use something like it before greenlighting a game, because it shows the cost of a genre before any code is written.
+
+| Row | The question |
+|---|---|
+| **Loop** | What does a player do every few seconds, every session and every week? |
+| **Economy shape** | Where do resources come from and go, and how do the numbers grow? |
+| **Retention hooks** | What brings a player back tomorrow, and next week? |
+| **Monetization pattern** | What do players of this genre usually pay for, and where does it become unfair? |
+| **Tech risk** | What breaks first in the code or on a phone? |
+| **Team size** | Roughly who you need to ship and keep it alive |
+| **Beacon Yard reuse** | Which of the yard's systems carry over, and what is missing |
+
+Two rules keep a teardown honest. Describe the **pattern** a genre shares, never one named game, its art or its levels. And treat the team size row as a rough guide, not a fact: it depends on scope more than genre.
+
+<Analogy id="genre-recipe" stage="introduce" />
+
+<Concept analogy="genre-recipe">
+
+A genre is like a recipe card. Players arrive expecting certain ingredients, and they notice when one is missing. The card tells you what must be in the dish; your seasoning is what makes it yours.
+
+</Concept>
+
+<Ask id="card-row" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A teardown of Beacon Yard says: \"Every drone streams its position to every player, so bandwidth caps the drone count at 3.\" Which row is that?",
+  options: ["Tech risk", "Economy shape", "Retention hooks", "Team size"],
+  answer: 0,
+  why: [
+    "It names what breaks first in the code (the network budget), which is the tech risk row.",
+    "Economy shape is about sources, sinks and how numbers grow, not bandwidth.",
+    "Retention is about reasons to come back, not about what the network can carry.",
+    "Team size is who you need, not what fails."
+  ],
+  hint: "Which row asks what breaks first?",
+  explain: "Keeping each finding in its row makes two teardowns comparable side by side."
+}} />
+
+</Step>
+
+<Step id="official-genres" title="Where these genres sit in Roblox's list">
+
+Roblox has an official list: 17 genres with subgenres, set in Creator Hub under the game's **Publish Settings** and used for the genre sorts on the Charts page<Cite id="rbx-experience-genres" />. You can change a game's genre only once every three months, and Roblox may change one it judges inaccurate. Pick the genre that fits the game's primary purpose or core loop.
+
+The four genres in this part map onto it like this:
+
+| Our name | Official genre and subgenre |
+|---|---|
+| Incremental simulator | Simulation: Incremental Simulator (or Idle) |
+| Obby | Obby & platformer: Classic Obby, Runner or Tower Obby |
+| Tycoon | Simulation: Tycoon |
+| Tower defense | Strategy: Tower Defense |
+
+<Ask id="genre-place" kind="mcq" skills={["game-design", "publishing", "beacon-yard"]} data={{
+  prompt: "Beacon Yard is a short co-op round against a drone, with coins and a small shop. Which official genre fits its core loop best?",
+  options: [
+    "Survival, because the drill's goal is to survive a threat until the timer ends",
+    "Action, because the loop is fighting a drone in timed rounds",
+    "Simulation: Tycoon, because it has a shop",
+    "Strategy: Tower Defense, because players defend a beacon"
+  ],
+  answer: 0,
+  why: [
+    "Roblox defines Survival as games where players survive, escape or defeat something threatening them. The drill pays for surviving (SurvivedDrill, the survival bonus, round_survived), so that is the core loop.",
+    "Action fits fast combat, but the win condition is surviving the drill, not fighting.",
+    "Tycoons are about money machines and building a base; Beacon Yard's shop is a side system.",
+    "Tower defense means placing defences that fight for you. In the yard, the player fights directly."
+  ],
+  hint: "Roblox says to pick the genre that fits the primary purpose or core loop.",
+  explain: "Choose by what the player does most, not by a feature on the side. A wrong genre puts the game in front of players who expected a different recipe, and you cannot change it again for three months."
+}} />
+
+</Step>
+
+<Step id="simulator" title="The incremental simulator">
+
+**Loop.** Every few seconds: click, swing or walk over something to collect. Every session: spend on an upgrade that multiplies what each action earns. Every week: **rebirth**, a reset of progress in exchange for a permanent multiplier, and a growing collection (pets, tools, areas).
+
+**Economy shape.** Costs grow by a fixed factor per level and income grows by a smaller one, so each upgrade takes a little longer than the last. Numbers inflate on purpose; a rebirth resets them before they stop meaning anything. **Retention** comes from collections, rebirth goals and timed events. **Monetization** is usually multipliers (a "2x" pass), auto-collect, extra slots and random eggs or crates; the random ones need odds and `PolicyService` gating if Robux reaches them.
+
+**Tech risk.** Big numbers: a Luau number is a 64-bit float, which holds whole numbers exactly only up to 2^53, so long-lived games need a plan for numbers past that. Large inventories make profiles heavy. **Team:** a small team can ship one, but the genre lives on a steady stream of new areas and items.
+
+<Diagram id="sim-vs-td-economy" title="Two economy shapes" desc="Left: the simulator loop, where collecting buys upgrades that raise income until costs outgrow income at a wall, and a rebirth resets progress for a permanent multiplier. Right: the tower defense loop, where match cash buys towers and resets after each match, while a meta currency saved in the profile unlocks new towers." width={480} height={200} caption="A simulator resets one currency on purpose; a tower defense game keeps two and resets one every match.">
+<Node id="collect" x={8} y={16} w={104} h={48} side="client" label="Collect" sub="income per s" />
+<Node id="upgrade" x={128} y={16} w={104} h={48} side="server" label="Upgrade" sub="cost x1.6" />
+<Node id="wall" x={128} y={124} w={104} h={48} side="shared" label="Wall" sub="wait grows" />
+<Node id="rebirth" x={8} y={124} w={104} h={48} side="data" label="Rebirth" sub="reset, x bonus" />
+<Node id="cash" x={256} y={16} w={104} h={48} side="client" label="Match cash" sub="reset per match" />
+<Node id="towers" x={372} y={16} w={100} h={48} side="server" label="Towers" sub="placed in match" />
+<Node id="win" x={372} y={124} w={100} h={48} side="shared" label="Win waves" sub="earn meta" />
+<Node id="meta" x={256} y={124} w={104} h={48} side="data" label="Meta currency" sub="saved in profile" />
+<Edge from="collect" to="upgrade" side="client" label="spend" />
+<Edge from="upgrade" to="wall" side="server" label="climb" />
+<Edge from="wall" to="rebirth" side="shared" label="choose" />
+<Edge from="rebirth" to="collect" side="data" label="faster" />
+<Edge from="cash" to="towers" side="client" label="buy" />
+<Edge from="towers" to="win" side="server" label="defend" />
+<Edge from="win" to="meta" side="shared" label="keep" />
+<Edge from="meta" to="cash" side="data" dashed label="unlocks" />
+</Diagram>
+
+<Run id="sim-curve" expect={`level  0: costs      10, earns    1.0/s, next in    10 s
+level  5: costs     104, earns    4.5/s, next in    23 s
+level 10: costs    1099, earns   20.1/s, next in    55 s
+level 20: costs  120892, earns  404.3/s, next in   299 s`}>
+
+```luau
+-- Incremental simulator: each upgrade multiplies income, each costs more.
+local BASE_COST, COST_GROWTH = 10, 1.6
+local BASE_INCOME, INCOME_GROWTH = 1, 1.35
+
+local function cost(level: number): number
+	return math.floor(BASE_COST * COST_GROWTH ^ level)
+end
+
+local function income(level: number): number
+	return BASE_INCOME * INCOME_GROWTH ^ level
+end
+
+for _, level in { 0, 5, 10, 20 } do
+	local seconds = cost(level) / income(level)
+	print(string.format("level %2d: costs %7d, earns %6.1f/s, next in %5.0f s", level, cost(level), income(level), seconds))
+end
+```
+
+</Run>
+
+<Ask id="sim-wall" kind="predict" skills={["game-design"]} data={{
+  prompt: "In the cell, cost grows by 1.6 per level and income by 1.35. Without rebirth, what happens to the wait for the next upgrade as levels rise?",
+  code: "print(1.6 / 1.35)",
+  options: [
+    "It grows by about 1.19 times per level, forever, until a reset",
+    "It stays the same, because both numbers grow",
+    "It shrinks, because income keeps rising",
+    "It doubles every level"
+  ],
+  answer: 0,
+  why: [
+    "The wait is cost over income, and that ratio multiplies by 1.6 / 1.35, about 1.19, each level. That is the wall a rebirth is designed to break.",
+    "Both grow, but cost grows faster, so the gap widens.",
+    "Income rises, but cost rises faster, so each wait is longer.",
+    "Doubling would need the ratio to be 2. Here it is about 1.19."
+  ],
+  hint: "The wait is cost divided by income.",
+  explain: "Every incremental game has this wall by design. The rebirth turns it into a choice: keep grinding slowly, or reset for a multiplier and climb faster next time."
+}} />
+
+</Step>
+
+<Step id="simulator-reuse" title="What a simulator would take from Beacon Yard">
+
+Beacon Yard already has most of the plumbing a simulator needs. Coin pads are a collect action, `ProfileStore` saves the balance, and every coin buy follows one pattern in `ShopService`: check, `trySpend`, apply, log a `coinSink` event:
+
+<Source at="m14-ship" file="game/src/server/ShopService.luau" start="local function buySpeed(player: Player)" end='feedback(player, "buy", "Speed")' />
+
+The design pass already added the two biggest simulator pieces. `UpgradeService` keeps a tier number per upgrade (`wrenchTier`, `shieldTier`) priced from a curve in `upgrades.json`, and the Rebuild from the progression lesson is a rebirth: it resets coins and tiers for a permanent bonus. A simulator would reuse both and turn the one-off Speed purchase into a tier too. What it would need from nothing: a number format for large values, a collection inventory, and many more things to buy.
+
+<Analogy id="genre-recipe" stage="use" />
+
+<Ask id="sim-reuse" kind="multi" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Which Beacon Yard pieces would carry straight into a simulator?",
+  options: [
+    "The trySpend, save and coinSink pattern in ShopService",
+    "Coin pads with a respawn timer as the collect action",
+    "Economy events for every coin source and sink",
+    "UpgradeService's tiers and the Rebuild prestige",
+    "The drone's chase logic as the core loop",
+    "speedOwned as the way to store a levelled upgrade"
+  ],
+  answer: [0, 1, 2, 3],
+  hint: "One option is the wrong loop; one is the wrong data shape.",
+  explain: "The buy pattern, the collect action, the economy logging, and the tiers and rebirth from the design pass all carry over. A chase is not a simulator's loop, and a boolean cannot hold a level: the profile needs a number per upgrade, as UpgradeService already stores."
+}} />
+
+</Step>
+
+<Step id="obby" title="The obby">
+
+**Loop.** Every few seconds: jump, land or fall. Every session: reach the next checkpoint. Every week: finish a harder tower or beat a time. **Economy shape:** often thin. The stage number is the real currency, and coins, if any, buy cosmetics. **Retention** comes from saved stage progress, a visible count of stages left, timed runs and new stages.
+
+**Monetization.** The common pattern is a paid **skip stage** product, plus trails, gravity or speed items and cosmetics. A skip is fair in a solo climb, but it turns into pay-to-win the moment a leaderboard ranks stages reached. **Tech risk:** character physics and lag on phones (a jump that lands on PC misses on mobile), saving the stage the moment it is reached, and kill parts that trust a client's touch. **Team:** one strong builder can ship one; the bar is level design, not code.
+
+The number that matters is the **pass rate** per stage, from a playtest or from funnel events. A stage that loses many more players than its neighbours is a **wall**: players quit there, not because the obby is hard, but because one jump is unfair.
+
+Predict which stage the code flags before you press **Run**. Then pretend you fixed that stage: change `120` to `150` and run again. The wall moves, because the players you kept now drop out one stage later.
+
+<Run id="obby-walls" expect={`stage 1:  94% pass
+stage 2:  93% pass
+stage 3:  69% pass  <- wall
+stage 4:  93% pass
+stage 5:  93% pass`}>
+
+```luau
+-- Players who reached each stage, from a playtest of 200.
+local reached = { 200, 188, 175, 120, 112, 104 }
+for stage = 2, #reached do
+	local passRate = reached[stage] / reached[stage - 1]
+	local flag = if passRate < 0.8 then "  <- wall" else ""
+	print(string.format("stage %d: %3.0f%% pass%s", stage - 1, passRate * 100, flag))
+end
+```
+
+</Run>
+
+<Ask id="obby-fix" kind="mcq" skills={["game-design", "analytics"]} data={{
+  prompt: "Stage 3 passes only 69% of players while its neighbours pass about 93%. What does a designer change first?",
+  options: [
+    "Stage 3 itself: watch players fail there and soften the jump that kills them",
+    "Sell a skip for stage 3",
+    "Make every stage harder, so stage 3 does not stand out",
+    "Add a checkpoint at stage 1"
+  ],
+  answer: 0,
+  why: [
+    "The wall is local. Find the jump, watch why players fail it, and fix that one obstacle.",
+    "Selling a way past a broken stage profits from a design bug, and many will quit before they buy.",
+    "That lowers every pass rate and loses more players overall.",
+    "Stage 1 already passes 94%; the problem is two stages later."
+  ],
+  hint: "Where exactly do players stop?",
+  explain: "Funnel data says where; watching a playtest says why. The analytics lesson's funnel events give you the same numbers from real players."
+}} />
+
+</Step>
+
+<Step id="tycoon" title="The tycoon">
+
+**Loop.** Every few seconds: money drops from **droppers**, rides a conveyor and lands in a collector. Every session: walk onto buy buttons that unlock more droppers, walls and machines. Every week: finish the base, then rebirth. Roblox's own genre list describes it as "collecting money from droppers used to upgrade the base"<Cite id="rbx-experience-genres" />.
+
+**Economy shape.** Income rises with each machine, so the order of buttons is the progression. **Retention** comes from a half-built base you want to finish, rebirths and, often, money that keeps coming while you are away. **Monetization:** income multipliers, auto-collect, VIP areas and special machines. **Tech risk:** each player owns a plot with hundreds of parts, so server memory and part counts grow with the player count; plots must be assigned on join and cleared on leave; saving a base means saving what was bought, not the parts. **Team:** small, with a builder for the machines.
+
+The core number is **payback time**: a button's cost divided by the income it adds. Buttons that pay back fastest should come first, or the player feels stuck.
+
+<Run id="tycoon-order">
+
+```luau
+local buttons = {
+	{ name = "Dropper 2", cost = 100, adds = 2 }, -- adds: money per second
+	{ name = "Conveyor upgrade", cost = 250, adds = 10 },
+	{ name = "Wall", cost = 60, adds = 0 },
+	{ name = "Dropper 3", cost = 400, adds = 5 },
+}
+
+local function payback(button): number
+	if button.adds <= 0 then
+		return math.huge
+	end
+	return button.cost / button.adds
+end
+
+-- Sort the buttons so the best payback comes first.
+table.sort(buttons, function(a, b)
+	return a.cost < b.cost
+end)
+
+for _, button in buttons do
+	print(button.name, payback(button))
+end
+```
+
+```luau tests
+assert(buttons[1].name == "Conveyor upgrade", "the conveyor pays back in 25 s, fastest")
+assert(buttons[2].name == "Dropper 2", "Dropper 2 pays back in 50 s")
+assert(buttons[3].name == "Dropper 3", "Dropper 3 pays back in 80 s")
+assert(buttons[4].name == "Wall", "a wall adds no income, so it goes last")
+```
+
+</Run>
+
+<Challenge id="tycoon-payback" level={1} runId="tycoon-order" start="m14-ship" criteria={[
+  "The sort compares payback times, not costs",
+  "A button that adds no income sorts last",
+  "All four tests in tycoon-order pass"
+]} hints={[
+  "Call payback(a) and payback(b) inside the comparison.",
+  "math.huge is larger than any real payback, so the wall sorts last by itself."
+]} solution={`local buttons = {
+	{ name = "Dropper 2", cost = 100, adds = 2 }, -- adds: money per second
+	{ name = "Conveyor upgrade", cost = 250, adds = 10 },
+	{ name = "Wall", cost = 60, adds = 0 },
+	{ name = "Dropper 3", cost = 400, adds = 5 },
+}
+
+local function payback(button): number
+	if button.adds <= 0 then
+		return math.huge
+	end
+	return button.cost / button.adds
+end
+
+table.sort(buttons, function(a, b)
+	return payback(a) < payback(b)
+end)
+
+for _, button in buttons do
+	print(button.name, payback(button))
+end`}>
+
+The `tycoon-order` cell sorts by cost. Fix it so the button that pays back fastest comes first.
+
+</Challenge>
+
+<Ask id="tycoon-wall" kind="mcq" skills={["game-design"]} data={{
+  prompt: "Walls add no income, yet every tycoon sells them. Why?",
+  options: [
+    "They are expression and goals: they make the base feel like yours and give a cheap thing to finish",
+    "They secretly raise income",
+    "Roblox requires every tycoon to have walls",
+    "They lower server memory"
+  ],
+  answer: 0,
+  why: [
+    "Not every button has to pay back. Decorative buttons give a sense of building and cost the economy nothing.",
+    "In this model their income is 0; that is the point of the example.",
+    "No rule requires them.",
+    "Each wall adds parts, so memory goes up, not down."
+  ],
+  hint: "What does a player feel when the base gets walls?",
+  explain: "A tycoon mixes payback buttons (progress) with decorative ones (ownership). Put decorative buttons where the player already has income to spare."
+}} />
+
+</Step>
+
+<Step id="tower-defense" title="Tower defense">
+
+**Loop.** Every few seconds: place or upgrade a tower. Every match: survive waves of enemies walking a fixed path. Every week: unlock new towers and harder modes. **Economy shape:** two currencies. Match cash is earned per wave and reset after the match; a meta currency, kept in the profile, unlocks towers. **Retention** comes from the tower collection, difficulty modes and co-op with friends.
+
+**Monetization.** Tower unlocks (often from random crates, which need odds and `PolicyService`), premium towers and skins. A paid tower that is simply stronger is pay-to-win only if players compete; in co-op it changes how fast a team wins, which still makes free towers feel weak. **Tech risk:** dozens of enemies on screen. They follow a fixed path, so they need no pathfinding, but replicating each one as a moving model is expensive; the usual fix is to simulate enemies as data on the server and draw them on the client, the same idea as the drone stream in the network budget lesson. **Team:** medium, because towers and enemies need art and balancing.
+
+Predict how many towers wave 20 needs before you press **Run**. Enemy health grows 18% a wave, so it is far more than twice wave 10. Then lower `HP_GROWTH` to `1.12` and see how much the late waves calm down.
+
+<Run id="td-waves" expect={`wave  1:   200 HP, needs 1 tower(s)
+wave  5:   387 HP, needs 1 tower(s)
+wave 10:   887 HP, needs 2 tower(s)
+wave 20:  4642 HP, needs 10 tower(s)`}>
+
+```luau
+local BASE_HP, HP_GROWTH = 200, 1.18
+local TOWER_DPS, SECONDS_ON_PATH = 25, 20
+
+local function waveHp(wave: number): number
+	return math.floor(BASE_HP * HP_GROWTH ^ (wave - 1))
+end
+
+local function towersNeeded(wave: number): number
+	return math.ceil(waveHp(wave) / (TOWER_DPS * SECONDS_ON_PATH))
+end
+
+for _, wave in { 1, 5, 10, 20 } do
+	print(string.format("wave %2d: %5d HP, needs %d tower(s)", wave, waveHp(wave), towersNeeded(wave)))
+end
+```
+
+</Run>
+
+<Ask id="td-reuse" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "A tower defense match needs a lobby, a queue and a private server for each group. Which Beacon Yard system already does that?",
+  options: [
+    "The lobby place's QueueService with MatchRules.plan, MessagingService and a reserved server teleport",
+    "The coin pads",
+    "The ShopService's trySpend",
+    "The drone's stun"
+  ],
+  answer: 0,
+  why: [
+    "The lobby queues players in MemoryStore, MatchRules decides the group, and every lobby server teleports its players to one reserved yard server. A wave match needs exactly that.",
+    "Coin pads are a collect action inside a match.",
+    "trySpend is the buy rule; it does not move players between servers.",
+    "The stun is combat; it does not group players."
+  ],
+  hint: "Think of the two places in Beacon Yard.",
+  explain: "Beacon Yard's lobby and match places are a match-based game's backbone. A tower defense build would keep them and replace the drill with waves, the wrench with placement, and the drone with path-following enemies."
+}} />
+
+</Step>
+
+<Step id="compare" title="Four genres side by side">
+
+<Analogy id="genre-recipe" stage="use" />
+
+| | Simulator | Obby | Tycoon | Tower defense |
+|---|---|---|---|---|
+| Core number | Cost over income | Pass rate per stage | Payback time | Wave health over tower damage |
+| Session | Collect and upgrade | Reach a checkpoint | Buy the next button | Survive a match |
+| Week | Rebirth, collection | New stages, times | Finish the base, rebirth | Unlock towers, modes |
+| Usual money | Multipliers, eggs | Skips, cosmetics | Multipliers, VIP | Towers, skins |
+| First tech risk | Big numbers, big profiles | Physics on phones | Parts per plot | Many enemies |
+| Beacon Yard reuse | Shop, coins, data | Data, funnel | Shop, data, map code | Lobby, queue, rounds |
+
+Notice that all four share one ingredient: a number the player watches go up, and a reason to start again. The card is the same for every genre; the numbers in it are what you tune.
+
+<Analogy id="genre-recipe" stage="break" />
+
+<Ask id="recipe-limit" kind="mcq" skills={["game-design"]} data={{
+  prompt: "Your teardown of a genre is complete and you follow its recipe exactly, with nothing of your own. What is the most likely result?",
+  options: [
+    "A competent game that players have no reason to choose over the many that already follow the same recipe",
+    "A guaranteed hit, because the recipe is proven",
+    "A game Roblox will refuse to publish",
+    "A game in the wrong genre"
+  ],
+  answer: 0,
+  why: [
+    "The recipe tells you what players expect, not why they would pick yours. Recipes are shared; the twist is what is yours.",
+    "Proven patterns lower risk but do not decide who wins a crowded genre.",
+    "Following a genre's conventions is allowed; copying a specific game's content is what you must not do.",
+    "It is squarely in the genre; that is the problem."
+  ],
+  hint: "Who else is cooking from the same card?",
+  explain: "Use the card to meet expectations, then spend your effort on one thing the genre does not do yet. The picking-an-idea lesson in the next module turns that into a scoring sheet."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+<Pro>
+
+Studio designers keep a teardown library: one card per genre, updated when the charts shift, written as patterns so it never depends on one game. Before a pitch, they fill a card for the new idea and put it next to the cards of its genre, which makes the cost and risk visible at a glance. They never copy a game's names, characters, art, levels or UI.
+
+</Pro>
+
+<Run id="rebirth-rules">
+
+```luau
+local REBIRTH_LEVEL = 10
+local MULTIPLIER_PER_REBIRTH = 0.5
+
+type State = { coins: number, level: number, rebirths: number }
+
+local function multiplier(rebirths: number): number
+	return 1
+end
+
+local function canRebirth(state: State): boolean
+	return state.level > REBIRTH_LEVEL
+end
+
+local function rebirth(state: State): State
+	if not canRebirth(state) then
+		return state
+	end
+	return { coins = state.coins, level = 0, rebirths = state.rebirths + 1 }
+end
+
+local after = rebirth({ coins = 500, level = 10, rebirths = 0 })
+print(after.coins, after.level, after.rebirths, multiplier(after.rebirths))
+```
+
+```luau tests
+assert(multiplier(0) == 1, "no rebirths, no bonus")
+assert(multiplier(3) == 2.5, "each rebirth adds 0.5")
+assert(canRebirth({ coins = 0, level = 10, rebirths = 0 }) == true, "level 10 is enough")
+assert(canRebirth({ coins = 0, level = 9, rebirths = 0 }) == false, "level 9 is not")
+local before = { coins = 500, level = 12, rebirths = 1 }
+local after = rebirth(before)
+assert(after.coins == 0 and after.level == 0 and after.rebirths == 2, "a rebirth resets coins and level and counts one more")
+assert(before.coins == 500 and before.level == 12, "rebirth returns a new table and leaves the old one alone")
+local early = { coins = 40, level = 3, rebirths = 0 }
+assert(rebirth(early) == early, "too early: nothing changes")
+```
+
+</Run>
+
+<Challenge id="genre-rebirth" level={2} runId="rebirth-rules" start="m14-ship" criteria={[
+  "multiplier returns 1 plus 0.5 for each rebirth",
+  "canRebirth allows level 10 and above",
+  "rebirth resets coins and level to 0, adds one rebirth and returns a new table",
+  "A call before level 10 returns the same table unchanged",
+  "All seven tests in rebirth-rules pass"
+]} hints={[
+  "1 + rebirths * MULTIPLIER_PER_REBIRTH",
+  "Use >= in canRebirth, and coins = 0 in the new table."
+]} solution={`local REBIRTH_LEVEL = 10
+local MULTIPLIER_PER_REBIRTH = 0.5
+
+type State = { coins: number, level: number, rebirths: number }
+
+local function multiplier(rebirths: number): number
+	return 1 + rebirths * MULTIPLIER_PER_REBIRTH
+end
+
+local function canRebirth(state: State): boolean
+	return state.level >= REBIRTH_LEVEL
+end
+
+local function rebirth(state: State): State
+	if not canRebirth(state) then
+		return state
+	end
+	return { coins = 0, level = 0, rebirths = state.rebirths + 1 }
+end
+
+local after = rebirth({ coins = 500, level = 10, rebirths = 0 })
+print(after.coins, after.level, after.rebirths, multiplier(after.rebirths))`}>
+
+Fix the three rules in the `rebirth-rules` cell: the multiplier, the level check and the reset of coins. A rebirth must cost the player their coins, or it is free money.
+
+</Challenge>
+
+<Challenge id="genre-card" level={2} start="Any genre from Roblox's official list that is not in these lessons" criteria={[
+  "A full teardown card: loop on three time scales, economy shape, retention hooks, monetization pattern and where it turns unfair, tech risk, team size",
+  "The official genre and subgenre it sits under",
+  "Which Beacon Yard systems it would reuse and what it would build from nothing",
+  "Patterns only: no game names, no screenshots or descriptions of a specific game's art, levels or UI"
+]} hints={[
+  "Racing, Board & Card Games, Escape Room and Pet Care are all on the official list.",
+  "Write the core number first, the one the whole genre tunes, then model it in five lines of Luau."
+]}>
+
+Write a teardown card for one more genre.
+
+</Challenge>
+
+<Recap points={[
+  "A teardown card answers the same seven rows for every genre: loop, economy shape, retention, monetization, tech risk, team size and Beacon Yard reuse.",
+  "Roblox's official list has 17 genres; simulators and tycoons sit under Simulation, obbies under Obby & platformer, tower defense under Strategy.",
+  "Each genre tunes one core number: cost over income, stage pass rate, payback time, wave health over tower damage.",
+  "Beacon Yard already gives a match-based game its lobby, queue and data, and a collect-and-buy game its shop pattern and economy events."
+]} analogies={["genre-recipe"]} review={["genre-place", "sim-wall", "obby-fix", "tycoon-wall", "td-reuse"]} next="m14-design-craft/genre-teardowns-2" />
+
+</Step>

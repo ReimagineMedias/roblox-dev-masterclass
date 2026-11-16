@@ -1,0 +1,472 @@
+---
+title: "Genre teardowns, part 2: horror, shooter, RPG, hangout"
+module: m14-design-craft
+order: 11
+kind: concept
+minutes: 65
+prereqs:
+  - m14-design-craft/genre-teardowns-1
+objectives:
+  - Tear down the horror, shooter, RPG and hangout patterns with the same seven-row card
+  - Find where each sits in Roblox's genre list, including horror, which has no genre of its own
+  - Model each genre's core number (tension pacing, time to kill, the XP curve) and read what it says
+  - Choose which genre a Beacon Yard fork should become, from what the yard already has
+summary: Tear down four more Roblox genres as patterns, covering horror, shooters, RPGs and hangouts with their loops, economies, retention, monetization, safety and tech risks, and choose a genre for a Beacon Yard fork.
+milestone: m14-ship
+---
+
+<Narration>
+
+Part one looked at genres built on a number going up. The four in this part are built on something else: a feeling, a fight, a story and other people.
+
+Horror sells tension. Its core number is not money but timing: how long you wait before the next scare, and how long you rest after it. You will build a tiny tension director that decides, second by second, whether the moment is calm, building, a scare or relief.
+
+Shooters sell the fight. Their core number is time to kill, and you will see why one extra point of damage can change nothing at all, while the next point changes everything. Beacon Yard's own wrench sits right on one of those edges.
+
+RPGs sell a long climb through levels, gear and quests. You will shape an XP curve and see how fast its later levels run away from the early ones.
+
+Hangouts sell company. Their loop is people, and that makes safety part of the design from the start: chat filtering, reporting, and content that suits who is in the room.
+
+Each genre gets the same card as before: loop, economy, retention, money, tech risk and team. At the end you put all eight side by side and choose which one a fork of Beacon Yard should become, from the systems the yard already has.
+
+</Narration>
+
+<Step id="where-they-sit" title="Where these genres sit, and the one that is missing">
+
+Here are the four genres of this part in Roblox's official list<Cite id="rbx-experience-genres" />:
+
+| Our name | Official genre and subgenre |
+|---|---|
+| Horror | No genre of its own. Usually Survival: 1 vs All or Escape; story-led horror may fit Adventure: Story |
+| Shooter | Shooter: Battle Royale, Deathmatch Shooter or PvE Shooter |
+| RPG | RPG: Action RPG, Open World & Survival RPG or Turn-based RPG |
+| Hangout | Social, or Roleplay & avatar sim (Life, Morph Roleplay and others) |
+
+Horror is a **theme**, not a genre: what you do (survive, escape, follow a story) decides the genre, and the fear decides the mood. Fear also counts for your content rating. Roblox's content questionnaire has a fear category that separates scary elements from horrifying ones and asks how often they happen; frequent ones tend to need a higher rating<Cite id="rbx-content-ratings" />.
+
+<Analogy id="genre-recipe" stage="use" />
+
+<Ask id="horror-genre" kind="mcq" skills={["game-design", "publishing"]} data={{
+  prompt: "Your game: one player is a monster, the others must repair three generators and escape before the timer ends. Which official genre and subgenre fit it?",
+  options: [
+    "Survival: 1 vs All",
+    "Horror: Monster",
+    "Action: Battlegrounds & Fighting",
+    "Social"
+  ],
+  answer: 0,
+  why: [
+    "One player against all the others, surviving until an escape, is the 1 vs All subgenre of Survival.",
+    "There is no Horror genre in Roblox's list; the theme does not decide the genre.",
+    "The goal is to survive and escape, not to fight each other as the main loop.",
+    "Social is for games whose purpose is hanging out."
+  ],
+  hint: "What does the player do most, and is horror on the list at all?",
+  explain: "Pick the genre by the loop. The scary theme goes into your description, your art and your content rating answers, not into the genre field."
+}} />
+
+</Step>
+
+<Step id="horror" title="Horror">
+
+**Loop.** Every few seconds: look, listen, move, hide. Every round: explore, survive a threat, reach an exit or a reveal. Every week: new chapters, rooms or monsters. **Economy shape:** light. A meta currency buys cosmetics or small perks between runs; inside a run, the resources are light, health and time. **Retention** comes from new content, secrets and, above all, friends: horror is far more fun in a group, and co-play is one of the discovery signals you met in the groups lesson.
+
+**Monetization.** Cosmetics (especially for a monster role in 1 vs All), revives offered between attempts, and private servers for friend groups. A revive is an in-play offer, so it needs a natural pause and time for the purchase flow. **Tech risk:** monster AI that feels smart without being unfair, lighting and fog that look good without costing phones their frame rate, and sound placed in 3D. **Team:** small to medium, but art and audio carry more of the work than code.
+
+The core number is **pacing**: pressure builds while nothing happens, a scare spends it, and a **relief** beat follows. Without relief, constant fear turns into numbness.
+
+Before you press **Run**, predict the second the first scare lands and how long the relief lasts. Then set `SCARE_AT` to `15` and run again: the scare now lands with no build beat in front of it, because pressure never passes `BUILD_FROM`.
+
+<Run id="tension-director" expect={` 1 s: calm
+19 s: build
+30 s: scare
+31 s: relief
+39 s: calm`}>
+
+```luau
+-- A tiny tension director: pressure builds one second at a time while
+-- nothing happens, a scare spends it, and a relief beat follows.
+local SCARE_AT, BUILD_FROM, RELIEF_SECONDS = 30, 18, 8
+
+local function step(state, dt: number): string
+	if state.relief > 0 then
+		state.relief = math.max(0, state.relief - dt)
+		return "relief"
+	end
+	state.pressure += dt
+	if state.pressure >= SCARE_AT then
+		state.pressure = 0
+		state.relief = RELIEF_SECONDS
+		return "scare"
+	end
+	return if state.pressure > BUILD_FROM then "build" else "calm"
+end
+
+local state = { pressure = 0, relief = 0 }
+local last = ""
+for second = 1, 40 do
+	local beat = step(state, 1)
+	if beat ~= last then
+		last = beat
+		print(string.format("%2d s: %s", second, beat))
+	end
+end
+```
+
+</Run>
+
+<Ask id="director-drill" kind="predict" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's drill lasts ROUND_SECONDS = 40. If you dropped this director into the yard unchanged, how many scares would one drill get?",
+  code: "local SCARE_AT = 30 -- pressure rises by 1 each second\nprint(math.floor(40 / SCARE_AT))",
+  options: ["1", "0", "2", "4"],
+  answer: 0,
+  why: [
+    "Pressure reaches SCARE_AT after 30 seconds, one scare, then 8 seconds of relief. The drill ends before pressure can build again.",
+    "The 30-second build fits inside a 40-second drill.",
+    "After the scare at 30 s, relief lasts until 38 s, and a second scare would need 30 more seconds of pressure.",
+    "Four scares would need a 10-second build."
+  ],
+  hint: "Pressure rises by 1 each second. How long until it reaches SCARE_AT?",
+  explain: "One beat per drill. A horror mode for the yard would shorten the build, or use the drone's position instead of the clock, so every drill gets two or three beats and a quiet moment before the end."
+}} />
+
+</Step>
+
+<Step id="shooter" title="The shooter">
+
+**Loop.** Every few seconds: aim, fire, take cover. Every match: eliminate, die, respawn or win the round. Every week: rank up, unlock loadouts, finish a season. **Economy shape:** XP and unlocks; a season pass with free and premium tracks is common. **Retention** comes from ranked play, seasons and playing with a regular squad.
+
+**Monetization.** Cosmetics (weapon skins, effects) and season passes. In a competitive shooter, anything that makes a weapon stronger for money breaks the genre's core promise that skill decides the fight. **Tech risk:** the highest of the eight. Hit registration under lag (the server authority lesson's rewind buffer), aim and movement cheats, matchmaking by skill, and many fast-moving players on phones. **Team:** the largest of these genres, with dedicated work on netcode, anti-cheat and live seasons.
+
+The core number is **time to kill**: shots needed to bring a target down, times the gap between shots. Damage works in **breakpoints**, and in a shooter the headshot multiplier moves them. A rifle that deals 30 to the body needs four shots on 100 health. A 1.5x headshot deals 45 and needs three. At 1.7x it deals 51, and two headshots are enough. Designers tune the multiplier against those steps, not against the raw number.
+
+<Run id="ttk">
+
+```luau
+local HEALTH = 100
+
+local function timeToKill(damage: number, headshot: number, shotsPerSecond: number): number
+	local shots = math.floor(HEALTH / (damage * headshot))
+	return (shots - 1) / shotsPerSecond
+end
+
+print(string.format("body, 30 dmg:      %.2f s", timeToKill(30, 1, 5)))
+print(string.format("headshot x1.5:     %.2f s", timeToKill(30, 1.5, 5)))
+print(string.format("headshot x1.7:     %.2f s", timeToKill(30, 1.7, 5)))
+```
+
+```luau tests
+assert(timeToKill(30, 1, 5) == 0.6, "30 to the body: 4 shots, 3 gaps of 0.2 s")
+assert(timeToKill(30, 1.5, 5) == 0.4, "a 1.5x headshot deals 45: 3 shots")
+assert(timeToKill(30, 1.7, 5) == 0.2, "a 1.7x headshot deals 51: 2 shots")
+assert(timeToKill(50, 2, 1) == 0, "a 100-damage headshot kills at once")
+assert(timeToKill(25, 1, 2) == 1.5, "25 to the body: 4 shots, 3 gaps of 0.5 s")
+```
+
+</Run>
+
+<Challenge id="ttk-breakpoints" level={1} runId="ttk" start="m14-ship" criteria={[
+  "Shots needed round up, so a partial shot still counts as a shot",
+  "All five tests in ttk pass"
+]} hints={[
+  "100 / 45 is 2.22: two headshots leave the target at 10 health.",
+  "Use math.ceil where the cell uses math.floor."
+]} solution={`local HEALTH = 100
+
+local function timeToKill(damage: number, headshot: number, shotsPerSecond: number): number
+	local shots = math.ceil(HEALTH / (damage * headshot))
+	return (shots - 1) / shotsPerSecond
+end
+
+print(string.format("body, 30 dmg:      %.2f s", timeToKill(30, 1, 5)))
+print(string.format("headshot x1.5:     %.2f s", timeToKill(30, 1.5, 5)))
+print(string.format("headshot x1.7:     %.2f s", timeToKill(30, 1.7, 5)))`}>
+
+The `ttk` cell counts shots wrongly whenever the damage does not divide 100 exactly. Fix the rounding.
+
+</Challenge>
+
+<Ask id="wrench-breakpoint" kind="number" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Beacon Yard's base wrench deals 34, so a 100-health drone takes 3 hits. Suppose you added a weak spot on the drone's eye that takes 1.5x damage. How many weak-spot hits kill a drone?",
+  answer: 2,
+  tolerance: 0,
+  unit: "hits",
+  hint: "34 times 1.5 is 51. Divide 100 by it and round up.",
+  explain: "Two weak-spot hits deal 102, so the weak spot saves a whole swing. That is the shooter's headshot breakpoint inside the yard: tune the multiplier so it crosses a step on purpose, or keep it just short of one."
+}} />
+
+</Step>
+
+<Step id="shooter-reuse" title="What a shooter would take from Beacon Yard">
+
+A team shooter is a match-based game, and the yard already has the match backbone. Players queue in the lobby, and one pure function decides who goes into the next match:
+
+<Source at="m14-ship" file="game/src/server/MatchRules.luau" start="function MatchRules.plan(items: { QueueItem }, now: number, size: number, waitSeconds: number): { number }?" end="return group" />
+
+A shooter would keep the queue, the reserved-server teleport, the leaderboard and `ExploitWatch`, and grow the wrench's hit check, which already rewinds drone positions (the server authority lesson), into lag-compensated hits on every weapon and every player. It would need from nothing: weapons, skill-based matchmaking (`plan` groups by arrival time, not skill), and anti-cheat built for aim, not only for speed.
+
+<Ask id="plan-skill" kind="mcq" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Reading MatchRules.plan, what decides who plays together?",
+  options: [
+    "Arrival order: the first players in the queue, up to size, or fewer once the oldest has waited waitSeconds",
+    "Each player's skill rating",
+    "Whether the players are friends",
+    "The players' devices"
+  ],
+  answer: 0,
+  why: [
+    "plan walks the queue in order, skips duplicates, and sends a full group, or a partial one when the oldest entry is old enough.",
+    "No rating is read; a QueueItem has only userId and at.",
+    "Parties are not read either; the capstone's party queue is where that starts.",
+    "Devices are not part of a QueueItem."
+  ],
+  hint: "What fields does a QueueItem have?",
+  explain: "First come, first served is fine for a co-op drill. A competitive shooter needs a rating in the queue item and a rule that widens the allowed gap the longer a player waits."
+}} />
+
+</Step>
+
+<Step id="rpg" title="The RPG">
+
+**Loop.** Every few seconds: fight or gather. Every session: finish a quest, level up, equip better gear. Every week: reach a new area, a boss, a rarer item. **Economy shape:** the deepest of the eight. Several currencies, items with stats, loot tables, crafting, and often trading between players. Roblox's quest design guide gives the building blocks: an objective, a quantity and a reward, with dailies as short goals and quest chains for longer ones<Cite id="rbx-quest-design" />.
+
+**Retention** comes from the long climb itself, story, quests and guilds. **Monetization:** inventory space, cosmetics, XP boosts and, where trading exists, a market. **Tech risk:** big profiles (every item with its stats), schema changes to items over years, item duplication through trading, and a lot of content to make and balance. Trading also brings rules: players whose `PolicyService` result has `IsPaidItemTradingAllowed` false must not trade paid items<Cite id="rbx-paid-random-items" />, and regionally priced items need `GetUsersPriceLevelsAsync` checks so trades cannot be used to move items bought cheaply in one region<Cite id="rbx-regional-pricing" />. **Team:** medium to large, because content is the product.
+
+The core number is the **XP curve**: how much XP each level needs.
+
+Predict before you press **Run**: how many times the total XP of level 10 does level 30 need, about 3, about 10 or more than 15? Then change `EXPONENT` to `1.2` and see how much flatter the late levels get.
+
+<Run id="xp-curve" expect={`level  2:    282 XP to next,     100 XP in total
+level  5:   1118 XP to next,    1701 XP in total
+level 10:   3162 XP to next,   11102 XP in total
+level 30:  16431 XP to next,  189018 XP in total`}>
+
+```luau
+-- XP needed to go from level n to n + 1, and the total to reach a level.
+local BASE_XP, EXPONENT = 100, 1.5
+
+local function xpToNext(level: number): number
+	return math.floor(BASE_XP * level ^ EXPONENT)
+end
+
+local function totalTo(level: number): number
+	local total = 0
+	for n = 1, level - 1 do
+		total += xpToNext(n)
+	end
+	return total
+end
+
+for _, level in { 2, 5, 10, 30 } do
+	print(string.format("level %2d: %6d XP to next, %7d XP in total", level, xpToNext(level), totalTo(level)))
+end
+```
+
+</Run>
+
+<Ask id="xp-read" kind="mcq" skills={["game-design"]} data={{
+  prompt: "In the cell, reaching level 30 takes 189,018 XP in total, and level 10 takes 11,102. What does that tell the designer?",
+  options: [
+    "The last 20 levels hold about 94% of the climb, so content and rewards must be spread to match",
+    "The curve is too flat",
+    "Players will reach level 30 three times faster than level 10",
+    "Levels 10 to 30 need no new content"
+  ],
+  answer: 0,
+  why: [
+    "11,102 of 189,018 is about 6%, so 94% of the XP sits after level 10. A player there needs new quests, areas and gear, or the climb turns into a grind.",
+    "A flat curve would put the totals much closer together.",
+    "It takes far longer: the totals grow faster than the levels.",
+    "The opposite: most of the time spent is in those levels."
+  ],
+  hint: "Divide 11,102 by 189,018.",
+  explain: "Put content where the curve puts the hours, and check it with the economy and progression lessons' simulators."
+}} />
+
+</Step>
+
+<Step id="hangout" title="The hangout">
+
+**Loop.** Every few seconds: talk, emote, move around, show off. Every session: meet friends, play a small activity, decorate a space. Every week: events, new items, your own corner of the world. **Economy shape:** often a soft currency for cosmetics, houses and vehicles. **Retention** comes almost entirely from other people and from identity: who you are here and what you own.
+
+**Monetization:** expression. Avatar items, houses, vehicles, VIP areas and private servers. Nothing to win, so little risk of pay-to-win, but a young audience makes the pressure rules from the monetization lesson matter more here than anywhere.
+
+**Tech risk and safety.** The loop is conversation, so safety is the first feature. All player text must be filtered, and Roblox temporarily limits text features in a game where it detects players holding conversations through anything other than `TextChatService`<Cite id="rbx-text-filtering" />. That rule is about more than the filter: `TextChatService` also applies privacy settings and age-based limits, so free-form chat reaches only players who are allowed to talk to each other. A custom feature that lets players talk back and forth bypasses that. A sign or a pet name is not chat if it is filtered and rate limited to one change a minute per player, and preset messages picked from a fixed list are allowed across ages<Cite id="rbx-chat-guidelines" />. Many avatars in one place cost phones frame rate. **Team:** small to build, but heavy to run: moderation, events and reports never stop.
+
+<Analogy id="genre-recipe" stage="break" />
+
+<Ask id="hangout-chat" kind="mcq" skills={["game-design", "safety-compliance"]} data={{
+  prompt: "You want a sign players can write a message on in your hangout. What must happen to the text?",
+  options: [
+    "Filter it on the server before anyone else sees it, and keep conversations in TextChatService",
+    "Nothing, signs are not chat",
+    "Filter it only for players under 13",
+    "Let players report it later instead of filtering"
+  ],
+  answer: 0,
+  why: [
+    "Any text one player writes and others read must be filtered, and a sign used for back-and-forth messages is a conversation outside TextChatService, which would bypass its age-based chat limits. Filter it and rate limit it so it stays a sign.",
+    "Roblox's filtering rules cover text input of any kind that other users see, not only the chat window.",
+    "Filtering applies to every viewer; the filter itself adjusts to the viewer.",
+    "Reports are a second line; filtering comes first."
+  ],
+  hint: "Who reads the sign?",
+  explain: "In a hangout, every surface players can write on is part of the chat. Design it with the filter in mind from the first sketch."
+}} />
+
+</Step>
+
+<Step id="choose-a-fork" title="All eight side by side: choose a fork">
+
+| Genre | Core number | Usual money | First risk | Beacon Yard reuse |
+|---|---|---|---|---|
+| Simulator | Cost over income | Multipliers, eggs | Big numbers | Shop, coins, data |
+| Obby | Stage pass rate | Skips, cosmetics | Phone physics | Data, funnel |
+| Tycoon | Payback time | Multipliers, VIP | Parts per plot | Shop, data, map code |
+| Tower defense | Wave health | Towers, skins | Many enemies | Lobby, queue, rounds |
+| Horror | Pacing | Cosmetics, revives | AI and lighting | Rounds, crawler, queue |
+| Shooter | Time to kill | Skins, seasons | Netcode, cheats | Queue, leaderboard, ExploitWatch |
+| RPG | XP curve | Space, boosts | Big profiles, dupes | ProfileStore, migrations |
+| Hangout | People | Expression | Safety at scale | Lobby |
+
+<Analogy id="genre-recipe" stage="retire" />
+
+<Ask id="fork-match" kind="match" skills={["game-design", "beacon-yard"]} data={{
+  prompt: "Match each Beacon Yard system to the genre that would reuse it most directly.",
+  pairs: [
+    ["CrawlerService's chase and sense rules", "Horror (a monster that hunts players)"],
+    ["WaveCurve's wave health per drill (m16)", "Tower defense (waves that scale)"],
+    ["DataMigration and the ProfileStore template", "RPG (item schemas that change for years)"],
+    ["ShopService's trySpend, save and coinSink pattern", "Tycoon (a buy button for every machine)"]
+  ],
+  hint: "Which genre most needs each system on day one?",
+  explain: "Most genres reuse several of these; the match is the one that leans on it hardest. A fork starts from the genre whose biggest needs the yard already meets."
+}} />
+
+</Step>
+
+<Step id="practice" title="Challenges and recap">
+
+<Pro>
+
+When a studio picks a genre for a new game, it fills the card for every candidate and scores three things: how well the team's existing tech covers the first tech risk, how crowded the genre's charts are, and what one change the team can make that the genre's recipe does not have. It prototypes the core number first, in a spreadsheet or a few lines of Luau, before any art. And it writes the pattern, never a competitor's content, into the design doc.
+
+</Pro>
+
+<Run id="director-rules">
+
+```luau
+local BUILD_SECONDS = 20
+local RELIEF_SECONDS = 6
+
+type Director = { pressure: number, relief: number, scares: number }
+
+local function step(d: Director, dt: number, playerNearThreat: boolean): string
+	if d.relief > 0 then
+		d.relief -= dt
+		return "relief"
+	end
+	d.pressure += dt
+	if d.pressure >= BUILD_SECONDS then
+		d.scares += 1
+		return "scare"
+	end
+	return "calm"
+end
+
+local d: Director = { pressure = 0, relief = 0, scares = 0 }
+for _ = 1, 25 do
+	step(d, 1, false)
+end
+print(d.pressure, d.relief, d.scares)
+```
+
+```luau tests
+local a: Director = { pressure = 0, relief = 0, scares = 0 }
+for _ = 1, 19 do
+	assert(step(a, 1, false) ~= "scare", "no scare before 20 s")
+end
+assert(step(a, 1, false) == "scare", "the scare lands at 20 s")
+assert(a.pressure == 0 and a.relief == RELIEF_SECONDS, "a scare spends the pressure and starts relief")
+for _ = 1, RELIEF_SECONDS do
+	assert(step(a, 1, false) == "relief", "relief lasts RELIEF_SECONDS")
+end
+assert(a.relief == 0, "relief never goes below 0")
+local half: Director = { pressure = 0, relief = 0.5, scares = 0 }
+step(half, 1, false)
+assert(half.relief == 0, "relief stops at 0, not below")
+local b: Director = { pressure = 0, relief = 0, scares = 0 }
+for _ = 1, 10 do
+	step(b, 1, true)
+end
+assert(b.scares == 1, "near the threat, pressure builds twice as fast")
+local c: Director = { pressure = 10, relief = 0, scares = 0 }
+assert(step(c, 1, false) == "build", "above half of BUILD_SECONDS the beat is build")
+```
+
+</Run>
+
+<Challenge id="tension-director-rules" level={3} runId="director-rules" start="m14-ship" criteria={[
+  "A scare resets pressure to 0 and starts RELIEF_SECONDS of relief",
+  "Relief counts down and never goes below 0",
+  "Pressure builds twice as fast while playerNearThreat is true",
+  "The beat is build when pressure is above half of BUILD_SECONDS and no scare happens",
+  "All tests in director-rules pass"
+]} hints={[
+  "Multiply the build rate by 2 when playerNearThreat is true.",
+  "math.max(0, d.relief - dt) keeps relief from going negative."
+]} solution={`local BUILD_SECONDS = 20
+local RELIEF_SECONDS = 6
+
+type Director = { pressure: number, relief: number, scares: number }
+
+local function step(d: Director, dt: number, playerNearThreat: boolean): string
+	if d.relief > 0 then
+		d.relief = math.max(0, d.relief - dt)
+		return "relief"
+	end
+	local rate = if playerNearThreat then 2 else 1
+	d.pressure += rate * dt
+	if d.pressure >= BUILD_SECONDS then
+		d.pressure = 0
+		d.relief = RELIEF_SECONDS
+		d.scares += 1
+		return "scare"
+	end
+	return if d.pressure > BUILD_SECONDS / 2 then "build" else "calm"
+end
+
+local d: Director = { pressure = 0, relief = 0, scares = 0 }
+for _ = 1, 25 do
+	step(d, 1, false)
+end
+print(d.pressure, d.relief, d.scares)`}>
+
+Finish the tension director in the `director-rules` cell: reset after a scare, a relief that stops at 0, faster pressure near the threat, and a build beat.
+
+</Challenge>
+
+<Challenge id="fork-pitch" level={2} start="Beacon Yard at m14-ship" criteria={[
+  "Pick one of the eight genres for a Beacon Yard fork and fill its teardown card",
+  "List which yard systems you keep, which you change and which you build from nothing, with file names",
+  "Model the genre's core number in a few lines of Luau with Beacon Yard's real Config values where they apply",
+  "One change your fork makes that the genre's usual recipe does not have",
+  "Patterns only: no game names and no descriptions of a specific game's art, levels or UI"
+]} hints={[
+  "Start from the side-by-side table: which first risk does the yard already cover?",
+  "Horror and tower defense reuse the most; an RPG reuses the data layer but needs the most content."
+]}>
+
+Pitch a Beacon Yard fork in one genre, on one page.
+
+</Challenge>
+
+<Recap points={[
+  "Horror has no genre of its own: pick Survival or Adventure by the loop, and answer the fear questions in the content rating questionnaire honestly.",
+  "Horror tunes pacing, shooters tune time to kill, RPGs tune the XP curve, hangouts depend on people and safety.",
+  "Damage works in breakpoints: Beacon Yard's 34-damage wrench sits exactly on the 3-hit breakpoint for a 100-health drone.",
+  "Every text players write for others must be filtered, and conversations belong in TextChatService.",
+  "Choose a fork by the genre whose first risks the yard already covers, then add one thing its recipe lacks."
+]} analogies={["genre-recipe"]} review={["horror-genre", "director-drill", "wrench-breakpoint", "plan-skill", "xp-read", "hangout-chat"]} next="m15-running-a-hit/picking-an-idea" />
+
+</Step>

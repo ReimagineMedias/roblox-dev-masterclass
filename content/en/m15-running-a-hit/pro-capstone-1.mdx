@@ -1,0 +1,363 @@
+---
+title: "Pro capstone, part 1: plan and build Season 2"
+module: m15-running-a-hit
+order: 10
+kind: project
+minutes: 50
+prereqs:
+  - m15-running-a-hit/liveops-calendar
+  - m15-running-a-hit/incidents
+  - m15-running-a-hit/launch-and-first-30-days
+  - m15-running-a-hit/portfolio-and-hiring
+objectives:
+  - Plan Beacon Yard's Season 2 (id s02, at least 14 days) as data on m17-live-season, with its beats, tier track and experiment window
+  - Check the plan with SeasonPlan.problems(beats, experiments?) and lune run scripts/check-data before anyone presses Play
+  - Design an FTUE experiment that fits Roblox's 14 to 60 day window in a span with no events
+  - Decide an experiment from 95% confidence intervals with experimentDecision, written down before launch
+summary: "Part 1 of the pro capstone: plan and build Season 2 of Beacon Yard on m17-live-season, prove the calendar with the game's own checks, design a clean FTUE experiment and write the rule that decides it."
+milestone: m17-live-season
+---
+
+<Narration>
+
+Season 1 is about to end. The finale rush runs out on a Monday night, and on Tuesday the yard needs something new. The producer has put one name on Season 2, and it is yours.
+
+This part is about the plan, because most live seasons fail before launch. Two events land on the same weekend and pay double twice. An experiment starts four days before a coin rush, so its result describes a rush week and nothing else. Nobody wrote down what result would count as a win, so the team argues about a chart for a week.
+
+You will write Season 2 the way Beacon Yard already ships seasons: as data. Beats in one file, a new tier track in another, the experiment's window in a third, and a new season id that starts every player's track again. Then you hand the files to the game's own checks and let them argue with you before any player does.
+
+The second half is the experiment. You will feel how many players a real six point lift needs before a test can see it, and you will write the decision rule while you still have no data to be tempted by. That rule is the one you will use under pressure in Part 2, when a lucky day two makes the wrong answer look obvious.
+
+</Narration>
+
+<Step id="season-brief" title="The brief: Season 2 is yours">
+
+Beacon Yard at `m17-live-season` already runs a live season. `season.json` lists Season 1's beats, from the first Scrap Rush weekend on December 4 to the finale rush that ends on February 22, 2027. `seasonTrack.json` holds its five tiers, `experiments.json` holds its one FTUE experiment, and `Config.SEASON_ID` is `"s01"`.
+
+<Concept analogy="season-production-run">
+
+A live season is a limited menu in a busy kitchen. The menu, the prep list and the portion sizes are all decided before the dinner rush, because nobody rewrites the menu while the tickets are printing.
+
+</Concept>
+
+<Analogy id="season-production-run" stage="introduce" />
+
+Your deliverable is Season 2 on a branch of `m17-live-season`. Each piece has a file, and each file has a check that can fail it:
+
+| Piece | Where it lives | What checks it |
+|---|---|---|
+| Season id `s02` | `Config.SEASON_ID` in `src/shared/Config.luau` | `SeasonService.addXp` starts every track again when the id changes |
+| The beats, at least 14 days of them | `src/shared/data/season.json`, after Season 1's rows, each with `"season": "s02"` | `SeasonPlan.problems` and `lune run scripts/check-data`, then Part 2's war-game plays them |
+| A kill switch for the season | `season_s02_enabled`, already declared in `LiveFlags` | every beat follows its own season's switch |
+| A new tier track, the progression lever | `src/shared/data/seasonTrack.json` | `ContentSchema` at boot, and `validateSeasonConfig` in the challenge |
+| One FTUE experiment, 14 to 60 days, no beat inside | `src/shared/data/experiments.json` | `SeasonPlan.problems(beats, experiments)` |
+| The decision rule, written before launch | your season doc, then `experimentDecision` | the `pro-capstone` challenge |
+
+Start with the cheapest mistake to make: the season id. Here is how the game decides a player is in a new season:
+
+<Source at="m17-live-season" file="game/src/server/SeasonService.luau" start="local track = data.seasonTrack" end="track.tier = 0" />
+
+<Ask id="season-id-reset" kind="predict" skills={["pro-capstone", "liveops-calendar"]} data={{
+  prompt: "Predict first. You ship Season 2 with Config.SEASON_ID = \"s02\". A player who reached tier 4 in Season 1 (1,120 season XP) joins and survives one drill, worth 20 XP. What does their profile's seasonTrack hold afterwards?",
+  code: "-- before: seasonTrack = { id = \"s01\", xp = 1120, tier = 4 }\nSeasonService.addXp(player, 20)",
+  options: [
+    "{ id = \"s02\", xp = 20, tier = 0 }",
+    "{ id = \"s02\", xp = 1140, tier = 4 }",
+    "{ id = \"s01\", xp = 1140, tier = 4 }",
+    "{ id = \"s02\", xp = 20, tier = 4 }"
+  ],
+  answer: 0,
+  why: [
+    "The id differs from Config.SEASON_ID, so addXp resets id, xp and tier before it adds the 20 XP. 20 is under the first threshold, so the tier stays 0.",
+    "Carrying the XP over would hand every Season 1 veteran most of Season 2's tiers on their first drill. The reset exists to stop exactly that.",
+    "The id check runs on the next XP gain, so the profile cannot keep s01 once the player earns anything.",
+    "The tier resets together with the XP. Keeping tier 4 with 20 XP would also skip the rewards for tiers 1 to 4."
+  ],
+  hint: "Read the if statement in the excerpt: what does it compare, and what does it set?",
+  explain: "Changing one constant starts Season 2 for everyone, lazily, on their next XP gain. That is why the id is the first line of the brief: forget it and Season 2 is Season 1 with new art."
+}} />
+
+</Step>
+
+<Step id="plan-the-calendar" title="Draft the calendar and let the checker argue">
+
+A first draft always has a collision. The point is to find it in a terminal, not in a dashboard two weeks later. `SeasonPlan.problems` takes the beats and, as an optional second argument, the experiment rows. With both it reports four kinds of problem: two enabled beats that overlap, an enabled beat inside an experiment window (ends that only touch are fine), an experiment shorter than 14 days or longer than 60, and a season whose enabled beats span less than 14 days. A row's `season` field says which season it belongs to (a row without one is Season 1's, `s01`), and every season is measured on its own.
+
+<Source at="m17-live-season" file="game/src/shared/SeasonPlan.luau" start="function SeasonPlan.crossProblems" end="if beat.enabled and beat.startsAt < endsAt and startsAt < beat.endsAt then" />
+
+The 14 and 60 are Roblox's rule, not Beacon Yard's: in-game experiments run for between 14 and 60 days<Cite id="rbx-experiments" />. A beat inside the window is Beacon Yard's rule, from the calendar lesson: a coin rush changes who reaches the FTUE goal and how fast, so the lift you measure would describe a rush week.
+
+Here is a real first draft. It keeps Season 1's rows and adds two Season 2 weekends to `season.json`:
+
+```json
+[
+  { "id": "s2-rush-1", "season": "s02", "label": "Scrap Rush weekend", "kind": "scrap_rush", "starts": "2027-02-26T18:00Z", "ends": "2027-02-28T18:00Z", "multiplier": 2, "enabled": true },
+  { "id": "s2-rush-2", "season": "s02", "label": "Scrap Rush weekend", "kind": "scrap_rush", "starts": "2027-03-12T18:00Z", "ends": "2027-03-14T18:00Z", "multiplier": 2, "enabled": true }
+]
+```
+
+It also adds one row to `experiments.json`, after Season 1's row, to run the `ftue_beam_hint` test again on Season 2's new players:
+
+```json
+[
+  { "id": "ftue-beam-hint-2", "flag": "ftue_beam_hint", "starts": "2027-03-01T00:00Z", "ends": "2027-03-11T00:00Z" }
+]
+```
+
+`lune run scripts/check-data` rejects it with one line: `experiments[2]: ftue-beam-hint-2 runs 10 days, but an experiment needs at least 14`. So you push the end date to March 15 and run it again.
+
+<Ask id="calendar-second-run" kind="predict" skills={["pro-capstone", "liveops-calendar"]} data={{
+  prompt: "Predict first. The experiment now runs from 2027-03-01T00:00Z to 2027-03-15T00:00Z (14 days). Nothing else changed. What does lune run scripts/check-data print?",
+  code: "s2-rush-1          2027-02-26T18:00Z to 2027-02-28T18:00Z\ns2-rush-2          2027-03-12T18:00Z to 2027-03-14T18:00Z\nftue-beam-hint-2   2027-03-01T00:00Z to 2027-03-15T00:00Z",
+  options: [
+    "check-data: experiment ftue-beam-hint-2 overlaps beat s2-rush-2",
+    "check-data: 11 content files are valid",
+    "check-data: experiment ftue-beam-hint-2 overlaps beat s2-rush-1",
+    "check-data: season s02: its beats span 16 days, but a season needs at least 14"
+  ],
+  answer: 0,
+  why: [
+    "Stretching the window to 14 days pulled the March 12 to 14 rush inside it. The fix is to move the rush, not to shorten the experiment again.",
+    "The length problem is gone, but the longer window now contains an enabled beat, so the data is not valid yet.",
+    "s2-rush-1 ends on February 28 and the experiment starts on March 1, so they do not overlap at all.",
+    "Each season is measured on its own, and Season 2's two weekends run from February 26 to March 14: 16 days, which is enough. The rule only fires under 14."
+  ],
+  hint: "Fixing one rule can break another. Which beat sits between March 1 and March 15?",
+  explain: "Moving s2-rush-2 to March 19 to 21 makes check-data print '11 content files are valid'. A clean experiment needs two quiet weeks, so plan the window first and put the beats around it."
+}} />
+
+<Diagram id="season-two-calendar" title="Season 2 with a clean experiment window" desc="Four boxes in a row from left to right: a Scrap Rush weekend from February 26, a 14-day FTUE experiment with no beats from March 1, a Scrap Rush weekend from March 19, and a finale rush." width={480} height={120} caption="Plan the two quiet weeks first, then fit the beats around them.">
+<Node id="r1" x={6} y={30} w={100} h={60} side="data" label="Rush" sub="Feb 26 to 28" />
+<Node id="exp" x={128} y={30} w={140} h={60} side="client" label="FTUE test" sub="Mar 1 to 15, quiet" />
+<Node id="r2" x={290} y={30} w={86} h={60} side="data" label="Rush" sub="Mar 19 to 21" />
+<Node id="fin" x={394} y={30} w={80} h={60} side="data" label="Finale" sub="your call" />
+<Edge from="r1" to="exp" side="shared" />
+<Edge from="exp" to="r2" side="shared" />
+<Edge from="r2" to="fin" side="shared" />
+</Diagram>
+
+Keep Season 1's rows in the file: they have no `season` field, so they stay `s01`, and a unit spec and two Studio playtests read `rush-1`. Because each season is measured on its own, Season 1's three months cannot hide a Season 2 that is too short. A single Season 2 weekend fails with `season s02: its beats span 2 days, but a season needs at least 14`.
+
+<Analogy id="season-production-run" stage="use" />
+
+The checker is the pass inspection before service: it does not cook anything, it just refuses to let a plate out with the wrong garnish. The plan is the prep list, and every collision you fix here is one you never debug live.
+
+<Ask id="season-kill-switch" kind="mcq" skills={["pro-capstone", "incidents"]} data={{
+  prompt: "A Season 2 rush is paying far too much. The person on call, used to Season 1, publishes season_s01_enabled = false. What happens to the Season 2 rush?",
+  options: [
+    "It keeps paying: each beat follows the switch of its own season, so only season_s02_enabled stops it",
+    "It stops, because season_s01_enabled stops every beat in season.json",
+    "It stops, because the newest season always follows the first season's switch",
+    "The game errors, because the switch and the beat name different seasons"
+  ],
+  answer: 0,
+  why: [
+    "SeasonService.evaluate skips a beat only when FlagService.seasonEnabled(beat.season) is false, and an s02 row asks season_s02_enabled.",
+    "That was true before seasons had their own switches. Now Season 1's switch only reaches rows with no season field or s01.",
+    "Nothing ties the seasons together. Each switch is read for its own rows.",
+    "Both switches are declared in LiveFlags. A season whose switch is off is simply skipped."
+  ],
+  hint: "Which argument does SeasonService pass to FlagService.seasonEnabled when it checks a beat?",
+  explain: "Write the switch's exact name, season_s02_enabled, in the season doc and the runbook. Under pressure people reach for the name they used last time."
+}} />
+
+</Step>
+
+<Step id="build-season-two" title="Build Season 2 on a branch">
+
+Now write your own season. Start a branch from the tag in your game checkout: `git switch --create season-2 m17-live-season`. Each step ends with something you can check.
+
+<BuildAlong from="m17-live-season" files={["src/shared/data/season.json", "src/shared/data/experiments.json", "src/shared/data/seasonTrack.json", "src/shared/Config.luau"]}>
+
+<Do expect="lune run scripts/check-data prints 'check-data: 11 content files are valid'. Deleting all but one of your Season 2 beats (leaving a span under 14 days) makes it print 'season s02: its beats span ... days, but a season needs at least 14'.">
+
+Append your Season 2 beats to `src/shared/data/season.json`, after Season 1's last row. Give every row `"season": "s02"`, use `scrap_rush` and `repair_week` kinds and UTC text dates like `"2027-02-26T18:00Z"`. Use ids starting with `s2-` for your scheduled beats (such as `s2-rush-1`), and keep the plain id `launch` for one quiet opening beat (`kind: "scrap_rush"`, `"multiplier": 1`, in the days just before your first rush, such as `2027-02-22T18:00Z` to `2027-02-26T18:00Z`) so Part 2's war-game can fall back to it (`season_beat = launch`) when a rush needs calming, matching the game's reference strategy. Leave two clear weeks for the experiment, and no two beats on the same days. Then break it on purpose: move one beat into the window, run `lune run scripts/check-data`, read the line it prints, and move the beat back. Part 2's war-game plays these rows: its day 1 is the day your first beat starts, and it runs your first 14 days.
+
+</Do>
+
+<Do expect="check-data still reports the content files as valid. Changing the end date to 13 days after the start makes it print 'runs 13 days, but an experiment needs at least 14'.">
+
+Add one row to `src/shared/data/experiments.json` for your FTUE experiment: `{ "id", "flag", "starts", "ends" }`, where `flag` is a key from `LiveFlags`. Part 2's war-game plays the row that overlaps your season, and it can only test a string flag with exactly two arms, where the default is the control. At `m17-live-season` that is `ftue_beam_hint` (`pad_then_beacon`, the default, against `beacon_only`), already wired end to end through `FlagService.ftueVariant` and `FtueClient`. If you want a new question, declare your own string flag in `LiveFlags` with a two-value `oneOf` and wire it the same way. The row only declares the window. The arms are set in Creator Hub when you create the experiment, and the game reads them per player with `ConfigService:GetConfigForPlayerAsync`<Cite id="rbx-configs" />.
+
+</Do>
+
+<Do expect="In Studio Play your season XP starts again from 0 on the first coin you pick up, and passing your first threshold shows the toast 'Season tier 1: (your label) (+(your reward))'.">
+
+Replace the five rows of `src/shared/data/seasonTrack.json` with Season 2's track: five or more tiers with strictly increasing `xp` and a `reward` each, labelled for the new season. This is your progression lever, so change the curve on purpose (for example, a cheaper first tier for new players and a longer tail for veterans) and write one sentence on why. Then set `SEASON_ID = "s02"` in `src/shared/Config.luau`. Press Play, survive a drill, and read the toast.
+
+</Do>
+
+</BuildAlong>
+
+<Pro>
+
+Write the season doc while you build: the beats with their dates, the tier curve and why, the kill switch name (season_s02_enabled), the experiment's window, its goal metric, its guardrail and the decision rule from the next step. Studios review that page before launch, and in Part 2 you will want it open.
+
+</Pro>
+
+<Analogy id="season-production-run" stage="break" />
+
+The kitchen picture stops working here. A kitchen closes every night and starts clean. A live game never closes: Season 1 veterans and brand-new players share the same servers, two place versions can run at once, and today's new players are still inside an experiment that started a week ago. That is why the plan lives in data a checker can read, not in anyone's head.
+
+<Ask id="experiment-lever-choice" kind="mcq" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Part 2's war-game plays the experiments.json row that overlaps your Season 2, and it can test a string flag with exactly two arms. Which row do you plan for your two quiet weeks?",
+  options: [
+    "ftue_beam_hint, pad_then_beacon (the default, so the control) against beacon_only, with a written goal metric and a Day 1 guardrail",
+    "ftue_hint_delay at 10 seconds against 5, with a written goal metric and a Day 1 guardrail",
+    "ftue_beam_hint and ftue_hint_delay changed together in one variant, so the effect is bigger and easier to detect",
+    "A new string flag with four arms in the same 14 days"
+  ],
+  answer: 0,
+  why: [
+    "One key, one change, a goal and a guardrail gives an answer you can act on, the window is sized for two arms, and the war-game can play it.",
+    "A fine Roblox experiment, but a number flag. Part 2 rejects it with 'the war-game can test a two-arm string flag; ftue_hint_delay is not one', which fails input_valid. Keep it for a later season.",
+    "When two things change at once and the metric moves, you cannot tell which change did it.",
+    "Four arms split the same traffic four ways, so each arm gets half the players and the smallest detectable effect grows. The war-game also refuses more than two arms."
+  ],
+  hint: "Your traffic is fixed, and Part 2 has a rule about flags. Which option breaks neither?",
+  explain: "Spend each clean window on one clear question. Bigger designs need more players than a game Beacon Yard's size gets in 14 days."
+}} />
+
+</Step>
+
+<Step id="size-the-experiment" title="How many players does a real lift need?">
+
+An experiment answers only when its 95% confidence interval stays on one side of zero. The Roblox dashboard shows the interval of each metric's percent change and calls a change significant when the interval does not cross 0%, and it shows a minimum detectable effect (MDE) before you start: the smallest change the test can reliably detect with your traffic<Cite id="rbx-experiments" />. Beacon Yard's `ExperimentRules.ci` does the same sum in percentage points, from the success counts of the two arms.
+
+<Shot id="season2-experiment-setup" src="/media/pro-capstone-1/season2-experiment-setup.webp" app="browser" hotspots="/media/pro-capstone-1/season2-experiment-setup.hotspots.json" alt="Creator Hub's experiment setup for Beacon Yard's staging copy: the Configs and variants step of an in-game experiment: the ftue_beam_hint config key, two variants pad_then_beacon and beacon_only split 50/50, and the minimum detectable effect box. The 14-day duration and the goal metric sit on the previous step.">
+Set the duration, the variants and the goal metric, then read the minimum detectable effect before you schedule anything.
+</Shot>
+
+Your FTUE finish rate is 50%, and you believe the beacon-only beam lifts it to 56%. That is a real effect. Find out how many players each arm needs before an interval around it stops crossing zero.
+
+<Run id="ci-sample-size" exercise={true}>
+
+```luau
+-- The 95% interval of B minus A, in percentage points, the way
+-- ExperimentRules.ci computes it at m17 (normal approximation).
+local function ci(rateA: number, rateB: number, perArm: number): (number, number, number)
+	local se = math.sqrt(rateA * (1 - rateA) / perArm + rateB * (1 - rateB) / perArm)
+	local diff = (rateB - rateA) * 100
+	local margin = 1.96 * se * 100
+	return diff, diff - margin, diff + margin
+end
+
+-- 50% of control players finish the FTUE, 56% of variant players: a real +6 points.
+-- Change perArm, in steps of 50, to the smallest group whose interval stays above 0.
+local perArm = 100
+
+local diff, low, high = ci(0.50, 0.56, perArm)
+print(string.format("perArm=%d diff=%+.1f [%+.1f, %+.1f] significant=%s", perArm, diff, low, high, tostring(low > 0)))
+```
+
+```luau tests
+assert(perArm % 50 == 0, "perArm must be a multiple of 50")
+local _, lowHere = ci(0.50, 0.56, perArm)
+assert(lowHere > 0, "at this size the interval still crosses 0: the test cannot tell a +6 point lift from noise")
+local _, lowSmaller = ci(0.50, 0.56, perArm - 50)
+assert(lowSmaller <= 0, "a group 50 smaller also works: find the smallest multiple of 50")
+```
+
+</Run>
+
+The answer is 550 players in each arm, 1,100 new players in two weeks, for a lift that is real and fairly large. A lift half that size needs about four times the players. Roblox says it plainly: games with fewer than 1,000 daily active users may struggle to get useful data from experiments<Cite id="rbx-experiments" />. So write down the MDE you can afford before launch, and if it is bigger than any change you could hope for, run a moderated playtest instead.
+
+<Ask id="day-three-interval" kind="mcq" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Day 3 of the experiment, 184 players per arm. The variant leads by +14.3 points, interval [+4.4, +24.2]. The interval is wholly above 0. What do you do?",
+  options: [
+    "Nothing yet: it is before the decision date and under the minimum group size you wrote down, so the rule says hold",
+    "Ship it: the interval is above 0, so the result is significant",
+    "Stop the test and restart it with the variant as the new control",
+    "Revert: a lift this big on day 3 must be a bug"
+  ],
+  answer: 0,
+  why: [
+    "The interval is only valid for the plan you made. Peeking every day and stopping on the first good one turns luck into a 'winner'; the guardrail has hardly any data yet either.",
+    "Significance on one early day is the classic false winner. Early days are small and often unusual, and the interval will usually shrink toward the true effect.",
+    "Restarting throws away three days of clean data and still answers nothing.",
+    "A big early lead is common noise at small sizes, not evidence of a bug. Check the game if you suspect one, but do not decide the test on it."
+  ],
+  hint: "What did you write down before launch: a date and a size, or 'whenever it looks good'?",
+  explain: "Hold comes first in the rule for this reason. Part 2 puts exactly this day in front of you."
+}} />
+
+</Step>
+
+<Step id="decision-rule" title="Write the decision rule before you have data">
+
+The rule Beacon Yard uses lives in `ExperimentRules.decide`, and the war-game in Part 2 grades you against it. Read it in the order it runs:
+
+<Source at="m17-live-season" file="game/src/shared/ExperimentRules.luau" start="function ExperimentRules.decide(" end="return ExperimentRules" />
+
+Four outcomes, in that order. **Hold** before the decision date or while either arm is under the minimum size. **Revert** when the guardrail's best case is still worse than -2 points, so the variant surely hurts Day 1 retention. **Ship** when the goal's worst case is still above 0. **Keep** otherwise: the variant did not clearly win, so you keep the control, which is also what Roblox's **Make decision** step offers when no variant wins<Cite id="rbx-experiments" />.
+
+<Alternatives items={[
+  { name: "Interval rule with a guardrail (Beacon Yard)", what: "Hold, revert, ship or keep from the 95% intervals of a goal metric and a guardrail, after a decision date and a minimum size.", when: "Any FTUE or economy test where a win on one metric can hide harm on another.", tradeoffs: "Needs enough players to shrink the intervals, so small games get many keeps." },
+  { name: "Point estimate with a threshold", what: "Ship when the variant is ahead by more than a fixed number of points.", when: "Never for a decision; fine for spotting what to test next.", tradeoffs: "Ships noise. At 800 players per arm and a Day 1 retention near 25%, a 3 point gap is about 1.4 standard errors, which happens by chance." },
+  { name: "Moderated playtest instead", what: "Five to eight fresh players per arm, watched and tagged by funnel step.", when: "Traffic too low for any useful MDE, or the question is why, not how much.", tradeoffs: "Finds the problem, cannot measure the size of a fix." }
+]} />
+
+<Ask id="guardrail-best-case" kind="predict" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Predict first. Day 9, past the decision date, 520 players per arm, minimum 450. What does the rule return?",
+  code: "local goal = { low = 0.4, high = 6.1 }   -- FTUE finish, points\nlocal guard = { low = -3.1, high = 0.8 }  -- Day 1 retention, points\nprint(ExperimentRules.decide(520, 450, goal, guard, false))",
+  options: ["ship", "revert", "keep", "hold"],
+  answer: 0,
+  why: [
+    "The guardrail's best case, +0.8, is not below -2, so it is not surely harmful. The goal's worst case, +0.4, is above 0. Ship.",
+    "Revert needs the whole guardrail interval below -2. A low end of -3.1 means harm is possible, not certain.",
+    "Keep applies when the goal interval reaches 0 or below; here its low end is +0.4.",
+    "Hold applies before the decision date or under the minimum size, and neither is true on day 9 with 520 per arm."
+  ],
+  hint: "Revert reads guard.high. Ship reads goal.low.",
+  explain: "Each bound answers a different question: the guardrail's best case asks 'is harm certain?', the goal's worst case asks 'is the win certain?'."
+}} />
+
+</Step>
+
+<Step id="pro-capstone-part1-challenge" title="Repo challenge: the season config and the decision rule">
+
+Now turn the brief into code the game repo grades. In your Season 2 branch, edit `challenges/work/pro_capstone.luau` and run `challenges/pro-capstone.luau` through the Course Runner. The test checks three functions with the rules from this part. Describe your own Season 2 with the same fields in your season doc: id `s02`, its length in days, the biggest beat multiplier, the tier thresholds, the experiment and the kill switch name.
+
+<Challenge id="pro-capstone-season" level={3} start="m17-live-season" test="pro-capstone" criteria={[
+  "validateSeasonConfig accepts a valid 14-day s02 season and lists every problem: an empty seasonId, durationDays outside 1 to 60 or under 14 when ftueExperiment is set, an eventMultiplier outside [1, maxMultiplier] or not finite, fewer than 5 progressionTiers or tiers that do not strictly increase, an experiment with an empty key or guardrailMetric or the same control and variant values, and an empty killSwitchKey",
+  "experimentDecision(samplePerArm, minSample, goalCi, guardCi, beforeDecisionDate?) returns hold before the decision date or below minSample, revert when guardCi.high < -2, ship when goalCi.low > 0, and keep otherwise",
+  "checkPostmortem passes a complete blameless report and fails a short timeline, an action item with no owner or due date, or a summary with blaming phrases"
+]} hints={[
+  "Write a small isFinite(n) helper: typeof(n) == \"number\" and n == n and n ~= math.huge and n ~= -math.huge.",
+  "The minimum duration depends on whether ftueExperiment is set: 14 with an experiment, 1 without.",
+  "A guardrail interval that ends exactly at -2 is not wholly below it, so it does not revert.",
+  "Run game.ServerScriptService.RunGameTests:Invoke(\"pro-capstone\", \"pro-capstone-season\") in the server command bar."
+]}>
+
+Edit `challenges/work/pro_capstone.luau` in your `m17-live-season` checkout and pass every check in `challenges/pro-capstone.luau`. Solution: `challenges/solutions/pro-capstone.md`.
+
+</Challenge>
+
+<Ask id="part1-ready-check" kind="mcq" skills={["pro-capstone"]} data={{
+  prompt: "Season 2 launches tomorrow. Which state is ready to ship?",
+  options: [
+    "check-data passes, SEASON_ID is s02, the experiment has 14 quiet days, and the season doc names the kill switch, the MDE you can afford and the decision rule",
+    "check-data passes and the experiment is set up in Creator Hub; you will decide what counts as a win once results come in",
+    "The beats and track are in, and the experiment starts with the first rush weekend so it gets more players",
+    "Everything is ready except SEASON_ID, which you will change after launch when tier rewards are confirmed"
+  ],
+  answer: 0,
+  why: [
+    "The checks have passed, the season id resets the tracks, the window is clean and every decision someone will need at 2 AM is already written down.",
+    "Deciding the win condition after seeing data is how teams talk themselves into a lucky result.",
+    "More players, but the lift would describe a rush weekend. Check-data would also reject the overlap.",
+    "Without the new id every Season 1 veteran keeps their XP and starts Season 2 at tier 4 or 5."
+  ],
+  hint: "Which option leaves nothing to decide under pressure?",
+  explain: "Part 2 is the pressure. Everything you can decide calmly, decide now."
+}} />
+
+<Recap points={[
+  "Season 2 is data on m17-live-season: s02 in Config.SEASON_ID, beats appended to season.json, a new seasonTrack.json curve and one experiments.json row.",
+  "SeasonPlan.problems(beats, experiments) and lune run scripts/check-data catch overlapping beats, a beat inside an experiment, experiments outside 14 to 60 days and any season (rows with the same season id) under 14 days. Season 2 rows carry the season field s02 and stop with season_s02_enabled.",
+  "Plan the experiment's two quiet weeks first, and size it: a real 50% to 56% lift needs about 550 players per arm before its 95% interval clears zero.",
+  "Write the rule before launch: hold before the decision date or under the minimum size, revert when the guardrail's best case is below -2 points, ship when the goal's worst case is above 0, otherwise keep.",
+  "Next: run Season 2's first 14 days in the war-game, where a lucky day 2, a hot rush and a SEV-1 test that rule under pressure."
+]} review={["season-id-reset", "calendar-second-run", "season-kill-switch", "day-three-interval", "guardrail-best-case", "part1-ready-check"]} analogies={["season-production-run"]} next="m15-running-a-hit/pro-capstone-2" />
+
+</Step>

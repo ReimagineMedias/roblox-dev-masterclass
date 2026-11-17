@@ -1,0 +1,18 @@
+{
+  "analogies": [
+    {
+      "id": "season-production-run",
+      "concept": "Running a live season",
+      "says": "Running a two-week limited menu in a busy kitchen",
+      "side": "shared",
+      "maps": [
+        { "analogy": "The menu plan and prep list", "real": "The season config: duration, clamped event multiplier, progression tiers and FTUE experiment" },
+        { "analogy": "The pass inspection before service", "real": "Staging QA, CI tests and kill-switch checks before publishing live" },
+        { "analogy": "The closing shift tally", "real": "Pre/during/post KPI comparison and the blameless season post-mortem" }
+      ],
+      "breaksWhen": "A kitchen closes every night to reset ingredients, whereas a live Roblox season runs continuously across overlapping player cohorts and multiple server versions at once",
+      "trueModel": "A live season bundles a bounded event, a measured progression change and one guarded experiment behind Experience Configs and CI checks, operated live with real telemetry and closed with a blameless review."
+    }
+  ],
+  "citations": []
+}

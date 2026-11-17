@@ -1,0 +1,322 @@
+---
+title: "Pro capstone, part 3: specialisation tracks"
+module: m15-running-a-hit
+order: 12
+kind: project
+minutes: 70
+prereqs:
+  - m15-running-a-hit/pro-capstone-2
+objectives:
+  - Pick one specialisation track that matches the role you want and check out its starting point
+  - "Track B: rescue a deliberately slow Beacon Yard until its load test, receive rate and join-leave soak fit the budgets"
+  - "Track C: write an exchange ledger that survives eight red-team attacks without duplicating or losing an item or a coin"
+  - Hold a self-built track (A or D) to a written peer-review checklist with measured evidence
+summary: "Part 3 of the pro capstone: choose a specialisation track. Two have starter branches and graded checks (a swarm that misses its budgets, an exchange that must survive a red team); two are self-built and peer-reviewed."
+milestone: m17-live-season
+---
+
+<Narration>
+
+You have shipped a season and run it under pressure. This last part is where you go deep on the one thing you want to be hired for.
+
+There are four tracks. Two of them start from a branch of Beacon Yard that is broken on purpose. In the swarm rescue, a rushed feature week has left the game playable but slow: fifty bots and forty crawlers push the server past its frame budget, players receive far too much data, and the server keeps memory for players who left long ago. You get symptoms and targets, not a list of causes, and a check that runs the game's own load test.
+
+In the exchange, players can sell items to each other across servers, and everything around the money is already built except the one part that decides whether a coin or an item is ever duplicated or lost. You write that part, and then a red team attacks it eight ways: failed requests halfway through a purchase, a second server buying the same listing, the same receipt sent twice, and more.
+
+The other two tracks, a soft launch of your own game and a boss fight with real netcode, have no starter code. You build them yourself and a peer reviews them against a written checklist.
+
+Whichever you pick, the finish line is the same: something real that runs, numbers you measured yourself, and a one-page write-up of what you traded away.
+
+</Narration>
+
+<Step id="pick-a-track" title="Pick a track and check out its starting point">
+
+Pick one track. The live-ops war room that used to be Track E is now Part 2, which every learner runs.
+
+<Diagram id="four-tracks" title="Four specialisation tracks" desc="The finished season capstone on the left leads to four tracks on the right: A soft launch (self-built), B swarm rescue (starter branch and graded check), C exchange (starter branch and graded check) and D boss combat (self-built)." width={480} height={220} caption="B and C start from a branch and end with a graded check. A and D are self-built and peer-reviewed.">
+<Node id="core" x={10} y={80} w={150} h={60} side="shared" label="Season done" sub="Parts 1 and 2" />
+<Node id="a" x={290} y={8} w={180} h={42} side="client" label="A: Soft launch" sub="self-built" />
+<Node id="b" x={290} y={60} w={180} h={42} side="server" label="B: Swarm rescue" sub="branch + check" />
+<Node id="c" x={290} y={112} w={180} h={42} side="data" label="C: Exchange" sub="branch + check" />
+<Node id="d" x={290} y={164} w={180} h={42} side="server" label="D: Boss combat" sub="self-built" />
+<Edge from="core" to="a" side="client" />
+<Edge from="core" to="b" side="server" />
+<Edge from="core" to="c" side="data" />
+<Edge from="core" to="d" side="server" />
+</Diagram>
+
+<Alternatives items={[
+  { name: "Track A: soft launch of your own game", what: "A new small game from an empty Rojo template, published to real players for at least 14 days, with one measured change and an honest iterate-or-stop call.", when: "Product engineer, solo developer or lead designer roles.", tradeoffs: "Self-built, no starter or check. Small traffic means a before-and-after change and observed playtests, not an A/B test." },
+  { name: "Track B: swarm rescue", what: "Branch track/b-swarm-rescue: Beacon Yard after a rushed week. Fix it until the load test, the receive rate and the join-leave soak fit their budgets.", when: "Systems, networking or performance engineer roles.", tradeoffs: "Pure engineering with hard numbers. You get symptoms and targets, never the causes." },
+  { name: "Track C: the exchange", what: "Branch track/c-exchange: a cross-server player exchange with the ledger left as a stub. Write list, claim and settle so eight red-team vectors find nothing.", when: "Backend, economy or live-service engineer roles.", tradeoffs: "No shortcuts: every store call can fail halfway, and a second server can act between any two of yours." },
+  { name: "Track D: boss combat", what: "A three-phase co-op boss with server-checked hits, lag compensation and readable telegraphs, tested under added latency.", when: "Gameplay, combat or game-feel engineer roles.", tradeoffs: "Self-built, no starter or check. Needs both netcode care and strong visual and audio readability." }
+]} />
+
+The two starter branches live in the game repo next to the milestone tags. From your game checkout:
+
+```bash
+git fetch origin
+git switch --create my-track-b origin/track/b-swarm-rescue
+# or, to keep your season branch untouched in its own folder:
+git worktree add ../beacon-yard-track-c origin/track/c-exchange
+```
+
+Build and sync the place from that checkout as usual. Each branch carries the Course Runner, so its check runs in Play like every other challenge.
+
+<Ask id="track-role-match" kind="match" skills={["pro-capstone", "portfolio-and-hiring"]} data={{
+  prompt: "Match each role to the track whose finished result proves it best.",
+  pairs: [
+    ["Performance and networking engineer", "Track B: a load-test table inside every budget"],
+    ["Economy and backend engineer", "Track C: a ledger that passes all eight red-team vectors"],
+    ["Gameplay and combat engineer", "Track D: a boss fight that still feels fair at 150 ms of added lag"],
+    ["Product engineer or solo developer", "Track A: a published game with 14 days of real numbers and an honest call"]
+  ],
+  hint: "Which result would that team look at on your first day?",
+  explain: "One deep, measured piece aimed at a role beats five shallow demos."
+}} />
+
+</Step>
+
+<Step id="track-b" title="Track B: rescue the swarm">
+
+`track/b-swarm-rescue` is Beacon Yard after a rushed feature week. It plays, but it no longer fits its budgets once a crowd arrives. `TRACK_B.md` on the branch lists symptoms, never causes. These are the targets the check holds you to:
+
+| What | Target | Where it is measured |
+|---|---|---|
+| Server milliseconds per frame, p95, for every system | at or under `Config.FRAME_BUDGETS_MS` | the table `RunLoadTest` prints |
+| Data each player receives per second, all systems together | under 15 KB/s | `NetMeter`, the `NetReport` attribute on the Server script |
+| Memory held after players join and leave | under 2% of scopes left after 300 joins and leaves | `PlayerScopes.count()` before and after |
+
+<Source at="m17-live-season" file="game/src/shared/Config.luau" start="FRAME_BUDGETS_MS = {" end="} :: { [string]: number }," />
+
+Read the `Frame` row the way the harness means it. `Frame` is the server's own work per frame, read from `Stats.HeartbeatTime`, and its budget is still 16.7 ms. The time between frames is printed as `FrameInterval`, marked `info`, with no budget: at the 60 Hz cap it sits near 16.7 ms even on an idle server, so it shows pacing, not work, and the check ignores it. If a Frame row ends in "(interval, not server work)", the stat could not be read and that run measured the interval instead, so rerun it before you trust the number.
+
+The symptoms you start from: `game.ServerScriptService.RunLoadTest:Invoke(50, 40, 20)` prints lines marked `OVER`. `TRACK_B.md` expects the Frame row among them; which rows go over on your machine is not measured here, so read your own table. With 40 crawlers out, `NetReport` shows the per-player rate far above target. After many joins and leaves, the server still holds data for players who are gone. On the client, the HUD script sits near the top of every frame in the Script Profiler and the MicroProfiler<Cite id="rbx-microprofiler" />. Several Studio playtests fail on the branch (`net_meter`, `drone_authority`, `crawler_sense`, `leak_scope`): read each one as a symptom, not a recipe.
+
+<Shot id="track-b-loadtest-table" src="/media/pro-capstone-3/track-b-loadtest-table.webp" app="studio" hotspots="/media/pro-capstone-3/track-b-loadtest-table.hotspots.json" alt="Roblox Studio's Output on the track/b-swarm-rescue branch after RunLoadTest with 50 bots, 40 crawlers and 20 seconds: a table of systems with p50 and p95 milliseconds against their budgets, the lines that miss marked OVER, and a FrameInterval line marked info at the bottom.">
+The starting point: the game's own load test, with the systems that miss their budget marked OVER.
+</Shot>
+
+<Ask id="track-b-gates" kind="predict" skills={["pro-capstone", "performance"]} data={{
+  prompt: "Predict first. After a week of fixes, the check's load test shows every system at or under budget (Frame p95 15.1 ms, CrawlerService 2.4 ms), the soak leaves 0.3% of scopes, and NetReport shows 18 KB/s per player. What does the check print?",
+  code: "game.ServerScriptService.RunGameTests:Invoke(\"track-b-rescue\", \"track-b-rescue\")",
+  options: [
+    "TEST PASS load_budgets, TEST FAIL receive_rate, TEST PASS soak_leaks, and no pass code",
+    "Three TEST PASS lines and a pass code, because the frame time is what players feel",
+    "TEST FAIL load_budgets, because a fast server cannot send 18 KB/s",
+    "A pass code with a warning about bandwidth"
+  ],
+  answer: 0,
+  why: [
+    "Each gate is its own check and all must pass for a pass code. 18 KB/s is over the 15 KB/s receive target, so the crawler or drone stream still sends too much per player.",
+    "A server can be fast and still flood players with data, which hurts most on phones and weak connections. The check holds both.",
+    "Server frame time and per-player data are measured separately; one does not imply the other.",
+    "The Course Runner gives a pass code only when every check passes. There is no pass with warnings."
+  ],
+  hint: "Count the gates, then compare 18 with the receive target.",
+  explain: "Senior performance work holds every budget at once. Fixing the loudest number and stopping is how the next one ships."
+}} />
+
+<Challenge id="track-b-rescue" level={3} start="track/b-swarm-rescue" test="track-b-rescue" criteria={[
+  "load_budgets: with 50 bots, 40 crawlers and 20 seconds, every system's p95 in the RunLoadTest table is at or under Config.FRAME_BUDGETS_MS",
+  "receive_rate: a player receives under 15 KB/s in total over the last 10 seconds of the load (NetMeter)",
+  "soak_leaks: after 300 joins and leaves, under 2% of PlayerScopes are left",
+  "The game still plays: the wrench hurts the drone and the crawlers, the drone still chases, and the HUD still shows coins and the round; the regular suite, check-challenges, stylua, selene and the Lune specs stay green"
+]} hints={[
+  "Measure first. Run the load test with the Script Profiler open on the server, and read the labels from docs/perf-budget.md.",
+  "Compare the branch with m17-live-season only after you have a theory for each symptom: git diff m17-live-season -- src is the answer key, not the method.",
+  "Run game.ServerScriptService.RunGameTests:Invoke(\"track-b-rescue\", \"track-b-rescue\") in Play on the server. It takes about half a minute and needs the network for the bots' R15 rig."
+]}>
+
+Check out `track/b-swarm-rescue`, find and fix what makes it miss its budgets, and pass `challenges/track-b-rescue.luau` in Play. It reads no learner file: you fix the game itself. Solution: `challenges/solutions/track-b-rescue.md`.
+
+</Challenge>
+
+<Ask id="track-b-phone" kind="mcq" skills={["pro-capstone", "performance"]} data={{
+  prompt: "The check is green. For your write-up you also want client frame rate. Where do you measure it?",
+  options: [
+    "On a real low-end phone in a live test, with the Developer Console and the MicroProfiler, and you name the device in the write-up",
+    "In Studio Play on your PC, because the server is what the check measured",
+    "In Studio's device emulator set to a phone, which runs at a phone's speed",
+    "Nowhere: if the server fits its budgets, every client does too"
+  ],
+  answer: 0,
+  why: [
+    "Client cost depends on the device's own CPU and GPU, so only the device tells you. Naming it makes the number checkable.",
+    "Studio Play runs the client on your PC's hardware, which is far faster than the phones much of your audience uses.",
+    "The emulator changes the screen and the input, but the client still runs on your PC, so its frame rate is your PC's.",
+    "The HUD symptom on this branch is a client cost the server never sees."
+  ],
+  hint: "Whose hardware runs the client?",
+  explain: "Server numbers come from the load test; client numbers come from the device. A write-up that mixes them up is the first thing a reviewer questions."
+}} />
+
+</Step>
+
+<Step id="track-c" title="Track C: build the exchange ledger">
+
+`track/c-exchange` adds a player exchange: list an item for coins, and any player on any server can buy it. `ExchangeService` already holds the DataStores, the `ExchangeList` and `ExchangeBuy` remotes, the stash, the coins and the MessagingService nudge. The seller is paid through a mailbox key that `DataService` applies once per listing id when their profile loads. What is missing is the ledger, `ExchangeLedger.new(store, mailbox, opts?)` with three methods:
+
+- `ledger:list(sellerId, item, qty, price)` returns `ok, listingId` (the items are already out of the seller's inventory).
+- `ledger:claim(listingId, buyerId, purchaseId, offer?)` gives the listing to one buyer, and refuses if the listing differs from the `offer` the buyer saw.
+- `ledger:settle(listingId)` credits the seller once.
+
+Nothing throws: a failure is `false` and a short reason, and `"unavailable"` means only "the store could not be reached, try again". Two gates sit in front of every trade. The `exchange` kill switch (`exchange_enabled` in `LiveFlags`, checked in `RemoteGuard`) stops it like any other feature. And `ExchangeService` passes the ledger a `canTrade` that needs both Device Trust, `DeviceTrustService.allows(player, "trading")`<Cite id="rbx-device-trust" />, and the `PolicyService` answer `IsPaidItemTradingAllowed`<Cite id="rbx-policyservice" />.
+
+The contract is the header of the file you edit, `challenges/work/exchange_ledger.luau` (the same file ships in every tag, so you can read it before you switch branches):
+
+<Source at="m17-live-season" file="game/challenges/work/exchange_ledger.luau" start="--   store     a DataStore-like object" end="-- and tries again, so use it for nothing else." />
+
+Three things make it hard. `UpdateAsync` may run your transform more than once, so it must give the same answer twice and change nothing outside itself<Cite id="rbx-data-stores" />. A call can throw before or after its write committed. And the buyer, the seller and the listing are usually on three different servers. The red team runs each of eight vectors at every store call your ledger makes:
+
+| Vector | The attack |
+|---|---|
+| `disconnect_mid_commit` | A store call fails before or after its write, at every step |
+| `cross_server_steal` | A second server buys the same listing between any two of your calls |
+| `double_confirm` | The same claim and settle arrive again and again, from both servers |
+| `bad_numbers` | Negative, zero, NaN, infinite, fractional or non-number quantity, price, seller or item |
+| `offer_swap` | The price is edited between the buyer's view and the claim |
+| `receipt_replay` | One purchase id is used for a second listing, and by a second buyer |
+| `overflow` | A quantity or price past `MAX_QTY` or `MAX_PRICE` (the limits themselves are valid) |
+| `restricted_region` | A seller or buyer for whom `canTrade` says no |
+
+Run it with Lune, no Studio needed: `lune run scripts/lune/run-challenge track-c-redteam exchange_ledger`. On the stub every vector fails with the same first complaint, `a valid listing was refused`.
+
+<Ask id="mailbox-credit" kind="predict" skills={["pro-capstone", "datastores"]} data={{
+  prompt: "Predict first. settle writes the seller's credit with this transform. The red team makes UpdateAsync run it twice, then throws after the write so settle retries once. The listing is worth 250 coins. What does the seller's mailbox hold?",
+  code: "mailbox:UpdateAsync(tostring(sellerId), function(mail)\n\tmail = mail or {}\n\tmail[listingId] = (mail[listingId] or 0) + 250\n\treturn mail\nend)",
+  options: [
+    "{ [listingId] = 750 }: each run adds 250, and the retry adds again, so disconnect_mid_commit and double_confirm fail",
+    "{ [listingId] = 250 }: UpdateAsync keeps only the last run",
+    "{ [listingId] = 500 }: the retry is ignored because the write already committed",
+    "Nothing: the transform errors because mail is nil"
+  ],
+  answer: 0,
+  why: [
+    "A transform that adds is not safe to repeat. Write the amount owed for that listing id instead (mail[listingId] = 250), so every repeat lands on the same answer.",
+    "Each run of the transform starts from the latest stored value, so a run that added becomes the input of the next.",
+    "The retry cannot know the write committed. That is exactly why every write must be safe to repeat.",
+    "mail = mail or {} handles a missing value; the bug is the addition."
+  ],
+  hint: "What does the transform do when it runs a second time on its own output?",
+  explain: "Key every record by something the caller already owns (listing id, purchase id, UserId) and set values instead of adding to them. Then a retry is always safe."
+}} />
+
+<Challenge id="track-c-redteam" level={3} start="track/c-exchange" test="track-c-redteam" criteria={[
+  "ExchangeLedger.new(store, mailbox, opts?) returns a ledger with list, claim and settle that never throw and use \"unavailable\" only when the store cannot be reached",
+  "All eight vectors pass: disconnect_mid_commit, cross_server_steal, double_confirm, bad_numbers, offer_swap, receipt_replay, overflow and restricted_region, with no item or coin duplicated or lost and every accepted listing still sellable",
+  "The finished file is pasted into src/shared/ExchangeLedger.luau on the branch, and ExchangeService starts (no '[Exchange] ExchangeLedger is still the stub' line)"
+]} hints={[
+  "Money moves in three writes, each safe to repeat: the listing goes open to claimed, the credit goes into the mailbox keyed by listing id, the listing goes claimed to settled.",
+  "list is the one call a caller cannot repeat safely, so it must retry its own store calls.",
+  "Run lune run scripts/lune/run-challenge track-c-redteam exchange_ledger after every change; in Studio, game.ServerScriptService.RunGameTests:Invoke(\"track-c-redteam\", \"track-c-redteam\") gives the pass code."
+]}>
+
+Check out `track/c-exchange`, write `challenges/work/exchange_ledger.luau` until the red team prints `ok` for every vector, then paste it into `src/shared/ExchangeLedger.luau`. `TRACK_C.md` on the branch has a two-player Studio test against real DataStores, which needs a published place with API access. Solution: `challenges/solutions/track-c-redteam.md`.
+
+</Challenge>
+
+<Ask id="claim-race" kind="mcq" skills={["pro-capstone", "datastores"]} data={{
+  prompt: "Two servers try to buy listing 12 at the same moment. Which claim is safe?",
+  options: [
+    "One UpdateAsync on the listing key whose transform reads the latest value and turns open into claimed with the buyer and purchase id, or answers taken if it is already claimed",
+    "GetAsync the listing, check it is open, then SetAsync it as claimed",
+    "Record the claim in a MemoryStore sorted map, which is faster",
+    "Let both claims through and refund the slower buyer later"
+  ],
+  answer: 0,
+  why: [
+    "The read and the write happen inside one UpdateAsync on the latest value, so only one server can turn open into claimed. The other sees claimed and answers taken.",
+    "Both servers can read open before either writes, so both think they won: the classic duplicate.",
+    "A MemoryStore is good for browsing listings, but its entries expire and it is not the durable record of who owns what.",
+    "A refund path is a second economy bug waiting to happen, and the item has already been promised twice."
+  ],
+  hint: "Where must the check and the change happen so nobody can slip in between?",
+  explain: "Compare and change in one atomic step on the key everyone shares, and key it by something both servers agree on."
+}} />
+
+</Step>
+
+<Step id="self-built-tracks" title="Tracks A and D: self-built and peer-reviewed">
+
+Tracks A and D have no starter and no automatic check. A boolean checker would only grade what you claim, so they are graded the way studios grade this work: a peer reviews your evidence against a written checklist and signs it off. Swap reviews with another learner, or ask someone who has finished the course.
+
+**Track A, soft launch.** A small new game from an empty Rojo template, in a different genre from Beacon Yard, with strict Luau, a saved profile, CI, phone and PC controls, a 5-step FTUE funnel and one fair monetization touchpoint. Publish it and collect at least 14 days of real data. With tens or hundreds of players an A/B test cannot see anything, so make one change halfway (a before-and-after comparison) and watch five fresh players play each version. Report the Home click rate only if the Home Recommendations view shows impressions for your game<Cite id="rbx-discovery" />.
+
+**Track D, boss combat.** A three-phase co-op boss with swept melee hits checked on the server, lag compensation with a clamped rewind, a predicted dash with server checks, telegraphed windup, active and recovery windows, camera shake and hit stop that respect reduced motion, and touch, gamepad and keyboard parity. Test it with 150 ms of added latency, using Studio's network simulator or `NetworkSettings.IncomingReplicationLag`<Cite id="rbx-network-sim" />, and record a 4-player session.
+
+| The reviewer checks | Track A | Track D |
+|---|---|---|
+| It runs | a public game link | a place file or link with a 3-minute recording |
+| Measured, not claimed | 14+ days of retention, playtime and funnel numbers with screenshots | hit registration at 0 and 150 ms, with the misses counted |
+| A change and its effect | one before-and-after change, plus notes from 5 observed players per version | one tuning change (telegraph length or rewind clamp) and how players did before and after |
+| Code a reviewer can read | strict Luau, CI green, no secrets in the repo | the same |
+| One page of trade-offs | what you would cut, and an honest iterate-or-stop call | what you gave up for fairness at high ping |
+
+<Analogy id="portfolio-case-file" stage="use" />
+
+The checklist is the case file a hiring lead opens: not the story of what you built, but the evidence that it works and the numbers that prove it.
+
+<Ask id="track-a-experiment" kind="mcq" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Your Track A game has about 60 daily players. A friend says to run a Roblox experiment on the tutorial. What do you tell them?",
+  options: [
+    "Not at this size: an experiment runs 14 to 60 days and needs far more players to detect a real change, so ship one change, compare before and after, and watch fresh players play it",
+    "Yes, but stop it after 7 days to save time",
+    "Yes, with four arms so you learn more at once",
+    "Yes, and call the winner from the point estimate since the interval will be wide anyway"
+  ],
+  answer: 0,
+  why: [
+    "You sized this in Part 1: a 6 point lift needed 550 players per arm. Roblox warns that games under 1,000 daily users may struggle to get useful experiment data. A before-and-after plus observation is honest at 60 players.",
+    "Roblox experiments run at least 14 days, and stopping early on a small sample is the day 2 trap from Part 2.",
+    "More arms split 60 players further and make each arm's interval wider.",
+    "Calling from a point estimate inside a wide interval is shipping noise."
+  ],
+  hint: "Remember the sample size you found in Part 1.",
+  explain: "Pick the method your traffic can support, and say which one you used and why in the write-up."
+}} />
+
+</Step>
+
+<Step id="graduation" title="The finish line">
+
+<Analogy id="portfolio-case-file" stage="break" />
+
+A case file sits in a drawer until someone opens it. Your portfolio is read in about a minute by someone deciding whether to read more, so put the result first: the passing check or the live link, then the numbers, then the one page.
+
+<Pro>
+
+You started Beacon Yard on an empty baseplate. You have since built its server authority, saved data, CI and deploys, its budgets, its economy and its first FTUE, then planned a season, run it through a SEV-1 and specialised. Put three things at the top of your portfolio: the Season 2 post-mortem from Part 2 with its seed and grade, your track's result (the passing check, or the reviewed checklist) and one link that runs.
+
+</Pro>
+
+<Analogy id="portfolio-case-file" stage="retire" />
+
+<Ask id="course-final-check" kind="mcq" skills={["pro-capstone", "portfolio-and-hiring"]} data={{
+  prompt: "Which portfolio entry for your track would a hiring lead trust most?",
+  options: [
+    "A link that runs, the passing check or signed review, the measured numbers before and after, and one page on what you traded away",
+    "A long write-up of everything you learned, with screenshots of the code",
+    "A video of the game with music and no numbers",
+    "The list of libraries and tools you installed"
+  ],
+  answer: 0,
+  why: [
+    "Each piece can be checked in minutes: it runs, a check or a peer agrees, the numbers are measured, and the trade-offs show judgement.",
+    "Length is not evidence. A reviewer wants the result first and the story second.",
+    "A video shows it runs once on your machine, not that it fits budgets or survives an attack.",
+    "Tools show setup, not judgement."
+  ],
+  hint: "What can a busy reviewer verify fastest?",
+  explain: "Ship something real, measure it honestly, and let the check, the numbers and the one page speak for you."
+}} />
+
+<Recap points={[
+  "Pick one track for the role you want: A soft launch and D boss combat are self-built and peer-reviewed; B and C start from track branches and end in graded checks.",
+  "Check out a track with git switch --create my-track-b origin/track/b-swarm-rescue (or a worktree), then build and sync as usual.",
+  "Track B passes when RunLoadTest's p95 for every system is within Config.FRAME_BUDGETS_MS, a player receives under 15 KB/s, and a 300 join-and-leave soak leaves under 2% of scopes.",
+  "Track C passes when ExchangeLedger survives all eight red-team vectors: claim with one UpdateAsync on the latest value, credit by listing id instead of adding, and make every step safe to repeat behind the exchange_enabled switch and the Device Trust and policy gate.",
+  "Lead your portfolio with the Season 2 post-mortem, your track's result and one link that runs."
+]} review={["track-role-match", "track-b-gates", "track-b-phone", "mailbox-credit", "claim-race", "track-a-experiment", "course-final-check"]} analogies={["portfolio-case-file"]} />
+
+</Step>

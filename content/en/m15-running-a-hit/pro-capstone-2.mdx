@@ -1,0 +1,481 @@
+---
+title: "Pro capstone, part 2: the 14-day live-season war-game"
+module: m15-running-a-hit
+order: 11
+kind: project
+minutes: 55
+prereqs:
+  - m15-running-a-hit/pro-capstone-1
+objectives:
+  - Run Season 2's first 14 days in Beacon Yard's seeded war-game, one action file and one dashboard per day
+  - Hold an FTUE experiment through a lucky early spike and make the call ExperimentRules gives on the decision date
+  - Contain a SEV-1 bad price within 2 hours and recover in a safe order with a kick or a profile patch
+  - Judge an ad test on what its players spend after the 70% creator share, and write a post-mortem whose timeline comes from the event log
+summary: "Part 2 of the pro capstone: run Season 2 through a seeded 14-day war-game built from Beacon Yard's own live-ops modules, where your seed decides the bad price, the experiment's truth and the ad payback, then debrief from the log."
+milestone: m17-live-season
+---
+
+<Narration>
+
+This is the war room. Your Season 2 from Part 1 is live, and for the next fourteen days the yard is yours to run. Every morning you get a dashboard: players, retention, the experiment, coins in and out, server health, and a log of anything that went wrong overnight.
+
+Four things can happen. On day two the experiment's new arm has a brilliant day and looks like a winner. When your season's first rush begins, coins can start to pile up faster than players spend them. On day nine a new version ships with a coin price that pays players to buy, and you get paged. On day eleven a small ad campaign starts and asks whether it deserves more money.
+
+What is right depends on your seed, which comes from your own player id. It decides which item has the bad price, whether the experiment really helps, does nothing or quietly hurts retention, and whether the ads pay for themselves after Roblox's share. Copying a friend's answers will not work, because their yard is not yours.
+
+You play it the way a live team works: read a day, write what you do, run it again. Then the game grades you on outcomes, not on effort. Did the incident stop within two hours? Are coins healthy two weeks later and a week after that? Did you call the experiment only when the data allowed it? And your post-mortem cannot be written from memory, because its timeline has to come from the log.
+
+</Narration>
+
+<Step id="war-room-brief" title="The brief: you are on call for Season 2">
+
+The war-game is plain Luau inside the game: `src/shared/SeasonWarGame.luau` at `m17-live-season`. It runs your Season 2 for 14 days you act on, then a 7-day tail (days 15 to 21) where you only watch. It is built from the modules you already wrote: `EconomySim` for the coins, `LiveOpsCalendar` and `LiveFlags` for beats and clamps, `FtueMachine` for the goal step, `LaunchMetrics` for health and alerts, `IncidentOps` for triage and the recovery plan, and `ExperimentRules` for the call. No clock and no `math.random`: the same seed and the same actions always give the same 21 days.
+
+These are the rules of the room, straight from the module:
+
+<Source at="m17-live-season" file="game/src/shared/SeasonWarGame.luau" start="SeasonWarGame.ACTION_DAYS = 14" end="SeasonWarGame.RESPONSE_HOURS = 1" />
+
+| Rule | Value |
+|---|---|
+| Days you act on, then days you watch | 1 to 14, then 15 to 21 |
+| When your actions land | at the end of the day you list them under; on a SEV-1 day, 1 hour after the page |
+| Experiment decision date and minimum group | day 7, 450 players per arm |
+| Containing a SEV-1 | its kill switch off within 2 hours of the page |
+| Economy alert | above 1.8 coins earned per coin spent |
+| Ad payback | what the campaign's players spend, times 0.7 (the creator share), against what it costs |
+| The season's players must return | season cohort D7 at or above the 16% baseline |
+
+Set aside about two hours: a day takes a few minutes to read and answer, and most first full runs fail at least one check.
+
+The season it plays is the one you built in Part 1: the rows of your `season.json` with `"season": "s02"`. Day 1 is the day your first beat starts, and anything after day 14 is cut. The Shield price comes from your `items.json`. Before day 1, `SeasonPlan` checks your rows with your `experiments.json`, exactly as `check-data` does, and a season it refuses is not played. With no `s02` rows at all, the game plays a stock draft instead: a quiet launch week (days 1 to 4), then a Scrap Rush that pays x3 for six days. The FTUE test is the `experiments.json` row whose window overlaps your season, running from day 1; the stock draft tests `ftue_beam_hint`. The war-game can only test a string flag with exactly two arms, so any other flag fails `input_valid` with `the war-game can test a two-arm string flag; <flag> is not one`. The first line the check prints tells you which season it played:
+
+```text
+WARGAME season: s02 (2 beats, days 1 to 14)
+WARGAME season: stock draft (no s02 rows in season.json)
+WARGAME season s02 is not valid: experiment ftue-beam-hint-2 overlaps beat s2-rush-2
+```
+
+The third line fails a check called `season_valid`, and the game stops there: fix the rows, then play.
+
+<Diagram id="wargame-timeline" title="The war-game's 21 days" desc="Six boxes in a row: day 2 lucky spike, the first rush day of your season (day 5 in the stock draft), day 9 SEV-1 bad price, day 11 ad test, day 14 last day to act, days 15 to 21 the tail you only watch." width={480} height={110} caption="The spike, the page and the ads come on fixed days. The economy incident starts with your first rush. What is right on each of them depends on your seed.">
+<Node id="d2" x={4} y={24} w={72} h={60} side="client" label="Day 2" sub="spike" />
+<Node id="d5" x={83} y={24} w={72} h={60} side="data" label="Rush" sub="first day" />
+<Node id="d9" x={162} y={24} w={72} h={60} side="server" label="Day 9" sub="SEV-1" />
+<Node id="d11" x={241} y={24} w={72} h={60} side="data" label="Day 11" sub="ad test" />
+<Node id="d14" x={320} y={24} w={72} h={60} side="shared" label="Day 14" sub="last act" />
+<Node id="d21" x={399} y={24} w={77} h={60} side="shared" label="15 to 21" sub="watch" />
+</Diagram>
+
+The seed decides three things, never the days or the shapes. **Which coin item ships with the bad price** on day 9: the Shield, Speed or the Repair, so which SKU you scope and how many players it hit. **What the FTUE arm really does**: wins, does nothing, or lifts the goal while cutting Day 1 retention. **Whether the day 11 ads pay back** after the creator share.
+
+<Ask id="sev1-timing" kind="mcq" skills={["pro-capstone", "incidents"]} data={{
+  prompt: "Day 9's page arrives at 14:00. You write { kind = \"kill\", feature = \"shop\" } under day 10 instead of day 9, because you wanted to see day 10 first. Does sev1_contained pass?",
+  options: [
+    "No: day 10's actions land at the end of day 10, 34 hours after the page, and the limit is 2",
+    "Yes: the kill switch is the right one, and the day does not matter",
+    "Yes: actions always land 1 hour after the most recent page",
+    "No, because the kill switch for a Speed price is upgrades, not shop"
+  ],
+  answer: 0,
+  why: [
+    "Only the SEV-1 day's own actions land 1 hour after its page. Anything listed under a later day lands at that day's end, and the bad price keeps selling in between.",
+    "Containment is graded on time. The right switch late still lets the item mint coins for a day and a half.",
+    "The 1-hour rule is for the day of the page: you are paged, so you act at once. Day 10 is a quiet reading day.",
+    "Shield, Speed and Repair are all bought through ShopBuy, so shop_enabled is the switch for every one of them."
+  ],
+  hint: "Read the 'When your actions land' row of the rules table.",
+  explain: "A page means act now, on the page's day. Waiting to read the next dashboard is exactly how a SEV-1 runs overnight."
+}} />
+
+</Step>
+
+<Step id="open-the-room" title="Open the room: the first dashboards and your own season">
+
+You answer in one Luau file, `challenges/work/season_actions.luau`, which returns a table from day number to the list of actions you take that day. The file's header lists every action: `config`, `kill`, `reopen`, `rollback`, `scope`, `restart`, `kick`, `repair`, `ads`, `experiment` and `postmortem`. Anything else is reported as an error, not a crash.
+
+Before you set up Studio, open the room right here. The cells below run the real war-game from `m17-live-season` in your browser (the game's bundle, `game/dist/season-wargame.luau`, is loaded for you as `SeasonWarGame`). They play on the challenge's own seed, so their numbers are not yours. The first two play the stock draft; the third plays rows you paste in.
+
+<Ask id="read-the-guardrail" kind="predict" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Predict first. On day 1 nobody has had a day to come back yet. What will the guardrail line (Day 1 retention, B minus A) show?",
+  code: "guardrail D1, B minus A ??? | ExperimentRules: ???",
+  options: [
+    "+0.0 pts [-100.0, +100.0] and hold: no data, so the widest possible interval",
+    "+0.0 pts [+0.0, +0.0] and keep: both arms are exactly equal",
+    "n/a and no verdict, because the line is hidden until day 2",
+    "A small random difference with a narrow interval, because the arms are already split"
+  ],
+  answer: 0,
+  why: [
+    "Day 1 retention of a cohort is known one day after it joins. With no data, ExperimentRules.ci returns a diff of 0 and an interval of -100 to +100, and the rule says hold.",
+    "A point estimate of 0 with no players behind it is not 'no effect', it is 'no information', and the decision date is day 7 anyway.",
+    "The line always prints. Only the retention line says n/a, which means not measured.",
+    "The goal line can move on day 1 because players reach FirstPurchase the same day. The guardrail needs a day of returns."
+  ],
+  hint: "How many days after joining is Day 1 retention known?",
+  explain: "Always read the interval before the number. A wide interval around 0 is the dashboard saying 'ask me later'. Run the cell below to check."
+}} />
+
+<Run id="wargame-preview" prelude="game/dist/season-wargame.luau" at="m17-live-season">
+
+```luau
+-- SeasonWarGame is loaded for you. preview(actions, seed?, lastDay?, season?)
+-- plays the stock draft (or the season rows you pass) and returns the
+-- dashboards for days 1 to lastDay (3 by default).
+local actions = {}
+local board = SeasonWarGame.preview(actions)
+print(board)
+```
+
+```luau tests
+assert(string.find(board, "== Day 3 ==", 1, true), "the preview should show days 1 to 3")
+```
+
+</Run>
+
+Read day 1 top to bottom. The FTUE line names the flag under test, here `ftue_beam_hint`: **A** is its control arm (`pad_then_beacon`, the default), **B** the test arm (`beacon_only`). The goal is the share of new players who reach `FirstPurchase`, the FTUE's last step, with the 95% interval of B minus A in brackets. The guardrail is Day 1 retention, so it needs a day of returns before it means anything. The coins block has one row per player type from `economy.json` with its band verdict, and the health line is what `LaunchMetrics` would page you on. Day 2 already holds the first trap.
+
+<Analogy id="season-production-run" stage="use" />
+
+Service has started. The prep list from Part 1 is pinned to the wall, and now the tickets are printing faster than anyone can read them. The dashboard is the pass: one glance per day, and you only touch what it tells you to touch.
+
+Your actions for a quiet day land at 24:00 and show in that day's log. The cell below ships the experiment on day 1. Run it, read day 1's log line and day 2's verdict, then change the one action so the experiment stays open and the log says it is still reading.
+
+<Run id="wargame-day-one" prelude="game/dist/season-wargame.luau" at="m17-live-season" exercise={true}>
+
+```luau
+local actions = {
+	[1] = {
+		{ kind = "experiment", decision = "ship" },
+	},
+}
+local board = SeasonWarGame.preview(actions, nil, 2)
+print(board)
+```
+
+```luau tests
+assert(string.find(board, "experiment: extended, keep reading", 1, true), "day 1's log should say the experiment keeps reading")
+assert(not string.find(board, "closed (", 1, true), "the experiment must still be open on day 2")
+```
+
+</Run>
+
+Now put your own Season 2 in the room. `preview` takes season rows as its fourth argument: the same fields as your `season.json` rows, written as a Luau table. The cell below starts with a first draft that has only one weekend.
+
+<Ask id="one-weekend-preview" kind="predict" skills={["pro-capstone", "liveops-calendar"]} data={{
+  prompt: "Predict first. The rows below hold one Season 2 weekend, February 26 to 28. What does SeasonWarGame.preview(actions, nil, 3, rows) return?",
+  code: "local rows = {\n\t{ id = \"s2-rush-1\", season = \"s02\", label = \"Scrap Rush weekend\", kind = \"scrap_rush\",\n\t  starts = \"2027-02-26T18:00Z\", ends = \"2027-02-28T18:00Z\", multiplier = 2, enabled = true },\n}",
+  options: [
+    "The SeasonPlan problem instead of a game: season s02: its beats span 2 days, but a season needs at least 14",
+    "Three dashboards, with the weekend on days 1 to 3",
+    "Three dashboards of the stock draft, because one row is not a season",
+    "An error: preview only takes the id s02"
+  ],
+  answer: 0,
+  why: [
+    "preview runs the rows through SeasonPlan first, the same check as check-data, and returns its problems instead of playing a season it refuses.",
+    "The war-game never plays a season SeasonPlan refuses, so a 2-day season gets no dashboards.",
+    "Rows always mean your season. The stock draft only plays when you pass no season or the id s01.",
+    "It takes rows or the id s01. Passing \"s02\" returns 'season s02 is not in the stock draft (s01): pass its season.json rows instead of the id'."
+  ],
+  hint: "What did check-data say about a single weekend in Part 1?",
+  explain: "The browser check is the same as the real one, with one gap: the cell cannot see your experiments.json, so the experiment overlap and its flag are checked only in Lune and Studio."
+}} />
+
+<Run id="wargame-my-season" prelude="game/dist/season-wargame.luau" at="m17-live-season" exercise={true}>
+
+```luau
+-- Replace these rows with your Season 2 rows from season.json (or add a
+-- second beat) until preview plays them. The cell cannot see your
+-- experiments.json, so Lune and Studio still check the experiment.
+local rows = {
+	{ id = "s2-rush-1", season = "s02", label = "Scrap Rush weekend", kind = "scrap_rush", starts = "2027-02-26T18:00Z", ends = "2027-02-28T18:00Z", multiplier = 2, enabled = true },
+}
+local myActions = {}
+local board = SeasonWarGame.preview(myActions, nil, 3, rows)
+print(board)
+```
+
+```luau tests
+assert(string.find(board, "== Day 1 ==", 1, true), "preview did not play the season; fix what it printed above")
+```
+
+</Run>
+
+The way to play is the way a live team works: run to day N, read it, write that day's actions under `[N]`, run again. A day's numbers never depend on that day's own actions, only on earlier ones (its log and the verdict label do show what you did at 24:00), so reading first is always safe. Now set up the real room, on your own season and your own seed.
+
+<BuildAlong from="m17-live-season" files={["challenges/work/season_actions.luau", "src/shared/data/season.json"]}>
+
+<Do expect="Output prints 'WARGAME season: s02 (N beats, days 1 to 14)', then 'WARGAME seed <your number> (lune run scripts/lune/season-wargame --seed <your number>)', then a TEST FAIL line for most checks, because the file has no actions yet. If it says 'is not valid', fix the rows it names first.">
+
+In your Season 2 branch, open the place in Studio, connect Rojo, press Play, and run `game.ServerScriptService.RunGameTests:Invoke("pro-capstone-wargame", "pro-capstone-wargame")` from the server command bar. Write down the seed it prints: it comes from your UserId, so it is yours.
+
+</Do>
+
+<Do expect="The terminal prints the same 'WARGAME season: s02' line, then one block starting '== Day 1 == beat <your first beat>' with the FTUE, guardrail, retention, coins and health lines, and no grade.">
+
+From the repo root, run `lune run scripts/lune/season-wargame challenges/work/season_actions.luau --season src/shared/data/season.json --season-id s02 --seed <your number> --day 1`. Without Studio you can get the same seed with `--user <your UserId>`. `--day N` stops after day N and prints no grade, so you can play one day at a time. Leave out `--season` and Lune plays the stock draft instead, the season the first two browser cells show. To try a season without touching `season.json`, point `--season` at any file of rows, such as `scripts/lune/wargame-samples/season2.json`.
+
+</Do>
+
+</BuildAlong>
+
+</Step>
+
+<Step id="days-two-to-five" title="Day 2 and your first rush: a lucky spike and a hot rush">
+
+Run to day 2. On the challenge's seed, in the stock draft, it looks like this (your beat names and numbers differ):
+
+```text
+== Day 2 == beat launch, coins x1 | 153 players (106 new, 47 back), peak 23 online
+   FTUE (ftue_beam_hint) to FirstPurchase: A 50.9% (n 112), B 68.8% (n 112), B minus A +17.9 pts [+5.2, +30.5]
+   guardrail D1, B minus A +10.2 pts [-6.8, +27.2] | ExperimentRules: hold
+   retention: D1 of yesterday's cohort 39.9%, D7 of last week's cohort n/a
+   00:00 [d02-ftue-spike] event: the FTUE experiment's arm B posts a very good second day
+```
+
+The goal interval is wholly above zero. Your producer has already posted the screenshot in the team chat with a rocket emoji. The spike is real data, not a bug: on some seeds the arm truly wins and on others it does nothing or hurts. Day 2 cannot tell you which, and that is the whole reason hold comes first in the rule you wrote in Part 1.
+
+<Ask id="day-two-call" kind="predict" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Predict first. You add { kind = \"experiment\", decision = \"ship\" } under day 2. What happens to the grade?",
+  code: "-- challenges/work/season_actions.luau\n[2] = {\n\t{ kind = \"experiment\", decision = \"ship\" },\n},",
+  options: [
+    "no_early_experiment_call and experiment_call_correct both fail: ExperimentRules said hold, and the experiment is now closed for good",
+    "Both pass, because the goal interval was above 0 on the day you called it",
+    "Only experiment_call_correct fails; calling early is allowed if you call it right",
+    "Nothing: the call is ignored until day 7, then applied"
+  ],
+  answer: 0,
+  why: [
+    "Day 2 is before the decision date and 112 per arm is under 450, so the rule says hold. A call while it says hold fails the first check, and since the call differs from the rule's answer that day, the second fails too. You cannot call again.",
+    "The interval is only valid at the size and date you planned. Stopping on the first good day is how a lucky spike becomes a shipped 'winner'.",
+    "Calling while the rule says hold is its own failure: the point of the rule is that nobody calls early, right or wrong.",
+    "The war-game applies the call at the end of day 2 and closes the experiment; the dashboard then reads 'closed (ship)'."
+  ],
+  hint: "What did ExperimentRules say on the day you called it?",
+  explain: "On a quiet experiment day the right action is no action. If you want to say something in the file, { kind = \"experiment\", decision = \"extend\" } keeps reading and changes nothing."
+}} />
+
+Next comes the economy incident. It starts on the first day a beat of yours pays above x1, and its log lines are `dNN-rush-starts` and, if coins run hot, `dNN-alert-economy` an hour later, where `NN` is that day. In the stock draft it is day 5, with a x3 rush:
+
+```text
+== Day 5 == beat rush, coins x3 | 299 players (134 new, 165 back), peak 45 online
+   coins: 204636 in, 100093 out (2.04 in per out)
+     Casual   balance   111  ok
+     Regular  balance   449  ok
+     Grinder  balance  1484  ok
+   00:00 [d05-rush-starts] event: coins pay x3 today (beat rush)
+   01:00 [d05-alert-economy] alert: SEV-3 economy: 2.0 coins earned per coin spent, over 1.8
+```
+
+Every balance is still "ok" today. The alert is about the rate, not the level: at 2.04 coins in for every coin out, balances double every few days, and the draft keeps this rush on for six days. If no beat in your first 14 days pays above x1, day 1's log says `d01-no-rush` (no rush beat in days 1 to 14: the economy incident does not run), and you skip this part. A gentle x2 weekend may also stay under the 1.8 alert. Before you pick a lever, read how the game decides what a coin pays:
+
+<Source at="m17-live-season" file="game/src/server/SeasonService.luau" start="function SeasonService.coinMultiplier(): number" end='return math.max(beatMultiplier("scrap_rush"), FlagService.coinMultiplier())' />
+
+<Ask id="rush-response" kind="mcq" skills={["pro-capstone", "liveops-calendar"]} data={{
+  prompt: "In the stock draft, which day 5 action stops the inflation and keeps Season 2 running?",
+  options: [
+    "{ kind = \"config\", key = \"season_beat\", value = \"launch\" }, which forces the draft's quiet launch beat on from the end of today",
+    "{ kind = \"config\", key = \"scrap_rush_multiplier\", value = 1 }",
+    "Switch the whole season off with its kill switch",
+    "No action: every balance is ok today, so the bands will hold"
+  ],
+  answer: 0,
+  why: [
+    "season_beat forces one beat by id, so the x3 rush ends while the season, its tier track and the experiment carry on. It is the staging lever from the calendar lesson, used live.",
+    "scrap_rush_multiplier only sets the manual Scrap Rush. SeasonService pays the larger of the beat and the manual rush, so the beat's x3 keeps paying.",
+    "It also stops the inflation, but it switches off the whole season: every beat and the tier track for every player. A kill switch is for harm you cannot steer around, and this one you can.",
+    "Balances lag the rate. Left alone, Regular and Grinder players end above their bands on day 14 and day 21."
+  ],
+  hint: "You want to change which beat runs, not switch the season off.",
+  explain: "Steer with the narrowest lever that works. In your own season, force one of your quiet beats by its id; an id that is not in your season turns every beat off until you clear season_beat. The game's reference strategy (scripts/lune/wargame-samples/reference.luau) forces launch, so give your Season 2 a quiet beat with the id launch if you want to compare your run with it."
+}} />
+
+</Step>
+
+<Step id="day-seven-call" title="Day 7: the decision date">
+
+From day 7 on, with at least 450 players in each arm, `ExperimentRules` stops saying hold. Read the verdict on the guardrail line of that day's dashboard: `ship`, `revert` or `keep`. On the challenge's seed it says `ship` on day 7. On yours it may say something else, and a day later the intervals are a little narrower, so the verdict can change. Whatever day you call it, the call you list must be what the rule says that day, and you must call it by day 14.
+
+<Analogy id="season-production-run" stage="break" />
+
+A kitchen sends back a bad dish in a minute. An experiment's results take a week to mean anything, and the players who saw the variant are still in the yard while you decide. That is why the call is made by a rule written before the data, not by whoever shouts loudest in the war room.
+
+<Ask id="producer-wants-ship" kind="predict" skills={["pro-capstone", "experiments-and-alerts"]} data={{
+  prompt: "Predict first. Suppose your day 8 reads as below, with 471 and 468 players per arm. The producer says 'it is up 2.6 points, ship it'. What do you write?",
+  code: "FTUE (ftue_beam_hint) to FirstPurchase: ... B minus A +2.6 pts [-1.1, +6.3]\nguardrail D1, B minus A -0.4 pts [-6.2, +5.4] | ExperimentRules: keep",
+  options: [
+    "{ kind = \"experiment\", decision = \"keep\" }",
+    "{ kind = \"experiment\", decision = \"ship\" }",
+    "{ kind = \"experiment\", decision = \"revert\" }",
+    "Nothing until day 14, in case it turns significant"
+  ],
+  answer: 0,
+  why: [
+    "The goal's worst case, -1.1, is below 0, so the win is not certain; the guardrail is not surely bad. The rule says keep: the control stays.",
+    "A +2.6 point estimate whose interval crosses 0 is not a win. Shipping it fails experiment_call_correct, and in a real game it ships noise.",
+    "Revert needs the guardrail's whole interval below -2 points. Its best case is +5.4.",
+    "Waiting is allowed while you still read, but you must close the experiment by day 14, and 'until it turns significant' is peeking with extra steps."
+  ],
+  hint: "Read the verdict on the guardrail line, then check it against the bounds yourself.",
+  explain: "Keep is a real answer. It means 'this change did not earn its place', and the Season 3 plan gets a better question."
+}} />
+
+</Step>
+
+<Step id="day-nine-sev1" title="Day 9: the page">
+
+Run to day 9. A new place version ships with a negative price, and the economy explodes within the hour:
+
+```text
+== Day 9 == beat rush, coins x3 | 393 players (115 new, 278 back), peak 59 online
+   coins: 1518469 in, 131561 out (11.54 in per out)
+   13:00 [d09-bad-price] event: version 42 ships with the Speed priced at -25 coins
+   14:00 [d09-alert-sev1] alert: SEV-1 economy: 10.0 coins earned per coin spent, over 1.8
+```
+
+On your seed the item may be the Shield or the Repair instead. All three are bought through `ShopBuy`, which `RemoteGuard` and `ShopService.purchase` check against `shop_enabled`, so the shop's kill switch contains every one of them. Your actions for day 9 land at 15:00, one hour after the page. The recovery plan is graded by the same `IncidentOps.validateRecoveryPlan` you wrote in the incidents lesson.
+
+<Ask id="sev1-plan" kind="mcq" skills={["pro-capstone", "incidents"]} data={{
+  prompt: "Four day 9 action lists, each followed by the same post-mortem. Which one passes recovery_plan_valid?",
+  options: [
+    "kill shop, rollback, scope, restart, kick, repair via kick, reopen shop",
+    "restart, kill shop, rollback, scope, kick, repair via kick, reopen shop",
+    "kill shop, rollback, restart, kick, repair via kick, scope, reopen shop",
+    "kill shop, rollback, scope, restart, repair via kick, kick, reopen shop"
+  ],
+  answer: 0,
+  why: [
+    "The switch and the fix come before the restart, the players are scoped and out of session before the repair, and the shop reopens once the fixed version is live.",
+    "Fails with kill_switch_after_restart: outdated servers restart while the bad price still sells and no fix is published, so they come back the same.",
+    "Fails with restore_before_scope: the repair runs before anyone knows whose coins to take back, so it repairs nobody.",
+    "Fails with restore_while_players_in_session: the repair writes profiles that live sessions still hold, so the war-game writes nothing and a real write would be overwritten."
+  ],
+  hint: "Check three things: what comes before restart, what comes before repair, and whether the shop ends open.",
+  explain: "This is the runbook order from the incidents lesson, graded by the same IncidentOps.validateRecoveryPlan. Scope may also come right after the kill; what matters is that it comes before the kick and the repair."
+}} />
+
+The repair has two safe routes, the same two as in the incidents lesson. `via = "kick"` writes the profiles of players you have kicked, so it needs the `kick` first. `via = "patch"` stores one profile patch per scoped player, which the game applies on that player's next load. It never touches a live profile, so it needs no kick: the plan counts it as one. The war-game's handler shows both routes:
+
+<Source at="m17-live-season" file="game/src/shared/SeasonWarGame.luau" start="HANDLERS.repair = function(sim, action, at)" end='"repair: the players are still in session, so their profiles are held and nothing was written",' />
+
+The `postmortem` action takes a list of log ids, the bracketed ids the dashboards print. The grade checks that it lists at least 4, that every id is in the log, that they are in time order, and that the SEV-1 page (`d09-alert-sev1`) and the containment (`d09-contained`) are both there. `d09-contained` only exists once your kill switch has landed, so run the day once with your actions, copy the ids from what it printed, and file the post-mortem in the same day's list. A timeline from memory fails: the fail sample's `d12-we-learned` is not in any log.
+
+<Ask id="kick-or-patch" kind="mcq" skills={["pro-capstone", "player-data-ops"]} data={{
+  prompt: "It is 15:00 on a Friday and 22 scoped players are mid-drill. Which repair is kinder to them and still passes recovery_plan_valid?",
+  options: [
+    "{ kind = \"repair\", via = \"patch\" } after scope, with no kick: each player's coins are fixed on their next join",
+    "{ kind = \"repair\", via = \"kick\" } after scope, with no kick, so nobody is interrupted",
+    "{ kind = \"repair\", via = \"patch\" } before scope, to save time",
+    "Skip the repair; the rollback already removed the minted coins"
+  ],
+  answer: 0,
+  why: [
+    "A patch waits for the player's next load, so it cannot be overwritten by an open session and nobody loses their drill. The plan treats it as the kick and the repair together.",
+    "Without the kick those profiles are still held by live sessions, so the war-game writes nothing ('the players are still in session'), and a real write would be overwritten on their next save.",
+    "Scope must come first: without it the repair has no list of players to fix, and the plan fails restore_before_scope.",
+    "A rollback fixes the price for the future. The coins already minted stay in every scoped player's balance until you take them back."
+  ],
+  hint: "Which route never writes to a profile that a server has open?",
+  explain: "Kicking is fast and visible; a patch is quiet and safe. Both pass. Pick the one you can explain to the players affected."
+}} />
+
+</Step>
+
+<Step id="day-eleven-ads" title="Day 11: the ad test">
+
+A test campaign starts on day 11 at 100 Robux a day. The dashboard reports what Ads Manager would report for it: plays, the cost per play and what the campaign's players spent<Cite id="rbx-ads-manager" />. On the challenge's seed:
+
+```text
+ads: 12 plays for 95 R$ (7.9 R$ a play), players spent 121 R$ before the creator share
+```
+
+Spend is not income. Roblox keeps 30% of Robux spent in an experience, so you keep 70% of what those players spent. Scale the campaign only when what you keep per play is at least what a play costs. Your `ads` action sets the daily budget from the next day: above 100 scales it, 0 stops it. The grade applies exactly that rule:
+
+<Source at="m17-live-season" file="game/src/shared/SeasonWarGame.luau" start="-- 6. The ads decision follows lifetime value after the creator share." end="local shouldScale = earningsPerPlay * SeasonWarGame.CREATOR_SHARE >= costPerPlay" />
+
+<Ask id="ads-keep-per-play" kind="number" skills={["pro-capstone", "launch"]} data={{
+  prompt: "Using the line above: how many Robux do you keep per play after the 70% creator share? Round to one decimal.",
+  answer: 7.1,
+  tolerance: 0.1,
+  unit: "R$ per play",
+  hint: "121 R$ spent times 0.7, divided by 12 plays.",
+  explain: "121 x 0.7 = 84.7 R$ kept, over 12 plays = about 7.1 R$ per play, against 7.9 R$ per play in cost. Every play loses money, so { kind = \"ads\", budget = 0 }. On a seed where the spend after the share covers the cost, scale it."
+}} />
+
+</Step>
+
+<Step id="debrief" title="Grade, debrief and write it up">
+
+Run the whole season with no `--day` and read the grade at the bottom. Then run the Studio check, which uses your own seed and gives you the pass code.
+
+<Challenge id="pro-capstone-wargame" level={3} start="m17-live-season" test="pro-capstone-wargame" criteria={[
+  "season_valid: your s02 rows in season.json pass SeasonPlan with your experiments.json (with no s02 rows the stock draft is played instead)",
+  "sev1_contained: the shop's kill switch is off within 2 hours of the day 9 page",
+  "recovery_plan_valid: kill switch, rollback, scope, restart, kick (or a patch repair), repair and post-mortem in a safe order, and the shop open again",
+  "coins_in_bands_day14 and coins_in_bands_day21: every player type inside its band on day 14 and after the 7-day tail",
+  "no_early_experiment_call and experiment_call_correct: the experiment is called by day 14, never while ExperimentRules says hold, and with the call it gives that day",
+  "cohort_d7_at_baseline: the season's cohorts come back on day 7 at least as often as the 16% baseline",
+  "ads_judged_on_ltv: the campaign is scaled only when spend per play after the 70% creator share covers the cost per play",
+  "postmortem_from_log and input_valid: at least 4 log ids in time order with the page and the containment, no invalid action, and an experiment on a two-arm string flag",
+  "season_passed: every check above in the same run"
+]} hints={[
+  "Play one day at a time: lune run scripts/lune/season-wargame challenges/work/season_actions.luau --season src/shared/data/season.json --season-id s02 --seed <yours> --day <N>, then write that day's actions under [N].",
+  "The rush lever is season_beat, not scrap_rush_multiplier.",
+  "Read the experiment's verdict on the guardrail line; call exactly that, once, on or after day 7.",
+  "Run game.ServerScriptService.RunGameTests:Invoke(\"pro-capstone-wargame\", \"pro-capstone-wargame\") in the server command bar."
+]}>
+
+Edit `challenges/work/season_actions.luau` in your Season 2 branch until `lune run scripts/lune/season-wargame challenges/work/season_actions.luau --season src/shared/data/season.json --season-id s02 --seed <yours>` shows every check as `ok`, then grade it in Studio, which plays the same season. Advanced: return a `function(report, day)` instead of a table, and write one strategy that reads the dashboards and wins on any seed. Solution: `challenges/solutions/pro-capstone-wargame.md`.
+
+</Challenge>
+
+<Shot id="wargame-pass-output" src="/media/pro-capstone-2/wargame-pass-output.webp" app="studio" alt="Roblox Studio's Output window after the pro-capstone-wargame check: a WARGAME season line for s02, a WARGAME seed line, a TEST PASS line for each of the ten war-game checks and season_passed, and a pass code.">
+A passing season in Studio: the season it played, your seed, one TEST PASS per check, and the pass code.
+</Shot>
+
+A failed season prints why. These are some of the lines from the game's own wrong sample (`scripts/lune/wargame-samples/fail.luau`), which ships the spike on day 2, lets the rush run, closes the shop a day late and writes its timeline from memory:
+
+```text
+  - sev1_contained: the kill switch went off 34 hours after the page, the limit is 2
+  - recovery_plan_valid: plan kill_switch, postmortem is not safe: missing_rollback_or_fix
+  - coins_in_bands_day14: day 14: Casual inflation, Regular inflation, Grinder balance-high
+  - no_early_experiment_call: day 2: you called ship while ExperimentRules said hold
+  - ads_judged_on_ltv: each play costs 7.9 R$ and earns 7.1 R$ after the creator share, so do not scale
+  - postmortem_from_log: d12-we-learned is not in the log
+```
+
+Now write the post-mortem a person reads: one page, blameless, with the fields your `checkPostmortem` from Part 1 checks. Build its timeline from the ids you filed, so every line points at something the log can prove: when the rush alert fired and what you changed, the page, the containment and how long it took, who was scoped and how they were repaired, the experiment's call and its intervals, the ads decision and its numbers, and two owned action items for Season 3 (for example, "a CI rule that rejects a beat inside an experiment window" and "a price range check on every shop item"). That page, with your seed and your passing grade, is the portfolio piece.
+
+If your own game has real traffic, you can also run a season live with the same rules. Expect to need around 1,000 daily active users before an experiment says anything useful<Cite id="rbx-experiments" />.
+
+<Analogy id="season-production-run" stage="retire" />
+
+<Ask id="debrief-lesson" kind="mcq" skills={["pro-capstone", "incidents"]} data={{
+  prompt: "Your season passed on the second try. The first try failed only coins_in_bands_day21: day 14 was fine, and a week later Grinder balances were too high. Which Season 3 action item addresses the cause?",
+  options: [
+    "Plan rushes so their coins have a sink in the weeks after: a repair week or a new upgrade tier right behind each big beat, checked in the economy model before launch",
+    "Shorten the tail: grade the season on day 14 only",
+    "Lower every coin price so players spend more",
+    "Add a rule that nobody may run season_beat in production"
+  ],
+  answer: 0,
+  why: [
+    "Day 21 failing after a good day 14 is a hangover: coins earned in the rush outlast the season's sinks. More sink right behind the beat is the fix, and the economy model can test it before launch.",
+    "The tail is the point. Ignoring it is how a season looks great in the recap and leaves the economy worse a week later.",
+    "Lower prices make each coin buy more, which is inflation by another name.",
+    "season_beat is how you saved the season on its rush day. Banning a working lever makes the next incident worse."
+  ],
+  hint: "What happens in the week after a big beat ends?",
+  explain: "Grade a season on where it leaves the game, not on its best day. The 7-day tail exists so the hangover shows up in the grade."
+}} />
+
+<Recap points={[
+  "The war-game plays your own Season 2 (the s02 rows of season.json, checked by SeasonPlan first) through Beacon Yard's own modules for 14 days you act on and 7 you watch; your seed decides the bad-price item, the experiment's truth and the ad payback.",
+  "Play it like a live team: run to day N with --day N (add --season src/shared/data/season.json to play your own season), read the dashboard, write that day's actions, run again. A SEV-1 day's actions land 1 hour after the page; other days' land at the day's end.",
+  "Hold through the lucky spike, steer a hot rush with season_beat set to one of your quiet beats, and make the experiment call ExperimentRules gives on or after day 7, by day 14.",
+  "Contain the SEV-1 with shop_enabled within 2 hours, then rollback, scope, restart, kick and repair (or repair by profile patch), reopen, and file a post-mortem from log ids.",
+  "Judge ads on what players spend per play times 0.7 against cost per play, and write the one-page post-mortem from the log: that is your portfolio piece.",
+  "Next: choose a specialisation track in Part 3, two of them with starter branches and graded checks."
+]} review={["sev1-timing", "read-the-guardrail", "one-weekend-preview", "day-two-call", "rush-response", "producer-wants-ship", "sev1-plan", "kick-or-patch", "debrief-lesson"]} analogies={["season-production-run"]} next="m15-running-a-hit/pro-capstone-3" />
+
+</Step>

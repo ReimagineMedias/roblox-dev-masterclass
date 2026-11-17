@@ -1,0 +1,54 @@
+# Four ways to turn CI red, tried locally on 2026-11-23 in a clean checkout of m13-art-pass
+
+## 1. format: a badly formatted file
+$ stylua --check .
+Diff in .\src\shared\Messy.luau:
+1        |---!strict
+2        |-local  x   =  1
+3        |-return   x
+    1    |+--!strict
+    2    |+local x = 1
+    3    |+return x
+exit 1
+$ stylua src/shared/Messy.luau && stylua --check .
+exit 0
+
+## 2. lint: an unused variable (the probe from challenges/solutions/ci.md)
+$ selene src tests
+warning[unused_variable]: forgotten is assigned a value, but never used
+  ┌─ src\server\SeleneProbe.luau:6:8
+  │
+6 │     local forgotten = 1
+  │           ^^^^^^^^^
+
+Results:
+0 errors
+1 warnings
+0 parse errors
+exit 1
+
+## 3. id guard: a nine-digit number outside the Ids files
+$ node scripts/check-ids.mjs
+src/shared/IdLeak.luau:2: 9-digit number 123456789 outside the Ids files
+
+id guard: 1 problem(s). Move account ids into src/shared/Ids.luau (default 0) and your Ids.local.luau.
+exit 1
+
+## 4. build: a project file that points at a folder that is not there
+$ rojo build default.project.json -o build/beacon-yard.rbxlx
+[ERROR rojo] Rojo project referred to a file using $path that could not be turned into a Roblox Instance by Rojo.
+        Check that the file exists and is a file type known by Rojo.
+
+        Project path: <checkout>\default.project.json
+        File $path: src/not-there
+exit 1
+
+## Back to green
+Results:
+0 errors
+0 warnings
+0 parse errors
+id guard: 222 files clean
+Building project 'beacon-yard'
+Built project to beacon-yard.rbxlx
+all four exit 0

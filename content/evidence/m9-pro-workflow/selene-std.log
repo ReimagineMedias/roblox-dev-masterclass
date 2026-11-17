@@ -1,0 +1,9 @@
+# Selene's bundled Roblox standard library and a newer Enum item, run 2026-11-23 with selene 0.32.0
+$ selene probe.luau
+error[incorrect_standard_library_use]: standard library global `Enum.Material` does not contain the field `CorrugatedPlate`
+  ┌─ probe.luau:2:14
+  │
+2 │ local base = Enum.Material.CorrugatedPlate
+  │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+exit 1

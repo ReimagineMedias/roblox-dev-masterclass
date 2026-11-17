@@ -1,0 +1,85 @@
+# bash scripts/check-milestones.sh, run locally on 2026-11-23 (Rojo 7.5.1, StyLua 2.1.0, Selene 0.32.0, Wally 0.3.2)
+$ bash scripts/check-milestones.sh
+PASS m00-baseplate
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 23 files clean
+    rojo build: ok
+PASS m01-first-parts
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 23 files clean
+    rojo build: ok
+PASS m02-the-pad
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 23 files clean
+    rojo build: ok
+PASS m03-coins-count
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 37 files clean
+    rojo build: ok
+PASS m04-two-sides
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 44 files clean
+    rojo build: ok
+PASS m05-the-round
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 47 files clean
+    rojo build: ok
+PASS m06-drone-wrench
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 149 files clean
+    rojo build: ok
+PASS m07-feel
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors 
+    id guard: 161 files clean
+    rojo build: ok
+PASS m08-crawler
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 168 files clean
+    rojo build: ok
+PASS m09-react-shop
+    wally install: ok
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 176 files clean
+    rojo build: ok
+PASS m10-memory
+    wally install: ok
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 181 files clean
+    rojo build: ok
+PASS m11-two-places
+    wally install: ok
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 192 files clean
+    rojo build: ok
+PASS m12-money
+    wally install: ok
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 198 files clean
+    rojo build: ok
+PASS m13-art-pass
+    wally install: ok
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 222 files clean
+    rojo build: ok
+PASS m14-ship
+    wally install: ok
+    stylua: ok
+    selene: 0 errors 0 warnings 0 parse errors
+    id guard: 246 files clean
+    rojo build: ok
+check-milestones: 15 tag(s) passed
+exit 0

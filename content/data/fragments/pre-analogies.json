@@ -1,0 +1,238 @@
+{
+  "analogies": [
+    {
+      "id": "street-address",
+      "concept": "A file path",
+      "says": "A postal address for a file",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "Country",
+          "real": "The drive (C:) or the root of the disk (/)"
+        },
+        {
+          "analogy": "Town and street",
+          "real": "The folders you pass through, in order"
+        },
+        {
+          "analogy": "The house",
+          "real": "The file name"
+        },
+        {
+          "analogy": "Directions from where you stand",
+          "real": "A relative path, using .. to go up a level"
+        }
+      ],
+      "breaksWhen": "The post office forgives capital letters, but some computers, including the Linux machines CI runs on, do not, so config.luau and Config.luau can be two different files",
+      "trueModel": "A path is an exact string the operating system looks up one folder at a time. Whether capital letters matter depends on the file system, so copy file names exactly."
+    },
+    {
+      "id": "wristband",
+      "concept": "A session cookie",
+      "says": "A wristband the site checks instead of your password",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The ticket",
+          "real": "Your password"
+        },
+        {
+          "analogy": "The ID check at the gate",
+          "real": "2-step verification"
+        },
+        {
+          "analogy": "The wristband",
+          "real": "The session cookie (.ROBLOSECURITY on Roblox)"
+        },
+        {
+          "analogy": "Cutting every wristband",
+          "real": "Logging out of all other sessions"
+        }
+      ],
+      "breaksWhen": "A copied wristband leaves yours on your wrist, so you cannot feel it is gone, and it can skip the gate check entirely",
+      "trueModel": "A session cookie is a bearer token: whoever presents it is treated as the signed-in user until the session ends. That is why you never paste it anywhere, and why ending sessions is the fix."
+    },
+    {
+      "id": "tool-counter",
+      "concept": "The terminal",
+      "says": "The workshop's tool counter, where a clerk does one ordered thing and reports back",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The clerk saying 'Next!'",
+          "real": "The prompt"
+        },
+        {
+          "analogy": "The order",
+          "real": "The command"
+        },
+        {
+          "analogy": "The details of the order",
+          "real": "The arguments and options"
+        },
+        {
+          "analogy": "Where you stand at the counter",
+          "real": "The current directory"
+        },
+        {
+          "analogy": "The receipt",
+          "real": "The exit code"
+        },
+        {
+          "analogy": "The stockrooms the clerk searches",
+          "real": "The folders listed in PATH"
+        }
+      ],
+      "breaksWhen": "A real clerk asks 'are you sure?' and keeps returns, but the terminal does exactly what you typed: deletions skip the Recycle Bin and there is no undo",
+      "trueModel": "A shell reads a line, finds the program by name in PATH, runs it with the arguments in the current directory, and reports its exit status. It never asks for confirmation unless the program does."
+    },
+    {
+      "id": "workbench",
+      "concept": "A code editor",
+      "says": "Your bench in the workshop, with one project laid out",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The opened folder",
+          "real": "The project you are working on"
+        },
+        {
+          "analogy": "The parts tray",
+          "real": "The Explorer, listing every file"
+        },
+        {
+          "analogy": "Parts in your hands",
+          "real": "Open tabs"
+        },
+        {
+          "analogy": "Tools in the drawers",
+          "real": "Extensions"
+        },
+        {
+          "analogy": "The inspector's notes",
+          "real": "The Problems panel"
+        },
+        {
+          "analogy": "The tool counter built into the bench",
+          "real": "The integrated terminal"
+        }
+      ],
+      "breaksWhen": "Work on a real bench is real at once, but in the editor nothing reaches the disk, or the game, until you save",
+      "trueModel": "The editor holds an in-memory buffer for each open file. Saving writes the buffer to the file on disk, which is the only copy that Git, Rojo and Studio can see."
+    },
+    {
+      "id": "name-tag",
+      "concept": "A variable",
+      "says": "A name tag stuck on a value",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The tag",
+          "real": "The variable name"
+        },
+        {
+          "analogy": "The thing the tag is stuck to",
+          "real": "The value"
+        },
+        {
+          "analogy": "Moving the tag",
+          "real": "Assignment with ="
+        },
+        {
+          "analogy": "A tag only this part of the room can read",
+          "real": "A local variable and its scope"
+        }
+      ],
+      "breaksWhen": "Two tags can be stuck on the same table, so changing the table through one tag shows through the other, because there is only one table",
+      "trueModel": "Variables hold values. Numbers, strings and booleans are copied on assignment, but tables and functions are reference values, so assigning a table copies the reference, not the contents."
+    },
+    {
+      "id": "equals-sign",
+      "concept": "Assignment with =",
+      "says": "A maths statement saying two sides are equal",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "Checking whether two values match",
+          "real": "Comparison with ==, which returns true or false"
+        },
+        {
+          "analogy": "Setting a name to a value",
+          "real": "Assignment with =, which works out the right side and moves the tag"
+        }
+      ],
+      "breaksWhen": "In maths, coins = coins + 5 is impossible, because a number cannot equal itself plus five; in Luau, = is an order to compute the right side first and stick the left tag on the answer",
+      "trueModel": "Single = evaluates the right-hand expression completely, then binds the variable on the left to that result. Double == compares two values and produces a boolean without changing either side."
+    },
+    {
+      "id": "recipe-card",
+      "concept": "A function",
+      "says": "A recipe card: give it ingredients, follow the steps, get a dish back",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "The recipe name",
+          "real": "The function name"
+        },
+        {
+          "analogy": "Blanks for the ingredients",
+          "real": "Parameters in the function definition"
+        },
+        {
+          "analogy": "The dish handed across the counter",
+          "real": "The value handed back by return"
+        }
+      ],
+      "breaksWhen": "A human cook stops and asks when an ingredient is missing, but a Luau function runs anyway with nil in the missing parameter, and fails only later when code tries to use that nil",
+      "trueModel": "A function call binds arguments to parameters in order; any omitted parameter receives nil, and any extra argument is ignored. A function without return hands back nil."
+    },
+    {
+      "id": "smoke-alarm",
+      "concept": "An error message",
+      "says": "The panel by a building's front door, which names the room and the zone and lists the doors the smoke came through",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "Which room",
+          "real": "The script name or path"
+        },
+        {
+          "analogy": "The zone number on the panel",
+          "real": "The line number"
+        },
+        {
+          "analogy": "What the detector sensed",
+          "real": "The error message"
+        },
+        {
+          "analogy": "The doors the smoke came through, nearest first",
+          "real": "The stack trace"
+        }
+      ],
+      "breaksWhen": "A smoke detector sounds close to the fire, but an error sounds at the line that used a bad value, which can be far from the line that made it, and the trace lists only the calls still running",
+      "trueModel": "The virtual machine raises an error at the instruction that fails, and the stack trace lists the active calls at that moment, innermost first. The cause can be any earlier code that produced the bad value."
+    },
+    {
+      "id": "ci",
+      "concept": "Continuous integration",
+      "says": "An inspector at the workshop door",
+      "side": "shared",
+      "maps": [
+        {
+          "analogy": "A delivery arriving",
+          "real": "A push or a pull request"
+        },
+        {
+          "analogy": "The inspector's checklist",
+          "real": "The CI jobs: format, lint, build and tests"
+        },
+        {
+          "analogy": "A green stamp",
+          "real": "Every job exited with code 0"
+        }
+      ],
+      "breaksWhen": "The inspector only checks what is on the checklist, so a neatly formatted change that sets COIN_VALUE to 5000 still gets a green stamp",
+      "trueModel": "CI runs commands on a fresh machine for every push and reports each command's exit code. A pass proves only what those commands test, so the project is only as safe as its tests."
+    }
+  ]
+}

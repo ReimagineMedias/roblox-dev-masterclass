@@ -1,0 +1,10 @@
+# Model licences, read from the Hugging Face API on 2026-11-23
+stabilityai/sdxl-turbo             license: other        license_name: sai-nc-community
+black-forest-labs/FLUX.1-schnell   license: apache-2.0   license_name: None
+black-forest-labs/FLUX.1-dev       license: other        license_name: flux-1-dev-non-commercial-license
+
+# Program licence, from the GitHub API
+Comfy-Org/ComfyUI                  license: GPL-3.0
+
+# Texture library licence, from docs.ambientcg.com/license
+ambientCG                          Creative Commons CC0 1.0 Universal

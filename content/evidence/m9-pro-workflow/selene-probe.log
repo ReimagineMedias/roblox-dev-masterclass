@@ -1,0 +1,16 @@
+# selene on the CI challenge's probe file (challenges/solutions/ci.md), run locally 2026-11-13 with selene 0.32.0
+$ selene src
+warning[unused_variable]: forgotten is assigned a value, but never used
+  ┌─ src\server\SeleneProbe.luau:6:8
+  │
+6 │     local forgotten = 1
+  │           ^^^^^^^^^
+
+exit 1
+
+$ selene src   (after deleting the probe)
+Results:
+0 errors
+0 warnings
+0 parse errors
+exit 0

@@ -1,0 +1,51 @@
+# Beacon Yard CI checks, run locally on 2026-11-23 in a clean checkout of tag m13-art-pass
+# Tool versions installed by rokit from rokit.toml
+rokit 1.2.0
+Rojo 7.5.1
+stylua 2.1.0
+selene 0.32.0
+wally 0.3.2
+
+$ stylua --check .
+exit 0
+
+$ selene src tests
+Results:
+0 errors
+0 warnings
+0 parse errors
+exit 0
+
+$ node scripts/check-ids.mjs
+id guard: 222 files clean
+exit 0
+
+$ wally install
+[INFO ] Updating package index https://github.com/UpliftGames/wally-index...
+[INFO ] Downloaded 18 packages!
+exit 0
+CLAUDE.md
+CONTRIBUTING.md
+LICENSE
+LICENSE-ART.md
+MILESTONES.md
+Packages
+README.md
+ServerPackages
+assets
+challenges
+default.project.json
+rokit.toml
+scripts
+selene.toml
+src
+stylua.toml
+tests
+wally.lock
+wally.toml
+
+$ mkdir -p build && rojo build default.project.json -o build/beacon-yard.rbxlx
+Building project 'beacon-yard'
+Built project to beacon-yard.rbxlx
+exit 0
+built file: 2199083 bytes

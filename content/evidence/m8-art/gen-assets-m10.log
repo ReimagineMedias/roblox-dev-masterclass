@@ -1,0 +1,42 @@
+# node scripts/gen-assets.mjs in a clean checkout of m13-art-pass, 2026-11-23
+# Run 1: every id is 0 (the repo as cloned)
+skip  Beacon: set BEACON_MESH_ID, BEACON_EMITTER_MESH_ID
+skip  Coin: set COIN_MESH_ID
+skip  Drone: set DRONE_BODY_MESH_ID, DRONE_EYE_MESH_ID, DRONE_ROTOR_FL_MESH_ID, DRONE_ROTOR_FR_MESH_ID, DRONE_ROTOR_BL_MESH_ID, DRONE_ROTOR_BR_MESH_ID
+skip  Wrench: set WRENCH_HANDLE_MESH_ID, WRENCH_JAW_MESH_ID
+skip  beacon_yard_concrete: set CONCRETE_COLOR_MAP_ID
+skip  beacon_yard_floor: set CONCRETE_COLOR_MAP_ID
+skip  beacon_yard_plate: set METAL_PLATE_COLOR_MAP_ID
+skip  beacon_yard_rust: set RUST_COLOR_MAP_ID
+gen-assets: 0 written, 8 skipped. Rebuild the place file so Studio picks them up.
+exit 0
+
+# Run 2: Ids.local.luau sets the four PLATE texture ids and nothing else (placeholder numbers, not real assets)
+skip  Beacon: set BEACON_MESH_ID, BEACON_EMITTER_MESH_ID
+skip  Coin: set COIN_MESH_ID
+skip  Drone: set DRONE_BODY_MESH_ID, DRONE_EYE_MESH_ID, DRONE_ROTOR_FL_MESH_ID, DRONE_ROTOR_FR_MESH_ID, DRONE_ROTOR_BL_MESH_ID, DRONE_ROTOR_BR_MESH_ID
+skip  Wrench: set WRENCH_HANDLE_MESH_ID, WRENCH_JAW_MESH_ID
+skip  beacon_yard_concrete: set CONCRETE_COLOR_MAP_ID
+skip  beacon_yard_floor: set CONCRETE_COLOR_MAP_ID
+material beacon_yard_plate -> assets/materials/beacon_yard_plate.rbxmx
+skip  beacon_yard_rust: set RUST_COLOR_MAP_ID
+gen-assets: 1 written, 7 skipped. Rebuild the place file so Studio picks them up.
+exit 0
+
+$ cat assets/materials/beacon_yard_plate.rbxmx
+<roblox version="4">
+<Item class="MaterialVariant" referent="RBX0">
+<Properties>
+<string name="Name">beacon_yard_plate</string>
+<token name="BaseMaterial">1088</token>
+<Content name="ColorMap"><url>rbxassetid://1111111111</url></Content>
+<Content name="NormalMap"><url>rbxassetid://2222222222</url></Content>
+<Content name="RoughnessMap"><url>rbxassetid://3333333333</url></Content>
+<Content name="MetalnessMap"><url>rbxassetid://4444444444</url></Content>
+<float name="StudsPerTile">8</float>
+</Properties>
+</Item>
+</roblox>
+
+$ git status --short   (outputs and Ids.local.luau are git-ignored)
+(no output: nothing to commit)

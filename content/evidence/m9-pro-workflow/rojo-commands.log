@@ -1,0 +1,69 @@
+# Rojo commands, run locally on 2026-11-23 in a clean checkout of tag m13-art-pass (Rojo 7.5.1, the version rokit.toml pins)
+
+$ rojo --help
+Rojo 7.5.1
+Enables professional-grade development tools for Roblox developers
+
+USAGE:
+    rojo.exe [OPTIONS] <SUBCOMMAND>
+
+OPTIONS:
+        --color <COLOR>    Set color behavior. Valid values are auto, always, and never [default:
+                           auto]
+    -h, --help             Print help information
+    -v, --verbose          Sets verbosity level. Can be specified multiple times
+    -V, --version          Print version information
+
+SUBCOMMANDS:
+    build          Generates a model or place file from the Rojo project
+    doc            Open Rojo's documentation in your browser
+    fmt-project    Reformat a Rojo project using the standard JSON formatting rules
+    help           Print this message or the help of the given subcommand(s)
+    init           Initializes a new Rojo project
+    plugin         Install Rojo's plugin
+    serve          Expose a Rojo project to the Rojo Studio plugin
+    sourcemap      Generates a sourcemap file from the Rojo project
+    upload         Builds the project and uploads it to Roblox
+
+$ wally install
+[INFO ] Updating package index https://github.com/UpliftGames/wally-index...
+[INFO ] Downloaded 18 packages!
+exit 0
+
+$ rojo sourcemap default.project.json -o sourcemap.json
+Created sourcemap at sourcemap.json
+exit 0
+sourcemap.json: 54778 bytes; git status says:
+.gitignore:6:sourcemap.json	sourcemap.json
+
+$ rojo syncback --help   (syncback arrived in Rojo 7.7, per the Creator Docs)
+error: Found argument 'syncback' which wasn't expected, or isn't valid in this context
+
+USAGE:
+    rojo.exe [OPTIONS] <SUBCOMMAND>
+
+For more information try --help
+exit 2
+
+$ rojo serve   (the banner prints before the bind fails: the default port was already in use)
+Rojo server listening:
+  Address: localhost
+  Port:    34872
+
+Visit http://localhost:34872/ in your browser for more information.
+[ERROR rojo] Rojo crashed!
+[ERROR rojo] This is probably a Rojo bug.
+[ERROR rojo]
+[ERROR rojo] Please consider filing an issue: https://github.com/rojo-rbx/rojo/issues
+[ERROR rojo]
+[ERROR rojo] Details: error binding to 127.0.0.1:34872: error creating server listener: Only one usage of each socket address (protocol/network address/port) is normally permitted. (os error 10048)
+[ERROR rojo] in file <checkout>\hyper-0.14.28\src\server\server.rs on line 81
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace.
+exit 1
+
+$ rojo serve --port 60272   (stopped after 4 seconds)
+Rojo server listening:
+  Address: localhost
+  Port:    60272
+
+Visit http://localhost:60272/ in your browser for more information.

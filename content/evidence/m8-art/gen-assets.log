@@ -1,0 +1,31 @@
+# node scripts/gen-assets.mjs in a clean checkout of m06-drone-wrench, 2026-11-13
+# Run 1: every id is 0 (the repo as cloned)
+skip  Beacon: set BEACON_MESH_ID, BEACON_EMITTER_MESH_ID
+skip  Coin: set COIN_MESH_ID
+skip  Drone: set DRONE_BODY_MESH_ID, DRONE_EYE_MESH_ID, DRONE_ROTOR_FL_MESH_ID, DRONE_ROTOR_FR_MESH_ID, DRONE_ROTOR_BL_MESH_ID, DRONE_ROTOR_BR_MESH_ID
+skip  Wrench: set WRENCH_HANDLE_MESH_ID, WRENCH_JAW_MESH_ID
+skip  beacon_yard_concrete: set CONCRETE_COLOR_MAP_ID
+skip  beacon_yard_steel: set STEEL_COLOR_MAP_ID
+skip  beacon_yard_asphalt: set ASPHALT_COLOR_MAP_ID
+skip  beacon_yard_plate: set PLATE_COLOR_MAP_ID
+skip  beacon_coin_gold: set COIN_GOLD_COLOR_MAP_ID
+skip  YardSteelPlate: set STEEL_PLATE_COLOR_MAP_ID
+gen-assets: 0 written, 10 skipped. Rebuild the place file so Studio picks them up.
+exit 0
+
+# Run 2: Ids.local.luau sets COIN_MESH_ID to a placeholder number (not a real asset)
+skip  Beacon: set BEACON_MESH_ID, BEACON_EMITTER_MESH_ID
+model Coin -> assets/roblox/Coin.rbxmx
+skip  Drone: set DRONE_BODY_MESH_ID, DRONE_EYE_MESH_ID, DRONE_ROTOR_FL_MESH_ID, DRONE_ROTOR_FR_MESH_ID, DRONE_ROTOR_BL_MESH_ID, DRONE_ROTOR_BR_MESH_ID
+skip  Wrench: set WRENCH_HANDLE_MESH_ID, WRENCH_JAW_MESH_ID
+skip  beacon_yard_concrete: set CONCRETE_COLOR_MAP_ID
+skip  beacon_yard_steel: set STEEL_COLOR_MAP_ID
+skip  beacon_yard_asphalt: set ASPHALT_COLOR_MAP_ID
+skip  beacon_yard_plate: set PLATE_COLOR_MAP_ID
+skip  beacon_coin_gold: set COIN_GOLD_COLOR_MAP_ID
+skip  YardSteelPlate: set STEEL_PLATE_COLOR_MAP_ID
+gen-assets: 1 written, 9 skipped. Rebuild the place file so Studio picks them up.
+exit 0
+
+$ git status --short   (outputs are git-ignored)
+(no output: nothing to commit)

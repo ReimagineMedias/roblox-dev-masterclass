@@ -1,0 +1,50 @@
+# Git on the Beacon Yard repo, run locally on 2026-11-23
+
+$ git tag --list "m[0-9][0-9]-*"
+m00-baseplate
+m01-first-parts
+m02-the-pad
+m03-coins-count
+m04-two-sides
+m05-the-round
+m06-drone-wrench
+m07-feel
+m08-crawler
+m09-react-shop
+m10-memory
+m11-two-places
+m12-money
+m13-art-pass
+m14-ship
+
+$ git diff --stat m12-money m13-art-pass | tail -1
+ 45 files changed, 648 insertions(+), 158 deletions(-)
+
+$ git diff m02-the-pad m03-coins-count -- src/shared/Config.luau
+diff --git a/src/shared/Config.luau b/src/shared/Config.luau
+new file mode 100644
+index 0000000..cbb119c
+--- /dev/null
++++ b/src/shared/Config.luau
+@@ -0,0 +1,13 @@
++--!strict
++
++-- One module owns every gameplay number, so the server and the client
++-- cannot drift apart. A price, a timer or a coin value changed here is
++-- the value every other script reads. Ids that belong to a Roblox account
++-- are not gameplay numbers; they live in Ids.luau.
++
++local Config = {
++	COIN_VALUE = 5,
++	COIN_RESPAWN_SECONDS = 4,
++}
++
++return Config
+
+$ git worktree add ../yard-m03 m03-coins-count
+Preparing worktree (detached HEAD 557d2f2)
+HEAD is now at 557d2f2 Pay coins on the server with a debounce
+$ git -C ../yard-m03 log --oneline -1
+<hash> Pay coins on the server with a debounce
+$ git worktree remove ../yard-m03
+removed

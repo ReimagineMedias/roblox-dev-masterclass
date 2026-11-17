@@ -1,0 +1,330 @@
+---
+title: "Portfolio and getting hired at a top studio"
+module: m15-running-a-hit
+order: 9
+kind: concept
+minutes: 30
+prereqs:
+  - m11-shipping/career
+  - m15-running-a-hit/launch-and-first-30-days
+objectives:
+  - Package M13 to M15 outputs into three high-signal portfolio case studies that prove engineering and design judgement
+  - Approach Roblox studio take-home tests and senior technical interviews with clear trade-offs and tests
+  - Build a realistic freelance rate card and compare studio salary, milestone contracts and rev-share using real DevEx math
+  - Spot red flags in hiring posts, unpaid spec work and malicious download scams
+summary: "Turn your Beacon Yard pro-track artifacts into a studio-grade portfolio, ace Roblox take-home tests and technical interviews, and price contracts cleanly with real DevEx math."
+milestone: m17-live-season
+---
+
+<Narration>
+
+In Module 11 you built your first portfolio page with a playable link, a clean repository and a short gameplay clip. That gets your foot in the door for junior commissions. Top Roblox studios hiring mid-level and senior engineers, designers or live-ops producers look for something sharper: proof of judgement under real production constraints.
+
+Anyone can show a glowing particle sword in a ten-second video. Very few applicants can show a before-and-after network drop from thirty-six kilobytes per second down to about two and a half, a thirty-day virtual economy sheet that prevents hyperinflation, and a one-page blameless post-mortem from an incident drill.
+
+In this lesson you turn your Module 13 through Module 15 artifacts into three concise case studies, walk through what studios grade in timed take-home tests and live technical interviews, and build a real rate card that compares USD salaries, Robux milestones at Developer Exchange rates, and revenue-share offers without fooling yourself.
+
+</Narration>
+
+<Step id="judgement-artifacts" title="Three artifacts that prove judgement">
+
+Hiring leads review dozens of portfolios that all look identical: a list of libraries ("I know ProfileStore, React, Rojo") and a montage of combat VFX. What separates a pro candidate is **verifiable judgement**: showing a hard trade-off, the numbers before and after, and the exact code or sheet that proved it.
+
+<Concept analogy="portfolio-case-file">
+
+Treat your portfolio like an engineer's inspection dossier rather than a glossy brochure. Every claim sits next to a measurement, a file path and a passing test.
+
+</Concept>
+
+<Analogy id="portfolio-case-file" stage="introduce" />
+
+Modules 13 through 15 already give you three rare studio artifacts to publish in your Beacon Yard README (or portfolio site):
+
+| Case study | What it proves | Exact evidence to include |
+|---|---|---|
+| **1. Scale & network rescue** | Performance & systems engineering | Before/after Network Stats KB/s, MicroProfiler ms, link to bit-packed buffer code and leak test |
+| **2. Economy & live-ops model** | Product & systems design | 30-day sources/sinks spreadsheet, 12-week calendar CSV, `FlagService` clamp code and Jest-Lua tests |
+| **3. Incident post-mortem** | Production ownership & calm ops | 1-page blameless post-mortem from your Friday 5 PM drill, kill-switch diff and regression test |
+
+<Shot id="portfolio-case-study" src="/media/portfolio-and-hiring/portfolio-case-study.webp" app="browser" alt="GitHub repository README displaying a three-column case study table with playable link, measured impact numbers and links to tested Luau modules.">
+A case-study README that proves engineering judgement with playable links, measured numbers and tested modules.
+</Shot>
+
+Look at how a single well-commented file from your `m17-live-season` codebase anchors a claim. Here is the pure multiplier clamp in `src/server/FlagService.luau`, after the live-ops lesson closed its infinity gap:
+
+<Source at="m17-live-season" file="game/src/server/FlagService.luau" start="function FlagService.multiplier(enabled: unknown, value: unknown): number" end="return Config.EVENT_DEFAULT_MULTIPLIER" />
+
+One link to those lines plus `unit/specs/FlagService.spec.luau` (including its "refuses an infinite number and uses the default" test) says more about your production habits than three paragraphs claiming you "write clean, scalable Luau." Better still, the story has a before and after: the `m14-ship` version let `math.huge` through, and you can show the test that now stops it.
+
+<Ask id="best-portfolio-entry" kind="mcq" skills={["portfolio-and-hiring"]} data={{
+  prompt: "You are applying to a 20-person Roblox studio as a gameplay and systems engineer. Which Beacon Yard portfolio entry carries the highest hiring signal?",
+  options: [
+    "A half-page case study linking your live place, a Network Stats before/after table, your strict-Luau module, its Jest-Lua tests, and one honest limitation you chose not to over-engineer",
+    "A list of 18 buzzwords and a 3-minute unedited video of walking around the yard",
+    "A zipped .rbxl file emailed with no README and no explanation of what you wrote versus what the course supplied",
+    "Screenshots of your Roblox group page with no code links"
+  ],
+  answer: 0,
+  why: [
+    "Hiring leads can play it in 30 seconds, verify measured results, inspect strict typed code and tests, and see mature scoping judgement.",
+    "Buzzwords and long unedited clips force the reviewer to guess whether you can actually ship reliable code.",
+    "Unexplained .rbxl zips rarely get opened, and hiding what came from a template fails an honesty check immediately.",
+    "Group screenshots prove nothing about your individual engineering or design craft."
+  ],
+  hint: "What lets a busy studio lead verify your skill and honesty in under two minutes?",
+  explain: "Always separate what you built from the starter repo, lead with measured impact, and link straight to readable, tested code."
+}} />
+
+</Step>
+
+<Step id="take-homes-and-interviews" title="Take-home tests and studio interviews">
+
+Most commercial Roblox studios screen engineers and designers with two steps: a **timeboxed take-home test** (usually 3 to 6 hours) and a **technical walkthrough interview**.
+
+<Analogy id="portfolio-case-file" stage="use" />
+
+For a Beacon Yard portfolio, the measurements are numbers such as the drone stream falling from about 36 KB/s to about 2.5 KB/s in Module 13, the safety report is the post-mortem from the incidents lesson, and the test rig is your Beacon Yard repository with CI passing. A take-home test asks for a small version of the same file, built in a few hours.
+
+<Analogy id="portfolio-case-file" stage="break" />
+
+Because a reviewer actually runs your take-home and grills you on every line, follow four non-negotiable take-home rules:
+
+1. **Respect the timebox**: finish the core spec cleanly with strict `--!strict` types, server validation and unit tests rather than shipping a buggy half-finished mega-feature.
+2. **Write a 15-line README**: how to run it (Rojo / Studio / tests), what assumptions you made, and what you would build next with two more days.
+3. **Zero client trust**: every take-home grader checks whether you validated arguments, cooldowns and types on the server (just like Beacon Yard's `ShopService` and `CombatService`).
+4. **No leaked secrets or placeholder IDs**: keep `Ids.local.luau` out of Git and fail cleanly if `DataStoreService` or `ConfigService` is unavailable in Studio.
+
+Here are the five senior interview topics studios ask most often, mapped to the Beacon Yard systems you built in Modules 13 to 15. Lead with these, not the beginner files:
+
+| Interview topic | What the interviewer probes | Beacon Yard anchor (`m17-live-season`) |
+|---|---|---|
+| **Server authority & exploits** | Remote validation, rate limits, strikes | `RemoteGuard.luau` (rate, then arguments, then kill switch), `StrikeLedger.luau`, `CombatService.luau` |
+| **Data safety & races** | Session locks, `ProcessReceipt` idempotency, migrations | `DataService.luau` (ProfileStore), `ReceiptRules.luau`, `DataMigration.luau` |
+| **Scale & lifetimes** | Bandwidth budgets, `buffer` packing, cleanup, leaks | `NetBudget.luau`, `PlayerScopes.luau` (one Trove per player), `LoadHarness.luau` |
+| **Live operations** | Kill switches, safe restores, recovery order | `LiveFlags.luau`, `IncidentOps.luau`, `design/incident-runbook.md`, `scripts/set-config.mjs` |
+| **Product & retention** | Funnels, experiments, launch health | `FtueMachine.luau`, `LaunchMetrics.luau`, `src/shared/data/season.json` |
+
+<Ask id="interview-file-match" kind="match" skills={["portfolio-and-hiring"]} data={{
+  prompt: "An interviewer asks how you handle four production problems. Match each topic to the real Beacon Yard m17-live-season file you can walk them through.",
+  pairs: [
+    ["Session-locked player saving and Reconcile", "src/server/DataService.luau"],
+    ["Rate limits, argument schemas and kill switches on every remote", "src/server/RemoteGuard.luau"],
+    ["Cleaning up everything a player owned when they leave", "src/server/PlayerScopes.luau"],
+    ["Rejecting an unsafe outage recovery order", "src/shared/IncidentOps.luau"]
+  ],
+  hint: "Pair each production concern with the module that owns it at m17-live-season.",
+  explain: "Being able to open the exact module and trace its edge cases turns abstract interview questions into concrete proof."
+}} />
+
+<Ask id="interview-receipt-probe" kind="mcq" skills={["portfolio-and-hiring", "monetization"]} data={{
+  prompt: "In a technical interview, a lead engineer asks: 'Your player buys Beacon Yard's 50-coin CoinPack, DataStore throws while saving, and ProcessReceipt runs. What do you return?' What is the right answer?",
+  options: [
+    "Return Enum.ProductPurchaseDecision.NotProcessedYet and store purchaseId inside the saved profile once the save succeeds, so Roblox retries safely without double-granting",
+    "Return Enum.ProductPurchaseDecision.PurchaseGranted immediately and hope autosave catches it later",
+    "Grant the coins on the client so the player sees them right away",
+    "Throw an unhandled error to crash the server and force a rejoin"
+  ],
+  answer: 0,
+  why: [
+    "Returning NotProcessedYet tells Roblox to retry ProcessReceipt later, and recording recentPurchaseIds in ProfileStore makes retries idempotent.",
+    "Returning PurchaseGranted before the save succeeds permanently loses the player's paid coins if the server crashes.",
+    "Client-side coin grants are unpersisted and trivially exploitable.",
+    "Crashing a live server hurts every player in the match and still leaves the receipt ungranted."
+  ],
+  hint: "Think about Rule 5 from Beacon Yard's capstone and how ReceiptRules prevents double grants.",
+  explain: "Returning NotProcessedYet on failed persistence plus persisting PurchaseId inside the profile is one of the most common senior Roblox interview checks."
+}} />
+
+</Step>
+
+<Step id="rate-cards-and-offers" title="Rate cards, DevEx math and comparing offers">
+
+Where studios post real roles changes over time: as covered in <XRef to="m11-shipping/career" />, Roblox's DevForum **Collaboration / Find and Hire Talent** categories<Cite id="df-find-talent" /> and **Showcase Your Portfolio**<Cite id="df-portfolios" /> plus studio websites, Discord communities and Roblox Creator Programs<Cite id="rbx-creator-programs" /> are where active hiring lives.
+
+Never accept a Robux quote without converting it to real take-home money through **Developer Exchange (DevEx)**<Cite id="rbx-devex" />. At the standard rate of **$0.0038 USD per Earned Robux** (minimum 30,000 Robux = $114 USD; note a higher rate exists for eligible U.S. 18+ purchases<Cite id="rbx-devex-18plus" />), a "100,000 Robux" contract is **$380 USD** before taxes and only if the Robux are **Earned Robux**, such as group payouts from experience earnings. Robux received through a Robux transfer are not Earned Robux, so DevEx will not take them. To cash out at all you must be at least 13, have a Roblox-verified email address and have a W-9 (U.S. taxpayers) or W-8 (everyone else) on file<Cite id="rbx-devex" />.
+
+<Alternatives items={[
+  { name: "Salaried or hourly studio role (USD)", what: "Predictable bi-weekly pay, team mentorship, shared IP and zero DevEx waiting periods.", when: "You want steady income, large-team production experience and deep engineering or design mentorship.", tradeoffs: "Fixed schedule and you do not own the game's upside unless granted a bonus or profit share." },
+  { name: "Fixed-milestone freelance contract", what: "Written scope, 30% to 50% upfront deposit (or escrow/trusted studio), clear acceptance criteria, paid per milestone.", when: "Well-defined systems (e.g., build a ProfileStore inventory + Jest-Lua suite in 2 weeks) using your written rate card.", tradeoffs: "Unpaid sales/admin time (~25% of your week) and scope creep if deliverables are not written down." },
+  { name: "Revenue share (Group Payout %)", what: "A percentage of future group earnings instead of (or atop) reduced upfront pay.", when: "Only with an already-live, revenue-generating game or co-founders you trust with a written agreement and transparent Creator Hub analytics access.", tradeoffs: "Most unshipped rev-share projects earn $0; never trade 200 hours for '20% of a future hit' with strangers." }
+]} />
+
+Before you compare offers, write your own **<Term id="rate-card">rate card</Term>**: one page you send with every quote, so price talks start from your numbers, not the client's.
+
+| Line | Example | Why it is there |
+|---|---|---|
+| Hourly rate | $47 | Your $35 floor, divided by 0.75 because about a quarter of your week is unpaid sales and admin |
+| Day rate | $376 (8 hours) | For short, fuzzy work you cannot scope in hours |
+| Scope tiers | Small (up to 16 h): fixed price. Medium (17 to 40 h): milestones. Large: weekly milestones | Big jobs need checkpoints where both sides can stop |
+| Revisions | Two rounds per milestone; more are billed hourly | Stops "one more small change" from eating the margin |
+| Deposit | 40% before work starts, the rest on acceptance | You never fund a stranger's project |
+| Kill fee | 50% of the unpaid milestone if the client cancels | Covers the time you turned other work down |
+| Tax reserve | 25% of every payment into a separate account | The right share depends on your country; check with a local accountant |
+
+Change the four inputs below to your own numbers. The cell turns them into the card's hourly rate, day rate and a 40-hour milestone price:
+
+<Run id="rate-card-calc" env="luau" expect={`hourly=$47 day=$376 milestone40h=$2162 deposit=$865 keep=$1621`}>
+
+```luau
+-- Your rate card. Change the four inputs to your own numbers and run it.
+local floorPerWorkedHour = 35 -- USD every hour you work must earn, billable or not
+local adminShare = 0.25 -- share of your week spent on unpaid sales, email and invoices
+local taxReserve = 0.25 -- share of each payment you move to a tax account
+local depositShare = 0.4 -- paid before you start a milestone
+
+-- Unpaid admin hours have to be paid for by the billable ones.
+local hourly = math.ceil(floorPerWorkedHour / (1 - adminShare))
+local day = hourly * 8
+-- A 40-hour milestone with a 15% buffer for scope you could not see yet.
+local milestone = math.ceil(hourly * 40 * 1.15)
+local deposit = math.ceil(milestone * depositShare)
+local keep = math.floor(milestone * (1 - taxReserve))
+
+print(string.format("hourly=$%d day=$%d milestone40h=$%d deposit=$%d keep=$%d", hourly, day, milestone, deposit, keep))
+```
+
+</Run>
+
+A client offers $2,000 for a Beacon Yard systems contract. You budgeted 32 hours to build it and 8 hours for review and handoff. The quote sheet says $62.50 an hour. Run it, find the missing work, then see what happens if the client adds another day of handoff at the same price.
+
+<Run id="offer-evaluator" env="luau" exercise>
+
+```luau
+local DEVEX_RATE = 0.0038
+
+local function evaluateOffer(o, buildHours, handoffHours)
+    if o.revShareOnly and o.monthlyLiveUsd < 5000 then
+        return "DECLINE_LOW_OR_RISKY"
+    end
+    if o.payKind == "robux" and not o.earnedRobux then
+        return "DECLINE_LOW_OR_RISKY"
+    end
+
+    local usdTotal = if o.payKind == "robux" then o.amount * DEVEX_RATE else o.amount
+    local totalHours = buildHours
+    local hourly = usdTotal / totalHours
+    if hourly >= 47 then
+        return "ACCEPT_STRONG", hourly
+    elseif hourly >= 35 then
+        return "NEGOTIATE", hourly
+    end
+    return "DECLINE_LOW_OR_RISKY", hourly
+end
+
+local offers = {
+    { payKind = "usd", amount = 2000 },
+    { payKind = "robux", amount = 200000, earnedRobux = true },
+    { payKind = "robux", amount = 400000, earnedRobux = true },
+    { payKind = "usd", amount = 3000, revShareOnly = true, monthlyLiveUsd = 800 },
+    { payKind = "robux", amount = 500000, earnedRobux = false },
+}
+
+for i, offer in ipairs(offers) do
+    for _, handoffHours in ipairs({ 8, 16 }) do
+        local verdict, hourly = evaluateOffer(offer, 32, handoffHours)
+        local rate = if hourly then string.format("$%.2f/hr", hourly) else "risk gate"
+        print(string.format("Offer %d | %d h handoff | %s | %s", i, handoffHours, rate, verdict))
+    end
+end
+```
+
+```luau tests
+local verdict, hourly = evaluateOffer(offers[1], 32, 8)
+assert(hourly == 50 and verdict == "ACCEPT_STRONG", "Offer 1 pays $50/hr across the full 40 hours.")
+assert(evaluateOffer(offers[1], 32, 16) == "NEGOTIATE", "An extra day of handoff pushes offer 1 below the $47 card rate.")
+assert(evaluateOffer(offers[2], 32, 8) == "DECLINE_LOW_OR_RISKY", "200,000 Earned Robux converts to $760 at the standard DevEx rate.")
+local earnedVerdict, earnedHourly = evaluateOffer(offers[3], 32, 8)
+assert(math.abs(earnedHourly - 38) < 0.001 and earnedVerdict == "NEGOTIATE", "Offer 3 pays $38/hr across 40 hours.")
+assert(evaluateOffer(offers[3], 32, 16) == "DECLINE_LOW_OR_RISKY", "Offer 3 falls below $35/hr at 48 hours.")
+assert(evaluateOffer(offers[4], 32, 8) == "DECLINE_LOW_OR_RISKY", "Offer 4 is rev-share only and the game earns under $5,000 a month.")
+assert(evaluateOffer(offers[5], 32, 8) == "DECLINE_LOW_OR_RISKY", "Offer 5 pays in transferred Robux, which DevEx does not accept.")
+assert(evaluateOffer({ payKind = "usd", amount = 1880 }, 28, 12) == "ACCEPT_STRONG", "Exactly $47/hr meets the card rate.")
+assert(evaluateOffer({ payKind = "usd", amount = 1400 }, 28, 12) == "NEGOTIATE", "Exactly $35/hr meets the floor.")
+```
+
+</Run>
+
+<Challenge id="rate-card-math" level={2} runId="offer-evaluator" criteria={[
+  "Count every hour in the quote. The extra day moves offer 1 to NEGOTIATE and offer 3 below the floor",
+  "Keep the $0.0038 per Earned Robux conversion, the $35 floor and the $47 card rate",
+  "Keep rejecting transferred Robux and rev-share-only offers on games earning under $5,000 per month"
+]} hints={[
+  "Divide $2,000 by the hours the client expects you to work. How does that denominator differ from the one in the cell?",
+  "Check the $1,520 Earned Robux offer at 40 and 48 hours. Which side of the $35 floor does each rate land on?"
+]} solution={`    local totalHours = buildHours + handoffHours`}>
+
+Fix `evaluateOffer` to pass the checks. Then work out how many whole handoff hours offer 3 can include before the quote falls below $35 per hour.
+
+</Challenge>
+
+<Ask id="devex-conversion-num" kind="number" skills={["portfolio-and-hiring", "career"]} data={{
+  prompt: "A studio offers 150,000 Earned Robux for a two-week systems milestone. At the standard DevEx rate of $0.0038 USD per Robux, how many USD is that before tax?",
+  answer: 570,
+  tolerance: 0.5,
+  unit: "USD",
+  hint: "Multiply 150,000 by 0.0038.",
+  explain: "150,000 * 0.0038 = $570 USD. Always run the DevEx multiplication before agreeing to a multi-week Robux contract."
+}} />
+
+</Step>
+
+<Step id="red-flags-and-prep" title="Hiring red flags and your final checklist">
+
+Roblox developer communities attract both legitimate studios and recurring scams. Walk away immediately if a hiring message includes any of these:
+
+- **"Run our custom plugin or .exe to inspect the map before the interview."** Classic credential-stealing malware. Real studios share a Team Create invite, a public Git repo or a plain `.rbxl` opened inside a clean account.
+- **"Build our entire trading system as a free unpaid test."** A legitimate take-home is a 3 to 6 hour isolated prompt you keep on your own GitHub, never free production labor.
+- **"We can't share analytics or a written contract, just trust our 30% rev share."** No written scope, no verifiable revenue, no deal.
+
+<Pro>
+
+Before you apply to any Roblox studio, prepare two 90-second stories grounded in your Beacon Yard repository: one **bug you tracked down with data** (a memory leak, a race condition or a bad config) and one **trade-off you deliberately declined** (such as keeping Beacon Yard out of player-to-player trading until atomic escrow and audit logs exist). Interviewers remember honest trade-offs far longer than perfect buzzwords.
+
+</Pro>
+
+<Ask id="scam-red-flag" kind="mcq" skills={["portfolio-and-hiring", "security"]} data={{
+  prompt: "A recruiter messages you offering $80/hr to script for a top game, and asks you to install their unverified Studio plugin and run a local launcher script to see the project brief. What should you do?",
+  options: [
+    "Decline and block immediately: unverified plugins and local scripts are a common account and cookie-theft vector",
+    "Install the plugin on your main Roblox account since $80/hr is a high rate",
+    "Run the launcher script first and delete it afterward",
+    "Share your Open Cloud API key so they can verify your portfolio"
+  ],
+  answer: 0,
+  why: [
+    "No legitimate studio asks candidates to execute local scripts or unverified plugins to view a brief; that is a textbook malware lure.",
+    "High advertised pay is used specifically to rush candidates past basic security habits.",
+    "A malicious script steals session cookies or tokens in milliseconds before you can delete it.",
+    "Never share an Open Cloud API key or password with anyone."
+  ],
+  hint: "Remember the security lesson and pre-accounts scam warning.",
+  explain: "Legitimate studios send plain text briefs, public GitHub repos or official Roblox group invites, never executables or unknown plugins."
+}} />
+
+<Ask id="takehome-scope" kind="mcq" skills={["portfolio-and-hiring"]} data={{
+  prompt: "You have a 4-hour studio take-home: build a server-authoritative cooldown shop in strict Luau. After 3 hours the server logic, validation and Jest-Lua tests pass, and the UI is plain but clear. What should you do with your final hour?",
+  options: [
+    "Write a concise README explaining setup, edge cases and trade-offs, run StyLua/Selene/luau-lsp, and verify every edge case",
+    "Rewrite the entire UI in a custom particle framework you have never used before",
+    "Delete the tests to make the repo look smaller",
+    "Hard-code your personal Universe ID and API key in the README"
+  ],
+  answer: 0,
+  why: [
+    "Graders reward clean docs, passing lint/type checks and zero-bug edge cases far more than rushed visual polish.",
+    "Starting an unfamiliar framework in the last hour risks breaking a working submission right before deadline.",
+    "Unit tests are one of the strongest positive signals in a Roblox engineering take-home.",
+    "Committing secrets or private IDs is an immediate security red flag."
+  ],
+  hint: "Think about what a senior engineer checks first when grading a 4-hour repository.",
+  explain: "Finish strong with documentation, formatting, strict type-checking and clean edge-case verification."
+}} />
+
+<Recap points={[
+  "Lead your portfolio with three evidence-backed case studies (profiling/network before-and-after, economy/live-ops model, blameless post-mortem) linked straight to live playable builds and tested Luau.",
+  "Ace take-home tests by respecting the timebox, keeping strict server authority, shipping unit tests and explaining trade-offs in a short README.",
+  "Write a rate card (hourly and day rate, scope tiers, revisions, deposit, kill fee, tax reserve), convert Robux offers at real DevEx rates ($0.0038/R$ standard, Earned Robux only, never transferred Robux), and walk away from unproven rev-share or download-first scams.",
+  "Next up: prove everything in Pro capstone: run a season and choose an optional studio specialization track.",
+]} review={["best-portfolio-entry", "interview-receipt-probe", "devex-conversion-num", "scam-red-flag", "takehome-scope"]} analogies={["portfolio-case-file"]} next="m15-running-a-hit/pro-capstone-1" />
+
+</Step>

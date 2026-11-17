@@ -1,0 +1,45 @@
+{
+  "analogies": [
+    {
+      "id": "launch-mission-control",
+      "concept": "Launch-day operations",
+      "says": "Mission control watching gauges and fuel burn during liftoff",
+      "side": "server",
+      "maps": [
+        { "analogy": "The launch checklist", "real": "Pre-public checks: maturity rating, pinned PlaceVersion, kill switches and verified Analytics funnels" },
+        { "analogy": "Telemetry gauges", "real": "Creator Hub Error Report, Server Crashes, First-Play Bounce Rate and D1 retention" },
+        { "analogy": "Fuel budget", "real": "Ads Manager spend compared against 30-day player LTV" }
+      ],
+      "breaksWhen": "A rocket burns its fuel once on day one, whereas Roblox discovery re-evaluates organic cohorts every week and excludes ad-acquired players from Recommended for You ranking",
+      "trueModel": "Launch operations protect server stability and first-session retention first, test thumbnails and small ad cohorts against real 30-day LTV, and reserve hotfixes strictly for crashes, data bugs and broken purchases."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "qptr",
+      "term": "Qualified Play-Through Rate (QPTR)",
+      "short": "The share of Home recommendation impressions that turn into qualified play sessions.",
+      "thinkOfItAs": "The fraction of people walking past a shop window who actually step inside and stay long enough to browse.",
+      "body": "Roblox's thumbnail personalization dashboard reports QPTR alongside Average Playtime per qualified play. A clickbait thumbnail can inflate raw clicks while hurting first-play bounce rate and long-term Home distribution.",
+      "analogy": "launch-mission-control",
+      "related": [],
+      "docs": "https://create.roblox.com/docs/production/publishing/thumbnails"
+    }
+  ],
+  "citations": [
+    {
+      "id": "rbx-analytics-performance",
+      "title": "Performance analytics",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/performance",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-monetize-game-start",
+      "title": "Monetize your games",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/monetize-experiences",
+      "accessed": "2026-11-28"
+    }
+  ]
+}

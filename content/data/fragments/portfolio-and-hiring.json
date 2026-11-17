@@ -1,0 +1,29 @@
+{
+  "analogies": [
+    {
+      "id": "portfolio-case-file",
+      "concept": "A senior developer portfolio",
+      "says": "An engineer's inspection dossier instead of a glossy brochure",
+      "side": "shared",
+      "maps": [
+        { "analogy": "Before-and-after inspection measurements", "real": "Network Stats, MicroProfiler or 30-day economy sheet numbers proving impact" },
+        { "analogy": "The signed safety report", "real": "A blameless post-mortem or trade-off writeup showing production judgement" },
+        { "analogy": "The working test rig", "real": "A playable Roblox link plus a clean GitHub repository with passing CI and Jest-Lua tests" }
+      ],
+      "breaksWhen": "A paper dossier is static, whereas a hiring lead at a Roblox studio will join your live place, read your strict Luau modules and ask you to defend a real design trade-off in an interview",
+      "trueModel": "Top Roblox studios hire for demonstrated judgement under constraints: concise, verifiable artifacts (measurable profiling wins, balanced economy models, clean tested Luau and honest post-mortems) backed by live playable proof."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "rate-card",
+      "term": "Rate card",
+      "short": "A written table of your standard freelance or contract rates by deliverable, day rate or hour, with payment terms and scope boundaries.",
+      "thinkOfItAs": "A workshop's posted repair menu so every quote starts from clear math instead of guesswork.",
+      "body": "A rate card converts your target take-home income into Robux (accounting for DevEx rates and taxes) or USD milestones, states what counts as a revision, and sets deposit and handover rules before work starts.",
+      "analogy": "portfolio-case-file",
+      "related": ["earned-robux"]
+    }
+  ],
+  "citations": []
+}

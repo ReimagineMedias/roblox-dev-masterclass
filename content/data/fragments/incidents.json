@@ -1,0 +1,54 @@
+{
+  "analogies": [
+    {
+      "id": "incident-fire-drill",
+      "concept": "Incident response and kill switches",
+      "says": "Circuit breakers and a fire-drill checklist in a factory",
+      "side": "server",
+      "maps": [
+        { "analogy": "The circuit breaker panel", "real": "Experience Config kill switches (shop_enabled, scrap_rush) that isolate one broken subsystem without shutting down the yard" },
+        { "analogy": "The fire-alarm severity chart", "real": "SEV-1 to SEV-4 tiers deciding who wakes up and how fast you act" },
+        { "analogy": "The post-drill safety report", "real": "A blameless post-mortem that fixes the system guardrails instead of blaming one developer" }
+      ],
+      "breaksWhen": "Flipping a physical breaker cuts power instantly, whereas Roblox Experience Configs take 15 to 60 seconds to propagate and running servers still hold in-memory ProfileStore locks until they drain",
+      "trueModel": "Production incident response stops ongoing damage first with fast server-side kill switches, rolls back or patches code before draining outdated servers gracefully, merges corrupted DataStore entries only when no live session holds the lock, and closes with blameless system fixes."
+    }
+  ],
+  "glossary": [
+    {
+      "id": "kill-switch",
+      "term": "Kill switch",
+      "short": "A remote feature flag wired around a risky subsystem so you can shut that subsystem off in under a minute without publishing code.",
+      "thinkOfItAs": "A single breaker that cuts power to one faulty machine while the rest of the yard stays lit.",
+      "body": "In Roblox, kill switches live in Experience Configs read through ConfigService. Wrap shops, trading, rewards and new events in kill switches that disable immediately on explicit false while defaulting safely on normal days.",
+      "analogy": "incident-fire-drill",
+      "related": ["feature-flag"],
+      "docs": "https://create.roblox.com/docs/production/configs"
+    },
+    {
+      "id": "blameless-postmortem",
+      "term": "Blameless post-mortem",
+      "short": "A short incident review that documents timeline, impact, root cause and concrete guardrail fixes without blaming individuals.",
+      "thinkOfItAs": "An aviation safety report that redesigns the cockpit switch instead of firing the pilot.",
+      "body": "When teams punish people for mistakes, engineers hide near-misses and slow down incident response. A blameless post-mortem asks why the system allowed a single typo or deploy to break production, then adds a test, clamp or CI check.",
+      "analogy": "incident-fire-drill",
+      "related": ["kill-switch"]
+    }
+  ],
+  "citations": [
+    {
+      "id": "cmdr-repo",
+      "title": "evaera/Cmdr (MIT, active admin command console for Roblox)",
+      "publisher": "GitHub",
+      "url": "https://github.com/evaera/Cmdr",
+      "accessed": "2026-11-25"
+    },
+    {
+      "id": "rbx-crashes",
+      "title": "Server crashes and memory snapshots",
+      "publisher": "Roblox Creator Documentation",
+      "url": "https://create.roblox.com/docs/production/analytics/crashes",
+      "accessed": "2026-11-25"
+    }
+  ]
+}

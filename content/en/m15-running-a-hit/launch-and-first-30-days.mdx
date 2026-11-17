@@ -1,0 +1,364 @@
+---
+title: "Launch and the first 30 days"
+module: m15-running-a-hit
+order: 8
+kind: concept
+minutes: 35
+prereqs:
+  - m15-running-a-hit/incidents
+  - m11-shipping/marketing
+  - m7-money-analytics/analytics
+objectives:
+  - Run a pre-launch checklist and operate a launch-day health dashboard covering errors, crashes and onboarding funnels
+  - Separate Retrieval from Ranking in Roblox's Recommended for You system and use thumbnail personalization safely
+  - Build Beacon Yard's per-minute launch feed and dashboard, and know when to read it instead of Creator Hub
+  - Compare a campaign's attributed value per play with its cost per play and decide when to scale ads or stop spending
+  - Enforce strict day-1 to day-30 hotfix rules so fixes stabilize the game instead of shipping new outages
+summary: "Operate a Roblox game through launch and its first 30 days: pre-launch verification, a per-minute launch dashboard you build, thumbnail personalization, Ads Manager value-per-play math, and strict hotfix rules."
+milestone: m16-design-pass
+---
+
+<Narration>
+
+Pressing Public on your experience is the easiest click of the entire project. What happens over the next thirty days decides whether Beacon Yard grows organically on Home or quietly stalls after a weekend spike.
+
+Studios treat launch day like mission control. Before opening the gates, you verify your pinned place version, test your kill switches on staging, confirm that all five onboarding funnel events fire cleanly, and keep four Creator Hub dashboards open: Error Report, Server Crashes, Onboarding Funnels, and Engagement.
+
+In this lesson you learn how Roblox's two-stage discovery system really treats paid traffic. Sponsored ads can help your game enter the Retrieval pool, but Ranking depends strictly on how organic Home players retain and play. You compare each campaign's cost per play with the value it actually earns per play, so you know when to stop scaling an ad and fix your first-minute bounce rate instead. You also build a per-minute launch feed, because Creator Hub charts arrive a day late. You finish with strict first-month hotfix rules that keep a live launch calm.
+
+</Narration>
+
+<Step id="launch-checklist" title="T-minus 24 hours: the launch checklist">
+
+Never make code edits on launch morning. Freeze the release candidate 24 hours before flipping public and verify six concrete gates on your `m17-live-season` Beacon Yard build:
+
+1. **Pinned PlaceVersion**: staging and production place versions match the green CI commit, and the previous version number is written down for rollback.
+2. **Kill switches tested**: `shop_enabled` and `metrics_enabled` flip cleanly in staging via `ConfigService` without restarting servers, and the shop shows its paused toast<Cite id="rbx-configs" />.
+3. **Onboarding funnel verified**: all five steps in `src/server/Analytics.luau` fire in order on a fresh test account.
+4. **Compliance & monetization**: Maturity & Compliance questionnaire completed, `ProcessReceipt` tested on a sandbox purchase, and regional pricing checked.
+5. **Alerts armed**: Creator Hub **Alerts** routed to your team webhook for error spikes and crash spikes<Cite id="rbx-alerts" />.
+6. **Support & comms ready**: your community status channel and a one-line maintenance toast are drafted ahead of time.
+
+Read Beacon Yard's five onboarding steps in `src/server/Analytics.luau`:
+
+<Source at="m17-live-season" file="game/src/server/Analytics.luau" start="export type OnboardingStep =" end='local CURRENCY = "Coins"' />
+
+<Concept analogy="launch-mission-control">
+
+Think of launch day as mission control watching telemetry gauges and a fuel budget during liftoff. You never weld a new booster onto the rocket while it sits on the pad; you watch the gauges and follow pre-written abort rules.
+
+</Concept>
+
+<Analogy id="launch-mission-control" stage="introduce" />
+
+<Ask id="funnel-order-yard" kind="order" skills={["launch-and-first-30-days", "analytics"]} data={{
+  prompt: "Order Beacon Yard's five real onboarding funnel steps from src/server/Analytics.luau.",
+  items: [
+    "Joined",
+    "FirstCoin",
+    "StartedDrill",
+    "SurvivedDrill",
+    "FirstPurchase"
+  ],
+  hint: "A new player loads leaderstats, grabs a coin pad, triggers the beacon, survives the 40-second drill, and buys in the shop.",
+  explain: "Analytics.luau stores ONBOARDING = { Joined, FirstCoin, StartedDrill, SurvivedDrill, FirstPurchase } and persists onboardingStep in ProfileStore so returning players never double-log earlier steps."
+}} />
+
+</Step>
+
+<Step id="launch-dashboard" title="The launch-day health dashboard">
+
+During the first 72 hours, keep four Creator Hub tabs pinned rather than refreshing your CCU counter every ten seconds:
+
+<Diagram id="launch-dash" title="Four launch-day monitoring tabs" desc="Four left-hand boxes (Error Report, Server Crashes, Onboarding Funnel, Engagement) route into one Launch Triage console on the right." width={480} height={216} caption="Watch errors, crashes and first-minute drop-off before tweaking gameplay or buying ads.">
+<Node id="err" x={12} y={8} w={184} h={42} side="server" label="Error Report" sub="by PlaceVersion" />
+<Node id="crash" x={12} y={60} w={184} h={42} side="server" label="Server Crashes" sub="OOM vs platform" />
+<Node id="funnel" x={12} y={112} w={184} h={42} side="data" label="Onboarding Funnel" sub="Joined to FirstPurchase" />
+<Node id="eng" x={12} y={164} w={184} h={42} side="client" label="Engagement" sub="D1 and <60s bounce" />
+<Node id="triage" x={312} y={76} w={156} h={62} side="shared" label="Launch Triage" sub="fix, pause or scale" />
+<Edge from="err" to="triage" side="server" />
+<Edge from="crash" to="triage" side="server" />
+<Edge from="funnel" to="triage" side="data" />
+<Edge from="eng" to="triage" side="client" />
+</Diagram>
+
+- **Error Report** (`Show version`, `New errors since`): catch new Luau exceptions on your launch version within minutes<Cite id="rbx-error-report" />.
+- **Server Crashes**: separates **Out-of-memory crashes** (your leaks, complete with a treemap memory snapshot you can inspect by service and uptime) from **Platform crashes** (engine-level issues Roblox monitors)<Cite id="rbx-crashes" />.
+- **Performance analytics**: tracks server frame rate, server memory, and client crash/frame-rate percentiles across mobile and PC<Cite id="rbx-analytics-performance" />.
+- **Onboarding & Engagement**: watch `< 60s` first-play bounce rate and the drop between `Joined` and `FirstCoin` or `StartedDrill`<Cite id="rbx-analytics-engagement" />.
+
+<Shot id="launch-dashboard-crashes" src="/media/launch-and-first-30-days/launch-dashboard-crashes.webp" app="Creator Hub (illustration)" hotspots="/media/launch-and-first-30-days/launch-dashboard-crashes.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Server Crashes chart splitting out-of-memory crashes from platform crashes, with 3-hour uptime memory snapshots listed below.">
+Creator Hub Server Crashes view showing out-of-memory crashes you can inspect with treemap snapshots versus platform crashes. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="oom-vs-platform" kind="mcq" skills={["launch-and-first-30-days", "performance"]} data={{
+  prompt: "On launch evening, Beacon Yard's Server Crashes chart spikes in the Out-of-memory category on servers with 3 hours of uptime. What should you inspect first?",
+  options: [
+    "Open the server out-of-memory treemap snapshot in Creator Hub to see which service, folder or uncleaned table grew over those 3 hours",
+    "File a Roblox platform bug report and ignore your own code",
+    "Increase your Ads Manager budget to outrun the crashes",
+    "Delete BeaconYard_v2 so servers start with empty profiles"
+  ],
+  answer: 0,
+  why: [
+    "Roblox docs distinguish Out-of-memory crashes (memory growth you can fix using the treemap snapshot breadcrumbs) from Platform crashes.",
+    "Platform crashes warrant a bug report, but a 3-hour OOM pattern points directly to a memory leak in your game.",
+    "Sending more paid traffic into leaking servers accelerates crashes and hurts retention signals.",
+    "Deleting player data destroys progress and never fixes a server memory leak."
+  ],
+  hint: "Check the two crash categories documented on the Server Crashes page.",
+  explain: "Out-of-memory crashes with multi-hour uptime are classic server leaks; the treemap snapshot shows which container or script category grew."
+}} />
+
+</Step>
+
+<Step id="launch-feed" title="Build a per-minute launch feed">
+
+Creator Hub covers the long view, but it is slow on launch day. Charts for new economy, funnel and custom events usually take about 24 hours to appear<Cite id="rbx-analytics-event-types" />. In the first hours you need every server's health within a minute. `m17-live-season` ships that feed, and you build it now:
+
+- `MetricsFeed` (server) counts one minute at a time: joins, leaves, purchases, coins in and out, drills, script errors, mean frame rate and memory. It writes that minute as one snapshot per server to a MemoryStore sorted map, `Config.METRICS_MAP`, which keeps each entry for `Config.METRICS_TTL_SECONDS` (180). A crashed server simply stops appearing.
+- `LaunchMetrics` (pure) adds the fresh snapshots up and turns them into alerts.
+- `scripts/lune/launch-dashboard` reads the map through Open Cloud and prints the summary. `--sample` runs on made-up servers, so you can try it with no key.
+- `metrics_enabled` is a kill switch: set it to `false` and the writes stop, with no toast.
+
+<BuildAlong from="m16-design-pass" to="m17-live-season" files={["src/shared/LaunchMetrics.luau", "src/server/MetricsFeed.luau", "scripts/lune/launch-dashboard.luau", "src/shared/Config.luau"]}>
+
+<Do expect="LaunchMetrics.spec.luau passes: a snapshot older than staleSeconds counts as stale and is not summed, and alerts returns 'no server has reported in the last window' when no server is fresh.">
+
+Create `src/shared/LaunchMetrics.luau` with no requires. Define a `Snapshot` (server, at, version, players, peakPlayers, joins, leaves, purchases, coinsEarned, coinsSpent, drills, errors, fps, memoryMb). Write `LaunchMetrics.read(raw)`, which returns nil when any field is missing, the wrong type or NaN. Write `aggregate(snapshots, now, staleSeconds)`, which sums the fresh snapshots, counts stale ones apart, and tracks the worst frame rate, the largest memory and how many servers run each place version. Then write `alerts(summary, thresholds)` with `DEFAULT_THRESHOLDS = { minFps = 45, maxErrorsPerServerMinute = 5, maxMemoryMb = 3000, maxEarnSpendRatio = 4 }`, one line per threshold crossed, plus a line when servers run more than one place version.
+
+</Do>
+
+<Do expect="In Studio Play, the Server script's MetricsSnapshot attribute updates once a minute with your join, coins and frame rate. With metrics_enabled staged false, the attribute still updates but nothing is written to MemoryStore.">
+
+Add `METRICS_MAP = "BeaconLaunchMetrics"`, `METRICS_SECONDS = 60` and `METRICS_TTL_SECONDS = 180` to `Config.luau`. Create `src/server/MetricsFeed.luau` with `MetricsFeed.count(counter, amount?)` and `MetricsFeed.snapshot()`. Count frames on `RunService.Heartbeat`, errors on `ScriptContext.Error`, and read memory with `Stats:GetTotalMemoryUsageMb()`. Every `METRICS_SECONDS`, put the snapshot on the Server script's `MetricsSnapshot` attribute, then, only when `FlagService.enabled("metrics")`, write it with `SetAsync(server, snapshot, METRICS_TTL_SECONDS)` inside a `pcall`. A failure prints `[Metrics]` once and never warns. Call `MetricsFeed.count("coinsEarned", amount)` from `Analytics.coinSource`, and the other counters where those events already happen.
+
+</Do>
+
+<Do expect="lune run scripts/lune/launch-dashboard -- --sample prints 6 servers with 69 CCU and two alerts: 'frame rate: worst server 38 fps, under 45' and 'versions: servers run 2 place versions'.">
+
+Write `scripts/lune/launch-dashboard.luau`. With `--sample`, build six made-up snapshots; otherwise read the sorted map through Open Cloud with `ROBLOX_API_KEY` (never print it) and `--universe`. Run each value through `LaunchMetrics.read`, then `aggregate` and `alerts`, and print the summary with one `ALERT` line each. Run `lune run scripts/lune/launch-dashboard -- --sample` from the repo root.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="launch-feed-alerts" kind="mcq" skills={["launch-and-first-30-days", "beacon-yard"]} data={{
+  prompt: "One hour after you publish version 42, the launch dashboard prints: 6 servers, CCU 69, worst server 38 fps, versions v41 on 1 and v42 on 5, coins in 2640 and out 1350 per minute. Which alerts fire with the default thresholds, and what is your first move?",
+  options: [
+    "Frame rate and versions. Check which version the 38 fps server runs, and restart outdated servers so everyone is on v42",
+    "Frame rate, versions and economy, because 2640 coins in is more than coins out",
+    "No alert, because the mean frame rate is above 45",
+    "Only economy, so turn on a coin sink event right away"
+  ],
+  answer: 0,
+  why: [
+    "38 is under minFps 45, and two place versions trigger the versions alert. The earn/spend ratio is about 2.0, under the limit of 4. Knowing whether the slow server is the old version tells you if v42 or v41 is the problem.",
+    "2640 / 1350 is about 2.0, which is under maxEarnSpendRatio 4, so the economy alert stays quiet.",
+    "The frame rate alert checks the worst server, not the mean, because one slow server is a real player's bad session.",
+    "The economy is inside its threshold; acting on it would hide the two real alerts."
+  ],
+  hint: "Compare each number with DEFAULT_THRESHOLDS: minFps 45, maxEarnSpendRatio 4, and more than one version.",
+  explain: "The per-minute feed tells you within a minute which servers are unhealthy and whether a version split is part of it. Creator Hub confirms the trend a day later."
+}} />
+
+</Step>
+
+<Step id="discovery-and-thumbnails" title="Discovery, Retrieval vs Ranking, and thumbnails">
+
+Roblox's **Recommended for You** system runs in two distinct stages<Cite id="rbx-discovery" />:
+
+1. **Retrieval**: selects candidate games to consider for each user. Traffic from Sponsored Ads, search, friends, share links and notifications can accelerate how quickly a new game gets considered here.
+2. **Ranking**: decides how far your game goes organically on Home. Crucially, **Roblox's discovery docs state that Ranking counts only the engagement, retention and monetization of users who arrived via Recommended for You**, not users first acquired from ads, friends or social media<Cite id="rbx-discovery" />.
+
+The four **most important** ranking signals are **Play through rate**, **First play bounce rate** (`< 60s` and `61-180s`, a *negative* signal), **Play days per user**, and **Playtime per user**, alongside important signals like **intentional co-play days**, **qualified play sessions**, **spend days**, and **Robux spent per user**<Cite id="rbx-discovery" />.
+
+<Analogy id="launch-mission-control" stage="use" />
+
+For Beacon Yard's launch, the checklist is the T-minus 24 hours list from the first step, the gauges are the launch-day dashboard and the per-minute feed you built, and the fuel budget is the Ads Manager spend you judge in the next step.
+
+<Analogy id="launch-mission-control" stage="break" />
+
+For Home thumbnails, use Roblox's **Thumbnail Personalization** (16:9, ideally `1920x1080`, keeping vital text away from the bottom edge where player counts sit)<Cite id="rbx-thumbnails" />. Compare **<Term id="qptr">Qualified Play-Through Rate (QPTR)</Term>** together with **Average Playtime**: a clickbait image that raises clicks while tanking playtime and spiking `< 60s` bounce rate actively damages Ranking.
+
+<Ask id="ad-traffic-ranking" kind="mcq" skills={["launch-and-first-30-days", "marketing"]} data={{
+  prompt: "You spend $200 in Ads Manager on launch week. Those ad-acquired players play for 25 minutes each. How does Roblox's Recommended for You system use that ad cohort?",
+  options: [
+    "It can help your game enter the Retrieval stage faster, but Ranking uses only the engagement and retention of players who came from Recommended for You",
+    "Ad-acquired playtime directly multiplies your Home Ranking score for 30 days",
+    "Ads permanently lock your game out of organic Home Recommendations",
+    "Ads replace the need for Play through rate and D1 retention"
+  ],
+  answer: 0,
+  why: [
+    "Roblox's Discovery docs explicitly separate Retrieval (where ads and external shares accelerate consideration) from Ranking (which measures only Recommended for You cohorts).",
+    "Roblox docs explicitly state that engagement, monetization and retention from ad-acquired users are not counted in the Ranking stage.",
+    "Ads do not lock out organic discovery; they simply cannot mask weak organic retention.",
+    "Organic growth still rises or falls on organic QPTR, low bounce rate, play days and playtime."
+  ],
+  hint: "Re-read the two-stage Retrieval vs Ranking table from Roblox's Discovery documentation.",
+  explain: "Ads kickstart initial traffic and Retrieval consideration, but sustainable Home traffic requires strong organic retention and low first-play bounce."
+}} />
+
+</Step>
+
+<Step id="ads-ltv-math" title="Ads Manager: LTV vs CPI and when to stop">
+
+**Ads Manager** offers three campaign objectives<Cite id="rbx-ads-manager" />. Remember that converting Robux into ad credits is **permanent and irreversible**.
+
+<Alternatives items={[
+  { name: "Plays", what: "Reaches players most likely to start a session in your game.", when: "Launching or testing a new game for broad traffic and Recommended for You consideration.", tradeoffs: "Buys sessions, not spenders; judge it on value per play.", link: "https://create.roblox.com/docs/production/promotion/ads-manager" },
+  { name: "Earnings (limited)", what: "Reaches players most likely to spend Robux in your game, and reports ROAS.", when: "Only once you have a proven in-game economy.", tradeoffs: "Smaller audience; Estimated ROAS moves while the 30-day attribution window is open." },
+  { name: "Qualify for Kids and Select", what: "Reaches age-checked highly engaged players whose sessions count toward the Kids and Select threshold.", when: "When you want a more direct path to that threshold.", tradeoffs: "Expect a higher cost per play, and fund it as its own budget; it stops once the goal is reached." }
+]} />
+
+Use each campaign's attributed plays and earnings from Ads Manager<Cite id="rbx-ads-manager" />.
+
+- **Cost per play (CPP)**: campaign spend divided by its plays. Home recommendations track qualified plays separately.
+- **Value per play**: attributed **Earnings** divided by plays. If you start from player spending, apply the creator share once to estimate earnings.
+- **Timing**: wait 48 hours for plays and earnings to appear. Earnings can accrue for 30 days after a player first joins through the ad, so early value can undercount.
+- **Rule**: scale once value per play covers cost per play. A campaign whose value per play is 80% of its cost loses money on each play. Give any test for Recommended for You consideration a separate, capped budget and judge it on organic lift.
+- **Beacon Yard's house thresholds**: pause and fix onboarding when `< 60s` bounce is over 25% or D1 is under 15%.
+
+Campaign C looks profitable in Ads Manager. Why does the launch sheet stop it? Run the cell and compare C's reported Earnings with E and F, which estimate earnings from Beacon Yard's own pass sales at a 70% creator share<Cite id="rbx-monetize-game-start" />.
+
+<Run id="launch-ad-math" env="luau" exercise>
+
+```luau
+local CREATOR_SHARE = 0.70
+
+local function valuePerPlay(c)
+    local attributedRobux = (c.earningsRobux or c.passSpendRobux) * CREATOR_SHARE
+    return attributedRobux / c.plays
+end
+
+local function evaluate(c)
+    if c.hoursLive < 48 or c.plays < 300 then
+        return "HOLD_WAIT_FOR_DATA"
+    end
+    if c.bounce60 > 0.25 or c.d1 < 0.15 then
+        return "STOP_FIX_FTUE"
+    end
+    if valuePerPlay(c) < c.spendRobux / c.plays then
+        return "STOP_SCALING"
+    end
+    return "SCALE_CAUTIOUSLY"
+end
+
+local campA = { hoursLive = 96, plays = 1200, spendRobux = 6000, earningsRobux = 9600, bounce60 = 0.34, d1 = 0.12 }
+local campB = { hoursLive = 120, plays = 1000, spendRobux = 10000, earningsRobux = 8000, bounce60 = 0.18, d1 = 0.22 }
+local campC = { hoursLive = 168, plays = 1500, spendRobux = 6000, earningsRobux = 7200, bounce60 = 0.16, d1 = 0.26 }
+local campD = { hoursLive = 30, plays = 900, spendRobux = 4500, earningsRobux = 900, bounce60 = 0.14, d1 = 0.28 }
+local campE = { hoursLive = 48, plays = 1000, spendRobux = 7000, passSpendRobux = 10000, bounce60 = 0.25, d1 = 0.15 }
+local campF = { hoursLive = 48, plays = 1000, spendRobux = 8000, passSpendRobux = 10000, bounce60 = 0.25, d1 = 0.15 }
+
+for i, campaign in ipairs({ campA, campB, campC, campD, campE, campF }) do
+    print(string.format("%s | value %.2f R$/play | cost %.2f R$/play | %s",
+        string.char(64 + i), valuePerPlay(campaign), campaign.spendRobux / campaign.plays, evaluate(campaign)))
+end
+```
+
+```luau tests
+assert(math.abs(valuePerPlay(campC) - 4.8) < 0.001, "C already reports what the game earned. Why is its value below 4.80 R$ per play?")
+assert(math.abs(valuePerPlay(campE) - 7) < 0.001, "E starts from pass purchases. How much of each purchase does Beacon Yard earn?")
+assert(evaluate(campA) == "STOP_FIX_FTUE", "A needs onboarding fixes even though it is profitable.")
+assert(evaluate(campB) == "STOP_SCALING", "B recovers only 80% of ad spend.")
+assert(evaluate(campC) == "SCALE_CAUTIOUSLY", "C is healthy and covers its cost.")
+assert(evaluate(campD) == "HOLD_WAIT_FOR_DATA", "D is too early to judge.")
+assert(evaluate(campE) == "SCALE_CAUTIOUSLY", "E breaks even at 7 R$ per play.")
+assert(evaluate(campF) == "STOP_SCALING", "F earns 7 R$ per play against a cost of 8.")
+```
+
+</Run>
+
+<Challenge id="launch-ad-decision" level={2} runId="launch-ad-math" criteria={[
+  "Campaign C reports 4.80 R$ of value per play and can scale cautiously",
+  "Take the 70% creator share once on pass spending. E breaks even and F falls short",
+  "Preserve the data and onboarding gates. Scale only when value per play covers cost per play"
+]} hints={[
+  "For C, divide the reported 7,200 R$ by 1,500 plays and compare that with the printed value.",
+  "Follow both inputs through valuePerPlay. At what point should the 70% apply?"
+]} solution={`    local attributedRobux = c.earningsRobux or (c.passSpendRobux * CREATOR_SHARE)`}>
+
+Repair `valuePerPlay` and run the original scenarios to pass. Then work out how much players would need to spend on passes for F to break even at the same ad cost.
+
+</Challenge>
+
+<Ask id="ad-value-below-cost" kind="mcq" skills={["launch-and-first-30-days", "marketing"]} data={{
+  prompt: "A week in, a Plays campaign for Beacon Yard shows 2,000 plays, 8,000 Robux of spend and 6,400 Robux of attributed earnings. Bounce is 16% and D1 is 27%. Your teammate says 80% of cost is close enough and wants to double the budget. What do you do?",
+  options: [
+    "Stop scaling it. Value per play (3.2 R$) is below cost per play (4.0 R$), so every extra play loses money; keep it running only as a separate, capped Recommended for You test if that is the goal",
+    "Double the budget, because the game is healthy and 80% is close to break-even",
+    "Take Roblox's share off the 6,400 earnings first, then decide",
+    "Ignore earnings and scale, because ad players count toward Home Ranking"
+  ],
+  answer: 0,
+  why: [
+    "Healthy FTUE numbers only mean the game is ready for traffic; the campaign still pays 4.0 R$ for 3.2 R$ of value. Late attribution can raise earnings a little, so recheck before you end it, but do not scale a loss.",
+    "Doubling a campaign that loses 0.8 R$ a play doubles the loss.",
+    "Ads Manager's Earnings already count what your game earns; taking the share off again would undercount value.",
+    "Ranking counts only players who came from Recommended for You, so ad players do not lift it directly."
+  ],
+  hint: "Work out spend / plays and earnings / plays, then compare them.",
+  explain: "Scale a campaign only when its value per play covers its cost per play. A planned loss belongs in its own capped test budget, judged on organic lift."
+}} />
+
+</Step>
+
+<Step id="hotfix-rules" title="Days 1 to 30: hotfix rules and launch pacing">
+
+The fastest way to ruin a healthy launch week is "drive-by patching": pushing five rushed updates a day whenever someone in chat asks for a new sword. Separate **hotfixes** from **scheduled cadence drops**.
+
+<Alternatives items={[
+  { name: "Emergency hotfix (same day)", what: "Tiny, single-issue patch strictly for crashes, broken onboarding, data bugs or failed purchases.", when: "SEV-1 or SEV-2 launch blockers verified on staging with a regression test.", tradeoffs: "Requires restarting outdated servers if schemas or core loops change; never bundle unfinished features." },
+  { name: "Experience Config tune (15 to 60 seconds)", what: "Adjusting event flags, prices or experiment arms through ConfigService without a place publish.", when: "Balance tuning, pausing a buggy shop item, or ending an underperforming event.", tradeoffs: "Works only for knobs you already wired into FlagService or ConfigService before launch." },
+  { name: "Weekly cadence drop (Week 2+)", what: "Bundled QoL fixes, new cosmetics, and planned calendar beats pushed on one predictable day.", when: "Anything that is not crashing servers, blocking joins or losing player data.", tradeoffs: "Players wait a few days for polish requests, in exchange for rock-solid servers and clean analytics cohorts." }
+]} />
+
+<Pro>
+
+Remember weekly seasonality from Roblox's Discovery docs: Home traffic typically peaks on **Saturdays** and dips on weekdays<Cite id="rbx-discovery" />. Ship your Week 2, Week 3 and Week 4 updates on **Thursday** (never Friday at 17:00!) so you have 24 full hours to watch Error Report and Server Crashes before Saturday peak CCU hits.
+
+</Pro>
+
+<Ask id="hotfix-discipline" kind="multi" skills={["launch-and-first-30-days", "incidents"]} data={{
+  prompt: "On Day 3 of launch, Beacon Yard is stable at 400 CCU with one real bug: 8% of mobile players cannot tap the Shop close button. Which two actions belong in today's hotfix?",
+  options: [
+    "Enlarge the Shop close button hit target, verify on Device Emulator and staging, and ship just that fix",
+    "Record the previous PlaceVersion before publishing and watch Error Report for 30 minutes after",
+    "Sneak in a half-finished third enemy type you coded last night so players get extra content",
+    "Skip staging because the fix is only two lines of UI code"
+  ],
+  answer: [0, 1],
+  hint: "A hotfix stays minimal, verified on staging, and easy to roll back.",
+  explain: "Keep hotfixes strictly scoped to the verified defect, test on staging, record the rollback version, and save new features for your Thursday cadence release."
+}} />
+
+<Ask id="seasonality-timing" kind="mcq" skills={["launch-and-first-30-days", "liveops-calendar"]} data={{
+  prompt: "Beacon Yard's CCU peaks on Saturday afternoon. When should you ship your Week 2 Scrap Rush code + QoL update?",
+  options: [
+    "Thursday afternoon, leaving Friday to verify Error Report, OOM crashes and funnels before Saturday peak traffic",
+    "Saturday at 14:00 right as CCU peaks, so the most players see the server restart",
+    "Friday at 17:55 right before the team logs off for the weekend",
+    "Never update during the first 30 days even if onboarding has friction"
+  ],
+  answer: 0,
+  why: [
+    "Shipping on Thursday gives a full workday to catch version-specific errors or leaks before Saturday's Home traffic peak.",
+    "Restarting servers during peak Saturday CCU disrupts the largest possible crowd and risks peak-hour outages.",
+    "Deploying right before logging off guarantees slow incident response if Error Report spikes.",
+    "Fixing real onboarding friction in Week 2 improves D1 and Ranking; you just schedule it calmly."
+  ],
+  hint: "Leave a monitored buffer between deploy and peak Saturday traffic.",
+  explain: "Thursday releases with Friday monitoring let you enter Saturday peak CCU on a proven, soak-tested PlaceVersion."
+}} />
+
+<Recap points={[
+  "Freeze your launch candidate 24 hours early and verify pinned `PlaceVersion`, tested kill switches, `Analytics.luau`'s five onboarding steps, and webhook alerts.",
+  "Monitor Error Report, Server Crashes (OOM treemap snapshots vs platform crashes), Funnels and Engagement during the first 72 hours.",
+  "Use the per-minute launch feed (`MetricsFeed`, `LaunchMetrics`, `launch-dashboard`) for the first hours, and Creator Hub for the long view.",
+  "Treat Ads Manager as a Retrieval accelerator: wait 48 hours, then scale a campaign only when its attributed value per play covers its cost per play, and stop if `< 60s` bounce is high or D1 is weak, because Home Ranking measures organic Recommended for You cohorts only.",
+  "Ship hotfixes strictly for crashes, broken onboarding or broken purchases, and land planned updates on Thursday ahead of Saturday peak seasonality.",
+]} review={["funnel-order-yard", "oom-vs-platform", "launch-feed-alerts", "ad-traffic-ranking", "ad-value-below-cost", "hotfix-discipline", "seasonality-timing"]} analogies={["launch-mission-control"]} next="m15-running-a-hit/portfolio-and-hiring" />
+
+</Step>

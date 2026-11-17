@@ -1,0 +1,563 @@
+---
+title: "Incidents: severity, kill switches and post-mortems"
+module: m15-running-a-hit
+order: 7
+kind: lab
+minutes: 70
+prereqs:
+  - m15-running-a-hit/liveops-calendar
+  - m11-shipping/player-data-ops
+  - m11-shipping/live-ops
+  - m7-money-analytics/experiments-and-alerts
+objectives:
+  - Classify live incidents into SEV-1 to SEV-4 tiers and follow a written runbook under pressure
+  - Wire a server-side Experience Config kill switch that disables the shop within one config read
+  - Execute the Friday 5 PM outage war-game drill in the right order without crashing CCU or corrupting active sessions
+  - Write a concise, blameless post-mortem with dated system fixes
+summary: "Run production incident response like a studio: SEV-1 to SEV-4 triage, Experience Config kill switches, Cmdr admin tools, the interactive Friday 5 PM outage war-game drill, and blameless post-mortems."
+milestone: m16-design-pass
+---
+
+<Narration>
+
+Every live game eventually ships a Friday afternoon bug. Maybe a shop price goes out at zero coins, maybe a server update spikes errors right as weekend traffic climbs, or maybe a bad write corrupts fifteen player profiles. The difference between a ten-minute blip and a forty-percent player collapse is not heroics. It is preparation.
+
+In this lesson you learn the four-tier severity table studios use to triage live problems, wire a real Experience Config kill switch around Beacon Yard's shop so purchases stop within one snapshot refresh, and compare admin tools like Cmdr against Open Cloud workflows.
+
+Then you step into the on-call chair for an interactive Friday 5 PM outage war-game. A ticking fifteen-minute crisis hits staging with spiking errors, bad shop prices, and corrupted profiles. You test your response order inside a live Luau outage simulator and watch how panic moves like hard-restarting every server tank concurrent players, while the calm studio playbook recovers cleanly. You finish by grading your kill switch, severity triage and recovery rules in the Beacon Yard repository.
+
+</Narration>
+
+<Step id="severity-and-runbooks" title="Severity levels and calm triage">
+
+When alerts fire on Friday at 17:00, guessing wastes the first ten minutes. Studios define four severity tiers ahead of time so everyone knows how fast to respond and who makes the call:
+
+| Severity | What is broken | Response target | Example in Beacon Yard |
+|---|---|---|---|
+| **SEV-1** | Data corruption, players cannot join, or active economy exploit | Immediate (all hands) | Zero-coin shop bug or bad DataStore migration overwriting profiles |
+| **SEV-2** | Purchases broken or server crash rate >= 5% | Under 30 minutes | `ProcessReceipt` throwing errors or version N+1 out-of-memory spike |
+| **SEV-3** | Non-critical feature degraded or crash rate 1% to 5% | Same business day | Leaderboard refresh failing while drills and shop work |
+| **SEV-4** | Cosmetic glitch or rare edge warning | Next scheduled release | Minor HUD misalignment on one aspect ratio |
+
+<Concept analogy="incident-fire-drill">
+
+Think of incident response as a factory circuit-breaker panel paired with a fire-drill checklist. You flip the breaker for the faulty machine first, evacuate safely, repair the fault, and only then reset power.
+
+</Concept>
+
+<Analogy id="incident-fire-drill" stage="introduce" />
+
+Use Creator Hub's **Error Report** (`Show version` and `New errors since`)<Cite id="rbx-error-report" /> and **Server Crashes** chart (splitting out-of-memory crashes from platform crashes)<Cite id="rbx-crashes" /> plus webhook **Alerts**<Cite id="rbx-alerts" /> to spot whether a spike started right after a specific `PlaceVersion`.
+
+<Shot id="error-report-spike" src="/media/incidents/error-report-spike.webp" app="Creator Hub (illustration)" hotspots="/media/incidents/error-report-spike.hotspots.json" alt="Illustration with sample data, not a live Creator Hub capture: Error Report timeline with Show version enabled, New errors since v41 active, a spike at deploy v42 and an expanded ShopService stack trace.">
+Creator Hub Error Report with version annotations enabled so a bad deploy stands out immediately. Illustration with sample data, not a live Creator Hub capture.
+</Shot>
+
+<Ask id="triage-match" kind="match" skills={["incidents"]} data={{
+  prompt: "Match each live Beacon Yard symptom to its severity tier.",
+  pairs: [
+    ["A typo sets Speed and Shield prices to 0 and saves corrupt balances", "SEV-1 (active economy and data integrity incident)"],
+    ["CoinPack ProcessReceipt fails for 100% of buyers after a deploy", "SEV-2 (monetization broken, no data corruption)"],
+    ["Lobby leaderboard fails to refresh every 60 seconds", "SEV-3 (degraded secondary feature)"],
+    ["Cooldown text clips by 2 pixels in German", "SEV-4 (minor visual polish for next update)"]
+  ],
+  hint: "Data corruption and active economy exploits are always SEV-1; broken revenue is SEV-2.",
+  explain: "Clear tiers prevent treating a 2-pixel clipping bug like an emergency while ensuring data corruption and exploit leaks trigger immediate containment."
+}} />
+
+</Step>
+
+<Step id="kill-switches" title="Kill switches that fire in one config read">
+
+Publishing a fixed place version and draining old servers takes minutes. A **<Term id="kill-switch">kill switch</Term>** stops the bleeding in roughly 15 to 60 seconds with zero code deploy<Cite id="rbx-configs" />.
+
+Look at `ShopService.purchase` in Beacon Yard at `m14-ship`:
+
+<Source at="m14-ship" file="game/src/server/ShopService.luau" start="function ShopService.purchase(player: Player, item: unknown)" end='feedback(player, "deny", "Unknown item")' />
+
+Up to `m16-design-pass`, `ShopService.purchase` always lets a buy through. If a bad deploy ships a broken price or a duplicate-grant bug, every live server keeps processing purchases until you publish and restart them. At `m17-live-season`, the top of the inner `purchase` function in `ShopService` checks one kill switch first:
+
+<Source at="m17-live-season" file="game/src/server/ShopService.luau" start="if not FlagService.shopEnabled() then" end='feedback(player, "deny", LiveFlags.pausedMessage("shop"))' />
+
+`shop_enabled` is declared in `src/shared/LiveFlags.luau` as a kill switch, together with the text a player sees when it is off. `LiveFlags.read` turns a kill switch off only on the boolean `false`. A missing value, a typo or a `ConfigService` outage (`snapshot == nil`, so the raw value is `nil`) leaves the shop **open**:
+
+```luau
+-- LiveFlags.FLAGS
+{
+	key = "shop_enabled",
+	type = "boolean",
+	default = true,
+	killSwitch = true,
+	paused = "Shop is paused for maintenance",
+	doc = "Coin purchases in the shop",
+},
+
+-- LiveFlags.read
+if flag.killSwitch then
+	return raw ~= false
+end
+
+-- FlagService
+function FlagService.shopEnabled(): boolean
+	return FlagService.enabled("shop")
+end
+
+function FlagService.enabled(feature: string): boolean
+	return FlagService.value(feature .. "_enabled") == true
+end
+```
+
+`FlagService.start()` returns at once and loads the config snapshot in its own thread, so a slow or missing Experience Config never delays boot. Until the snapshot lands, every kill switch is on and the event flag is off. Once it lands, FlagService connects `snapshot.UpdateAvailable` to `snapshot:Refresh()`, so running `node scripts/set-config.mjs shop_enabled=false --message "SEV-1 pause shop"` shuts off purchases across every running server on the very next config read. (The `set-config.mjs` draft and `draftHash` flow is explained in the live-ops calendar lesson.)
+
+A switched-off feature never fails silently. The player sees a toast and hears the deny sound, whether the service or `RemoteGuard` stopped the request:
+
+| Switch off | A player who tries it sees |
+|---|---|
+| `shop_enabled` | "Shop is paused for maintenance" |
+| `upgrades_enabled` | "Upgrades are paused for a moment" |
+| `quests_enabled` | "Quest rewards are paused for a moment" |
+| `coop_enabled` | "The beacon repair is paused for a moment" |
+| `offers_enabled`, `season_s01_enabled`, `metrics_enabled` | No toast: the feature simply does not run |
+
+`RemoteGuard` checks a request in a fixed order: the rate limit first, then the arguments, then the switch. A paused shop is not cheating, so the guard gives no strike. It prints `[Guard] ShopBuy from <id> rejected: shop is switched off`, at most once every 10 seconds per player per remote, so a player hammering the button cannot flood the output.
+
+<Ask id="refresh-signal-needed" kind="mcq" skills={["incidents", "live-ops"]} data={{
+  prompt: "You publish shop_enabled=false on Creator Hub, but a running Beacon Yard server never pauses the shop. Looking at FlagService.luau, what causes a live server to keep reading the old value?",
+  options: [
+    "Not connecting snapshot.UpdateAvailable to snapshot:Refresh(), because a ConfigSnapshot stays frozen at load time until refreshed",
+    "Experience Configs never update servers that started before the publish",
+    "ShopService caches Config.SHIELD_PRICE on the client",
+    "ConfigService works only during active drills"
+  ],
+  answer: 0,
+  why: [
+    "ConfigSnapshot is a point-in-time read; once the snapshot loads, FlagService must connect UpdateAvailable and call Refresh() so live servers see published kill-switch flips.",
+    "Running servers receive published Experience Config updates within roughly 15 to 60 seconds once Refresh() runs.",
+    "ShopService runs on the server and reads Config directly, not from a client cache.",
+    "ConfigService operates continuously for the lifetime of the server, regardless of round state."
+  ],
+  hint: "Remember how FlagService reacts when Roblox pushes a new config version.",
+  explain: "Without snapshot.UpdateAvailable calling snapshot:Refresh(), a kill switch cannot reach servers that are already running."
+}} />
+
+<Ask id="kill-switch-default" kind="mcq" skills={["incidents", "live-ops"]} data={{
+  prompt: "Why does FlagService.shopEnabled() return true when ConfigService is unreachable (snapshot == nil), while FlagService.coinMultiplier() returns 1 (event off)?",
+  options: [
+    "Both default to normal everyday behaviour: on a normal day the shop is open and double-coin events are off",
+    "Because ConfigService cannot store boolean false values",
+    "Because ShopService runs on the client where ConfigService throws",
+    "So players get free upgrades during an outage"
+  ],
+  answer: 0,
+  why: [
+    "Safe defaults preserve normal gameplay when ConfigService cannot load: the shop stays usable and special events stay off.",
+    "Experience Configs support booleans directly, including false.",
+    "ShopService and FlagService both run on the server, never on the client.",
+    "Leaving the shop open keeps normal server-validated prices active; nothing becomes free."
+  ],
+  hint: "Ask what Beacon Yard should look like on an ordinary Tuesday if ConfigService fails to load.",
+  explain: "Every flag should default to normal behaviour: special events default off, core features default on, and an explicit published false activates the kill switch. Failing open has a cost: during a ConfigService outage the kill switch cannot fire either, because servers cannot read the false you published. The fallback is the slow path: ship a version with the feature closed in code and restart outdated servers."
+}} />
+
+</Step>
+
+<Step id="wargame-drill" title="Interactive drill: the Friday 5 PM outage war-game">
+
+Now put the whole playbook together in a timed tabletop crisis. It is **Friday at 17:00**. Five minutes ago, place version **42** went live while 1,200 concurrent players were in Beacon Yard:
+
+- Version 42 shipped the **Shield at 4 coins instead of 40**, the same scenario as the game's own drill (`scripts/lune/incident-drill`). Players are buying Shields for almost nothing.
+- **15 player profiles** have already saved wrong balances on version 42 servers, and more buyers are still playing, so their wrong balances exist only in open sessions.
+- Community chat reports players spamming the Shield button right now.
+
+<Analogy id="incident-fire-drill" stage="use" />
+
+In Beacon Yard the breaker is the `shop_enabled` key in Experience Configs: `FlagService.enabled("shop")` reads it, and switching it off stops every coin purchase in `ShopService` while drills, pads and saves keep running. The alarm chart is the SEV table at the top of this lesson, and the safety report is the post-mortem you write at the end.
+
+<Analogy id="incident-fire-drill" stage="break" />
+
+Look at why order matters in the break above. If you panic and **hard-restart** all servers before flipping the kill switch and rolling back version 42, players reconnect straight back into version 42, and an abrupt kick loses players too (the simulator assumes about a third).
+
+Restoring data has two traps. First, you have to know **who** to fix. The 15 saved profiles are only the ones you can see; every player who bought a Shield on version 42 got one too cheap. `ShopService` logs each coin purchase as an economy event with the item as its SKU, and **View Events** shows recent events in near real time, sortable by user ID<Cite id="rbx-analytics-economy-events" />. Build the list of affected players from those Shield events (or a server purchase log) before you touch any data.
+
+<Ask id="restore-session-predict" kind="mcq" skills={["incidents", "player-data-ops"]} data={{
+  prompt: "Predict first. You roll back to version 41 and run a delayed restart. Ten minutes later every version 42 server is gone. You now restore the affected profiles. Can a live session still overwrite your restore?",
+  options: [
+    "Yes. The restart teleported the affected players to new servers, they loaded their profiles again, and their next save writes the old balance over the restore",
+    "No. Once the version 42 servers are gone, nothing holds those profiles",
+    "No. ProfileStore refuses to load a profile that was restored in the last hour",
+    "Only if the player buys another Shield"
+  ],
+  answer: 0,
+  why: [
+    "A session lock belongs to a player, not to a server version. Draining servers just moves the sessions; restore only while each affected player is out of session, or store a profile patch that applies on their next load.",
+    "Draining old servers moves players; it does not close their sessions. Most of them are already back in a version 41 server.",
+    "ProfileStore has no such cooldown; it loads the profile whenever the player joins.",
+    "Any autosave or leave writes the in-memory copy, purchase or not."
+  ],
+  hint: "Whose lock is it: the server's or the player's?",
+  explain: "Never write to a profile that a server still has open. Kick the affected players and restore while they are out, or write a pending patch the profile applies on its next load."
+}} />
+
+Second, a `ProfileStore` session lock belongs to a **player**, not to a server version. Draining the old servers is not enough: a delayed restart teleports everyone to new servers, the affected players load their profiles again, and their next save overwrites your restore<Cite id="rbx-update-games" />. The rule from the game's runbook is simple: never write to a profile that a server still has open. So you have two safe routes:
+
+- **Kick, then restore.** Kick the affected players with a short message and write their profiles while they are out. `IncidentOps.validateRecoveryPlan` checks this order: a `merge_restore` before `scope_affected` fails with `restore_before_scope`, and one before `kick_affected` fails with `restore_while_players_in_session`.
+- **Store a profile patch.** Never touch the profile at all. A patch is one row `{ id, coins, reason }` in the DataStore `BeaconYard_Patches` (`Config.PATCH_STORE_NAME`), under the key `u_<userId>`. `coins` is the change, so `-36` takes 36 coins back. When that player's profile next loads, `DataService` applies each patch once, remembers its id so a repeat does nothing, logs `profile_patch_applied` and saves before it clears the patch. A player who never comes back is never touched, and nobody has to be kicked.
+
+The game ships a writer for the second route. It is a dry run unless you add `--send`, so you can read the exact request before anything leaves your machine (the API key comes from `ROBLOX_API_KEY` and is never printed):
+
+```bash
+node scripts/write-profile-patch.mjs <universeId> <userId> <patchId> <coins> <reason> [--send]
+node scripts/write-profile-patch.mjs 1234 5678 shield-4coin-5678 -36 "shield price fix"
+```
+
+The second line prints a GET and a PATCH for `BeaconYard_Patches/entries/u_5678` whose value is `[{"id":"shield-4coin-5678","coins":-36,"reason":"shield price fix"}]`, then `dry run, nothing was sent`. A negative patch never takes a balance below 0.
+
+Rolling back code does not roll back saved data. Players who joined version 42 servers may have profiles in version 42's shape, and version 41 will load them. Whether that is safe depends on what version 42 changed in the profile:
+
+| Version 42 changed the profile by | After the rollback to 41 | What to do |
+|---|---|---|
+| Adding a field, such as `season2Claims` | Safe. `Reconcile` only fills keys the template has and the profile lacks, and ProfileStore saves the whole table, so 41 keeps the unknown key and 42 finds it again later. | Roll back. |
+| Renaming or moving a field | Unsafe. 41 finds its old key missing, `Reconcile` fills it with the template default, and the player looks reset. | Fix forward, or use a kill switch. |
+| Changing a field's type or meaning | Unsafe. 41 reads a value it does not expect and can save a broken one back. | Fix forward, or use a kill switch. |
+
+Version 42 in this drill changed only a price, so the rollback is safe. Two rules keep it that way. Never write code that drops keys it does not know when it saves. And ship a rename in two releases: first one that reads both shapes, then one that writes the new one, so the version you roll back to can always read what the newer one saved. Beacon Yard's own rename works like this: `DataMigration.renameDesignFields` keeps the larger of the old and new tier with `math.max`, so a profile that moved between builds keeps its progress.
+
+Run the **Friday 5 PM Outage Simulator** below. First click **Run** to watch what the panicked default plan does to CCU and corrupted profiles. Then reorder `local plan = { ... }` to achieve a passing recovery (`status=RECOVERED`, `ccu >= 1000`, `corrupted=0`, `duration <= 15m`). The CCU losses in it are simulator assumptions, not measured Roblox numbers.
+
+<Run id="friday-outage-wargame" env="luau" expect={`status=RECOVERED ccu=1092 corrupted=0 minutes=15`}>
+
+```luau
+-- Available actions for your Friday 5 PM response plan:
+--   "kill_switch"      (1 min): Publish shop_enabled=false via scripts/set-config.mjs
+--   "scope_affected"   (2 min): List every player who bought a Shield on v42 from the economy events
+--   "rollback_v41"     (3 min): Roll back production place to version 41
+--   "delayed_restart"  (5 min): Restart only outdated servers with a 5-min delay & player notice
+--   "hard_restart"     (1 min): Immediately kill all servers (high CCU drop!)
+--   "kick_affected"    (1 min): Kick the affected players with a message so their sessions close
+--   "merge_restore"    (2 min): Run Lune dry-run + merge-restore on the affected profiles
+--   "postmortem"       (1 min): Log incident timeline & open blameless post-mortem ticket
+-- The CCU losses below are simulator assumptions, not measured Roblox numbers.
+
+-- EDIT THIS PLAN to recover cleanly without tanking CCU or losing restored profiles:
+local plan = {
+	"hard_restart",
+	"merge_restore",
+	"rollback_v41",
+}
+
+local ccu = 1200
+local minutes = 0
+local shopPaused = false
+local rolledBack = false
+local oldServersDrained = false
+local scoped = false
+local playersOut = false
+-- 15 profiles already saved with cheap Shields; 8 more buyers are still
+-- playing, so their wrong balances exist only in open sessions.
+local corrupted = 23
+local knownFromSaves = 15
+local postmortemLogged = false
+
+for _, action in plan do
+	-- Kicked players rejoin within a minute, so their sessions are closed
+	-- only for the action right after kick_affected.
+	local wereOut = playersOut
+	playersOut = false
+	if action == "kill_switch" then
+		minutes += 1
+		shopPaused = true
+	elseif action == "scope_affected" then
+		minutes += 2
+		scoped = true
+	elseif action == "rollback_v41" then
+		minutes += 3
+		rolledBack = true
+		if not shopPaused then
+			corrupted += 12 -- bleed continued during rollback
+		end
+	elseif action == "hard_restart" then
+		minutes += 1
+		ccu = math.floor(ccu * 0.62) -- assumption: an abrupt kick loses ~38% CCU
+		if rolledBack then
+			oldServersDrained = true
+		else
+			corrupted += 15 -- players reconnected to broken v42!
+		end
+	elseif action == "delayed_restart" then
+		minutes += 5
+		ccu = math.floor(ccu * 0.91) -- assumption: a gentle drain keeps ~91% CCU
+		if rolledBack then
+			oldServersDrained = true
+		end
+	elseif action == "kick_affected" then
+		minutes += 1
+		playersOut = true
+	elseif action == "merge_restore" then
+		minutes += 2
+		if shopPaused and oldServersDrained and wereOut then
+			if scoped then
+				corrupted = 0
+			else
+				-- Without scoping you only repair the profiles you could see in saves.
+				corrupted = math.max(corrupted - knownFromSaves, 0)
+			end
+		end
+		-- Otherwise an open session saved its old copy over the restore.
+	elseif action == "postmortem" then
+		minutes += 1
+		postmortemLogged = true
+	end
+end
+
+local ok = shopPaused and rolledBack and oldServersDrained and corrupted == 0 and postmortemLogged and ccu >= 1000 and minutes <= 15
+print(string.format("status=%s ccu=%d corrupted=%d minutes=%d", if ok then "RECOVERED" else "FAILED", ccu, corrupted, minutes))
+```
+
+</Run>
+
+<Challenge id="outage-wargame-drill" level={2} runId="friday-outage-wargame" criteria={[
+  "Stop the bleed first with kill_switch before rolling back to version 41",
+  "Run scope_affected so the restore covers every Shield buyer, not only the 15 saved profiles",
+  "Use delayed_restart (not hard_restart) after rollback_v41 so players move onto version 41 while keeping CCU above 1,000",
+  "Run merge_restore right after kick_affected, while every affected player is out of session, so no open ProfileStore session overwrites the restore",
+  "Finish with postmortem inside the 15-minute window so the simulator prints status=RECOVERED ccu=1092 corrupted=0 minutes=15"
+]} hints={[
+  "Start with kill_switch, then scope_affected, then rollback_v41, then delayed_restart.",
+  "Kicked players rejoin within a minute, so merge_restore has to be the very next action after kick_affected.",
+  "End the list with postmortem."
+]} solution={`-- Available actions for your Friday 5 PM response plan:
+--   "kill_switch"      (1 min): Publish shop_enabled=false via scripts/set-config.mjs
+--   "scope_affected"   (2 min): List every player who bought a Shield on v42 from the economy events
+--   "rollback_v41"     (3 min): Roll back production place to version 41
+--   "delayed_restart"  (5 min): Restart only outdated servers with a 5-min delay & player notice
+--   "hard_restart"     (1 min): Immediately kill all servers (high CCU drop!)
+--   "kick_affected"    (1 min): Kick the affected players with a message so their sessions close
+--   "merge_restore"    (2 min): Run Lune dry-run + merge-restore on the affected profiles
+--   "postmortem"       (1 min): Log incident timeline & open blameless post-mortem ticket
+-- The CCU losses below are simulator assumptions, not measured Roblox numbers.
+
+local plan = {
+	"kill_switch",
+	"scope_affected",
+	"rollback_v41",
+	"delayed_restart",
+	"kick_affected",
+	"merge_restore",
+	"postmortem",
+}
+
+local ccu = 1200
+local minutes = 0
+local shopPaused = false
+local rolledBack = false
+local oldServersDrained = false
+local scoped = false
+local playersOut = false
+-- 15 profiles already saved with cheap Shields; 8 more buyers are still
+-- playing, so their wrong balances exist only in open sessions.
+local corrupted = 23
+local knownFromSaves = 15
+local postmortemLogged = false
+
+for _, action in plan do
+	-- Kicked players rejoin within a minute, so their sessions are closed
+	-- only for the action right after kick_affected.
+	local wereOut = playersOut
+	playersOut = false
+	if action == "kill_switch" then
+		minutes += 1
+		shopPaused = true
+	elseif action == "scope_affected" then
+		minutes += 2
+		scoped = true
+	elseif action == "rollback_v41" then
+		minutes += 3
+		rolledBack = true
+		if not shopPaused then
+			corrupted += 12 -- bleed continued during rollback
+		end
+	elseif action == "hard_restart" then
+		minutes += 1
+		ccu = math.floor(ccu * 0.62) -- assumption: an abrupt kick loses ~38% CCU
+		if rolledBack then
+			oldServersDrained = true
+		else
+			corrupted += 15 -- players reconnected to broken v42!
+		end
+	elseif action == "delayed_restart" then
+		minutes += 5
+		ccu = math.floor(ccu * 0.91) -- assumption: a gentle drain keeps ~91% CCU
+		if rolledBack then
+			oldServersDrained = true
+		end
+	elseif action == "kick_affected" then
+		minutes += 1
+		playersOut = true
+	elseif action == "merge_restore" then
+		minutes += 2
+		if shopPaused and oldServersDrained and wereOut then
+			if scoped then
+				corrupted = 0
+			else
+				-- Without scoping you only repair the profiles you could see in saves.
+				corrupted = math.max(corrupted - knownFromSaves, 0)
+			end
+		end
+		-- Otherwise an open session saved its old copy over the restore.
+	elseif action == "postmortem" then
+		minutes += 1
+		postmortemLogged = true
+	end
+end
+
+local ok = shopPaused and rolledBack and oldServersDrained and corrupted == 0 and postmortemLogged and ccu >= 1000 and minutes <= 15
+print(string.format("status=%s ccu=%d corrupted=%d minutes=%d", if ok then "RECOVERED" else "FAILED", ccu, corrupted, minutes))`}>
+
+Fix the incident response sequence in the Friday 5 PM outage simulator above until CCU stays high, corrupted profiles reach zero, and all recovery gates pass.
+
+</Challenge>
+
+<Ask id="wargame-restore-order" kind="order" skills={["incidents", "player-data-ops"]} data={{
+  prompt: "Put the six Friday 5 PM outage recovery steps in the safest studio order.",
+  items: [
+    "Publish shop_enabled=false via Experience Configs to stop the bleed immediately",
+    "List every player who bought a Shield on version 42 from the Shield economy events or a purchase log",
+    "Roll back the published place from broken version 42 to known-good version 41",
+    "Schedule a delayed restart of only outdated servers and notify players in-game",
+    "With each affected player out of session, run the Lune dry-run + merge-restore on their profiles",
+    "Post a short honest player update and write a blameless post-mortem with a regression test"
+  ],
+  hint: "Contain, find who was hit, fix what new servers boot, drain old servers, then touch DataStores only when no session holds the profile.",
+  explain: "The kill switch buys calm time, and scoping tells you whose data to fix. Rolling back before restarting puts players on version 41. The restore waits until each affected player is out of session, because a session lock belongs to the player, not to a server version."
+}} />
+
+</Step>
+
+<Step id="ops-tools-and-comms" title="Admin tools, structured errors and player comms">
+
+During an incident, engineers need safe diagnostics without handing every moderator full Studio edit permissions.
+
+<Alternatives items={[
+  { name: "Experience Configs + Open Cloud CLI (Beacon Yard)", what: "ConfigService flags toggled from Creator Hub or scripts/set-config.mjs with audit history and gradual rollout.", when: "Global kill switches, event toggles and emergency clamps across every running server.", tradeoffs: "Applies globally or by targeting rule, not for inspecting one live player's server state.", link: "https://create.roblox.com/docs/production/configs" },
+  { name: "Cmdr (github.com/evaera/Cmdr, MIT, not archived, last push 2026-11-26, release v1.13.1)", what: "Extensible in-game admin command console with server-side type checking, permission hooks and command autocomplete.", when: "Studios needing live in-server debugging, player support checks or moderated live-event commands.", tradeoffs: "Must gate every command strictly on server-side group rank or allowlist; never trust client visibility.", link: "https://github.com/evaera/Cmdr" },
+  { name: "Delayed restart + ServerRestartScheduled countdown", what: "Restart only outdated servers with a 1 to 60 minute delay; Roblox fires DataModel.ServerRestartScheduled on each affected server so the game can toast a countdown, then teleports players to an updated server.", when: "Every update or rollback that needs live servers on a new place version.", tradeoffs: "Players still move servers once; the game has to listen for the event to warn them.", link: "https://create.roblox.com/docs/projects/update-games" },
+  { name: "Soft Shutdown teleport handler (BindToClose)", what: "The older workaround: teleports active players to a holding reserved server on shutdown and back to the new version.", when: "A fallback when you cannot use a delayed restart.", tradeoffs: "Adds TeleportService error handling and retry logic; the simulator's assumption that hard shutdowns lose 30% to 50% of players is a guess to test, not a measured figure." }
+]} />
+
+Beacon Yard listens for `DataModel.ServerRestartScheduled`: when you launch a delayed restart, each affected server toasts "Server restarting for an update in N min" and repeats it at 1 minute, and a player who joins one of those servers in the meantime sees the same toast 5 seconds after joining, so nobody is surprised by the teleport. That is the in-game half of the runbook's restart step.
+
+Tag server warnings with `game.PlaceVersion` and `game.JobId` so Error Report entries tie directly to the bad deploy and server instance<Cite id="rbx-error-report" />. When communicating with players in your community server or in-game toast:
+
+- Say **what is paused** ("The shop is paused while we fix a Shield pricing bug").
+- Say **what is safe** ("Your saved coins and Speed upgrades are safe").
+- Give a **next update time** ("Next update in 30 minutes"), never a promise you cannot keep.
+
+<Ask id="comms-choice" kind="mcq" skills={["incidents"]} data={{
+  prompt: "Ten minutes into a SEV-1 shop outage, players are asking in your community channel why the shop says paused. Which message follows studio incident comms rules?",
+  options: [
+    "We paused the shop at 17:02 UTC to fix a Shield pricing bug. Saved profiles are safe; next status update in 20 minutes.",
+    "Nothing is wrong, please stop spamming chat.",
+    "The shop is paused for a Shield pricing bug. Your coins are safe, and everything will be back in 15 minutes!",
+    "Say nothing until Monday morning so fewer players notice."
+  ],
+  answer: 0,
+  why: [
+    "It states the fact plainly, reassures players about saved data, avoids blame, and sets a realistic check-in time.",
+    "Denying a visible outage destroys player trust immediately.",
+    "It is close, but it promises a fix time before the cause is confirmed. If the restore takes longer, you have failed players twice; promise only the next update time.",
+    "Silence during an active outage drives players to assume data loss and leave."
+  ],
+  hint: "Good comms are factual, blameless, reassuring about data, and commit only to the next update time.",
+  explain: "Players forgive brief maintenance when told plainly what is paused, that their progress is safe, and when they will hear next."
+}} />
+
+</Step>
+
+<Step id="blameless-postmortem" title="The 1-page blameless post-mortem">
+
+After service is restored and everyone has rested, write a one-page **<Term id="blameless-postmortem">blameless post-mortem</Term>** within 48 hours. It has five short sections:
+
+1. **Summary & severity**: what broke, how long it lasted, how many players were affected.
+2. **Timeline (UTC)**: timestamped facts from deploy to detection, kill switch, rollback, restore and all-clear.
+3. **Root cause**: the system gap (not a person's name), e.g., "Our price check only rejected zero and fractions, so a Shield at 4 instead of 40 passed CI."
+4. **What went well / what hurt**: e.g., "The kill switch closed the shop in under a minute; we had no list of buyers, so scoping took longer than the fix."
+5. **Action items**: each with a single owner and due date (add a CI range check for every price, keep `shop_enabled` in the runbook drill).
+
+<Pro>
+
+Never end a post-mortem with "be more careful next time." Humans make typos on Friday afternoons. Turn every post-mortem finding into a permanent guardrail: a CI check, a `math.clamp` bound, a Jest-Lua regression test or a kill switch.
+
+</Pro>
+
+<BuildAlong from="m16-design-pass" to="m17-live-season" files={["src/shared/LiveFlags.luau", "src/server/FlagService.luau", "src/server/RemoteGuard.luau", "src/server/ShopService.luau", "unit/specs/ShopPrices.spec.luau", "src/shared/IncidentOps.luau", "design/incident-runbook.md", "scripts/lune/incident-drill.luau"]}>
+
+Now give your own Beacon Yard the switches, the guard and the drill. Each step ends with a check.
+
+<Do expect="LiveFlags.killSwitches() lists shop_enabled, upgrades_enabled, quests_enabled, offers_enabled, coop_enabled, season_s01_enabled and metrics_enabled, and LiveFlags.spec.luau and RemoteGuard.spec.luau pass.">
+
+In `src/shared/LiveFlags.luau` (you created it in the calendar lesson), add the seven kill-switch rows from the table above with `killSwitch = true`, and a `paused` text on the four a player can run into. Make `LiveFlags.read` return `raw ~= false` for a kill switch, and add `LiveFlags.killSwitches()` and `LiveFlags.pausedMessage(feature)`. In `FlagService.luau`, add `FlagService.enabled(feature)` (reads `<feature>_enabled`) and `FlagService.shopEnabled()`. Then open `src/server/RemoteGuard.luau`: give `ShopBuy`, `Upgrade` and `ClaimQuest` a `feature` (`"shop"`, `"upgrades"`, `"quests"`) and check it after the rate limit and the argument schema. A switched-off feature prints the `[Guard]` line, records no strike and sends the player a `deny` toast with `LiveFlags.pausedMessage(feature)`. Add `"FlagService"` to `RemoteGuard.deps`.
+
+</Do>
+
+<Do expect="With shop_enabled staged false in Studio, a Speed purchase spends no coins, the player sees 'Shop is paused for maintenance', and the output prints a [Guard] line ending in 'shop is switched off'. A handler error prints a [Shop] warning with the place version and server id, and the player sees 'Something went wrong. Try again in a moment'.">
+
+In `src/server/ShopService.luau`, rename the body of `purchase` to a local `purchase` function and put the `FlagService.shopEnabled()` check at its top (the Source above). Make the public `ShopService.purchase` call it through `xpcall`, with an error handler that warns `[Shop] <item> failed for <userId> on place version <n>, server <jobId>` using `game.PlaceVersion` and `game.JobId`, then tells the player nothing was charged. Add `unit/specs/ShopPrices.spec.luau`, which fails CI when any `_PRICE` or `_COST` value in `Config.luau` is not a positive whole number.
+
+</Do>
+
+<Do expect="lune run scripts/lune/incident-drill prints the runbook steps for a Shield that shipped at 4 coins (SEV-1), with scope_affected before merge_restore, and ends with 'Plan check: safe'. Passing --plan with delayed_restart before kill_switch prints 'UNSAFE' and exits with an error.">
+
+Copy your finished challenge from the end of this lesson into `src/shared/IncidentOps.luau`. Write `design/incident-runbook.md`: the severity table, the kill-switch table with its "A player who tries it sees" column, and the recovery order, ending with "never write to a profile that a server still has open". Then write `scripts/lune/incident-drill.luau`: classify the 4-coin Shield with `IncidentOps.classifySeverity`, print each step with its command, and check the plan with `IncidentOps.validateRecoveryPlan`. Every `set-config.mjs` command it prints carries `--dry-run`, so it sends nothing. Run `lune run scripts/lune/incident-drill` from the repo root.
+
+</Do>
+
+</BuildAlong>
+
+<Ask id="postmortem-action" kind="mcq" skills={["incidents"]} data={{
+  prompt: "ShopPrices.spec.luau already checks that every price is a positive whole number, and the 4-coin Shield still shipped. Which post-mortem action item actually prevents it from happening again?",
+  options: [
+    "Add a blocking CI check that every price stays inside a reviewed range (for example, Shield between 30 and 60 coins), and keep the shop_enabled kill switch for whatever slips through",
+    "Remind the team in chat to double-check Config.luau before pushing",
+    "Ban Friday deploys forever without adding any automated checks",
+    "Remove Error Report alerts because they caused stress"
+  ],
+  answer: 0,
+  why: [
+    "4 is a positive whole number, so the existing test passes it. A range check catches a dropped zero before it merges, and the kill switch limits the damage of the next bug nobody predicted.",
+    "Reminders fade after two weeks; automated checks run on every commit.",
+    "Avoiding Friday deploys helps, but without automated tests the same typo simply ships on Tuesday morning.",
+    "Disabling alerts hides incidents longer instead of making deploys safer."
+  ],
+  hint: "Look for a guardrail enforced by code or CI rather than human memory.",
+  explain: "Systemic fixes (automated CI tests, server clamps and kill switches) permanently lower incident risk."
+}} />
+
+</Step>
+
+<Step id="incidents-challenge" title="Repo challenge: kill switch, triage and recovery rules">
+
+Implement the four incident-response rules in `challenges/work/incident_ops.luau` and verify that your shop kill switch disables purchases within one config read, your severity triage classifies SEV-1 to SEV-4 accurately, your rollback rule catches version-scoped error spikes, and your recovery validator rejects unsafe Friday outage plans.
+
+<Challenge id="incidents-kill-switch" level={3} start="m14-ship" test="incidents" criteria={[
+  "isShopEnabled returns false immediately on boolean false and defaults to true on nil, true or non-boolean values",
+  "classifySeverity maps dataCorruption/joinBlocked/economyExploit to SEV-1, purchasesBroken or crashRate >= 0.05 to SEV-2, degradedFeature or crashRate >= 0.01 to SEV-3, else SEV-4",
+  "shouldRollback returns true only when newVersion > prevVersion, newErrorRate >= baselineErrorRate * 3 and newErrorRate >= 0.02",
+  "validateRecoveryPlan rejects hard_restart_first and overwrite_active_session, requires every recovery step including scope_affected, keeps kill_switch and rollback_or_fix before delayed_restart, and allows merge_restore only after delayed_restart, after scope_affected (else restore_before_scope) and after kick_affected, so the affected players are out of session (else restore_while_players_in_session)"
+]} hints={[
+  "Use strict inequality (configValue ~= false) so only explicit boolean false turns the shop off.",
+  "Track the first index of each step in a dictionary, then compare indices for kill_switch, rollback_or_fix, delayed_restart, scope_affected and merge_restore.",
+  "Run game.ServerScriptService.RunGameTests:Invoke(\"incidents\", \"incidents-kill-switch\") in the server command bar."
+]}>
+
+The challenge files ship in every tag from `m14-ship` on, so you can solve it in the checkout you just built. Edit `challenges/work/incident_ops.luau` and run `challenges/incidents.luau` through the Course Runner. Solution: `challenges/solutions/incidents.md`.
+
+</Challenge>
+
+<Recap points={[
+  "Triage live problems quickly with SEV-1 to SEV-4 definitions backed by Creator Hub's Error Report version annotations and Server Crashes chart.",
+  "Wire Experience Config kill switches (`shop_enabled ~= false`) around high-risk systems so one config publish stops damage in under a minute without losing normal-day defaults.",
+  "Follow the safe Friday 5 PM recovery order: kill switch, find every affected player, rollback or hotfix, delayed outdated-server restart, and merge-restore only while each affected player is out of session, with calm factual player comms throughout.",
+  "Close every SEV-1/SEV-2 with a 1-page blameless post-mortem whose action items are concrete tests, clamps or CI checks.",
+]} review={["triage-match", "kill-switch-default", "wargame-restore-order", "comms-choice", "postmortem-action"]} analogies={["incident-fire-drill"]} next="m15-running-a-hit/launch-and-first-30-days" />
+
+</Step>

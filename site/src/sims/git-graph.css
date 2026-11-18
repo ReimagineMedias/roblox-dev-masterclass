@@ -1,0 +1,452 @@
+/* Git graph sandbox. Tokens only; no external fonts or images. */
+
+.sim-git {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.gg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.gg-bar .note {
+  margin: 0;
+}
+
+.gg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  grid-template-areas:
+    "editor areas"
+    "term graph";
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.gg-editor {
+  grid-area: editor;
+}
+
+.gg-areas {
+  grid-area: areas;
+}
+
+.gg-term {
+  grid-area: term;
+}
+
+.gg-graphbox {
+  grid-area: graph;
+}
+
+.gg-editor,
+.gg-graphbox,
+.gg-term {
+  min-width: 0;
+}
+
+.gg-editor h4,
+.gg-graphbox h4,
+.gg-card h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.gg-goal-title {
+  margin-top: 0.9rem !important;
+}
+
+.gg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+
+.gg-tab {
+  min-height: 36px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.gg-tab[aria-selected="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+
+.gg-textarea {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  tab-size: 4;
+  resize: vertical;
+}
+
+.gg-quick {
+  margin-top: 0.5rem;
+  font-size: var(--text-note);
+}
+
+.gg-quick summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.gg-quick ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-quick li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gg-quick-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+}
+
+.gg-quick-ctl output {
+  min-width: 3ch;
+  text-align: center;
+}
+
+.gg-step {
+  width: 36px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.gg-step:hover {
+  background: var(--panel);
+}
+
+/* The three places a file lives */
+.gg-areas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gg-card {
+  min-width: 0;
+  padding: 0.65rem;
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  border-top: 4px solid var(--pad);
+}
+
+.gg-card:nth-child(2) {
+  border-top-color: var(--beacon);
+}
+
+.gg-card:nth-child(3) {
+  border-top-color: var(--copper);
+}
+
+.gg-card-hint {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-label);
+}
+
+.gg-card-meta {
+  margin: 0 0 0.35rem;
+  min-height: 2.8em;
+}
+
+.gg-card-none {
+  margin: 0;
+}
+
+.gg-code {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0.3rem 0;
+  overflow: auto;
+  background: var(--page);
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.gg-code span {
+  display: block;
+  padding: 0 0.45rem;
+}
+
+.gg-code .is-changed {
+  background: color-mix(in srgb, var(--pad) 24%, transparent);
+  box-shadow: inset 3px 0 0 var(--pad);
+}
+
+/* Terminal */
+.gg-screen {
+  height: 17rem;
+  overflow: auto;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: text;
+}
+
+.gg-screen:focus-within {
+  outline: 2px solid var(--beacon);
+  outline-offset: 2px;
+}
+
+.gg-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gg-prompt {
+  flex: none;
+  color: var(--beacon);
+  font-weight: 600;
+}
+
+.gg-out {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+
+.gg-out.is-err {
+  color: var(--bad);
+}
+
+.gg-field {
+  flex: 1 1 8ch;
+  min-width: 8ch;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--ink);
+  font: inherit;
+}
+
+.gg-hint {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--text-note);
+}
+
+.gg-options,
+.gg-notes {
+  min-height: 1.5em;
+  margin: 0.4rem 0 0;
+}
+
+.gg-notes-key {
+  color: var(--pad);
+  font-weight: 600;
+}
+
+/* Graph */
+.gg-scroll {
+  overflow-x: auto;
+  padding: 0.25rem 0 0.5rem;
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+.gg-empty {
+  margin: 0.8rem;
+}
+
+.gg-svg {
+  display: block;
+  max-width: none;
+}
+
+.gg-edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+
+.gg-edge.is-orphan {
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+
+.gg-node rect {
+  fill: var(--page);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+
+.gg-node.is-head rect {
+  stroke: var(--pad);
+  stroke-width: 2.5;
+}
+
+.gg-node.is-orphan {
+  opacity: 0.55;
+}
+
+.gg-node.is-orphan rect {
+  stroke-dasharray: 4 3;
+}
+
+.gg-id {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gg-msg {
+  fill: var(--muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+
+.gg-tag rect {
+  fill: var(--page);
+  stroke-width: 1.5;
+}
+
+.gg-tag text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gg-tag.is-branch rect {
+  stroke: var(--beacon);
+}
+
+.gg-tag.is-branch text {
+  fill: var(--beacon);
+}
+
+.gg-tag.is-head rect {
+  stroke: var(--pad);
+}
+
+.gg-tag.is-head text {
+  fill: var(--pad);
+}
+
+.gg-node.is-new {
+  transform-box: fill-box;
+  animation: gg-reveal var(--duration-ui) var(--ease-out) both;
+}
+
+@keyframes gg-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.gg-legend {
+  margin: 0.4rem 0 0;
+}
+
+.gg-goal {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-note);
+}
+
+.gg-goal li.is-done {
+  color: var(--ok);
+}
+
+@container (max-width: 900px) {
+  .gg-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "editor"
+      "areas"
+      "term"
+      "graph";
+  }
+}
+
+@container (max-width: 560px) {
+  .gg-areas {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .gg-card {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .gg-screen {
+    padding: 0.5rem;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-node.is-new {
+    animation: none;
+  }
+}

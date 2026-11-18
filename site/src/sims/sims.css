@@ -1,0 +1,586 @@
+/*
+ * Shared styles for the distributed-systems simulations (datastore-race, teleport-flow,
+ * matchmaking-queue). Colour roles follow the design tokens: copper is the server, beacon
+ * (cyan) the client and pad (gold) stored data. Every colour comes from tokens.css, so light
+ * and dark both work. Motion goes through --duration-ui, which is 0 under reduced motion.
+ */
+
+.sx {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.sx h4 {
+  font-size: 0.95rem;
+}
+
+.sx-h {
+  font-family: var(--font-display);
+  font-weight: 600;
+  margin: 0 0 0.4rem;
+}
+
+.sx-intro {
+  margin: 0;
+}
+
+/* ---------- controls ---------- */
+
+.sx-controls,
+.sx-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+
+.sx-field,
+.sx-slider,
+.sx-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sx select,
+.sx input[type="number"] {
+  min-height: 36px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-note);
+  max-width: 100%;
+}
+
+.sx input[type="number"] {
+  width: 4.5rem;
+}
+
+.sx input[type="range"],
+.sx input[type="checkbox"] {
+  accent-color: var(--ink);
+}
+
+.sx-slider input {
+  width: 8rem;
+}
+
+/* ---------- cards ---------- */
+
+.sx-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sx-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sx-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sx-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sx-grid > * {
+  min-width: 0;
+}
+
+.sx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem;
+  border-radius: 10px;
+  background: var(--panel);
+  border-top: 4px solid var(--side-colour, var(--line-strong));
+}
+
+.sx-card.is-server {
+  --side-colour: var(--copper);
+}
+
+.sx-card.is-client {
+  --side-colour: var(--beacon);
+}
+
+.sx-card.is-data {
+  --side-colour: var(--pad);
+}
+
+.sx-card.is-down {
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+
+.sx-card h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.sx-json {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--text-note);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 4.4em;
+}
+
+.sx-card.is-data .sx-json {
+  border-color: var(--pad);
+}
+
+.sx-json.is-empty {
+  color: var(--muted);
+}
+
+.sx-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.sx-meter span {
+  display: block;
+  height: 100%;
+  background: var(--pad);
+}
+
+.sx-lock {
+  min-height: 2.9em;
+}
+
+/* ---------- chips, tickets ---------- */
+
+.sx-chips,
+.sx-tickets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-tickets {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  font-size: var(--text-note);
+}
+
+.sx-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--beacon);
+  background: var(--page);
+  font-size: var(--text-note);
+}
+
+.sx-chip.state-left,
+.sx-ticket.state-removed,
+.sx-ticket.state-expired {
+  opacity: 0.65;
+}
+
+.sx-chip.state-left span:first-child,
+.sx-ticket.state-removed,
+.sx-ticket.state-expired {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.sx-chip.state-matched {
+  border-style: dashed;
+}
+
+.sx-coins {
+  color: var(--pad);
+}
+
+.sx-ticket {
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.sx-ticket.state-hidden {
+  border-style: dashed;
+  border-color: var(--pad);
+}
+
+.sx-wide {
+  grid-column: span 1;
+}
+
+.sx-yard + .sx-yard {
+  margin-top: 0.4rem;
+}
+
+/* ---------- operation palette and lanes ---------- */
+
+.sx-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sx-op {
+  min-height: 40px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-note);
+  cursor: grab;
+  transition: background-color var(--duration-ui) var(--ease-out);
+}
+
+.sx-op:hover {
+  background: var(--panel);
+}
+
+.sx-op[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
+}
+
+.sx-op.kind-crash,
+.sx-cell.kind-crash {
+  --op-colour: var(--bad);
+}
+
+.sx-op.kind-get,
+.sx-op.kind-update,
+.sx-cell.kind-get,
+.sx-cell.kind-update {
+  --op-colour: var(--beacon);
+}
+
+.sx-op.kind-set,
+.sx-op.kind-leave,
+.sx-cell.kind-set,
+.sx-cell.kind-leave {
+  --op-colour: var(--pad);
+}
+
+.sx-armed {
+  margin: 0;
+  min-height: 1.5em;
+}
+
+.sx-lanes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sx-lane {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.sx-lane-name {
+  align-self: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--copper);
+}
+
+.sx-track {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.sx-cells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(30, minmax(2.6rem, 1fr));
+  min-width: 78rem;
+}
+
+.sx-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  min-height: 3.4rem;
+  padding: 0.15rem 0.1rem 0.3rem;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  border-radius: 0;
+}
+
+.sx-cell.is-tick {
+  border-left-color: var(--line-strong);
+}
+
+.sx-cell:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.sx-cell:focus-visible {
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+
+.sx-cell-t {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.25rem;
+}
+
+.sx-cell-op {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+.sx-cell.has-op .sx-cell-op {
+  background: var(--page);
+  border: 1px solid var(--op-colour, var(--line-strong));
+  border-bottom-width: 3px;
+}
+
+.sx-cell.is-selected .sx-cell-op {
+  background: var(--ink);
+  color: var(--page);
+}
+
+.sx-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--beacon);
+  pointer-events: none;
+}
+
+.sx-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+}
+
+/* ---------- playback bar ---------- */
+
+.sx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.sx-scrub {
+  flex: 1 1 10rem;
+  min-width: 8rem;
+}
+
+.sx-scrub input {
+  width: 100%;
+  accent-color: var(--beacon);
+}
+
+.sx-clock {
+  white-space: nowrap;
+}
+
+.sx-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ---------- log, verdict, missions, steps, table ---------- */
+
+.sx-log {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-note);
+  color: var(--muted);
+}
+
+.sx-log li {
+  display: grid;
+  grid-template-columns: 3.4rem 1.6rem minmax(0, 1fr);
+  gap: 0.3rem;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.sx-log li.is-latest {
+  color: var(--ink);
+}
+
+.sx-mark {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.sx-mark.tone-good {
+  color: var(--ok);
+}
+
+.sx-mark.tone-bad {
+  color: var(--bad);
+}
+
+.sx-mark.tone-warn {
+  color: var(--pad);
+}
+
+.sx-verdict,
+.sx-missions {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-note);
+}
+
+.sx-verdict li {
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--line-strong);
+}
+
+.sx-verdict li.tone-good {
+  border-left-color: var(--ok);
+}
+
+.sx-verdict li.tone-bad {
+  border-left-color: var(--bad);
+}
+
+.sx-verdict li.tone-warn {
+  border-left-color: var(--pad);
+}
+
+.sx-missions li.is-done {
+  color: var(--ok);
+}
+
+.sx-steps {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.sx-table-wrap {
+  overflow-x: auto;
+}
+
+.sx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-note);
+}
+
+.sx-table th,
+.sx-table td {
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.sx-table thead th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sx-table tr.is-away {
+  color: var(--muted);
+}
+
+.sx-mono {
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 900px) {
+  .sx-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sx-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sx-grid-2,
+  .sx-grid-3,
+  .sx-grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-lane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-lane-name {
+    padding-left: 0.5rem;
+  }
+
+  .sx-slider input {
+    width: 6.5rem;
+  }
+}

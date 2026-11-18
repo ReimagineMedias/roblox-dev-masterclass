@@ -1,0 +1,238 @@
+/*
+ * Styles for the pro-module simulations (hit-feel-bench, lag-rewind, economy-bathtub), on top
+ * of lab.css. Tokens only: copper is the server and the enemy, beacon the client and the
+ * player, pad coins and stored data. Light and dark both come from tokens.css.
+ */
+
+/* ---------- economy-bathtub ---------- */
+
+.eco-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.eco-chart {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eco-chart:hover {
+  border-color: var(--line-strong);
+}
+
+.eco-chart.is-selected {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.eco-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.eco-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: var(--text-note);
+}
+
+.eco-chart .lab-mark {
+  min-width: 0;
+}
+
+.eco-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-note);
+}
+
+.eco-table th,
+.eco-table td {
+  padding: 0.2rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.eco-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+  vertical-align: bottom;
+}
+
+.eco-table .label {
+  display: block;
+  white-space: nowrap;
+}
+
+.eco-table tr.is-bad th {
+  color: var(--bad);
+}
+
+.eco-table tr.is-ok th {
+  color: var(--ok);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eco-water {
+    transition:
+      y 220ms var(--ease-out),
+      height 220ms var(--ease-out);
+  }
+}
+
+@media (max-width: 520px) {
+  .eco-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eco-chart svg {
+    height: 96px;
+  }
+}
+
+/* ---------- lag-rewind ---------- */
+
+.rw-stage {
+  cursor: crosshair;
+}
+
+.rw-stage:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.rw-ring {
+  stroke-width: 2px;
+}
+
+.rw-ring.is-now {
+  stroke-dasharray: 6 4;
+}
+
+.rw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-label);
+  color: var(--muted);
+}
+
+.rw-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rw-sw {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+
+.rw-sw.is-ghost {
+  border: 2px dashed var(--beacon);
+  background: color-mix(in srgb, var(--beacon) 22%, transparent);
+}
+
+.rw-sw.is-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  background: var(--copper);
+}
+
+.rw-checks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.rw-check {
+  border-top: 4px solid var(--line-strong);
+}
+
+.rw-check.is-hit {
+  border-top-color: var(--ok);
+}
+
+.rw-check.is-miss {
+  border-top-color: var(--bad);
+}
+
+.rw-verdict {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.rw-verdict.is-ok {
+  color: var(--ok);
+}
+
+.rw-verdict.is-bad {
+  color: var(--bad);
+}
+
+@media (max-width: 640px) {
+  .rw-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- hit-feel-bench ---------- */
+
+.hf-stage {
+  overflow: hidden;
+}
+
+.hf-stage svg {
+  cursor: pointer;
+}
+
+.hf-stage svg:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.hf-popup {
+  fill: var(--pad);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.hf-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 0.6rem;
+  margin: 0.3rem 0;
+}
+
+@media (max-width: 420px) {
+  .hf-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

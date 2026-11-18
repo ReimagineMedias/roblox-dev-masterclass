@@ -1,0 +1,35 @@
+.sim-host {
+  container-type: inline-size;
+}
+
+/* The poster and Suspense fallback reserve room for the shell and its goal
+   checklist. Narrow layouts stack the folder panel and wrap the controls. */
+.sim-stage[data-sim="terminal-sandbox"] {
+  position: relative;
+  min-block-size: 37rem;
+}
+
+.sim-stage[data-sim="terminal-sandbox"] > .sim-poster {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+@container (max-width: 900px) {
+  .sim-stage[data-sim="terminal-sandbox"] {
+    min-block-size: 61rem;
+  }
+}
+
+@container (max-width: 500px) {
+  .sim-stage[data-sim="terminal-sandbox"] {
+    min-block-size: 66rem;
+  }
+}
+
+@container (max-width: 310px) {
+  .sim-stage[data-sim="terminal-sandbox"] {
+    min-block-size: 71rem;
+  }
+}

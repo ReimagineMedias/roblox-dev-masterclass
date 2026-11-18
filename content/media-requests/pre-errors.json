@@ -1,0 +1,118 @@
+[
+  {
+    "slot": "docs-search",
+    "file": "site/public/media/pre-errors/docs-search.webp",
+    "kind": "screenshot",
+    "app": "Web browser: create.roblox.com/docs",
+    "os": "windows-11",
+    "setup": "Signed-out browser profile, light mode, 1280x800, zoom 100%. Open https://create.roblox.com/docs and type Players.PlayerAdded into the search box; wait for the results list.",
+    "frame": "Browser content area with the search box and the results dropdown or results page.",
+    "actions": [
+      "Open the docs home",
+      "Click the search box",
+      "Type Players.PlayerAdded",
+      "Wait for results",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "docs search input",
+        "label": "Search box"
+      },
+      {
+        "n": 2,
+        "target": "the Players.PlayerAdded event result",
+        "label": "The API reference result"
+      },
+      {
+        "n": 3,
+        "target": "guide or tutorial results below it",
+        "label": "Guides and tutorials mentioning it"
+      }
+    ],
+    "captions": [
+      "Search with the class and member name together."
+    ],
+    "privacy": "Signed out."
+  },
+  {
+    "slot": "docs-search-hotspots",
+    "file": "site/public/media/pre-errors/docs-search.hotspots.json",
+    "kind": "hotspots",
+    "for": "docs-search",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Search box",
+        "body": "Docs search input."
+      },
+      {
+        "label": "The API reference result",
+        "body": "Result labelled Players.PlayerAdded (Event)."
+      },
+      {
+        "label": "Guides and tutorials mentioning it",
+        "body": "Other results below."
+      }
+    ]
+  },
+  {
+    "slot": "devforum-search",
+    "file": "site/public/media/pre-errors/devforum-search.webp",
+    "kind": "screenshot",
+    "app": "Web browser: devforum.roblox.com",
+    "os": "windows-11",
+    "setup": "Signed-out browser (isolated context, no account), 1280x800 css at 1.375 scale; DevForum renders dark. Open https://devforum.roblox.com/search?q=%22attempt%20to%20index%20nil%20with%22%20%23help-and-feedback%3Ascripting-support and accept the cookie banner.",
+    "frame": "Search box, Advanced filters chip and the first four results, scrolled so the search heading is out of frame, avatars masked with solid dark circles.",
+    "actions": [
+      "Open the search URL",
+      "Wait for results",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "search input containing the quoted message",
+        "label": "Search terms: the error message"
+      },
+      {
+        "n": 2,
+        "target": "Scripting Support category filter or tag",
+        "label": "Category filter"
+      },
+      {
+        "n": 3,
+        "target": "solved checkmark on a result",
+        "label": "Solved topics"
+      }
+    ],
+    "captions": [
+      "Search the exact error message, filtered to Scripting Support."
+    ],
+    "privacy": "Avatars are masked with 100% opaque solid dark circles (never blurred); usernames do not appear in search results."
+  },
+  {
+    "slot": "devforum-search-hotspots",
+    "file": "site/public/media/pre-errors/devforum-search.hotspots.json",
+    "kind": "hotspots",
+    "for": "devforum-search",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Search terms: the error message",
+        "body": "Search input."
+      },
+      {
+        "label": "Category filter",
+        "body": "Scripting Support filter."
+      },
+      {
+        "label": "Solved topics",
+        "body": "Solved checkmark on a result."
+      }
+    ]
+  }
+]

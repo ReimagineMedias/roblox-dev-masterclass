@@ -1,0 +1,94 @@
+[
+  {
+    "slot": "rokit-list",
+    "file": "site/public/media/setup-2/rokit-list.webp",
+    "kind": "screenshot",
+    "app": "Windows Terminal",
+    "os": "windows-11",
+    "setup": "Windows Terminal, PowerShell, window 1100x600, prompt shortened to PS ~/Code/beacon-yard>, no GPU or CPU overlay, the game repo cloned at main, all five tools trusted and installed.",
+    "frame": "The terminal window with the tab strip.",
+    "actions": [
+      "cd ~/Code/beacon-yard",
+      "rokit list"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the line luau-lsp ... 1.70.1",
+        "label": "luau-lsp"
+      },
+      {
+        "n": 2,
+        "target": "the line rojo ... 7.5.1",
+        "label": "Rojo"
+      },
+      {
+        "n": 3,
+        "target": "the line selene ... 0.32.0",
+        "label": "Selene"
+      },
+      {
+        "n": 4,
+        "target": "the line stylua ... 2.1.0",
+        "label": "StyLua"
+      },
+      {
+        "n": 5,
+        "target": "the line wally ... 0.3.2",
+        "label": "Wally"
+      }
+    ],
+    "captions": [
+      "rokit list inside the clone. Five tools, five exact versions."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No personal account name, no CPU overlay, no local paths."
+  },
+  {
+    "slot": "rokit-list-hotspots",
+    "file": "site/public/media/setup-2/rokit-list.hotspots.json",
+    "kind": "hotspots",
+    "for": "rokit-list",
+    "pins": [
+      {
+        "label": "luau-lsp",
+        "body": "The luau-lsp 1.70.1 line."
+      },
+      {
+        "label": "Rojo",
+        "body": "The rojo 7.5.1 line."
+      },
+      {
+        "label": "Selene",
+        "body": "The selene 0.32.0 line."
+      },
+      {
+        "label": "StyLua",
+        "body": "The stylua 2.1.0 line."
+      },
+      {
+        "label": "Wally",
+        "body": "The wally 0.3.2 line."
+      }
+    ]
+  },
+  {
+    "slot": "rokit-list-mac",
+    "kind": "screenshot",
+    "app": "macOS Terminal",
+    "os": "macos-15",
+    "availability": "may be unavailable; fallback to the Windows capture",
+    "setup": "Terminal, zsh, 80x24, prompt you@mac beacon-yard %",
+    "frame": "The Terminal window.",
+    "actions": [
+      "rokit list"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "The same list on macOS."
+    ],
+    "recapture": false
+  }
+]

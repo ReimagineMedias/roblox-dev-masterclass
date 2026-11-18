@@ -1,0 +1,55 @@
+[
+  {
+    "slot": "shop-coin-pack",
+    "files": [
+      "site/public/media/monetization/shop-coin-pack.webp",
+      "site/public/media/monetization/shop-coin-pack.hotspots.json"
+    ],
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/monetization/shop-coin-pack.png; hotspots rewritten",
+    "recapture": false,
+    "why": "v1 frame exposed a real personal Roblox username in the PlayerList and the CPU overlay; removed from the lesson until recaptured on a generic course account.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m12-money, generic course account (no personal username), CPU overlay off, Coin Pack and Speed Pass ids set in Ids.local.luau. Open the shop with the quartermaster prompt.",
+    "frame": "Studio 2880x1252 with the shop panel centred, showing the Speed, Shield, Coin Pack and Speed Pass buttons.",
+    "actions": [
+      "Play",
+      "Hold E at the quartermaster",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "privacy": "Generic course account only; no personal username in PlayerList and no product or pass id visible."
+  },
+  {
+    "slot": "test-purchase",
+    "files": [
+      "site/public/media/monetization/test-purchase.mp4",
+      "site/public/media/monetization/test-purchase.vtt",
+      "site/public/media/monetization/test-purchase.chapters.json",
+      "site/public/media/monetization/test-purchase-poster.jpg"
+    ],
+    "kind": "clip",
+    "source": "v1 masterclass/media/monetization/test-purchase.*; the poster is a frame at 6 s extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 footage and poster exposed a real personal Roblox username in the PlayerList and the CPU overlay; removed from the lesson until recaptured on a generic course account.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Studio test purchase of the Coin Pack (simulated prompt, no Robux), generic course account (no personal username), CPU overlay off.",
+    "frame": "Studio 2880x1252 with the purchase prompt over the shop.",
+    "actions": [
+      "Press Coin Pack",
+      "Confirm the simulated prompt",
+      "Show coins +50",
+      "Repeat the same receipt"
+    ],
+    "durationSec": 22,
+    "captions": [
+      "This prompt is a developer product, not the coin shop.",
+      "The product is Coin Pack.",
+      "ProcessReceipt grants after the receipt is saved.",
+      "The same receipt must not grant a second time."
+    ],
+    "privacy": "Generic course account only; no personal username in PlayerList and CPU overlay off."
+  }
+]

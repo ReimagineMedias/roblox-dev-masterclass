@@ -1,0 +1,27 @@
+[
+  {
+    "slot": "yard-zone-plugin",
+    "file": "site/public/media/team-tooling/yard-zone-plugin.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Studio dark theme in Edit mode with the m15-scale Yard Zone plugin installed from the build of plugin.project.json. Open the Plugins tab and Output.",
+    "frame": "Show the Beacon Yard toolbar, the zone boxes in the viewport and the successful export in Output.",
+    "actions": [
+      "Click Load zones in the Beacon Yard toolbar",
+      "Frame the boxes in Workspace.YardZones in the viewport",
+      "Click Export zones and expand Output enough to show the validation message and JSON"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the boxes in the viewport", "label": "Zone boxes" },
+      { "n": 2, "target": "the Export zones toolbar button", "label": "Validate and export" },
+      { "n": 3, "target": "the validation message and JSON", "label": "Exported zone data" }
+    ],
+    "captions": [
+      "Yard Zone validates the boxes and exports JSON for src/shared/data/zones.json."
+    ],
+    "recapture": false,
+    "privacy": "Opened from Creator Hub, no local paths, no hardware overlay, no account menu in frame."
+  }
+]

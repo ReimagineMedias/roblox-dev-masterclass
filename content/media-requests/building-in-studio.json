@@ -1,0 +1,45 @@
+[
+  {
+    "slot": "terrain-hill",
+    "file": "site/public/media/building-in-studio/terrain-hill.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Roblox Studio on Windows 11, signed in with the course account, CPU overlay off, window 2360x1540, dark theme, default layout. Game repo at m01-first-parts, built place opened with rojo build. Terrain Editor open on Draw, Grass selected, brush size 16.",
+    "frame": "The Studio window with the Terrain Editor docked on the right and the hill outside the west wall in the viewport.",
+    "actions": [
+      "Open the Terrain Editor from the Home tab",
+      "Choose Draw and Grass",
+      "Paint a mound west of the wall"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the Draw tool",
+        "label": "Draw"
+      },
+      {
+        "n": 2,
+        "target": "the brush size slider",
+        "label": "Brush size"
+      },
+      {
+        "n": 3,
+        "target": "the grass hill outside the wall",
+        "label": "The hill"
+      }
+    ],
+    "captions": [
+      "Painting a grass hill outside the west wall with Draw, then Sculpt and Smooth."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No personal account name, no CPU overlay, no local paths."
+  },
+  {
+    "slot": "terrain-hill-hotspots",
+    "file": "site/public/media/building-in-studio/terrain-hill.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

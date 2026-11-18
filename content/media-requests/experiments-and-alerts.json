@@ -1,0 +1,111 @@
+[
+  {
+    "slot": "experiment-variant",
+    "file": "site/public/media/experiments-and-alerts/experiment-variant.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows the Create experiment variants step the lesson walks through. Not captured yet; no image is invented.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub signed in as the generic course account, on the private test copy of Beacon Yard. A number config speed_price exists with the value 25 (published, not staged). Experiments page, Create experiment: type In-experience, name Speed price 40, metric set Custom with one custom metric (Economy, Coins, Average currency sink delta, filtered to item SKU Speed) as the goal metric, duration 14 days, rollout 100 percent. Stop on the variants step before scheduling.",
+    "frame": "Browser content area cropped to the variants step: the speed_price key, the control value 25, one variant value 40, the 50/50 split and the minimum detectable effect line. F16, 1760x1100, Creator Hub dark theme if available, no browser chrome, no account name or avatar.",
+    "actions": [
+      "Open the game's Experiments page",
+      "Create experiment",
+      "Fill type, name, metric set, custom metric, goal, duration and rollout",
+      "Go to the variants step, add one variant of 40 at 50 percent",
+      "Capture before Schedule"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Control value 25",
+        "label": "Control"
+      },
+      {
+        "n": 2,
+        "target": "Variant value 40",
+        "label": "Variant"
+      },
+      {
+        "n": 3,
+        "target": "50/50 split percentages",
+        "label": "Split"
+      },
+      {
+        "n": 4,
+        "target": "Minimum detectable effect text",
+        "label": "Detectable effect"
+      }
+    ],
+    "captions": [
+      "The variants step for speed_price: control 25, one variant of 40, split 50/50."
+    ],
+    "privacy": "Course account only. Crop out the account name, avatar, experience id in the URL and any group name."
+  },
+  {
+    "slot": "experiment-variant-hotspots",
+    "file": "site/public/media/experiments-and-alerts/experiment-variant.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for the experiment-variant capture, measured on the final crop per CAPTURE_STYLE section 6, from the hotspots list in the entry above.",
+    "recapture": false
+  },
+  {
+    "slot": "error-report-drill",
+    "file": "site/public/media/experiments-and-alerts/error-report-drill.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows the deliberate error from the build-along in Error Report with the version filter. Not captured yet; no image is invented.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Private test copy of Beacon Yard at m14-ship plus a temporary server Script named ErrorDrill that runs error(\"[ErrorDrill] deliberate test error\"). Publish, join one live server from the Roblox app with the course account, leave, wait until the row appears (Error Report is up to the minute). Then Monitoring, Error Report, Date range last 1 hour, Place set to the test place, Show version on, New errors since the version just published.",
+    "frame": "Browser content area cropped to the filter row, the errors chart with the version marker, and the table with the ErrorDrill row expanded to its stack trace. F16, 1760x1100, no browser chrome, no account name or avatar.",
+    "actions": [
+      "Open Monitoring, Error Report",
+      "Set Place, Date range, Show version and New errors since",
+      "Expand the [ErrorDrill] row",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "New errors since filter",
+        "label": "New errors since"
+      },
+      {
+        "n": 2,
+        "target": "Version marker on the chart",
+        "label": "Version marker"
+      },
+      {
+        "n": 3,
+        "target": "The [ErrorDrill] row with Count and Type",
+        "label": "The drill error"
+      },
+      {
+        "n": 4,
+        "target": "Expanded stack trace",
+        "label": "Stack trace"
+      }
+    ],
+    "captions": [
+      "Error Report filtered to new errors since the latest version, with the ErrorDrill row expanded."
+    ],
+    "privacy": "Course account only. Crop out the account name, avatar and the experience id in the URL. Delete the ErrorDrill script and publish again after the capture.",
+    "simulated": true,
+    "captureWhenPublic": "Published Beacon Yard test experience joined from a live Roblox client after deploying the temporary ErrorDrill script so Monitoring > Error Report shows the publish version marker, New errors since filter, [ErrorDrill] server error row and expanded stack trace."
+  },
+  {
+    "slot": "error-report-drill-hotspots",
+    "file": "site/public/media/experiments-and-alerts/error-report-drill.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for the error-report-drill capture, measured on the final crop per CAPTURE_STYLE section 6, from the hotspots list in the entry above.",
+    "recapture": false
+  }
+]

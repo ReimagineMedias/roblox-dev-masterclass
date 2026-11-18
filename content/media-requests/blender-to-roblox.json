@@ -1,0 +1,155 @@
+[
+  {
+    "slot": "fbx-export-dialog",
+    "file": "site/public/media/blender-to-roblox/fbx-export-dialog.webp",
+    "kind": "screenshot",
+    "app": "Blender 5.x",
+    "os": "windows-11",
+    "setup": "The coin selected in Blender, File, Export, FBX open, with the sidebar collapsed and a neutral practice folder as the export folder (never a real art folder). Cancel when done; nothing is exported.",
+    "frame": "Blender's Export FBX window cropped to its options panel (F45): Limit to Selected Objects ticked, Apply Scalings FBX Units Scale, Forward Z Forward, Up Y Up and Add Leaf Bones off, with Export FBX and Cancel along the bottom. The file path bar is cropped out.",
+    "actions": [
+      "Select the coin",
+      "File, Export, FBX",
+      "Set the options",
+      "Capture before pressing Export"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Limit to Selected Objects",
+        "label": "Only the coin"
+      },
+      {
+        "n": 2,
+        "target": "Apply Scalings: FBX Unit Scale",
+        "label": "Scale"
+      },
+      {
+        "n": 3,
+        "target": "Forward Z Forward and Up Y Up",
+        "label": "Axes"
+      },
+      {
+        "n": 4,
+        "target": "Add Leaf Bones unticked",
+        "label": "No leaf bones"
+      }
+    ],
+    "captions": [
+      "These four settings carry a prop into Studio at the right size and direction."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  },
+  {
+    "slot": "importer-preview",
+    "file": "site/public/media/blender-to-roblox/importer-preview.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. File, Import on coin.fbx, Upload to Roblox off.",
+    "frame": "The Importer preview with the coin in the 3D preview, File General, File Transform and File Geometry sections open, Scale Unit reading Studs.",
+    "actions": [
+      "File, Import",
+      "Choose coin.fbx",
+      "Untick Upload to Roblox",
+      "Expand File Geometry",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Upload to Roblox, off",
+        "label": "Size check only"
+      },
+      {
+        "n": 2,
+        "target": "Add to Workspace",
+        "label": "Grants this game"
+      },
+      {
+        "n": 3,
+        "target": "Scale Unit: Studs",
+        "label": "Scale"
+      },
+      {
+        "n": 4,
+        "target": "Warnings area",
+        "label": "Read warnings first"
+      }
+    ],
+    "captions": [
+      "Read the Importer before pressing Import."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  },
+  {
+    "slot": "gen-assets-run",
+    "file": "site/public/media/blender-to-roblox/gen-assets-run.webp",
+    "kind": "screenshot",
+    "app": "Terminal",
+    "os": "windows-11",
+    "setup": "Game repo at m13-art-pass in a short neutral folder, an Ids.local.luau containing only a placeholder COIN_MESH_ID, a fresh terminal with a neutral prompt.",
+    "frame": "A terminal 1400x700 showing node scripts/gen-assets.mjs and its output, with the line model Coin -> assets/roblox/Coin.rbxmx visible.",
+    "actions": [
+      "cd into the repo",
+      "Run node scripts/gen-assets.mjs",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The model Coin line",
+        "label": "Template filled"
+      },
+      {
+        "n": 2,
+        "target": "The skip lines",
+        "label": "Missing ids skipped"
+      },
+      {
+        "n": 3,
+        "target": "The final summary line",
+        "label": "Written and skipped"
+      }
+    ],
+    "captions": [
+      "gen-assets writes only the models whose ids are set."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name). The ids in the file must be placeholders, not real asset ids."
+  },
+  {
+    "slot": "play-uploaded-coin",
+    "file": "site/public/media/blender-to-roblox/play-uploaded-coin.png",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. Learner-style setup: a real uploaded coin mesh in Ids.local.luau, place rebuilt and reopened. Play.",
+    "frame": "Studio viewport during Play with a coin close to the camera showing the uploaded mesh, Explorer showing ReplicatedStorage.Assets.Coin.",
+    "actions": [
+      "Play",
+      "Walk to a pad",
+      "Frame the coin",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The coin mesh",
+        "label": "Uploaded costume"
+      },
+      {
+        "n": 2,
+        "target": "Assets.Coin in Explorer",
+        "label": "The template output"
+      }
+    ],
+    "captions": [
+      "The coin is the uploaded mesh, still a costume on a gameplay part."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  }
+]

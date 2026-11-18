@@ -1,0 +1,51 @@
+[
+  {
+    "slot": "group-roles-audit",
+    "file": "site/public/media/team-production/group-roles-audit.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows Creator Hub Group Roles hierarchy with least-privilege contractor permissions and the Collaboration Activity History entry point.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub signed in as the generic course account on a course studio group, Roles page showing distinct roles (Owner, Lead Scripter, Contract Artist, QA Tester) with the Contract Artist role selected.",
+    "frame": "Standard 16:10 crop (F16, 1760x1100) showing the role hierarchy list on the left and Creation/Revenue permissions toggles on the right. No browser chrome, Robux balance, or personal usernames.",
+    "actions": [
+      "Open Creator Hub and switch to the course studio group",
+      "Open Roles and select the Contract Artist role",
+      "Scroll to show Creation and Revenue permission toggles"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Role hierarchy list",
+        "label": "Role hierarchy"
+      },
+      {
+        "n": 2,
+        "target": "2FA-gated sensitive permissions section",
+        "label": "Sensitive permissions"
+      },
+      {
+        "n": 3,
+        "target": "Private/Public role visibility setting",
+        "label": "Role visibility"
+      }
+    ],
+    "captions": [
+      "Creator Hub group roles separating permanent leads from scoped contractor roles."
+    ],
+    "privacy": "Course account only. Crop out personal names, group id, Robux balance and notification icons.",
+    "simulated": true,
+    "captureWhenPublic": "Course-owned studio Roblox group with Owner, Lead Scripter, Design Lead, Contract Artist and QA Tester roles; capture Roles with Contract Artist selected showing role hierarchy, Private role visibility and 2FA-gated sensitive permissions toggled off."
+  },
+  {
+    "slot": "group-roles-audit-hotspots",
+    "file": "site/public/media/team-production/group-roles-audit.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for group-roles-audit.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

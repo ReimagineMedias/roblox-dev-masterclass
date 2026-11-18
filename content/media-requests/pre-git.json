@@ -1,0 +1,69 @@
+[
+  {
+    "slot": "vscode-diff",
+    "file": "site/public/media/pre-git/vscode-diff.webp",
+    "kind": "screenshot",
+    "app": "VS Code",
+    "os": "windows-11",
+    "setup": "Windows 11 local account 'you', VS Code Light Modern theme, Code\\practice open as in the editor lesson, Git repository with one commit 'Add Beacon Yard config'. Change COIN_VALUE = 5 to COIN_VALUE = 10 in Config.luau and save. Open Source Control (Ctrl+Shift+G) and click Config.luau under Changes to open the side-by-side diff.",
+    "frame": "VS Code window 1280x800 showing the Source Control view on the left and the two-pane diff editor on the right, with line 4 visible in both panes.",
+    "actions": [
+      "Edit and save Config.luau",
+      "Ctrl+Shift+G",
+      "Click Config.luau under Changes",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Source Control icon in the Activity Bar, with badge 1",
+        "label": "Source Control view and change count"
+      },
+      {
+        "n": 2,
+        "target": "Config.luau row under Changes",
+        "label": "Changed file"
+      },
+      {
+        "n": 3,
+        "target": "left pane, line 4 COIN_VALUE = 5 with red background",
+        "label": "Old line"
+      },
+      {
+        "n": 4,
+        "target": "right pane, line 4 COIN_VALUE = 10 with green background",
+        "label": "New line"
+      }
+    ],
+    "captions": [
+      "Source Control shows the same diff as git diff, side by side."
+    ],
+    "privacy": "VS Code Accounts signed out; no user name or email visible."
+  },
+  {
+    "slot": "vscode-diff-hotspots",
+    "file": "site/public/media/pre-git/vscode-diff.hotspots.json",
+    "kind": "hotspots",
+    "for": "vscode-diff",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Source Control view and change count",
+        "body": "Source Control icon with badge 1."
+      },
+      {
+        "label": "Changed file",
+        "body": "Config.luau under Changes."
+      },
+      {
+        "label": "Old line",
+        "body": "Left pane, COIN_VALUE = 5 highlighted red."
+      },
+      {
+        "label": "New line",
+        "body": "Right pane, COIN_VALUE = 10 highlighted green."
+      }
+    ]
+  }
+]

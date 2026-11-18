@@ -1,0 +1,40 @@
+[
+  {
+    "slot": "aft-preview",
+    "file": "site/public/media/ugc-avatars/aft-preview.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, CPU overlay off, a fresh Baseplate place with the copper YardVest FBX imported and Avatar > Accessory (Accessory Fitting Tool) open on Clothing > Jacket previewing the vest on a default R15 body.",
+    "frame": "Studio window 1920x1080 showing the Accessory Fitting Tool panel with the body/clothing catalogue, Edit cage tools, the 3D viewport previewing the copper layered vest, and the Generate button.",
+    "actions": [
+      "Import YardVest.fbx",
+      "Open Avatar > Accessory and select YardVest",
+      "Choose Clothing > Jacket and preview on a default body",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Body and clothing catalogue panel", "label": "Bodies and clothing preview" },
+      { "n": 2, "target": "Edit cage toolbar", "label": "Edit cage tools" },
+      { "n": 3, "target": "Generate button", "label": "Generate Accessory" }
+    ],
+    "captions": [
+      "The Accessory Fitting Tool previewing a copper layered vest on a default body."
+    ],
+    "privacy": "Course account only; no personal username or avatar thumbnail; CPU overlay off."
+  },
+  {
+    "slot": "aft-preview-hotspots",
+    "file": "site/public/media/ugc-avatars/aft-preview.hotspots.json",
+    "kind": "hotspots",
+    "for": "aft-preview",
+    "note": "JSON array of { x, y, w, h, label, body } pins matching the captured aft-preview.png image.",
+    "pins": [
+      { "label": "Bodies and clothing preview", "body": "Switch bodies, layered items and animations to check clipping before paying an upload fee." },
+      { "label": "Edit cage tools", "body": "Nudge the outer cage outward without deleting vertices." },
+      { "label": "Generate Accessory", "body": "Builds the Accessory with Handle, WrapLayer and BodyFrontAttachment." }
+    ]
+  }
+]

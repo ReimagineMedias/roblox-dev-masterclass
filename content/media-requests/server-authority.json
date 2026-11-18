@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "authority-visualizer",
+    "file": "site/public/media/server-authority/authority-visualizer.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, Studio dark theme, reset layout, CPU overlay off. A branch place built from Beacon Yard m14-ship with Workspace.AuthorityMode set to Server and the WrenchSim module from the server-authority lesson's branch-place exercise. Network Simulator (File > Beta Features > New Device Simulator, restart Studio) with Inbound and Outbound latency set to Custom 125 ms. Test > Server and Clients, 1 client. A drill is running.",
+    "frame": "16:10, 1760x1100 crop of Client 1's viewport with the server authority visualizer (Ctrl+Shift+F6) open and readable: instance prediction success rate, input accept rate, client-server step delta, RCC heartbeat FPS. The drone visible behind it.",
+    "actions": [
+      "Open the branch place and apply the 125 ms / 125 ms custom network settings",
+      "Start a Server and Clients test with 1 client",
+      "In the client, hold E at the beacon to start a drill",
+      "Press Ctrl+Shift+F6 to open the server authority visualizer",
+      "Swing at the drone a few times, then capture the client viewport"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "The server authority visualizer in the branch place, with 125 ms of latency each way."
+    ],
+    "privacy": "Course account only; no personal username, avatar thumbnail, local path or overlay apart from the visualizer.",
+    "notes": "Needs the branch place from the lesson; it is not a game milestone. If the visualizer layout differs from the docs, update the lesson's alt text with the real labels."
+  }
+]

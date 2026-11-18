@@ -1,0 +1,24 @@
+[
+  {
+    "slot": "gutter-breakpoint",
+    "file": "site/public/media/debugging-basics/gutter-breakpoint.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Beacon Yard at tag m03-coins-count built with rojo build, opened on a generic course account with CPU overlay off. Breakpoint placed on DataService.addCoins(player, amount) in ServerScriptService.Server.CoinService. Watch and Call Stack docked along the bottom.",
+    "frame": "1440x900 Studio window paused during Play after walking onto Pad1: yellow arrow over the red breakpoint circle in the gutter, Watch showing amount = 5 and player, Call Stack showing the Touched handler frame.",
+    "actions": [
+      "Open ServerScriptService.Server.CoinService",
+      "Click the gutter beside DataService.addCoins(player, amount)",
+      "Press Play and walk onto Pad1",
+      "Capture once paused with Watch and Call Stack visible"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Red circle with yellow arrow in gutter", "label": "Paused breakpoint" },
+      { "n": 2, "target": "Watch window showing amount = 5", "label": "Watch" },
+      { "n": 3, "target": "Call Stack window", "label": "Call Stack" }
+    ],
+    "privacy": "Course account only; no personal username, avatar, UserId or local file paths visible."
+  }
+]

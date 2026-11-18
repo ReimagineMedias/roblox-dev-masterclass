@@ -1,0 +1,58 @@
+{
+  "lesson": "performance",
+  "copied": [
+    {
+      "file": "site/public/media/performance/dev-console-memory.png",
+      "recapture": true,
+      "note": "Removed from performance.mdx and git-rm'd because the v1 capture showed the Developer Console Log tab (with an open Windows system menu and a personal username) instead of the Memory tab. Recapture on the generic course account with the Memory tab selected and PlaceMemory / PlaceScriptMemory visible, CPU overlay off."
+    },
+    {
+      "file": "site/public/media/performance/microprofiler.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "microprofiler-active-server",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Published place, Play in Studio, drill Active, server MicroProfiler dump from the Developer Console",
+      "frame": "Paused MicroProfiler with the Heartbeat task expanded and the drone step visible",
+      "actions": [
+        "Start a drill",
+        "Ctrl+F6, Ctrl+P during Active",
+        "Ctrl+F for Heartbeat"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Frame bar",
+        "Heartbeat block",
+        "Drone step"
+      ],
+      "captions": [
+        "A measured baseline, with the frame time written in the lesson."
+      ]
+    },
+    {
+      "slot": "luau-heap-compare",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Developer Console, LuauHeap, two snapshots five rounds apart",
+      "frame": "Memory Categories view for both snapshots",
+      "actions": [
+        "Create snapshot after round 1",
+        "Create snapshot after round 5"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "PlaceScriptMemory"
+      ],
+      "captions": [
+        "Compare, do not stare at one snapshot."
+      ]
+    }
+  ]
+}

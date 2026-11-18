@@ -1,0 +1,48 @@
+[
+  {
+    "slot": "create-subscription",
+    "file": "site/public/media/subscriptions/create-subscription.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account (no personal username, no avatar). The private course copy of Beacon Yard is published and selected under Creations. Browser zoom 100%, no extensions visible, bookmarks bar hidden. Do not press Create Subscription: the form is captured filled in but not submitted.",
+    "frame": "A focused crop, 16:10 at 1760x1100, of Monetization, Subscriptions, Create Subscription: the name, the description, the payment option and the product type. No browser chrome, no account menu.",
+    "actions": [
+      "Open Creations and select the course experience",
+      "Open Monetization, then Subscriptions, then Create Subscription",
+      "Type the name Yard Crew",
+      "Type the description: 20 coins each day you play, a copper trail, and the premium Scrap Rush season rewards. Renews monthly.",
+      "Select Subscribers pay Robux and enter 99",
+      "Select the Durable product type"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the description field, filled in with each benefit",
+        "label": "The promise"
+      },
+      {
+        "n": 2,
+        "target": "the Subscribers pay Robux option with 99 entered",
+        "label": "Robux price"
+      },
+      {
+        "n": 3,
+        "target": "the product type choices (Durable, Consumable, Currency)",
+        "label": "Product type"
+      }
+    ],
+    "captions": [
+      "Creating the Yard Crew subscription: name, the benefits it promises, a Robux price and the product type."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the account name, avatar, universe id in the URL bar and any Robux balance. If Creator Hub's form differs from the labels above, capture what the page shows and update the hotspot labels to match."
+  },
+  {
+    "slot": "create-subscription-hotspots",
+    "file": "site/public/media/subscriptions/create-subscription.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

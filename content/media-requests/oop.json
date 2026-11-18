@@ -1,0 +1,32 @@
+[
+  {
+    "slot": "chase.hotspots.json",
+    "kind": "copied-v1",
+    "file": "site/public/media/oop/chase.hotspots.json",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "chase.webp",
+    "kind": "copied-v1",
+    "file": "site/public/media/oop/chase.webp",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "narration",
+    "kind": "audio",
+    "app": "n/a",
+    "os": "n/a",
+    "setup": "Chatterbox through headless ComfyUI, seed 12026, source is the <Narration> block of content/en/*/oop.mdx (about 256 words).",
+    "frame": "n/a",
+    "actions": [
+      "Render the narration script and a matching .vtt"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [],
+    "output": "site/public/media/oop/narration.mp3 and narration.vtt",
+    "note": "The v1 narration for this chapter is for an older script and must not be reused."
+  }
+]

@@ -1,0 +1,332 @@
+[
+  {
+    "slot": "fork-form",
+    "file": "site/public/media/pre-github/fork-form.png",
+    "kind": "screenshot",
+    "app": "Web browser: github.com",
+    "os": "windows-11",
+    "setup": "BLOCKED until https://github.com/ReimagineMedias/beacon-yard exists (404 on 2026-11-13). Signed in to a course capture GitHub account that has no fork yet. Light theme, 1280x800, zoom 100%. Open the course repository and click Fork.",
+    "frame": "Browser content area showing the whole 'Create a new fork' form down to the Create fork button.",
+    "actions": [
+      "Open https://github.com/ReimagineMedias/beacon-yard",
+      "Click Fork",
+      "Leave Owner, Repository name and 'Copy the main branch only' at their defaults",
+      "Capture before clicking Create fork"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Owner dropdown",
+        "label": "Owner: your account"
+      },
+      {
+        "n": 2,
+        "target": "Repository name field showing beacon-yard",
+        "label": "Repository name"
+      },
+      {
+        "n": 3,
+        "target": "green Create fork button",
+        "label": "Create fork"
+      }
+    ],
+    "captions": [
+      "Fork: your own copy of Beacon Yard, under your account."
+    ],
+    "privacy": "Blur the capture account's avatar; its username may stay visible only if it is the course capture account."
+  },
+  {
+    "slot": "fork-form-hotspots",
+    "file": "site/public/media/pre-github/fork-form.hotspots.json",
+    "kind": "hotspots",
+    "for": "fork-form",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Owner: your account",
+        "body": "Owner dropdown."
+      },
+      {
+        "label": "Repository name",
+        "body": "Repository name field showing beacon-yard."
+      },
+      {
+        "label": "Create fork",
+        "body": "Green Create fork button."
+      }
+    ]
+  },
+  {
+    "slot": "fork-clone",
+    "file": "site/public/media/pre-github/fork-clone.mp4",
+    "also": [
+      "site/public/media/pre-github/fork-clone.vtt"
+    ],
+    "kind": "clip",
+    "app": "Web browser: github.com, then VS Code",
+    "os": "windows-11",
+    "setup": "BLOCKED until the course repository exists. Course capture GitHub account without a fork; Git for Windows with Git Credential Manager; VS Code Light Modern, window 1280x800; local account 'you'; C:\\Users\\you\\Code exists without a beacon-yard folder. Browser and VS Code arranged so the recorder can switch between them with Alt+Tab.",
+    "frame": "Full screen at 1280x800 (set display resolution), 30 fps, cursor highlighted.",
+    "actions": [
+      "0s: course repository page in the browser",
+      "3s: click Fork, then Create fork; wait for the fork page",
+      "14s: click Code, choose the HTTPS tab, click the copy icon",
+      "20s: Alt+Tab to VS Code with an empty window and the terminal open",
+      "22s: type cd ~/Code, Enter; type git clone and paste the URL, Enter",
+      "34s: clone output finishes",
+      "40s: File > Open Folder > Code\\beacon-yard; Explorer shows the folders",
+      "48s: end"
+    ],
+    "durationSec": 48,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Fork button",
+        "label": "Fork"
+      },
+      {
+        "n": 2,
+        "target": "Code button and HTTPS tab",
+        "label": "Copy the HTTPS URL"
+      },
+      {
+        "n": 3,
+        "target": "terminal git clone line",
+        "label": "Clone"
+      }
+    ],
+    "captions": [
+      "0-14s: Fork the course repository into your account.",
+      "14-20s: Copy your fork's HTTPS address.",
+      "20-40s: git clone downloads every file and the full history.",
+      "40-48s: Open the new folder in VS Code."
+    ],
+    "privacy": "Blur the account avatar in the browser. Prompt must read PS C:\\Users\\you\\Code>."
+  },
+  {
+    "slot": "fork-clone-transcript",
+    "file": "site/public/media/pre-github/fork-clone.vtt",
+    "kind": "transcript",
+    "for": "fork-clone",
+    "note": "WebVTT transcript of the clip. One cue per caption line below; set the timings to the real recording.",
+    "captions": [
+      "0-14s: Fork the course repository into your account.",
+      "14-20s: Copy your fork's HTTPS address.",
+      "20-40s: git clone downloads every file and the full history.",
+      "40-48s: Open the new folder in VS Code."
+    ]
+  },
+  {
+    "slot": "fork-clone-poster",
+    "file": "site/public/media/pre-github/fork-clone-poster.png",
+    "kind": "screenshot",
+    "app": "VS Code",
+    "os": "windows-11",
+    "setup": "Exported from fork-clone at 34s (clone output visible in the terminal).",
+    "frame": "1280x800 still.",
+    "actions": [
+      "Export frame at 00:34 from fork-clone.mp4 as PNG"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "git clone finishing in VS Code's terminal."
+    ],
+    "privacy": "As the clip."
+  },
+  {
+    "slot": "pr-compare",
+    "file": "site/public/media/pre-github/pr-compare.png",
+    "kind": "screenshot",
+    "app": "Web browser: github.com",
+    "os": "windows-11",
+    "setup": "BLOCKED until the course repository exists. Capture account's fork with a pushed branch faster-coins (one commit: 'Respawn coins after 3 seconds'). Click Compare & pull request, then change base repository to the capture account's fork and base to main. Title prefilled from the commit.",
+    "frame": "Browser content area showing the four compare dropdowns, the title field and the top of the description box.",
+    "actions": [
+      "Push faster-coins",
+      "Click Compare & pull request on the yellow banner",
+      "Change base repository to YOUR-NAME/beacon-yard",
+      "Make sure base is main and compare is faster-coins",
+      "Capture before creating"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "base repository dropdown",
+        "label": "Base repository: your fork"
+      },
+      {
+        "n": 2,
+        "target": "base dropdown",
+        "label": "Base branch: main"
+      },
+      {
+        "n": 3,
+        "target": "compare dropdown showing faster-coins",
+        "label": "Compare: your branch"
+      },
+      {
+        "n": 4,
+        "target": "title field and description box",
+        "label": "Title and description"
+      }
+    ],
+    "captions": [
+      "For practice, point the pull request at your own fork."
+    ],
+    "privacy": "Blur avatar."
+  },
+  {
+    "slot": "pr-compare-hotspots",
+    "file": "site/public/media/pre-github/pr-compare.hotspots.json",
+    "kind": "hotspots",
+    "for": "pr-compare",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Base repository: your fork",
+        "body": "Base repository dropdown."
+      },
+      {
+        "label": "Base branch: main",
+        "body": "Base dropdown."
+      },
+      {
+        "label": "Compare: your branch",
+        "body": "Compare dropdown showing faster-coins."
+      },
+      {
+        "label": "Title and description",
+        "body": "Title field and description box."
+      }
+    ]
+  },
+  {
+    "slot": "checks-failing",
+    "file": "site/public/media/pre-github/checks-failing.png",
+    "kind": "screenshot",
+    "app": "Web browser: github.com Actions",
+    "os": "windows-11",
+    "setup": "BLOCKED until the course repository exists. In the capture fork, push a branch whose Config.luau has COIN_VALUE=10 (no spaces), open a pull request in the fork, wait for CI, click Details on the failing 'format check'.",
+    "frame": "Browser content area with the job sidebar on the left and the expanded 'stylua --check src tests' step showing the diff and the final 'Error: Process completed with exit code 1.' line.",
+    "actions": [
+      "Push the badly formatted commit",
+      "Open the pull request",
+      "Wait for checks",
+      "Click Details next to format check",
+      "Expand the failing step if needed",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "format check job in the left sidebar with a red cross",
+        "label": "The failing job"
+      },
+      {
+        "n": 2,
+        "target": "stylua --check src tests step header",
+        "label": "The failing step, expanded"
+      },
+      {
+        "n": 3,
+        "target": "the + line in the printed diff",
+        "label": "What StyLua wants"
+      },
+      {
+        "n": 4,
+        "target": "Error: Process completed with exit code 1.",
+        "label": "The exit code"
+      }
+    ],
+    "captions": [
+      "Details opens the log. Start reading at the first red line."
+    ],
+    "privacy": "Blur avatar. If the monorepo prints game/src/... instead of src/..., update the lesson's sample to match."
+  },
+  {
+    "slot": "checks-failing-hotspots",
+    "file": "site/public/media/pre-github/checks-failing.hotspots.json",
+    "kind": "hotspots",
+    "for": "checks-failing",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "The failing job",
+        "body": "Format check job in the left sidebar with a red cross."
+      },
+      {
+        "label": "The failing step, expanded",
+        "body": "Stylua --check src tests step."
+      },
+      {
+        "label": "What StyLua wants",
+        "body": "The + line in the diff."
+      },
+      {
+        "label": "The exit code",
+        "body": "Error: Process completed with exit code 1.."
+      }
+    ]
+  },
+  {
+    "slot": "confused-issue",
+    "file": "site/public/media/pre-github/confused-issue.png",
+    "kind": "screenshot",
+    "app": "Web browser: github.com Issues",
+    "os": "windows-11",
+    "setup": "BLOCKED until the course repository and its 'this confused me' issue template exist. From a lesson page, click 'this confused me' on step pre-git/conflict to open the prefilled new-issue form.",
+    "frame": "Browser content area showing the title, the template body with its headings, and the Write/Preview tabs. Do not submit.",
+    "actions": [
+      "Open a lesson page on the site",
+      "Click 'this confused me' on step conflict",
+      "Capture the new issue form"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "issue title field",
+        "label": "Prefilled title with the step id"
+      },
+      {
+        "n": 2,
+        "target": "Expected / What happened / What I tried headings in the body",
+        "label": "Template headings to fill in"
+      },
+      {
+        "n": 3,
+        "target": "Preview tab",
+        "label": "Preview before you submit"
+      }
+    ],
+    "captions": [
+      "The link fills in the lesson and step. You add what you expected, what happened and what you tried."
+    ],
+    "privacy": "Blur avatar. Do not submit the issue."
+  },
+  {
+    "slot": "confused-issue-hotspots",
+    "file": "site/public/media/pre-github/confused-issue.hotspots.json",
+    "kind": "hotspots",
+    "for": "confused-issue",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Prefilled title with the step id",
+        "body": "Issue title field."
+      },
+      {
+        "label": "Template headings to fill in",
+        "body": "Expected / What happened / What I tried headings."
+      },
+      {
+        "label": "Preview before you submit",
+        "body": "Preview tab."
+      }
+    ]
+  }
+]

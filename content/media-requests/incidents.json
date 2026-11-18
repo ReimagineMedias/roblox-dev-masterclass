@@ -1,0 +1,38 @@
+[
+  {
+    "slot": "error-report-spike",
+    "file": "site/public/media/incidents/error-report-spike.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account on the private staging copy of Beacon Yard. Monitoring > Error Report open with Show version toggled on and Date range set to Last 1 hour, showing a clean place-version annotation line and the Errors and warnings table with First seen version visible. Browser zoom 110%, no personal info, no Robux balance.",
+    "frame": "Standard 16:10 crop (1760x1100) of Monitoring > Error Report showing the error chart with version annotations and the top rows of the Errors and warnings table.",
+    "actions": [
+      "Open Creations and select the staging Beacon Yard experience",
+      "Open Monitoring, then Error Report",
+      "Enable Show version and filter by the yard place",
+      "Capture the chart and table without browser chrome"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "The Show version toggle above the chart", "label": "Version annotations" },
+      { "n": 2, "target": "The New errors since version filter", "label": "New errors filter" },
+      { "n": 3, "target": "The First seen version column in the table", "label": "First seen version" },
+      { "n": 4, "target": "The expandable stack trace arrow on an error row", "label": "Stack trace" }
+    ],
+    "captions": [
+      "Creator Hub Error Report with version annotations enabled so a bad deploy stands out immediately."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out account name, avatar and universe ID.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience across at least two deployed place versions with live player traffic and real server errors logged in Monitoring > Error Report so Show version annotations and First seen version populate."
+  },
+  {
+    "slot": "error-report-spike-hotspots",
+    "file": "site/public/media/incidents/error-report-spike.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for error-report-spike.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

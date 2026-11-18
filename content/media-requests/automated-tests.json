@@ -1,0 +1,31 @@
+{
+  "lesson": "automated-tests",
+  "copied": [
+    {
+      "file": "site/public/media/automated-tests/test-output.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/automated-tests/test-run-poster.jpg",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/automated-tests/test-run.chapters.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/automated-tests/test-run.mp4",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/automated-tests/test-run.vtt",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": []
+}

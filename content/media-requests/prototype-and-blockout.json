@@ -1,0 +1,24 @@
+[
+  {
+    "slot": "greybox-zones-overview",
+    "file": "site/public/media/prototype-and-blockout/greybox-zones-overview.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Beacon Yard at m16-design-pass greybox state (or ZoneLayout preview) in Studio dark theme, Explorer and Properties docked right at 340 logical px. Station signs hidden so only colour-coded primitive Parts show: neutral grey navigable floor, muted stone walls, warm orange cover stacks, cyan beacon landmark, gold coin pads, and the open north gate leading into the Scrap Vault.",
+    "frame": "F16 (1760x1100) viewport-centre crop from an elevated south-west camera at CFrame.lookAt(Vector3.new(-58, 42, -52), Vector3.new(0, 2, 16)) showing all three blockout zones, the spawn-to-beacon sightline through the 16-stud west doorway, and the 10-stud flank passage from the vault back into the apron.",
+    "actions": [
+      "Load the three-zone greybox layout with station signs disabled",
+      "Set the Studio camera to the south-west elevated CFrame",
+      "Park cursor off viewport and capture F16 WebP"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "West Loading Apron spawn pad", "label": "Spawn sightline start" },
+      { "n": 2, "target": "Central cyan Beacon landmark", "label": "Tall focal landmark" },
+      { "n": 3, "target": "North gate choke point (16 studs)", "label": "North Vault choke" },
+      { "n": 4, "target": "10-stud flank passage between the North Vault and the West Apron", "label": "Kiting loop return" }
+    ],
+    "privacy": "Course account only; no personal username, local file path, hardware overlay or notifications visible."
+  }
+]

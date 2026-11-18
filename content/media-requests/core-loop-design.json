@@ -1,0 +1,23 @@
+[
+  {
+    "slot": "first-60s-sightline",
+    "file": "site/public/media/core-loop-design/first-60s-sightline.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Beacon Yard at tag m06-drone-wrench built with rojo build, Play started on a generic course account with CPU overlay off. Camera placed just behind the freshly spawned character at (-30, 3, 0) facing east toward the centre beacon.",
+    "frame": "1440x900 Studio viewport showing the spawn pad, the closest glowing coin pad on the 22-stud ring straight ahead, the cyan beacon in the centre, and the lit station signs.",
+    "actions": [
+      "Press Play at m06-drone-wrench",
+      "Aim the camera east from Spawn toward the nearest pad and the beacon",
+      "Capture before moving off the spawn pad"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Nearest glowing coin pad at (-22, 0)", "label": "First coin (0.5 s away)" },
+      { "n": 2, "target": "Centre beacon with cyan glow", "label": "Start drill here" },
+      { "n": 3, "target": "Lit station signs", "label": "World-space onboarding" }
+    ],
+    "privacy": "Course account only; no personal username, avatar, UserId or local file paths visible."
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "slot": "shop-open (reused)",
+    "files": [],
+    "kind": "screenshot",
+    "note": "Uses /media/ui/shop-open.webp, copied for the ui lesson. Its recapture entry is in ui.json. The hotspots are written inline in the MDX with measured contrast ratios.",
+    "recapture": false
+  },
+  {
+    "slot": "figma-shop-frames",
+    "kind": "screenshot",
+    "app": "Figma (browser)",
+    "os": "windows-11",
+    "setup": "A course Figma account, free Starter plan. A design file with a Laptop frame 1280x720 and a Phone frame 844x390. The 400x480 shop panel is an auto layout frame (vertical, gap 12, padding 18) holding a title and three instances of a BuyButton component.",
+    "frame": "Browser window 1440x900 on the Figma design canvas, both frames visible, the panel selected with the Auto layout section open in the right panel.",
+    "actions": [
+      "Build the file as in the BuildAlong",
+      "Select the panel",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the Laptop and Phone frames",
+        "label": "Two target screen sizes"
+      },
+      {
+        "n": 2,
+        "target": "the selected auto layout panel",
+        "label": "Auto layout: direction, gap, padding"
+      },
+      {
+        "n": 3,
+        "target": "the component instance marker on a button",
+        "label": "A component instance"
+      },
+      {
+        "n": 4,
+        "target": "the right panel Auto layout section",
+        "label": "Gap and padding values"
+      }
+    ],
+    "captions": [
+      "One panel, two frames: the same design at laptop and phone size."
+    ],
+    "privacy": "Course Figma account only; no personal name or email visible in the file menu or comments.",
+    "optional": "Not referenced from the lesson yet; a future Shot for the build-along step."
+  }
+]

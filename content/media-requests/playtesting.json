@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "client-play",
+    "file": "site/public/media/playtesting/client-play.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/playtesting/client-play.png",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  },
+  {
+    "slot": "modes-and-toggle",
+    "file": "site/public/media/playtesting/modes-and-toggle-poster.jpg",
+    "kind": "poster",
+    "source": "v1 masterclass/media/playtesting/modes-and-toggle-poster.jpg",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  },
+  {
+    "slot": "modes-and-toggle",
+    "file": "site/public/media/playtesting/modes-and-toggle.mp4",
+    "kind": "clip",
+    "source": "v1 masterclass/media/playtesting/modes-and-toggle.mp4",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  }
+]

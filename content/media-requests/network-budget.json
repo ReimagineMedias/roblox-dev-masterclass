@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "netstats-before",
+    "file": "site/public/media/network-budget/netstats-before.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, Studio dark theme, CPU overlay off. Beacon Yard checked out at m14-ship (C: worktree, local place, golden-hour Lighting). Test > Server and Clients with 3 players (Player1 to Player3, no real names). Client 1 is the large window; its camera is pinned so the three players and the drone sit on the right. Drill started with RoundService (holding E does not start it through the tools); Ctrl+Shift+F3 pressed in Client 1.",
+    "frame": "F43 1600x1200 crop of Client 1's viewport: the Ctrl+Shift+F3 network debug stats panel on the left (Read Counts down to Out Clusters, so the whole Replicator block is readable) and a strip of the yard on the right with the drone and the three test players. The panel cannot be resized, so the crop is panel plus yard strip. No Explorer, no Output, no HUD box.",
+    "actions": [
+      "Start a Server and Clients test with 3 players",
+      "Start a drill (hold E at the beacon, or RoundService.requestStart in a capture helper)",
+      "Press Ctrl+Shift+F3 in Client 1 (plain Shift+F3 does nothing in this Studio build)",
+      "Wait 10 seconds into the drill so the numbers settle",
+      "Capture Client 1's viewport"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "Network debug stats during a drill at m14-ship, one drone, three test clients: about 5.7 KB/s incoming."
+    ],
+    "privacy": "Course test players Player1 to Player3 only; no personal username, avatar thumbnail, local path or overlay apart from the Ctrl+Shift+F3 stats.",
+    "notes": "Baseline for the network budget. Measured at capture: Incoming overall 5.71 KB/s, 63.04 pkt/s, queue 56; Outgoing overall 0.78 KB/s. The matching after-capture needs the m15-scale milestone (DroneStream) and is not requested yet."
+  }
+]

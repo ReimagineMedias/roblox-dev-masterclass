@@ -1,0 +1,61 @@
+[
+  {
+    "slot": "scrap-field-top",
+    "file": "site/public/media/procedural-generation/scrap-field-top.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m14-ship local place (C: worktree build) opened in Studio in Edit mode. MapBuilder.build() run once from the command bar, golden-hour Lighting from the shipped look, and the lesson's scrap_field solution run for chunks -3 to 2 with seed 7, one anchored CorrodedMetal part per pile. Local copy only: a large sand part under the field (the sunset sky alone leaves a grey void under the camera), the yard's sign, gate and shop lights switched off, camera Scriptable pitched straight down 250 studs above the yard centre with the north gate at the top, FOV 60. Course account only.",
+    "frame": "F16 1760x1100 crop of the Studio viewport (docks, toolbar and title bar out of frame). Top-down view: the four walls of the yard clear in the centre, the 6-stud keep-out margin outside them, rusty scrap piles in dense heaps and open patches beyond 52 studs.",
+    "actions": [
+      "Open the local m14-ship place in Edit",
+      "Run MapBuilder.build() and the seed 7 scrap field, apply the golden-hour look",
+      "Pin a Scriptable camera straight down 250 studs above the centre",
+      "Move the pointer onto a dock so no pile is highlighted, capture the viewport"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Dense cluster of scrap piles outside the walls",
+        "label": "Dense heap"
+      },
+      {
+        "n": 2,
+        "target": "Empty patch between scrap clusters",
+        "label": "Open ground"
+      },
+      {
+        "n": 3,
+        "target": "6-stud strip immediately outside the north wall",
+        "label": "Keep-out margin"
+      }
+    ],
+    "captions": [
+      "Beacon Yard from straight above with seed 7: heaps and open patches of scrap piles outside the 52-stud keep-out square."
+    ],
+    "privacy": "Course account only; no username overlay or CPU overlay."
+  },
+  {
+    "slot": "scrap-field-top-hotspots",
+    "file": "site/public/media/procedural-generation/scrap-field-top.hotspots.json",
+    "kind": "hotspots",
+    "for": "scrap-field-top",
+    "note": "JSON array of { x, y, w, h, label, body } pins matching the captured scrap-field-top.png image.",
+    "pins": [
+      {
+        "label": "Dense heap",
+        "body": "Value noise above the 0.55 threshold clusters piles together naturally."
+      },
+      {
+        "label": "Open ground",
+        "body": "Low noise regions stay clear without manual placement."
+      },
+      {
+        "label": "Keep-out margin",
+        "body": "The 52-stud square keeps every pile at least 6 studs outside the 46-stud outer walls."
+      }
+    ]
+  }
+]

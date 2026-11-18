@@ -1,0 +1,59 @@
+[
+  {
+    "slot": "group-payouts",
+    "file": "site/public/media/industry/group-payouts.webp",
+    "kind": "screenshot",
+    "app": "Browser (Creator Hub)",
+    "os": "windows-11",
+    "setup": "Chrome, Creator Hub signed in with the course account, a course-owned test group with three members and a recurring payout configured with the 40/30/10 example. Blur Robux balances.",
+    "frame": "The Payouts page under Finances.",
+    "actions": [
+      "Open the group, Finances, Payouts"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the one-time payout button",
+        "label": "One-time payout"
+      },
+      {
+        "n": 2,
+        "target": "the split options for a game",
+        "label": "Game split"
+      },
+      {
+        "n": 3,
+        "target": "the group split option",
+        "label": "Group split"
+      }
+    ],
+    "captions": [
+      "Where recurring splits live: a group's Payouts page in Creator Hub."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No personal account name, no CPU overlay, no local paths.",
+    "simulated": true,
+    "captureWhenPublic": "Course-owned Roblox group with three test members and recurring payouts configured (40/30/10 game split and 20/20/10 group split on the remainder); capture Finances > Payouts with the Robux balance covered by an opaque box and no personal usernames."
+  },
+  {
+    "slot": "group-payouts-hotspots",
+    "file": "site/public/media/industry/group-payouts.hotspots.json",
+    "kind": "hotspots",
+    "for": "group-payouts",
+    "pins": [
+      {
+        "label": "One-time payout",
+        "body": "The one-time payout button."
+      },
+      {
+        "label": "Game split",
+        "body": "The split options for a game."
+      },
+      {
+        "label": "Group split",
+        "body": "The group split option."
+      }
+    ]
+  }
+]

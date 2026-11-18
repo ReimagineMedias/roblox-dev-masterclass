@@ -1,0 +1,38 @@
+[
+  {
+    "slot": "blockbench-web",
+    "file": "site/public/media/art-tools-alternatives/blockbench-web.webp",
+    "kind": "screenshot",
+    "app": "Browser",
+    "os": "windows-11",
+    "setup": "blockbench.net web app open in a clean browser profile with a cuboid crate modelled and the Export menu open.",
+    "frame": "Browser window 1440x900 showing the model, the Outliner and the Export submenu with glTF, OBJ and FBX entries visible.",
+    "actions": [
+      "Open the web app",
+      "Make a 2x2x2 cube",
+      "Open File, Export"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Export menu",
+        "label": "Export"
+      },
+      {
+        "n": 2,
+        "target": "The cube",
+        "label": "A low-poly model"
+      },
+      {
+        "n": 3,
+        "target": "Texture panel",
+        "label": "Painting built in"
+      }
+    ],
+    "captions": [
+      "Blockbench exports glTF, OBJ and FBX, which Studio can import."
+    ],
+    "privacy": "Clean browser profile; no bookmarks bar or account names."
+  }
+]

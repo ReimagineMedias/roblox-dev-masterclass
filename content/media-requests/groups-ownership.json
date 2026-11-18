@@ -1,0 +1,37 @@
+[
+  {
+    "slot": "group-roles",
+    "file": "site/public/media/groups-ownership/group-roles.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the course account, which owns a test group for the course. Browser zoom 110%, no extensions visible, bookmarks bar hidden. In the group, create roles named Owner (exists), Lead, Deploy bot, Builder and Tester, ranked in that order. Give Builder only Edit experiences under Creation. Open the account switcher, select the group, then Roles, select Builder and open its Permissions tab.",
+    "frame": "F16 crop, 1760x1100: the ranked role list on the left and the Builder role's Permissions tab on the right, scrolled so the Creation category with Playtest experiences, Edit experiences and Publish experiences is in view. No browser chrome, no account menu, no Robux balance.",
+    "actions": [
+      "Open the account switcher and select the course group",
+      "Open Roles and select the Builder role",
+      "Open the Permissions tab and scroll to the Creation category",
+      "Move the pointer off the page and wait 1 s before the still"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the ranked role list, Owner at the top and Tester at the bottom", "label": "Ranked roles" },
+      { "n": 2, "target": "the Builder role, selected", "label": "Builder" },
+      { "n": 3, "target": "the Edit experiences toggle, on", "label": "Edit experiences" },
+      { "n": 4, "target": "the Publish experiences toggle, off", "label": "No publish" }
+    ],
+    "captions": [
+      "A group's Roles page: roles ranked on the left, the selected role's permissions on the right."
+    ],
+    "recapture": false,
+    "privacy": "Course account and its test group only. Crop out the account name, avatar, group id in the URL, member names and any Robux balance. If the page labels differ from the ones above, capture what the page shows and update the hotspot labels to match; do not stage a fake state.",
+    "simulated": true,
+    "captureWhenPublic": "Course-owned Roblox group with ranked roles Owner, Lead, Deploy bot, Builder and Tester; capture Roles with Builder selected on its Permissions tab showing Creation (Playtest experiences off, Edit experiences on, Publish experiences off) and no account or Robux chrome."
+  },
+  {
+    "slot": "group-roles-hotspots",
+    "file": "site/public/media/groups-ownership/group-roles.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

@@ -1,0 +1,31 @@
+[
+  {
+    "slot": "lune-tools",
+    "file": "site/public/media/ecosystem-tools/lune-tools.mp4",
+    "also": [
+      "site/public/media/ecosystem-tools/lune-tools.vtt",
+      "site/public/media/ecosystem-tools/lune-tools-poster.jpg"
+    ],
+    "kind": "clip",
+    "recapture": false,
+    "status": "requested, not used in the lesson yet",
+    "why": "Would show the BuildAlong end to end: rokit add lune, the script and its sorted output. The expected output in the lesson was not run with Lune, because Lune is not installed on the authoring machine.",
+    "app": "Terminal and VS Code",
+    "os": "windows-11",
+    "setup": "A fresh clone of the game at m06-drone-wrench in a neutral folder name, the prompt shortened to a plain > or $, no personal user name in it.",
+    "frame": "Terminal about 100 columns wide in a readable font, with VS Code showing tools/tools.luau beside it.",
+    "actions": [
+      "rokit add lune",
+      "Open tools/tools.luau and paste the script",
+      "lune run tools/tools",
+      "Show the five lines of output"
+    ],
+    "durationSec": 45,
+    "captions": [
+      "Rokit adds Lune to rokit.toml.",
+      "The script reads rokit.toml and sorts the tool names.",
+      "Five tools print: lune, rojo, selene, stylua, wally."
+    ],
+    "privacy": "Neutral folder and prompt; no machine name or user name."
+  }
+]

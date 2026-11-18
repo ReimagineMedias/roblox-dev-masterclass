@@ -1,0 +1,34 @@
+[
+  {
+    "slot": "quest-board-play",
+    "file": "site/public/media/retention-design/quest-board-play.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio (Play)",
+    "os": "windows-11",
+    "setup": "Beacon Yard at m16-design-pass in Studio Play (dark theme, shipped golden-hour Lighting). Open the Quest Board HUD panel showing three active daily quests (one completed with a Claim button, two in progress with progress bars), one weekly quest row, and the Day 4 streak pill with a Grace Ready badge.",
+    "frame": "F16 crop, 1760x1100, anchor viewport-centre. Quest Board sits cleanly in the centre-right over the yard with the beacon visible behind it. No Studio chrome, no pointer, no tooltip.",
+    "actions": [
+      "Start Play on m16-design-pass with a test profile at Day 4 streak and one daily quest completed",
+      "Press K to open the Quest Board panel",
+      "Park the pointer outside the viewport and wait 1 s before capturing"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the three daily quest rows and their progress bars", "label": "Daily quests" },
+      { "n": 2, "target": "the active Claim button on the finished daily quest", "label": "Claim reward" },
+      { "n": 3, "target": "the weekly quest row with a larger target and coin payout", "label": "Weekly milestone" },
+      { "n": 4, "target": "the Day 4 streak counter and Grace Ready badge", "label": "Forgiving streak" }
+    ],
+    "captions": [
+      "Beacon Yard's Quest Board in Play: three rotating dailies, one weekly goal and a streak counter with a grace day ready."
+    ],
+    "recapture": false,
+    "privacy": "Course test account only. No local paths, no hardware overlay, no account menu."
+  },
+  {
+    "slot": "quest-board-play-hotspots",
+    "file": "site/public/media/retention-design/quest-board-play.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

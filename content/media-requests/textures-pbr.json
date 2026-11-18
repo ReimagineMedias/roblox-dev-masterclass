@@ -1,0 +1,73 @@
+[
+  {
+    "slot": "drone-surface-appearance",
+    "file": "site/public/media/textures-pbr/drone-surface-appearance.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. The m10 drone model imported with your texture ids filled in by gen-assets.",
+    "frame": "Studio window with the Drone model expanded and a SurfaceAppearance selected, Properties showing ColorMap, NormalMap, RoughnessMap and MetalnessMap.",
+    "actions": [
+      "Select the drone body SurfaceAppearance",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "ColorMap",
+        "label": "Colour"
+      },
+      {
+        "n": 2,
+        "target": "NormalMap",
+        "label": "Normal, OpenGL"
+      },
+      {
+        "n": 3,
+        "target": "RoughnessMap and MetalnessMap",
+        "label": "Greyscale maps"
+      }
+    ],
+    "captions": [
+      "One mesh, four maps."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  },
+  {
+    "slot": "material-manager-variant",
+    "file": "site/public/media/textures-pbr/material-manager-variant.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. beacon_yard_plate built by gen-assets and present in MaterialService.",
+    "frame": "The floating Material Manager window (F45, no title bar or search row) with the Metal category open and beacon_yard_plate selected: Base Material Metal, the Color, Metalness, Normal and Roughness slots, and Studs Per Tile 8. Overrides, Terrain Details and Physics collapsed.",
+    "actions": [
+      "Open Material Manager",
+      "Select beacon_yard_plate",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Base material Metal",
+        "label": "Physics come from here"
+      },
+      {
+        "n": 2,
+        "target": "Studs Per Tile 8",
+        "label": "Repeat size"
+      },
+      {
+        "n": 3,
+        "target": "Colour map slot",
+        "label": "Maps"
+      }
+    ],
+    "captions": [
+      "A MaterialVariant repeats every StudsPerTile studs."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  }
+]

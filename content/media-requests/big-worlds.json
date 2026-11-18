@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "streaming-debug",
+    "file": "site/public/media/big-worlds/streaming-debug.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, Studio dark theme, reset layout, CPU overlay off. Beacon Yard at m14-ship synced with Rojo. In Edit mode set StarterPlayer.CameraMaxZoomDistance to 1000. Test > Play.",
+    "frame": "16:10, 1760x1100 crop of the viewport, camera pulled far back above the yard, with the Network Stats overlay (Shift+Ctrl+F3) on its fourth panel (Streaming, reached with Shift+1) and the coloured streaming regions visible in the 3D view.",
+    "actions": [
+      "Set StarterPlayer.CameraMaxZoomDistance to 1000 in Edit mode",
+      "Press Play",
+      "Press Shift+Ctrl+F3, then Shift+1 until the Streaming panel shows",
+      "Zoom the camera out until the region colours around the character are visible",
+      "Capture the viewport"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "The Streaming debug view at m14-ship, with the minimum and target radius regions around the player."
+    ],
+    "privacy": "Course account only; no personal username, avatar thumbnail, local path or overlay apart from the Network Stats panel.",
+    "notes": "Restore CameraMaxZoomDistance afterwards and do not commit the change."
+  }
+]

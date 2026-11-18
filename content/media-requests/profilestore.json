@@ -1,0 +1,9 @@
+[
+  {
+    "slot": "rejoin-coins (reused)",
+    "files": [],
+    "kind": "clip",
+    "note": "Uses /media/datastores/rejoin-coins.*, copied for the datastores lesson. Its recapture entry is in datastores.json.",
+    "recapture": false
+  }
+]

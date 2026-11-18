@@ -1,0 +1,76 @@
+[
+  {
+    "slot": "studio-mcp",
+    "file": "site/public/media/ai-assisted-dev/studio-mcp.webp",
+    "also": [
+      "site/public/media/ai-assisted-dev/studio-mcp.hotspots.json"
+    ],
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/ai-assisted-dev/studio-mcp.png",
+    "recapture": false,
+    "why": "v1 frame removed from lesson because it showed the signed-in avatar, Studio's CPU overlay and an Import queue whose file paths exposed a local Windows folder path. Recapture on the generic course account before re-adding to the lesson.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, a development copy of the game open from Creator Hub, all other docked panels (Terrain Editor, Toolbox, Import queue) closed, CPU overlay off. Open Assistant, the three dots, Manage MCP Servers.",
+    "frame": "Assistant Settings dialog on the MCP Servers tab, Enable Studio as MCP server on, one client connected, Quick connect expanded, MCP Permissions tab visible. Nothing behind the dialog that shows a path or an account name.",
+    "actions": [
+      "Open Assistant",
+      "Open the three dots menu",
+      "Choose Manage MCP Servers",
+      "Expand Quick connect",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Enable Studio as MCP server switch",
+        "label": "Enable"
+      },
+      {
+        "n": 2,
+        "target": "Connected clients line",
+        "label": "Clients"
+      },
+      {
+        "n": 3,
+        "target": "MCP Permissions tab",
+        "label": "Permissions"
+      }
+    ],
+    "captions": [
+      "Assistant Settings, MCP Servers tab."
+    ],
+    "privacy": "Course account only; no avatar of a personal account, no local paths, CPU overlay off."
+  },
+  {
+    "slot": "blender-mcp",
+    "file": "site/public/media/ai-assisted-dev/blender-mcp.mp4",
+    "also": [
+      "site/public/media/ai-assisted-dev/blender-mcp.vtt",
+      "site/public/media/ai-assisted-dev/blender-mcp.chapters.json",
+      "site/public/media/ai-assisted-dev/blender-mcp-poster.jpg"
+    ],
+    "kind": "clip",
+    "source": "v1 masterclass/media/ai-assisted-dev/blender-mcp.*. The mp4 already in site/public differs byte for byte from the v1 file (checked with cmp), so an earlier step re-encoded it; the vtt and chapters files are identical to v1.",
+    "recapture": false,
+    "why": "v1 footage of the MCP tab in Blender. It may show a window title with a local file path or a personal user name. The frames were not re-checked for this lesson.",
+    "app": "Blender",
+    "os": "windows-11",
+    "setup": "Blender with the MCP for Blender add-on enabled and its server started from the N sidebar, the coin model open, Preferences closed. A coding agent connected.",
+    "frame": "Viewport with the N sidebar MCP tab visible, then the coin changing colour. Window title cropped, or the file saved under a neutral name.",
+    "actions": [
+      "Show the MCP tab with Connected on",
+      "Show the capability checkboxes, none ticked",
+      "Ask the agent to turn the coin cyan",
+      "Show the result without saving"
+    ],
+    "durationSec": 32,
+    "captions": [
+      "The MCP tab is in the N sidebar. Connected is on.",
+      "The checkboxes are the libraries and generators. None is ticked.",
+      "A command turns the coin from gold to cyan. The file is not saved."
+    ],
+    "privacy": "No local paths in the title bar, no personal user name."
+  }
+]

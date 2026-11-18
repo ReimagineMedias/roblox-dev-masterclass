@@ -1,0 +1,34 @@
+[
+  {
+    "slot": "quartermaster-panel",
+    "file": "site/public/media/monetization-design/quartermaster-panel.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Studio per CAPTURE_STYLE section 3 (dark theme, reset layout, course account, golden-hour lighting). Beacon Yard built from m14-ship with Rojo serving, Ids.local.luau in the throwaway C: worktree sets only a placeholder Speed Pass id (never a real pass), so the button reads as set and nothing reads unset. Start a solo Test. From the server command bar, give the test player 30 coins with the game's DataService (so Speed shows as affordable and Shield shows how many coins are missing).",
+    "frame": "F16 crop, 1760x1100, of the game viewport centred on the open Quartermaster panel: title, wallet line, the Speed and Shield buttons with coin prices, and the Coin Pack and Speed Pass buttons. No Studio chrome, no Explorer, no Output, and no HUD outside the panel except the coin counter.",
+    "actions": [
+      "Walk to the Quartermaster and trigger its prompt so the panel opens",
+      "Wait for the panel's open animation to finish",
+      "Move the pointer off the panel and wait 1 s before the still"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the Speed button with its 25 coins price", "label": "Coin price on the button" },
+      { "n": 2, "target": "the Shield button with its 40 coins, need more line", "label": "Shortfall shown" },
+      { "n": 3, "target": "the Coin Pack button showing 50 coins and no Robux amount", "label": "No Robux price" },
+      { "n": 4, "target": "the Speed Pass button reading +4 speed for good, Robux", "label": "Robux, no number" }
+    ],
+    "captions": [
+      "Beacon Yard's Quartermaster panel at m14-ship: coin prices on the buttons, Robux prices only in Roblox's purchase prompt."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No player name in the frame: crop out the player list and any name tag. Never open a real purchase prompt for the capture."
+  },
+  {
+    "slot": "quartermaster-panel-hotspots",
+    "file": "site/public/media/monetization-design/quartermaster-panel.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

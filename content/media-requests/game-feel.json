@@ -1,0 +1,33 @@
+[
+  {
+    "slot": "wrench-hit-confirm",
+    "file": "site/public/media/game-feel/wrench-hit-confirm.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio (Play)",
+    "os": "windows-11",
+    "setup": "Beacon Yard at m16-design-pass in Studio Play (dark theme, golden-hour Lighting, ReducedMotion off). Mid-drill combat: player lands a server-confirmed wrench hit on the drone, showing the white stun flash and outline Highlight, hit spark burst at impact point, and floating -34 damage number rising above the drone.",
+    "frame": "F16 crop, 1760x1100, anchor viewport-centre. Drone and player in the central 70% of the frame with the HUD health bar and floating -34 crisp and legible. No Studio chrome, no pointer.",
+    "actions": [
+      "Start a drill in Studio Play on m16-design-pass",
+      "Swing the wrench to connect with the drone and capture on the confirmed impact frame (or extract a clean frame from a 60 fps ddagrab pass)",
+      "Verify the -34 damage popup, hit sparks and drone stun outline are all visible"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the floating -34 damage number rising above the drone", "label": "Damage number" },
+      { "n": 2, "target": "the bright spark burst at the drone contact point", "label": "Hit sparks" },
+      { "n": 3, "target": "the white flash and Highlight outline on the stunned drone", "label": "Stun flash" }
+    ],
+    "captions": [
+      "A server-confirmed wrench hit in Beacon Yard: floating -34 number, contact sparks and stun outline firing together."
+    ],
+    "recapture": false,
+    "privacy": "Course test account only. No local paths, no hardware overlay, no Studio chrome."
+  },
+  {
+    "slot": "wrench-hit-confirm-hotspots",
+    "file": "site/public/media/game-feel/wrench-hit-confirm.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

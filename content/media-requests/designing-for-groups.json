@@ -1,0 +1,35 @@
+[
+  {
+    "slot": "server-and-clients",
+    "file": "site/public/media/designing-for-groups/server-and-clients.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Studio per CAPTURE_STYLE section 3 (dark theme, reset layout, course account). Open the Beacon Yard place built from m14-ship with Rojo serving. Do not start a test.",
+    "frame": "F16 crop, 1760x1100, of the mezzanine testing controls only: the testing mode dropdown opened with Server & Clients selected, the client count field showing 2, and the Play button. No title bar, no account menu, no Explorer.",
+    "actions": [
+      "Open the testing mode dropdown in the mezzanine",
+      "Select Server & Clients",
+      "Set the number of clients to 2",
+      "Leave the dropdown open so both the mode list and the count are visible",
+      "Move the pointer off the controls and wait 1 s before the still"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the Server & Clients entry in the testing mode dropdown", "label": "Server & Clients" },
+      { "n": 2, "target": "the client count set to 2", "label": "Two clients" },
+      { "n": 3, "target": "the Play button that starts the server and both clients", "label": "Start the test" }
+    ],
+    "captions": [
+      "Studio's Server & Clients mode with two clients, ready to test a two-player rule on one machine."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the account name and avatar. If the control labels differ in the installed Studio build, capture what Studio shows and update the hotspot labels to match."
+  },
+  {
+    "slot": "server-and-clients-hotspots",
+    "file": "site/public/media/designing-for-groups/server-and-clients.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

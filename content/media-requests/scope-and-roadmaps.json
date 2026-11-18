@@ -1,0 +1,49 @@
+[
+  {
+    "slot": "sprint-milestone-board",
+    "file": "site/public/media/scope-and-roadmaps/sprint-milestone-board.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows a two-sprint GitHub Milestones list for Beacon Yard Scrap Rush Season 1 with due dates, progress bars and role-labelled issues.",
+    "app": "GitHub (browser)",
+    "os": "windows-11",
+    "setup": "Clean browser profile on the course Beacon Yard repository, Issues > Milestones page showing two open sprint milestones (season-1-sprint-1, season-1-sprint-2) and one later backlog milestone.",
+    "frame": "Standard 16:10 crop (F16, 1760x1100) showing the Milestones header, progress bars, due dates and open/closed issue counts. No browser tab strip or personal GitHub avatar.",
+    "actions": [
+      "Open the Beacon Yard repository on GitHub",
+      "Navigate to Issues > Milestones",
+      "Capture the milestone rows"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "season-1-sprint-1 milestone with due date",
+        "label": "Sprint 1 milestone"
+      },
+      {
+        "n": 2,
+        "target": "Completion percentage bar",
+        "label": "Sprint progress"
+      },
+      {
+        "n": 3,
+        "target": "later backlog milestone with no due date",
+        "label": "Unscheduled backlog"
+      }
+    ],
+    "captions": [
+      "GitHub Milestones tracking two fixed-length sprints for Scrap Rush Season 1 beside an undated backlog."
+    ],
+    "privacy": "Course account only. Hide personal avatar, bookmarks bar and notification badges."
+  },
+  {
+    "slot": "sprint-milestone-board-hotspots",
+    "file": "site/public/media/scope-and-roadmaps/sprint-milestone-board.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for sprint-milestone-board.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

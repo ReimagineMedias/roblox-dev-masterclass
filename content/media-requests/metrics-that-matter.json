@@ -1,0 +1,51 @@
+[
+  {
+    "slot": "cohort-table",
+    "file": "site/public/media/metrics-that-matter/cohort-table.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows the Creator Hub Retention dashboard's new user cohort table with daily/weekly toggle and down-funnel 7D/30D revenue columns.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub signed in as the generic course account on a live experience with enrolled analytics, Analytics > Retention scrolled to the New User Retention Cohort table.",
+    "frame": "Standard 16:10 crop (F16, 1760x1100) showing the daily/weekly cohort selector, first-play cohort date rows, retention columns and the down-funnel cumulative revenue columns. No browser chrome, no account name or experience id.",
+    "actions": [
+      "Open Analytics > Retention on the Creator Hub",
+      "Scroll to the new user retention cohort table",
+      "Capture with the date rows and down-funnel columns visible"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Daily / Weekly cohort toggle",
+        "label": "Cohort grouping"
+      },
+      {
+        "n": 2,
+        "target": "First-play cohort date rows",
+        "label": "First-play cohort"
+      },
+      {
+        "n": 3,
+        "target": "7D / 30D cumulative revenue per user columns",
+        "label": "Down-funnel LTV"
+      }
+    ],
+    "captions": [
+      "The Retention dashboard cohort table grouping players by first-play date with retention and down-funnel cumulative revenue."
+    ],
+    "privacy": "Course account only. Crop out account avatar, username, Robux balance and experience id.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience with >10 DAU and 10+ play hours for 7 consecutive days and at least 30 days of live cohort history with real players and purchases so D1, D7, D30 and down-funnel 7D/30D revenue columns populate."
+  },
+  {
+    "slot": "cohort-table-hotspots",
+    "file": "site/public/media/metrics-that-matter/cohort-table.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for cohort-table.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

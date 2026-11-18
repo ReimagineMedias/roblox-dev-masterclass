@@ -1,0 +1,36 @@
+[
+  {
+    "slot": "scrap-rush-event-form",
+    "file": "site/public/media/social-growth/scrap-rush-event-form.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the course account. The private course copy of Beacon Yard is selected under Creations. Browser zoom 110%, no extensions visible, bookmarks bar hidden. Open Engagement, Events & Updates, Create Event or Update. Fill in: title Scrap Rush, subtitle Double coins in the yard, category that fits a limited-time event, start tomorrow 18:00 and end 20:00 in the account's time zone, place the start place, privacy Private. Do not press Create unless the course account should keep the event; if you do, delete it afterwards from the Scheduled tab.",
+    "frame": "F16 crop, 1760x1100, of the form only: title and subtitle fields, the start and end date and time pickers, the place selector and the privacy choice. No browser chrome, no left navigation beyond the Events & Updates entry, no account menu.",
+    "actions": [
+      "Open Creations and select the course experience",
+      "Open Engagement, then Events & Updates, then Create Event or Update",
+      "Fill in the fields listed in setup",
+      "Scroll so the title, the times, the place and the privacy choice are all in view",
+      "Move the pointer off the form and wait 1 s before the still"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the event title field with Scrap Rush", "label": "Event title" },
+      { "n": 2, "target": "the start and end date and time pickers", "label": "Start and end" },
+      { "n": 3, "target": "the place selector set to the start place", "label": "Event place" },
+      { "n": 4, "target": "the privacy choice set to Private", "label": "Private until ready" }
+    ],
+    "captions": [
+      "The Scrap Rush event form in Creator Hub, saved as private until the event is ready to promote."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the account name, avatar, the universe id in the URL and any Robux balance. If the form's labels differ from the ones above, capture what the page shows and update the hotspot labels to match; do not stage a fake state."
+  },
+  {
+    "slot": "scrap-rush-event-form-hotspots",
+    "file": "site/public/media/social-growth/scrap-rush-event-form.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

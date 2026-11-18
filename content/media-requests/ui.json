@@ -1,0 +1,60 @@
+[
+  {
+    "slot": "shop-open",
+    "file": "site/public/media/ui/shop-open.webp",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/ui/shop-open.png",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name in the player list and Studio's CPU overlay. Hotspots were rewritten without the account name and the private product id.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at m06-drone-wrench, published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off. Play, walk to the quartermaster and hold the prompt.",
+    "frame": "Studio window 2360x1540, viewport showing the Quartermaster panel centred and the BeaconHud in the top-left corner. Explorer docked right.",
+    "actions": ["Play", "Walk to the quartermaster", "Hold E", "Capture"],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Speed button", "label": "Speed" },
+      { "n": 2, "target": "Shield button", "label": "Shield" },
+      { "n": 3, "target": "Coin Pack button", "label": "Coin Pack" },
+      { "n": 4, "target": "Close button", "label": "Close" },
+      { "n": 5, "target": "BeaconHud panel, top-left", "label": "HUD" }
+    ],
+    "captions": ["The shop over the HUD in a playtest."],
+    "privacy": "Course account only; no personal account name in the player list; CPU overlay off."
+  },
+  {
+    "slot": "hud-phases",
+    "file": "site/public/media/ui/hud-phases.mp4",
+    "also": ["site/public/media/ui/hud-phases.vtt", "site/public/media/ui/hud-phases.chapters.json", "site/public/media/ui/hud-phases-poster.jpg"],
+    "kind": "clip",
+    "source": "v1 masterclass/media/ui/hud-phases.*; the poster is a frame at 4 s extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 footage; may show a personal account name and the CPU overlay. Used by ui-react-1.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m06-drone-wrench, course account, TestRoundSeconds 8 and TestCooldownSeconds 4 set on Workspace for a short round.",
+    "frame": "Viewport cropped to the HUD panel and some of the yard behind it.",
+    "actions": ["Play", "Start the drill at the beacon", "Wait through Active and Cooldown back to Idle"],
+    "durationSec": 35,
+    "captions": ["The HUD starts in Idle, with coins and a timer.", "Active replaces the phase name while the drill runs.", "Cooldown is the short pause before Idle returns."],
+    "privacy": "Course account only."
+  },
+  {
+    "slot": "udim2-phone-poster",
+    "file": "site/public/media/ui/udim2-phone-poster.png",
+    "kind": "sim-poster",
+    "app": "Beacon Yard site: udim2-phone Sim (to be built)",
+    "os": "any (browser)",
+    "setup": "Once the udim2-phone Sim exists: Paper theme, preset shop-offset, device iPhone-class landscape 844x390.",
+    "frame": "The Sim at 960x540: a phone outline with the 400x480 shop panel overflowing the top and bottom edges, the Scale/Offset/UIScale switch and the device size readout.",
+    "actions": ["Open the Sim", "Choose preset shop-offset", "Pick the 844x390 device", "Capture"],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "panel overflowing the phone frame", "label": "Offset size on a phone" },
+      { "n": 2, "target": "Scale/Offset/UIScale switch", "label": "Pick a sizing mode" },
+      { "n": 3, "target": "device size readout", "label": "Viewport in pixels" }
+    ],
+    "captions": ["A 400 by 480 pixel panel does not fit a phone held sideways."],
+    "privacy": "None."
+  }
+]

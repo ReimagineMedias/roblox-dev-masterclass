@@ -1,0 +1,21 @@
+[
+  {
+    "slot": "vector-playground-poster",
+    "kind": "sim-poster",
+    "app": "Beacon Yard site, Sim vector-playground",
+    "os": "windows-11",
+    "setup": "Site dev server, preset chase, goal text visible.",
+    "frame": "The sim panel, 1200x700.",
+    "actions": [
+      "Open the lesson step",
+      "Wait for the sim to render"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "Drag the player, the coin and the drone."
+    ],
+    "recapture": false,
+    "sim_spec": "Sim spec: vector-playground (built by the site team)\n    A top-down 2D view of the yard (X right, Z down, 1 grid square = 2 studs, the 96-stud base drawn to scale)\n    with three draggable points: P (the player, cyan), C (a coin, gold) and D (the drone, copper).\n    - An arrow from P to C shows the offset C - P, labelled with its X and Z components and its Magnitude to 2 decimals.\n    - A dashed circle of radius 12 around C shows the coin's pickup range; the label turns ok-green when Magnitude <= 12.\n    - A 14-stud ray from P along P's facing direction (a draggable handle on a unit circle around P) shows the wrench range;\n      it highlights D when D is within 14 studs and the dot product of the facing and the unit direction to D is >= 0.5.\n    - A readout shows: offset, Magnitude, Unit (3 decimals), facing, dot product (2 decimals) and the angle in degrees.\n    - \"Step drone\" moves D toward P by DRONE_SPEED * dt = 12 * (1/60) studs per press, stopping 3 studs short, like moveDrone.\n      \"Run 1 s\" applies 60 steps. Stepping when D is within 3 studs does nothing.\n    - Presets: \"coin\" (P at (0, 0), C at (22, 0) = Pad1), \"wrench\" (P at (0, 0) facing -Z, D at (0, -10)), \"chase\" (D at (0, 18), P at (-30, 0) = Spawn).\n    - Goal: put P exactly 12.00 studs from C, on a diagonal (both X and Z offsets non-zero).\n    - Uses tokens: cyan = client/player, copper = server-owned drone, gold = coin. Keyboard: Tab between points, arrows move 0.5 studs."
+  }
+]

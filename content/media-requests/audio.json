@@ -1,0 +1,74 @@
+[
+  {
+    "slot": "cues-and-motes",
+    "files": [
+      "site/public/media/audio/cues-and-motes.mp4",
+      "site/public/media/audio/cues-and-motes.vtt",
+      "site/public/media/audio/cues-and-motes.chapters.json",
+      "site/public/media/audio/cues-and-motes-poster.jpg"
+    ],
+    "kind": "clip",
+    "source": "v1 masterclass/media/audio-vfx/cues-and-motes.*; the poster is a frame at 12 s extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 footage from the old Studio session. It shows a personal account name in the player list and the CPU overlay in the top-left corner. The vfx lesson reuses the same files.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m06-drone-wrench published copy, course account, CPU overlay off. Play, pick up a coin, watch the lamp motes, hold E at the beacon to start a drill.",
+    "frame": "Studio 2880x1754 with the viewport on the left and the Explorer docked right.",
+    "actions": [
+      "Play",
+      "Pick up a coin",
+      "Walk to the exhibit lamp",
+      "Hold E at the beacon"
+    ],
+    "durationSec": 30,
+    "captions": [
+      "The coin plays electronicpingshort through SoundClient.",
+      "LampMotes emit upward at 8 particles a second.",
+      "Drill start plays the victory cue and shifts ClockTime to 18.4."
+    ],
+    "privacy": "Course account only; CPU overlay off."
+  },
+  {
+    "slot": "audacity-edit",
+    "kind": "screenshot",
+    "app": "Audacity 3.x",
+    "os": "windows-11",
+    "setup": "A 4-second recording of a spoon on a pan. The best hit is selected, silence before it trimmed, Effect menu open on Fading, Normalize dialog set to -1 dB.",
+    "frame": "Audacity window 1280x800 showing one waveform, a selection around the hit and the Normalize dialog on top.",
+    "actions": [
+      "Record or open the sample",
+      "Trim the silence",
+      "Open Effect, Volume and Compression, Normalize",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the selected waveform",
+        "label": "The part you keep"
+      },
+      {
+        "n": 2,
+        "target": "the Effect menu",
+        "label": "Fade, noise reduction and normalize live here"
+      },
+      {
+        "n": 3,
+        "target": "the Normalize dialog field",
+        "label": "Peak amplitude -1 dB"
+      },
+      {
+        "n": 4,
+        "target": "the Export Audio item in the File menu",
+        "label": "Export as mono WAV or OGG"
+      }
+    ],
+    "captions": [
+      "Trim, fade, clean, normalize, export."
+    ],
+    "privacy": "No user name in the project path; use a neutral folder.",
+    "optional": "Not referenced from the lesson yet."
+  }
+]

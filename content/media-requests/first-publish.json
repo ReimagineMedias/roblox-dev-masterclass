@@ -1,0 +1,24 @@
+[
+  {
+    "slot": "publish-game-details",
+    "file": "site/public/media/first-publish/publish-game-details.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Beacon Yard at tag m06-drone-wrench built with rojo build -o beacon-yard.rbxlx, opened in Studio on a generic course account with CPU overlay off. File > Publish opened to the Game details window.",
+    "frame": "1440x900 Studio window showing the Game details publish dialog with Name filled as Beacon Yard Dev, Genre chosen, a short Description, and the Save button highlighted.",
+    "actions": [
+      "Open beacon-yard.rbxlx in Studio",
+      "Open File > Publish",
+      "Fill in Name, Genre and Description",
+      "Capture before clicking Save"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Name field", "label": "Experience name" },
+      { "n": 2, "target": "Genre and Description fields", "label": "Details" },
+      { "n": 3, "target": "Save button", "label": "Saves privately" }
+    ],
+    "privacy": "Course account only; no personal username, avatar, UserId or local file paths visible."
+  }
+]

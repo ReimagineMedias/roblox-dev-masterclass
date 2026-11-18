@@ -1,0 +1,34 @@
+[
+  {
+    "slot": "api-key-scopes",
+    "file": "site/public/media/open-cloud-automation/api-key-scopes.webp",
+    "also": [
+      "site/public/media/open-cloud-automation/api-key-scopes.hotspots.json"
+    ],
+    "kind": "screenshot",
+    "recapture": true,
+    "why": "Pending capture: Creator Dashboard Create API Key page showing a least-privilege read-only data store key on the generic course account.",
+    "app": "browser",
+    "os": "windows-11",
+    "setup": "Signed into Roblox Creator Dashboard on the generic course account, open Credentials > API Keys > Create API Key.",
+    "frame": "Create API Key form with Data Stores system added, Beacon Yard experience selected, universe-datastores.objects:read ticked, and IP allowlist and expiration fields visible. No real account name or generated key value visible.",
+    "actions": [
+      "Open Creator Dashboard > Credentials > API Keys > Create API Key",
+      "Add Data Stores access permission for the course experience",
+      "Tick universe-datastores.objects:read",
+      "Capture before clicking Save & Generate Key"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Access Permissions dropdown", "label": "API system" },
+      { "n": 2, "target": "Selected experience", "label": "Experience" },
+      { "n": 3, "target": "universe-datastores.objects:read checkbox", "label": "Read scope" },
+      { "n": 4, "target": "Accepted IP Addresses field", "label": "IP list" },
+      { "n": 5, "target": "Expiration dropdown", "label": "Expiry" }
+    ],
+    "captions": [
+      "Creating a read-only Open Cloud API key scoped to one experience."
+    ],
+    "privacy": "Course account only; no personal username, no real experience id, no generated key string."
+  }
+]

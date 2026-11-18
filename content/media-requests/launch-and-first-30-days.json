@@ -1,0 +1,36 @@
+[
+  {
+    "slot": "launch-dashboard-crashes",
+    "file": "site/public/media/launch-and-first-30-days/launch-dashboard-crashes.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account on the private staging copy of Beacon Yard. Monitoring > Crashes open showing the Out-of-memory vs Platform crashes chart and the memory snapshot list below it, with place filter set to the yard place. Browser zoom 110%, bookmarks bar hidden, extensions hidden, no personal info or Robux balance.",
+    "frame": "Standard 16:10 crop (1760x1100) of Monitoring > Crashes showing the crash-reason chart filters and the server out-of-memory snapshot table.",
+    "actions": [
+      "Open Creations and select the staging Beacon Yard experience",
+      "Open Monitoring, then Crashes",
+      "Filter by the yard place and capture the chart and snapshot list"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "The Place filter dropdown above the chart", "label": "Place filter" },
+      { "n": 2, "target": "The Out-of-memory vs Platform crash legend", "label": "Crash split" },
+      { "n": 3, "target": "The memory snapshot list below the chart", "label": "OOM snapshots" }
+    ],
+    "captions": [
+      "Creator Hub Server Crashes view separating out-of-memory crashes you fix from platform crashes Roblox tracks."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out account name, avatar and universe ID.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience with multi-hour live server uptime and real server crash telemetry in Monitoring > Crashes showing Out-of-memory vs Platform crashes and at least one memory snapshot entry."
+  },
+  {
+    "slot": "launch-dashboard-crashes-hotspots",
+    "file": "site/public/media/launch-and-first-30-days/launch-dashboard-crashes.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for launch-dashboard-crashes.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

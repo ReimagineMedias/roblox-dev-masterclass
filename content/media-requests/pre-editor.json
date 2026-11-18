@@ -1,0 +1,255 @@
+[
+  {
+    "slot": "open-edit-save",
+    "file": "site/public/media/pre-editor/open-edit-save.mp4",
+    "also": [
+      "site/public/media/pre-editor/open-edit-save.vtt",
+      "site/public/media/pre-editor/open-edit-save.chapters.json",
+      "site/public/media/pre-editor/open-edit-save-poster.jpg"
+    ],
+    "kind": "clip",
+    "app": "Windows Terminal, then VS Code",
+    "os": "windows-11",
+    "setup": "Windows 11. Two apps shown in turn, never tiled, on a solid dark backdrop. Windows Terminal (dark theme, prompt 'beacon> ') starts in the empty neutral folder C:\\BeaconYardPractice\\Code\\practice. VS Code (current stable) runs from a clean profile (Default Dark Modern, no minimap, 16 px editor font, no extensions, signed out, startupEditor none) and has not trusted that folder before. Clipboard holds the 11-line Config table from the lesson.",
+    "frame": "1760x1100 F16 recording of the screen rectangle, 60 fps master, 30 fps delivery. Terminal or VS Code window only, centred on the dark backdrop. No notifications, no user folder name.",
+    "actions": [
+      "0s: Terminal open on a clean 'beacon> ' prompt in the practice folder",
+      "0.9s: type `code .` and press Enter (VS Code starts; the load is cut)",
+      "3.8s: the 'Do you trust the authors of the files in this folder?' dialog appears; pause 2s; click 'Yes, I trust the authors'",
+      "7.3s: hover the practice header in the Explorer; click the New File icon",
+      "11.3s: name it Config.luau (pasted from the clipboard, because typing it flashes a red 'Config.' name error); Enter",
+      "14.6s: Ctrl+V pastes the 11-line table; the tab shows the unsaved dot; pause 2s",
+      "17.6s: Ctrl+S; the dot disappears; hold 2s"
+    ],
+    "durationSec": 19.5,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Explorer PRACTICE header and New File icon",
+        "label": "New File"
+      },
+      {
+        "n": 2,
+        "target": "tab dot before save",
+        "label": "Unsaved"
+      }
+    ],
+    "captions": [
+      "0.8-3.6s: Open the folder from a terminal: code .",
+      "3.8-6.2s: VS Code asks: do you trust the authors?",
+      "6.4-10.2s: Your own folder, so answer Yes.",
+      "10.6-14.4s: New File in the Explorer: Config.luau.",
+      "14.8-17.4s: The dot on the tab means not saved.",
+      "17.8-19.55s: Ctrl+S saves. The dot goes."
+    ],
+    "poster": "open-edit-save-poster.jpg: the frame at 16.4s (code pasted, unsaved dot on the tab)",
+    "privacy": "Neutral folder C:\\BeaconYardPractice\\Code\\practice only (it shows in the trust dialog and the Explorer header 'practice'); clean VS Code profile, signed out; no user name, no recent folders."
+  },
+  {
+    "slot": "open-edit-save-transcript",
+    "file": "site/public/media/pre-editor/open-edit-save.vtt",
+    "kind": "transcript",
+    "for": "open-edit-save",
+    "note": "WebVTT transcript of the clip. One cue per caption line below; set the timings to the real recording.",
+    "captions": [
+      "0.8-3.6s: Open the folder from a terminal: code .",
+      "3.8-6.2s: VS Code asks: do you trust the authors?",
+      "6.4-10.2s: Your own folder, so answer Yes.",
+      "10.6-14.4s: New File in the Explorer: Config.luau.",
+      "14.8-17.4s: The dot on the tab means not saved.",
+      "17.8-19.55s: Ctrl+S saves. The dot goes."
+    ]
+  },
+  {
+    "slot": "open-edit-save-poster",
+    "file": "site/public/media/pre-editor/open-edit-save-poster.jpg",
+    "kind": "screenshot",
+    "app": "VS Code",
+    "os": "windows-11",
+    "setup": "Exported from the open-edit-save clip at 16.4s.",
+    "frame": "1760x1100 still from the clip.",
+    "actions": [
+      "Export frame at 00:16.4 from open-edit-save.mp4 as JPEG"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "Config.luau pasted into VS Code, not yet saved."
+    ],
+    "privacy": "As the clip."
+  },
+  {
+    "slot": "vscode-search",
+    "file": "site/public/media/pre-editor/vscode-search.webp",
+    "kind": "screenshot",
+    "app": "VS Code",
+    "os": "windows-11",
+    "setup": "As open-edit-save, after the clip: Code\\practice open, Config.luau saved, Light Modern theme. Press Ctrl+Shift+F and type COIN_VALUE.",
+    "frame": "VS Code window 1280x800 with the Search view open on the left and Config.luau open in the editor.",
+    "actions": [
+      "Ctrl+Shift+F",
+      "Type COIN_VALUE",
+      "Click the single result so line 4 is highlighted",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Search (magnifying glass) icon in the Activity Bar",
+        "label": "Search view"
+      },
+      {
+        "n": 2,
+        "target": "search input containing COIN_VALUE",
+        "label": "Search box"
+      },
+      {
+        "n": 3,
+        "target": "result row under Config.luau",
+        "label": "Result: file and line"
+      }
+    ],
+    "captions": [
+      "Ctrl+Shift+F searches every file in the folder."
+    ],
+    "privacy": "None."
+  },
+  {
+    "slot": "vscode-search-hotspots",
+    "file": "site/public/media/pre-editor/vscode-search.hotspots.json",
+    "kind": "hotspots",
+    "for": "vscode-search",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Search view",
+        "body": "Magnifying-glass icon in the Activity Bar."
+      },
+      {
+        "label": "Search box",
+        "body": "Search input containing COIN_VALUE."
+      },
+      {
+        "label": "Result: file and line",
+        "body": "Result row under Config.luau."
+      }
+    ]
+  },
+  {
+    "slot": "vscode-extensions-luau",
+    "file": "site/public/media/pre-editor/vscode-extensions-luau.webp",
+    "kind": "screenshot",
+    "app": "VS Code",
+    "os": "windows-11",
+    "setup": "Same VS Code, no extensions installed yet. Extensions view open, search box contains luau-lsp, the Luau Language Server entry selected so its detail page is open.",
+    "frame": "VS Code window 1280x800.",
+    "actions": [
+      "Ctrl+Shift+X",
+      "Type luau-lsp",
+      "Click the Luau Language Server result",
+      "Capture before clicking Install"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Extensions icon in the Activity Bar",
+        "label": "Extensions view"
+      },
+      {
+        "n": 2,
+        "target": "publisher name JohnnyMorganz under the title on the detail page",
+        "label": "Publisher name"
+      },
+      {
+        "n": 3,
+        "target": "Install button on the detail page",
+        "label": "Install"
+      }
+    ],
+    "captions": [
+      "Check the publisher before you install."
+    ],
+    "privacy": "None."
+  },
+  {
+    "slot": "vscode-extensions-luau-hotspots",
+    "file": "site/public/media/pre-editor/vscode-extensions-luau.hotspots.json",
+    "kind": "hotspots",
+    "for": "vscode-extensions-luau",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Extensions view",
+        "body": "Extensions icon in the Activity Bar."
+      },
+      {
+        "label": "Publisher name",
+        "body": "JohnnyMorganz under the extension title."
+      },
+      {
+        "label": "Install",
+        "body": "Install button."
+      }
+    ]
+  },
+  {
+    "slot": "vscode-problems",
+    "file": "site/public/media/pre-editor/vscode-problems.webp",
+    "kind": "screenshot",
+    "app": "VS Code",
+    "os": "windows-11",
+    "setup": "Luau Language Server installed. Code\\practice\\Config.luau open with the comma after COIN_VALUE = 5 deleted (unsaved is fine). Problems panel open with Ctrl+Shift+M.",
+    "frame": "VS Code window 1280x800 with the editor and the Problems panel both visible.",
+    "actions": [
+      "Delete the comma at the end of line 4",
+      "Wait for the red squiggle",
+      "Ctrl+Shift+M",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "red underline on line 5 (COIN_RESPAWN_SECONDS)",
+        "label": "The squiggle"
+      },
+      {
+        "n": 2,
+        "target": "Problems row: Expected ',' after table constructor element  Config.luau [Ln 5, Col ...]",
+        "label": "Problems panel entry"
+      },
+      {
+        "n": 3,
+        "target": "error and warning counter at the left of the status bar",
+        "label": "Error count"
+      }
+    ],
+    "captions": [
+      "The error names line 5. The missing comma is at the end of line 4."
+    ],
+    "privacy": "None. Verify the exact message text matches the lesson; if luau-lsp words it differently, report the real text so the lesson can be updated."
+  },
+  {
+    "slot": "vscode-problems-hotspots",
+    "file": "site/public/media/pre-editor/vscode-problems.hotspots.json",
+    "kind": "hotspots",
+    "for": "vscode-problems",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "The squiggle",
+        "body": "Red underline on the COIN_RESPAWN_SECONDS line."
+      },
+      {
+        "label": "Problems panel entry",
+        "body": "The error row with file name and line."
+      },
+      {
+        "label": "Error count",
+        "body": "Error/warning counter in the status bar."
+      }
+    ]
+  }
+]

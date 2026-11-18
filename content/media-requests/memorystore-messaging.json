@@ -1,0 +1,45 @@
+[
+  {
+    "slot": "matchmaking-queue-poster",
+    "kind": "sim-poster",
+    "app": "Beacon Yard site: matchmaking-queue Sim (to be built)",
+    "os": "any (browser)",
+    "setup": "Preset two-lobbies, Paper theme, after running: five players queued, the matcher read four, crashed before RemoveAsync, and the tickets reappeared after the invisibility timeout.",
+    "frame": "The Sim at 960x540: two lobby servers, a queue strip with tickets, a matcher, a lossy message channel and a clock.",
+    "actions": [
+      "Open the Sim",
+      "Choose preset two-lobbies",
+      "Add players on both lobbies",
+      "Crash the matcher before removal",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the queue strip with invisible tickets greyed out",
+        "label": "Read hides tickets; it does not remove them"
+      },
+      {
+        "n": 2,
+        "target": "the invisibility timeout clock",
+        "label": "30 seconds by default"
+      },
+      {
+        "n": 3,
+        "target": "the lossy message channel",
+        "label": "match-ready can be dropped"
+      },
+      {
+        "n": 4,
+        "target": "the polling arrow from a lobby to the match record",
+        "label": "The backup that makes it correct"
+      }
+    ],
+    "captions": [
+      "Tickets hidden by a read come back if the reader dies."
+    ],
+    "privacy": "None.",
+    "spec": "A sim-core model of two lobby servers, one matcher, a MemoryStore queue (AddAsync with expiration and priority, ReadAsync with count and invisibility timeout, RemoveAsync) and a MessagingService channel with loss and delay sliders. The matcher forms matches of 4 (minimum 2 after 60 s), picks a ReservedServerId, writes userId to match records with a short expiry and publishes match-ready. Each lobby teleports only its own players and polls the records every few seconds. Toggles: crash the matcher after read, drop messages, expire tickets. Goal: every queued player reaches a yard exactly once with messages dropped."
+  }
+]

@@ -1,0 +1,54 @@
+{
+  "lesson": "safety-compliance",
+  "copied": [
+    {
+      "file": "site/public/media/safety-compliance/04-permissions.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/safety-compliance/04-permissions.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "release-ratings-question",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Current Studio, File, Publish, Continue on an unreleased copy; stop before Publish",
+      "frame": "The age-restricted content question that opens the ratings flow",
+      "actions": [
+        "File, Publish",
+        "Continue"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "The Yes and No choices"
+      ],
+      "captions": [
+        "No gives Content May Vary; Yes opens the whole questionnaire."
+      ]
+    },
+    {
+      "slot": "creator-hub-content-ratings",
+      "kind": "shot",
+      "app": "browser",
+      "os": "windows",
+      "setup": "Creator Hub, game, Publish settings, Content ratings",
+      "frame": "The Content ratings page with the Get a rating button",
+      "actions": [
+        "Open Content ratings"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Get a rating"
+      ],
+      "captions": [
+        "The questionnaire lives under Publish settings."
+      ]
+    }
+  ]
+}

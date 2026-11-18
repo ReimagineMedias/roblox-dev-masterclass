@@ -1,0 +1,60 @@
+[
+  {
+    "slot": "basic-info",
+    "file": "site/public/media/marketing/01-basic-info.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/publishing/01-basic-info.png (already in site/public/media/marketing/)",
+    "recapture": true,
+    "why": "v1 frame. The Studio title bar shows a local file path and the CPU overlay is on, and the Name field still reads Untitled Experience. Hotspots were rewritten for marketing and do not name an account.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "A test copy of the place opened with the course account, Studio CPU overlay off, window title showing no local path. File, Publish to Roblox As, with the Name typed as the course test experience and a one-sentence description filled in.",
+    "frame": "Studio window 2880x1800 with the Publish Experience dialog centred, Basic Info selected, Name and Description filled in, and Next visible.",
+    "actions": ["File", "Publish to Roblox As", "Type a name and a first sentence", "Capture before pressing Next"],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Name field", "label": "Name" },
+      { "n": 2, "target": "Description field", "label": "Description" },
+      { "n": 3, "target": "Devices row", "label": "Devices" },
+      { "n": 4, "target": "Next button", "label": "Next" }
+    ],
+    "captions": ["The first page of the Publish dialog, with a name and a first sentence."],
+    "privacy": "Course account only. No local path in the title bar, CPU overlay off."
+  },
+  {
+    "slot": "hero",
+    "file": "site/public/media/marketing/hero.webp",
+    "kind": "screenshot",
+    "source": "v1 asset already in site/public/media/marketing/ (not used by this lesson)",
+    "recapture": true,
+    "why": "Present in the folder from an earlier pass and not referenced by the lesson. Remove it, or recapture it as a clean 16:9 thumbnail of the yard at dusk with nothing along the bottom edge.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m06-drone-wrench in Play, free camera (Left Shift + P), dusk lighting, beacon lit, drone in frame.",
+    "frame": "1920x1080 capture, the beacon at the left third, the drone in the right third, no HUD text along the bottom edge.",
+    "actions": ["Play", "Left Shift + P for free camera", "Frame the beacon and the drone", "Capture"],
+    "durationSec": 0,
+    "captions": ["An example 16:9 thumbnail of real gameplay."],
+    "privacy": "Course account only. No player names in frame."
+  },
+  {
+    "slot": "thumbnails-home-tab",
+    "file": "site/public/media/marketing/thumbnails-home-tab.png",
+    "kind": "screenshot",
+    "recapture": false,
+    "why": "NEW. Not used yet. A capture of Creator Hub, the start place's Thumbnails page, Home Page tab, with two thumbnails active and the thumbnail personalization banner, would give the lesson a second real artefact for the BuildAlong.",
+    "app": "Creator Hub in Chrome",
+    "os": "windows-11",
+    "setup": "Course account, the test experience, two 1920x1080 thumbnails uploaded and active.",
+    "frame": "Browser window 1920x1080, the Home Page tab with the banner and the Thumbnail Performance table.",
+    "actions": ["Open Creations", "Open the test experience", "Configure, Places, the start place, Thumbnails", "Home Page tab", "Capture"],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Edit active thumbnails button", "label": "Edit active thumbnails" },
+      { "n": 2, "target": "Personalization banner", "label": "Personalization is active" },
+      { "n": 3, "target": "Thumbnail Performance table", "label": "Qualified play through rate" }
+    ],
+    "captions": ["Thumbnail personalization on the Home Page tab."],
+    "privacy": "Course account only. Crop out the account menu."
+  }
+]

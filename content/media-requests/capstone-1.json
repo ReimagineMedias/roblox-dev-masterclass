@@ -1,0 +1,44 @@
+[
+  {
+    "slot": "config-and-tests",
+    "file": "site/public/media/capstone/config-and-tests.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/capstone/config-and-tests.png (already in site/public/media/capstone/)",
+    "recapture": true,
+    "why": "v1 frame captured at m06. Recapture at m14-ship with the course account, CPU overlay off and no avatar thumbnail.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at m14-ship, course place opened with the course account, CPU overlay off, ReplicatedStorage.GameTests open at config_numbers and coin_pickup with Explorer docked right showing ReplicatedStorage.Shared.",
+    "frame": "Studio window 2880x1754 with the GameTests script editor filling the viewport and Explorer visible.",
+    "actions": ["Open ReplicatedStorage.GameTests", "Scroll to config_numbers and coin_pickup", "Capture"],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "GameTests tab", "label": "The playtest module" },
+      { "n": 2, "target": "Config.SURVIVAL_BONUS == 10 line", "label": "Config contract" },
+      { "n": 3, "target": "expect coin_pickup block", "label": "A coin adds Config.COIN_VALUE" },
+      { "n": 4, "target": "TestCoinRespawnSeconds line", "label": "Test-only attribute" },
+      { "n": 5, "target": "Explorer panel", "label": "Where the module lives" }
+    ],
+    "captions": ["The GameTests module at m14-ship, with the Config contract and the coin pickup test."],
+    "privacy": "Course account only; no avatar thumbnail; CPU overlay off."
+  },
+  {
+    "slot": "capstone-swarm-output",
+    "file": "site/public/media/capstone/capstone-run-output.png",
+    "kind": "screenshot",
+    "recapture": false,
+    "why": "NEW. Capture Studio Output after running RunCapstoneCheck:Invoke() for capstone_swarm and capstone_daily_profile on m14-ship showing all TEST PASS lines.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m14-ship with solutions from challenges/solutions/capstone-yard-extensions.md applied, Play mode, server command bar.",
+    "frame": "Output docked at the bottom with the server command bar visible above it.",
+    "actions": ["Play", "Switch command bar to server", "Run: game.ServerScriptService.RunCapstoneCheck:Invoke()", "Capture"],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "command bar line", "label": "Invoking the server bindable" },
+      { "n": 2, "target": "TEST PASS lines", "label": "In-game playtest passes" }
+    ],
+    "captions": ["In-game capstone playtest passing in Studio Output."],
+    "privacy": "Course account only."
+  }
+]

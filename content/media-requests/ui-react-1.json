@@ -1,0 +1,9 @@
+[
+  {
+    "slot": "hud-phases (reused)",
+    "files": [],
+    "kind": "clip",
+    "note": "Uses /media/ui/hud-phases.mp4, .vtt, .chapters.json and hud-phases-poster.jpg, copied for the ui lesson. Its recapture entry is in ui.json.",
+    "recapture": false
+  }
+]

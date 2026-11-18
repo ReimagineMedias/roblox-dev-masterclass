@@ -1,0 +1,27 @@
+[
+  {
+    "slot": "device-trust-dashboard",
+    "file": "site/public/media/security-at-scale/device-trust-dashboard.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account (no personal username, no avatar, no Robux balance). Open the published course copy of Beacon Yard, navigate to Safety > Anti-cheat in the left sidebar. Clean profile, zoom 110%, bookmarks bar hidden, extensions hidden, notifications off.",
+    "frame": "A focused crop, F16 16:10 at 1760x1100, showing the Safety > Anti-cheat navigation item on the left and the Device Trust breakdown panel (Full, Standard, None, Unknown impact estimates across DAU, playtime and revenue). No browser chrome, no account menu, no URL bar with universe id.",
+    "actions": [
+      "Open Creations and select the course experience",
+      "In the left sidebar, open Safety and select Anti-cheat",
+      "Wait for the Device Trust breakdown cards to settle and move pointer off all controls"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Anti-cheat under Safety in the left sidebar", "label": "Safety, Anti-cheat" },
+      { "n": 2, "target": "the device trust level breakdown rows (Full, Standard, None, Unknown)", "label": "Trust level breakdown" },
+      { "n": 3, "target": "the DAU and playtime share columns", "label": "Player impact estimate" }
+    ],
+    "captions": [
+      "The Creator Hub Safety > Anti-cheat page estimates how many active players sit at each Device Trust level before you restrict a feature."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the account avatar, Robux balance, notification bell and universe id in the address bar."
+  }
+]

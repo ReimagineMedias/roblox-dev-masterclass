@@ -1,0 +1,35 @@
+[
+  {
+    "slot": "round-death-explore",
+    "file": "site/public/media/difficulty-and-balance/round-death-explore.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the course account, bookmarks bar hidden, zoom 110%. Open Analytics > Custom > Explore for the private course copy of Beacon Yard showing the round_death custom event chart (count and average elapsed seconds) beside round_survived.",
+    "frame": "F16 crop, 1760x1100, of the Explore chart and event aggregation selectors only. Crop out browser chrome, URL bar universe id, account avatar and Robux balance.",
+    "actions": [
+      "Open Creations, select the course copy of Beacon Yard, and go to Analytics > Custom",
+      "Select the round_death custom event and show Average value alongside Count",
+      "Move the pointer off the chart so no tooltip appears and wait 1 s"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the round_death event selector on the Explore page", "label": "Custom event" },
+      { "n": 2, "target": "the average elapsed seconds readout showing when players fall", "label": "Time of death" },
+      { "n": 3, "target": "the aggregation switcher (Count, Unique users, Average value)", "label": "Aggregations" }
+    ],
+    "captions": [
+      "Creator Hub's Explore page showing round_death counts and average elapsed seconds to spot early-wave difficulty spikes."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out account name, avatar, universe id and Robux balance.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience running m16-design-pass or later with real players logging round_death and round_survived custom events (CustomField01 wave breakdown) across at least one full daily aggregation window."
+  },
+  {
+    "slot": "round-death-explore-hotspots",
+    "file": "site/public/media/difficulty-and-balance/round-death-explore.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

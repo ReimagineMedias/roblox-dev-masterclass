@@ -1,0 +1,27 @@
+[
+  {
+    "slot": "cloud-ci-run",
+    "file": "site/public/media/testing-at-scale/cloud-ci-run.webp",
+    "kind": "screenshot",
+    "app": "GitHub Actions (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed out or using the course GitHub account, viewing a completed Actions workflow run on the Beacon Yard repository showing static jobs (format, lint, type check, build) alongside the unit specs (roblox) job with expanded TEST PASS and SMOKE DONE log lines. Zoom 110%, bookmarks bar and extensions hidden.",
+    "frame": "A focused crop, F16 16:10 at 1760x1100, showing the job list on the left (green checks on format, lint, type check, build, unit specs (roblox)) and the expanded smoke task log on the right printing TEST PASS lines and SMOKE DONE. No browser chrome, no personal account avatar.",
+    "actions": [
+      "Open the Actions tab on the course repository and select a passing workflow run",
+      "Click the unit specs (roblox) job and expand the smoke task step log",
+      "Park pointer off all controls"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "the unit specs (roblox) job in the left job list", "label": "Cloud test job" },
+      { "n": 2, "target": "the TEST PASS lines in the expanded step log", "label": "Luau Execution output" },
+      { "n": 3, "target": "the SMOKE DONE line at the end of the log", "label": "Completion sentinel" }
+    ],
+    "captions": [
+      "A GitHub Actions run where static checks and the Open Cloud Luau Execution suite both pass before merge."
+    ],
+    "recapture": false,
+    "privacy": "Course repository only. No personal avatar, no secrets, no place or universe ids visible in the log."
+  }
+]

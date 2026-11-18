@@ -1,0 +1,224 @@
+[
+  {
+    "slot": "about-windows",
+    "file": "site/public/media/pre-computer/about-windows.webp",
+    "kind": "screenshot",
+    "app": "Windows Settings",
+    "os": "windows-11",
+    "setup": "Course capture account on Windows 11 (any build current in November 2026), light theme, display scaling 100%. Settings app opened at System > About. Rename the device to COURSE-PC before capturing.",
+    "frame": "Settings window only, sized to 1280x800, cropped to the window border. Device specifications and Windows specifications sections both visible; scroll so Installed RAM and Version are on screen together if possible, otherwise capture at Device specifications and include Windows specifications below.",
+    "actions": [
+      "Open Start",
+      "Type About",
+      "Choose About your PC",
+      "Wait for the page to finish loading",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Device specifications > Installed RAM row",
+        "label": "Installed RAM"
+      },
+      {
+        "n": 2,
+        "target": "Device specifications > System type row",
+        "label": "System type: must say 64-bit"
+      },
+      {
+        "n": 3,
+        "target": "Windows specifications > Edition and Version rows",
+        "label": "Edition and version"
+      }
+    ],
+    "captions": [
+      "Settings > System > About shows your RAM and your Windows version on one page."
+    ],
+    "privacy": "Device name must read COURSE-PC. Hide Device ID and Product ID (blur or crop). No user name visible."
+  },
+  {
+    "slot": "about-windows-hotspots",
+    "file": "site/public/media/pre-computer/about-windows.hotspots.json",
+    "kind": "hotspots",
+    "for": "about-windows",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Installed RAM",
+        "body": "Device specifications, Installed RAM row."
+      },
+      {
+        "label": "System type: must say 64-bit",
+        "body": "Device specifications, System type row."
+      },
+      {
+        "label": "Edition and version",
+        "body": "Windows specifications, Edition and Version rows."
+      }
+    ]
+  },
+  {
+    "slot": "about-mac",
+    "file": "site/public/media/pre-computer/about-mac.webp",
+    "kind": "screenshot",
+    "app": "macOS About This Mac",
+    "os": "macos-15",
+    "availability": "may be unavailable; fallback to diagram",
+    "fallback": "Line-art diagram of the About This Mac window: macOS name and version at the top, rows for Chip, Memory, Serial number (greyed), with hotspots 1 and 2 on version and Memory.",
+    "setup": "Course capture account on a Mac with macOS 14 or later, light appearance.",
+    "frame": "The About This Mac window only, captured with Shift+Command+4 then Space then click the window (includes its shadow; crop the shadow).",
+    "actions": [
+      "Click the Apple menu",
+      "Choose About This Mac",
+      "Capture the window"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "version line under the macOS name",
+        "label": "macOS name and version"
+      },
+      {
+        "n": 2,
+        "target": "Memory row",
+        "label": "Memory"
+      }
+    ],
+    "captions": [
+      "About This Mac shows the macOS version and the memory."
+    ],
+    "privacy": "Blur the Serial number row.",
+    "simulated": true,
+    "captureWhenPublic": "Capture on the owner's Mac running macOS 14 or later in light appearance, covering the Serial Number row with an opaque solid box."
+  },
+  {
+    "slot": "about-mac-hotspots",
+    "file": "site/public/media/pre-computer/about-mac.hotspots.json",
+    "kind": "hotspots",
+    "for": "about-mac",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "macOS name and version",
+        "body": "Version line under the macOS name."
+      },
+      {
+        "label": "Memory",
+        "body": "Memory row."
+      }
+    ]
+  },
+  {
+    "slot": "explorer-extensions",
+    "file": "site/public/media/pre-computer/explorer-extensions.webp",
+    "kind": "screenshot",
+    "app": "File Explorer",
+    "os": "windows-11",
+    "setup": "Windows 11, light theme, 100% scaling. File Explorer open on a folder containing three sample files: Config.luau, README.md, beacon-yard.zip. File name extensions currently OFF before the actions, so the capture shows the menu at the moment of ticking.",
+    "frame": "File Explorer window at 1280x800 with the View menu and its Show submenu open.",
+    "actions": [
+      "Click View in the command bar",
+      "Hover Show",
+      "Capture with File name extensions visible in the submenu; then tick it and take a second capture of the file list showing the endings for the caption check"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "View button in the command bar",
+        "label": "View"
+      },
+      {
+        "n": 2,
+        "target": "Show item in the View menu",
+        "label": "Show"
+      },
+      {
+        "n": 3,
+        "target": "File name extensions item in the Show submenu",
+        "label": "File name extensions"
+      }
+    ],
+    "captions": [
+      "View, Show, File name extensions. After this, Config.luau shows its .luau ending."
+    ],
+    "privacy": "Address bar must show a neutral folder such as C:\\Users\\you\\Code\\demo (create a local account named 'you' for captures)."
+  },
+  {
+    "slot": "explorer-extensions-hotspots",
+    "file": "site/public/media/pre-computer/explorer-extensions.hotspots.json",
+    "kind": "hotspots",
+    "for": "explorer-extensions",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "View",
+        "body": "View button in the command bar."
+      },
+      {
+        "label": "Show",
+        "body": "Show item in the View menu."
+      },
+      {
+        "label": "File name extensions",
+        "body": "File name extensions item, ticked."
+      }
+    ]
+  },
+  {
+    "slot": "finder-extensions",
+    "file": "site/public/media/pre-computer/finder-extensions.webp",
+    "kind": "screenshot",
+    "app": "Finder",
+    "os": "macos-15",
+    "availability": "may be unavailable; fallback to diagram",
+    "fallback": "Line-art diagram of Finder Settings with four tab icons (General, Tags, Sidebar, Advanced), Advanced selected, and the first checkbox 'Show all filename extensions' ticked.",
+    "setup": "macOS 14 or later, light appearance. Finder frontmost.",
+    "frame": "Finder Settings window only.",
+    "actions": [
+      "Click Finder in the menu bar",
+      "Choose Settings",
+      "Click the Advanced tab",
+      "Tick Show all filename extensions",
+      "Capture the window"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Advanced tab icon",
+        "label": "Advanced tab"
+      },
+      {
+        "n": 2,
+        "target": "Show all filename extensions checkbox",
+        "label": "Show all filename extensions"
+      }
+    ],
+    "captions": [
+      "Finder, Settings, Advanced, Show all filename extensions."
+    ],
+    "privacy": "Nothing personal is visible in this window.",
+    "simulated": true,
+    "captureWhenPublic": "Capture Finder > Settings > Advanced on the owner's Mac running macOS 14 or later in light appearance with Show all filename extensions ticked."
+  },
+  {
+    "slot": "finder-extensions-hotspots",
+    "file": "site/public/media/pre-computer/finder-extensions.hotspots.json",
+    "kind": "hotspots",
+    "for": "finder-extensions",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Advanced tab",
+        "body": "Advanced tab icon."
+      },
+      {
+        "label": "Show all filename extensions",
+        "body": "The checkbox, ticked."
+      }
+    ]
+  }
+]

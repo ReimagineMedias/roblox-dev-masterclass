@@ -1,0 +1,28 @@
+[
+  {
+    "slot": "ci-data-fail",
+    "file": "site/public/media/data-driven-content/ci-data-fail.webp",
+    "kind": "screenshot",
+    "why": "Pending capture: a GitHub Actions run where the data job fails on a broken Repair Kit row. Use m15-scale (scripts/check-data.luau and the data job in ci.yml).",
+    "app": "Browser (GitHub Actions)",
+    "os": "windows-11",
+    "type": "Standard (F16)",
+    "setup": "A fork or test branch of beacon-yard at m15-scale with a pull request that adds a RepairKit row with price -30 and labelKey shop.repair missing from Strings.csv. Open the failed ci run, expand the data job and its 'lune run scripts/check-data' step. Light or dark GitHub theme, browser zoom 100 percent.",
+    "frame": "F16, 1760x1100: the run page with the jobs list on the left (data marked failed, the others passed) and the data step log on the right showing the two error lines. Crop out the browser chrome, the repository owner name and the account avatar.",
+    "actions": [
+      "Open the pull request's failed ci check",
+      "Select the data job",
+      "Expand the lune run scripts/check-data step so both error lines and the exit code show",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "data job marked failed", "label": "The data gate" },
+      { "n": 2, "target": "The two error lines", "label": "Row, id and field" }
+    ],
+    "captions": [
+      "The data job fails a pull request and names the row and field to fix."
+    ],
+    "privacy": "No personal GitHub username, avatar, organisation name, email or local path visible; use the course organisation or crop the owner out of the URL and header."
+  }
+]

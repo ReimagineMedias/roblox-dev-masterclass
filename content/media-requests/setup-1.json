@@ -1,0 +1,68 @@
+[
+  {
+    "slot": "studio-first-open",
+    "file": "site/public/media/setup-1/studio-first-open.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Fresh Studio profile, signed in with the course account, a new Baseplate template open, default layout, window 2360x1540.",
+    "frame": "The whole Studio window.",
+    "actions": [
+      "Open Studio",
+      "File, New, Baseplate",
+      "Wait for the grey floor to render"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the Play button at the top left of the mezzanine",
+        "label": "Play"
+      },
+      {
+        "n": 2,
+        "target": "the grey floor in the viewport",
+        "label": "A new Baseplate"
+      },
+      {
+        "n": 3,
+        "target": "the Explorer window on the right",
+        "label": "Explorer"
+      },
+      {
+        "n": 4,
+        "target": "the Properties window below Explorer",
+        "label": "Properties"
+      }
+    ],
+    "captions": [
+      "A fresh Baseplate. If you see this, Studio works."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No personal account name, no CPU overlay, no local paths."
+  },
+  {
+    "slot": "studio-first-open-hotspots",
+    "file": "site/public/media/setup-1/studio-first-open.hotspots.json",
+    "kind": "hotspots",
+    "for": "studio-first-open",
+    "pins": [
+      {
+        "label": "Play",
+        "body": "The Play button at the top left."
+      },
+      {
+        "label": "A new Baseplate",
+        "body": "The grey floor in the viewport."
+      },
+      {
+        "label": "Explorer",
+        "body": "The Explorer window on the right."
+      },
+      {
+        "label": "Properties",
+        "body": "The Properties window below Explorer."
+      }
+    ]
+  }
+]

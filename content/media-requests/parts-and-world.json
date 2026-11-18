@@ -1,0 +1,18 @@
+[
+  {
+    "slot": "beacon-selected",
+    "file": "site/public/media/parts-and-world/beacon-selected.webp",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/parts-and-world/beacon-selected.png",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  },
+  {
+    "slot": "pad-ring",
+    "file": "site/public/media/parts-and-world/pad-ring.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/parts-and-world/pad-ring.png",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  }
+]

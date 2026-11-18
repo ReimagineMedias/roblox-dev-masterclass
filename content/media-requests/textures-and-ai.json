@@ -1,0 +1,40 @@
+[
+  {
+    "slot": "material-generator-window",
+    "file": "site/public/media/textures-and-ai/material-generator-window.png",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. A copy of the place, a wall part selected, Window, 3D, Material Generator open.",
+    "frame": "The Material Generator window showing a generated tile preview, the prompt, Studs Per Tile, Organic, Base Material and the Save button.",
+    "actions": [
+      "Select a wall part",
+      "Open the Material Generator",
+      "Type a phrase about worn grey concrete",
+      "Preview",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The preview tile",
+        "label": "Look before you save"
+      },
+      {
+        "n": 2,
+        "target": "Studs Per Tile",
+        "label": "Repeat size"
+      },
+      {
+        "n": 3,
+        "target": "Base Material",
+        "label": "Physical properties"
+      }
+    ],
+    "captions": [
+      "Preview a generated tile on the real surface before saving it."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  }
+]

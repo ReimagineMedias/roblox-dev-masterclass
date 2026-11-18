@@ -1,0 +1,54 @@
+[
+  {
+    "slot": "types-editor.png",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-types/types-editor.png",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "narration",
+    "kind": "audio",
+    "app": "n/a",
+    "os": "n/a",
+    "setup": "Chatterbox through headless ComfyUI, seed 12026, source is the <Narration> block of content/en/*/luau-types.mdx (about 262 words).",
+    "frame": "n/a",
+    "actions": [
+      "Render the narration script and a matching .vtt"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [],
+    "output": "site/public/media/luau-types/narration.mp3 and narration.vtt",
+    "note": "The v1 narration for this chapter is for an older script and must not be reused."
+  },
+  {
+    "slot": "analyze-output",
+    "file": "site/public/media/luau-types/analyze-output.webp",
+    "kind": "screenshot",
+    "app": "terminal",
+    "os": "windows-11",
+    "setup": "Pending: needs the m14-ship milestone's CI type check. Repository at m14-ship, luau-lsp installed with rokit, sourcemap.json built with rojo sourcemap, globalTypes.d.luau downloaded. Change one RoundPhase string to Running in a client file first.",
+    "frame": "Terminal 120x30, light theme, only the command and its output.",
+    "actions": [
+      "Run: luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=globalTypes.d.luau src",
+      "Capture the output showing the error with file, line and message"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the error line",
+        "label": "File and line"
+      },
+      {
+        "n": 2,
+        "target": "the message",
+        "label": "What is wrong"
+      }
+    ],
+    "captions": [
+      "luau-lsp analyze reporting a string that is not a RoundPhase."
+    ]
+  }
+]

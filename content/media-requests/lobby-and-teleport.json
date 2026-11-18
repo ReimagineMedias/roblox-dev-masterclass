@@ -1,0 +1,80 @@
+[
+  {
+    "slot": "teleport-flow-poster",
+    "kind": "sim-poster",
+    "app": "Beacon Yard site: teleport-flow Sim (to be built)",
+    "os": "any (browser)",
+    "setup": "Preset party-of-four, Paper theme, after running: four players queued in two lobby servers, Start pressed, one teleport failed then retried.",
+    "frame": "The Sim at 960x540 showing two lobby servers, the yard place, tickets in flight and a timeline of events.",
+    "actions": [
+      "Open the Sim",
+      "Choose preset party-of-four",
+      "Press Start with a failure injected",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the two lobby servers",
+        "label": "Where players wait"
+      },
+      {
+        "n": 2,
+        "target": "a ticket with a ReservedServerId",
+        "label": "The same id for the whole group"
+      },
+      {
+        "n": 3,
+        "target": "the retry marker on the timeline",
+        "label": "TeleportInitFailed, then retry"
+      },
+      {
+        "n": 4,
+        "target": "the profile load on the yard server",
+        "label": "Truth is re-read on arrival"
+      }
+    ],
+    "captions": [
+      "A group, one ticket id, one failed teleport and its retry."
+    ],
+    "privacy": "None.",
+    "spec": "A sim-core model of lobby servers, a yard place, a network and a DataStore. The learner queues players on each lobby server, presses Start, and watches TeleportAsync calls (at most 50 players each), the ReservedServerId on every ticket, TeleportData shown as visible to the client, and a profile load on arrival. Sliders inject Failure and Flooded results. Presets: party-of-four, fifty-one-players, flooded. Goal: all four players end in one reserved server after a failure is retried with the same id."
+  },
+  {
+    "slot": "places-asset-manager",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "A published test experience with two places, Lobby (start place) and Yard, visible in Asset Manager under Places In Experience.",
+    "frame": "Studio window 1280x800 with Asset Manager open on Places In Experience.",
+    "actions": [
+      "Open Asset Manager",
+      "Open Places In Experience",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Places In Experience list",
+        "label": "All places in this experience"
+      },
+      {
+        "n": 2,
+        "target": "the start place marker",
+        "label": "Where players land"
+      },
+      {
+        "n": 3,
+        "target": "the Yard place entry",
+        "label": "Added via File > Publish As > Add as a new place"
+      }
+    ],
+    "captions": [
+      "Two places in one experience."
+    ],
+    "privacy": "Course account only; no real place ids visible.",
+    "optional": "Not referenced from the lesson yet; optional capture for the m11-two-places build along."
+  }
+]

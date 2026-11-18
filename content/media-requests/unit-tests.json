@@ -1,0 +1,53 @@
+[
+  {
+    "slot": "jest-output",
+    "file": "site/public/media/unit-tests/jest-output.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "why": "Replaced the removed v1 actions-run clip (which leaked a local Windows path, personal GitHub username and private run URL). Capture clean Studio Output from running m14-ship's unit/run.server.luau in Edit mode on the generic course account.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Generic course account, m14-ship built with rojo build test.project.json -o beacon-yard-tests.rbxlx, open in Studio in Edit mode (not Play), CPU overlay off.",
+    "frame": "Studio Output window showing unit/specs/*.spec.luau pass lines and UNIT SUITE DONE.",
+    "actions": [
+      "Open beacon-yard-tests.rbxlx in Edit mode",
+      "Run unit/run.server.luau in the Command Bar",
+      "Capture Output"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Spec suite names", "label": "Suites" },
+      { "n": 2, "target": "UNIT SUITE DONE summary line", "label": "Pass count" }
+    ],
+    "captions": [
+      "Jest-Lua specs running from Edit mode in beacon-yard-tests.rbxlx."
+    ],
+    "privacy": "Course account only; no personal username, no local Windows paths, CPU overlay off."
+  },
+  {
+    "slot": "actions-run",
+    "file": "site/public/media/unit-tests/actions-run.mp4",
+    "also": [
+      "site/public/media/unit-tests/actions-run-poster.jpg",
+      "site/public/media/unit-tests/actions-run.vtt",
+      "site/public/media/unit-tests/actions-run.chapters.json"
+    ],
+    "kind": "clip",
+    "recapture": false,
+    "why": "Removed from unit-tests.mdx and git-rm'd because v1 actions-run-poster.jpg and video leaked a local Windows path, personal GitHub username, private run URL and stale 3-job workflow. Recapture on the public Beacon Yard repository's m14-ship ci.yml if a CI clip is re-added.",
+    "app": "browser",
+    "os": "windows-11",
+    "setup": "Public Beacon Yard GitHub Actions page on m14-ship (6 jobs: format, lint, type check, id guard, build, every milestone tag), logged out or on generic course account.",
+    "frame": "Actions workflow run showing all six m14-ship jobs green, with no local paths or personal URLs.",
+    "actions": [
+      "Show the workflow summary with six green jobs",
+      "Open the build job log showing test.project.json built"
+    ],
+    "durationSec": 20,
+    "hotspots": [],
+    "captions": [
+      "Beacon Yard's m14-ship CI run: six jobs green."
+    ],
+    "privacy": "Public course repo URL only; no personal account or local paths."
+  }
+]

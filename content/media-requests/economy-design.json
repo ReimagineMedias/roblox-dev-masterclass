@@ -1,0 +1,35 @@
+[
+  {
+    "slot": "economy-sheet-bands",
+    "file": "site/public/media/economy-design/economy-sheet-bands.webp",
+    "kind": "screenshot",
+    "app": "Spreadsheet (LibreOffice Calc or Google Sheets)",
+    "os": "windows-11",
+    "setup": "beacon-yard-economy-template.csv imported cleanly into a dark-mode spreadsheet window with zero personal account chrome, browser tabs or local file paths visible. Set EVENT_MULTIPLIER to 2 and REBUILDS_PER_30_DAYS to 34 so the Verdict column reads HEALTHY on every row. Columns sized to fit at 110% zoom, showing Section 4 (30-day projection) for Casual, Regular, Grinder and Payer.",
+    "frame": "F16 (1760x1100) clean content crop of the spreadsheet grid showing Section 4: Earned, Upkeep Paid, Ending Balance, Sink Ratio, Upkeep Share and Verdict.",
+    "actions": [
+      "Open beacon-yard-economy-template.csv and confirm formulas evaluate",
+      "Zoom to 110% so all labels sit above 11 css px at 736 px column width",
+      "Capture F16 WebP without OS title bar or account avatars"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Player type rows (Casual, Regular, Grinder, Payer)",
+        "label": "Player types"
+      },
+      {
+        "n": 2,
+        "target": "Sink Ratio column (near 1.00)",
+        "label": "Sources vs sinks"
+      },
+      {
+        "n": 3,
+        "target": "Verdict column",
+        "label": "Health verdict"
+      }
+    ],
+    "privacy": "Generic spreadsheet view only; no Google account avatar, email, bookmarks bar or local file path."
+  }
+]

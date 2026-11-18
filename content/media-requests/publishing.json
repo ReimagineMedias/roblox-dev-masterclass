@@ -1,0 +1,123 @@
+{
+  "lesson": "publishing",
+  "copied": [
+    {
+      "file": "site/public/media/publishing/01-basic-info.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/01-basic-info.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/04-permissions.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/04-permissions.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/09-api-toggled.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/09-api-toggled.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/publish-dialog.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/publish-flow-poster.jpg",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/publish-flow.chapters.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/publish-flow.mp4",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/publishing/publish-flow.vtt",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "publish-dialog-current",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Current Studio, File, Publish on an unpublished copy of the yard",
+      "frame": "Game details dialog with icon, thumbnail, name, promotional text, genre and description fields",
+      "actions": [
+        "File, Publish"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Icon",
+        "Thumbnail",
+        "Name",
+        "Genre",
+        "Description"
+      ],
+      "captions": [
+        "The first publish asks for the store page fields."
+      ]
+    },
+    {
+      "slot": "version-history-notes",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Window, Version History with notes on three versions",
+      "frame": "Version list with a restore menu open",
+      "actions": [
+        "Save with notes twice",
+        "Open the three dots menu on an older version"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Notes",
+        "Restore menu"
+      ],
+      "captions": [
+        "Restore makes a new version; it does not publish."
+      ]
+    },
+    {
+      "slot": "thumbnails-page",
+      "kind": "shot",
+      "app": "browser",
+      "os": "windows",
+      "setup": "Creator Hub, game, Places, start place, Thumbnails",
+      "frame": "Thumbnails page with two 16:9 images and the personalization banner",
+      "actions": [
+        "Upload two thumbnails"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Upload",
+        "Personalization"
+      ],
+      "captions": [
+        "16:9, ideally 1920 by 1080."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+[
+  {
+    "slot": "pose-mode-rotor",
+    "file": "site/public/media/blender-rigging/pose-mode-rotor.mp4",
+    "kind": "clip",
+    "app": "Blender 5.x",
+    "os": "windows-11",
+    "setup": "The rigged drone (Root, Body and four rotor bones, rotors weighted 1 to their own bone) open in Blender, Pose Mode.",
+    "frame": "Viewport filling a 2880x1800 window, the Outliner showing the bone tree, bones visible in front of the mesh.",
+    "actions": [
+      "Switch the armature to Pose Mode",
+      "Select RotorFL, press R then Z and turn it 45 degrees",
+      "Alt+R to reset",
+      "Repeat for RotorBR"
+    ],
+    "durationSec": 30,
+    "captions": [
+      "Only the selected rotor moves.",
+      "Alt+R puts the bone back at rest."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name).",
+    "also": [
+      "site/public/media/blender-rigging/pose-mode-rotor.vtt",
+      "site/public/media/blender-rigging/pose-mode-rotor.chapters.json",
+      "site/public/media/blender-rigging/pose-mode-rotor-poster.jpg"
+    ]
+  },
+  {
+    "slot": "weight-paint-rotor",
+    "file": "site/public/media/blender-rigging/weight-paint-rotor.png",
+    "kind": "screenshot",
+    "app": "Blender 5.x",
+    "os": "windows-11",
+    "setup": "The rigged drone in Weight Paint mode with the RotorFL vertex group active.",
+    "frame": "Viewport showing RotorFL solid red and every other part blue, the vertex group list visible on the right.",
+    "actions": [
+      "Select the Drone mesh",
+      "Switch to Weight Paint mode",
+      "Pick the RotorFL group",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The rotor disc in red",
+        "label": "Weight 1"
+      },
+      {
+        "n": 2,
+        "target": "The body in blue",
+        "label": "Weight 0"
+      },
+      {
+        "n": 3,
+        "target": "The vertex group list",
+        "label": "One group per bone"
+      }
+    ],
+    "captions": [
+      "Red is weight 1, blue is weight 0."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  },
+  {
+    "slot": "studio-bone-tree",
+    "file": "site/public/media/blender-rigging/studio-bone-tree.png",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. The rigged FBX imported with Rig Type Custom and Keep Zero Influence Bones on, View, Show Constraint Details on.",
+    "frame": "Studio window 2360x1540: Explorer expanded on the imported Model, MeshPart and Bone tree, the viewport showing bone points inside the drone.",
+    "actions": [
+      "Import the rigged FBX",
+      "Expand the Model in Explorer",
+      "Turn on Show Constraint Details",
+      "Select RotorFL",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Root bone in Explorer",
+        "label": "Root"
+      },
+      {
+        "n": 2,
+        "target": "RotorFL, RotorFR, RotorBL, RotorBR under Body",
+        "label": "Rotor bones"
+      },
+      {
+        "n": 3,
+        "target": "Bone point inside a rotor",
+        "label": "Constraint details"
+      }
+    ],
+    "captions": [
+      "Bones arrive as Bone instances inside the MeshPart."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  }
+]

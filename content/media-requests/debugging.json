@@ -1,0 +1,87 @@
+{
+  "lesson": "debugging",
+  "copied": [
+    {
+      "file": "site/public/media/debugging/breakpoint-hit.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/breakpoint-hit.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/breakpoint-step-poster.jpg",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/breakpoint-step.chapters.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/breakpoint-step.mp4",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/breakpoint-step.vtt",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/dev-console.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/debugging/dev-console.webp",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "logpoint-output",
+      "file": "site/public/media/debugging/logpoint-output.webp",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "m06-drone-wrench built place, Play, a logpoint on the distance line of CoinService.Touched, walking over a pad",
+      "frame": "Script editor with the logpoint diamond in the gutter and Output showing several logged distances",
+      "actions": [
+        "Insert logpoint with message: the distance expression (rootPart.Position - coin.Position).Magnitude",
+        "Walk across a pad"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Logpoint diamond",
+        "Logged distance lines in Output"
+      ],
+      "captions": [
+        "A logpoint prints each distance and keeps the game running."
+      ]
+    },
+    {
+      "slot": "conditional-breakpoint",
+      "file": "site/public/media/debugging/conditional-breakpoint.webp",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Same place; conditional breakpoint with condition magnitude > 12",
+      "frame": "Edit Breakpoint dialog showing the Condition field",
+      "actions": [
+        "Right-click gutter, Insert Conditional Breakpoint"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Condition field"
+      ],
+      "captions": [
+        "Pause only on the refused touch."
+      ]
+    }
+  ]
+}

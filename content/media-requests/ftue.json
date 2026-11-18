@@ -1,0 +1,48 @@
+[
+  {
+    "slot": "onboarding-funnel-segmented",
+    "file": "site/public/media/ftue/onboarding-funnel-segmented.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the course account, bookmarks bar hidden, zoom 110%. Open Analytics > Funnels > Onboarding for a published Beacon Yard place with real traffic (funnel events are logged only in published games; a private copy with no traffic shows an empty funnel), showing the five steps (Joined, FirstCoin, StartedDrill, SurvivedDrill, FirstPurchase) with the platform breakdown open (Phone vs Desktop).",
+    "frame": "F16 crop, 1760x1100, of the funnel chart and step conversion bars only. Crop out browser chrome, URL bar universe id, account avatar and Robux balance.",
+    "actions": [
+      "Open Creations, select the course copy of Beacon Yard, and go to Analytics > Funnels",
+      "Select the Onboarding funnel and enable the Platform breakdown",
+      "Move the pointer off the bars so no hover tooltip shows and wait 1 s"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the five onboarding step columns from Joined to FirstPurchase",
+        "label": "Five FTUE steps"
+      },
+      {
+        "n": 2,
+        "target": "the drop-off percentage between FirstCoin and StartedDrill",
+        "label": "Step-to-step leak"
+      },
+      {
+        "n": 3,
+        "target": "the Platform breakdown selector comparing Phone and Desktop",
+        "label": "Platform segment"
+      }
+    ],
+    "captions": [
+      "Beacon Yard's five-step onboarding funnel in Creator Hub, broken down by platform to separate touch drop-offs from desktop."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out account name, avatar, universe id and Robux balance.",
+    "note": "A published place with at least a few hundred players through the funnel. If none exists, do not invent data: replace this Shot with a Diagram built from the funnel-diagnostics Run numbers.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience with at least a few hundred real players across both Phone and Desktop completing Analytics.luau's five onboarding steps so Creator Hub Funnels > Onboarding populates the Platform breakdown."
+  },
+  {
+    "slot": "onboarding-funnel-segmented-hotspots",
+    "file": "site/public/media/ftue/onboarding-funnel-segmented.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

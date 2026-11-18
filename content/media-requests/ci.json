@@ -1,0 +1,75 @@
+[
+  {
+    "slot": "actions-run",
+    "file": "site/public/media/ci/actions-run.png",
+    "kind": "screenshot",
+    "app": "Browser (GitHub)",
+    "os": "windows-11",
+    "setup": "A public course fork of the game repo with a green run of ci.yml on a pull request, signed in with the course GitHub account; pending until the course repo exists.",
+    "frame": "The workflow run page showing the five jobs (format, lint, id guard, build, every milestone tag) all green with their durations.",
+    "actions": [
+      "Open the pull request",
+      "Click the Actions run",
+      "Capture the job list"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The five job names",
+        "label": "Five jobs in parallel"
+      },
+      {
+        "n": 2,
+        "target": "A green tick",
+        "label": "Exit 0"
+      },
+      {
+        "n": 3,
+        "target": "The durations",
+        "label": "Fast checks"
+      }
+    ],
+    "captions": [
+      "Five jobs, started together."
+    ],
+    "privacy": "Course GitHub account only; no personal account name or avatar."
+  },
+  {
+    "slot": "actions-red-lint",
+    "file": "site/public/media/ci/actions-red-lint.png",
+    "kind": "screenshot",
+    "app": "Browser (GitHub)",
+    "os": "windows-11",
+    "setup": "The same fork with a branch containing the Selene probe from challenges/solutions/ci.md, run failed.",
+    "frame": "The workflow run page with the lint job red and the log expanded to the warning[unused_variable] lines.",
+    "actions": [
+      "Push the probe branch",
+      "Open the failed run",
+      "Expand the lint job log",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The red lint job",
+        "label": "Failed job"
+      },
+      {
+        "n": 2,
+        "target": "The warning line",
+        "label": "The message"
+      },
+      {
+        "n": 3,
+        "target": "The other jobs green",
+        "label": "Others still pass"
+      }
+    ],
+    "captions": [
+      "A warning turns lint red and the workflow fails."
+    ],
+    "privacy": "Course GitHub account only."
+  }
+]

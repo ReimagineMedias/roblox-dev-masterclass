@@ -1,0 +1,114 @@
+[
+  {
+    "slot": "powershell-first",
+    "file": "site/public/media/pre-terminal/powershell-first.webp",
+    "kind": "screenshot",
+    "app": "Windows Terminal",
+    "os": "windows-11",
+    "setup": "Windows 11 local account named 'you' (so the prompt reads PS C:\\Users\\you>). Windows Terminal default profile PowerShell, default colour scheme, font size 14, window 1100x600. Clear the screen with cls before capturing so only the prompt shows; hide the PowerShell startup banner if present.",
+    "frame": "The whole Windows Terminal window including the tab strip.",
+    "actions": [
+      "Right-click Start",
+      "Choose Terminal",
+      "Type cls and press Enter",
+      "Capture with the cursor after the prompt"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the PowerShell tab title in the tab strip",
+        "label": "Tab: which shell is running"
+      },
+      {
+        "n": 2,
+        "target": "the PS C:\\Users\\you> prompt line",
+        "label": "The prompt"
+      },
+      {
+        "n": 3,
+        "target": "the down-arrow button next to the + (new tab) button",
+        "label": "New tab menu"
+      }
+    ],
+    "captions": [
+      "Windows Terminal, PowerShell tab. The prompt shows the folder you are in."
+    ],
+    "privacy": "User name must be 'you'. Computer name not visible."
+  },
+  {
+    "slot": "powershell-first-hotspots",
+    "file": "site/public/media/pre-terminal/powershell-first.hotspots.json",
+    "kind": "hotspots",
+    "for": "powershell-first",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Tab: which shell is running",
+        "body": "The PowerShell tab title."
+      },
+      {
+        "label": "The prompt",
+        "body": "PS C:\\Users\\you> line."
+      },
+      {
+        "label": "New tab menu",
+        "body": "The down-arrow next to the plus button."
+      }
+    ]
+  },
+  {
+    "slot": "mac-terminal-first",
+    "file": "site/public/media/pre-terminal/mac-terminal-first.webp",
+    "kind": "screenshot",
+    "app": "macOS Terminal",
+    "os": "macos-15",
+    "availability": "may be unavailable; fallback to diagram",
+    "fallback": "Line-art diagram of a Terminal window titled 'you - -zsh - 80x24' with one line 'you@mac ~ %' and a block cursor; hotspots on the title and the prompt.",
+    "setup": "Mac user account short name 'you', computer name 'mac' (System Settings > General > Sharing > Local hostname), default Basic profile, 80x24.",
+    "frame": "The Terminal window only.",
+    "actions": [
+      "Press Command+Space",
+      "Type Terminal",
+      "Press Return",
+      "Type clear and press Return",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "window title bar",
+        "label": "Title bar: the folder and the shell"
+      },
+      {
+        "n": 2,
+        "target": "the you@mac ~ % prompt line",
+        "label": "The prompt"
+      }
+    ],
+    "captions": [
+      "macOS Terminal running zsh. The % ends the prompt."
+    ],
+    "privacy": "User name 'you', host name 'mac'. No 'Last login' line with a device name: run clear first.",
+    "simulated": true,
+    "captureWhenPublic": "Capture macOS Terminal (Basic profile, 80x24, cleared screen) on the owner's Mac using a neutral user name 'you' and local hostname 'mac'."
+  },
+  {
+    "slot": "mac-terminal-first-hotspots",
+    "file": "site/public/media/pre-terminal/mac-terminal-first.hotspots.json",
+    "kind": "hotspots",
+    "for": "mac-terminal-first",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Title bar: the folder and the shell",
+        "body": "Window title."
+      },
+      {
+        "label": "The prompt",
+        "body": "You@mac ~ % line."
+      }
+    ]
+  }
+]

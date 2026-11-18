@@ -1,0 +1,32 @@
+[
+  {
+    "slot": "console-shop-selected",
+    "file": "site/public/media/console-vr/console-shop-selected.webp",
+    "kind": "screenshot",
+    "why": "Pending capture: Beacon Yard on a simulated console with an emulated Xbox pad, shop open and Speed selected.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "type": "Play (F16)",
+    "setup": "Beacon Yard at tag m14-ship built with rojo build and opened in Studio (dark theme, reset layout) on the generic course account. New Device Simulator beta enabled (File, Beta Features). Device Simulator set to the default Console device. Controller Emulator opened from the Emulation tab with Xbox selected and docked to the right of the viewport. Play started, character walked to the Quartermaster, shop opened with the emulated X button.",
+    "frame": "F16, 1760x1100: the console-shaped viewport with the shop panel open in the centre and the Speed button showing its gold selection ring, the Device Simulator toolbar chip naming the console device above it, and the Controller Emulator widget with the Xbox picture on the right. HUD visible top left.",
+    "actions": [
+      "Enable New Device Simulator under File, Beta Features, and restart Studio",
+      "Pick the Console category in the Device Simulator toolbar",
+      "Open Emulation, Controller and choose Xbox",
+      "Press Play, walk to the Quartermaster and press the emulated X button",
+      "Capture with the Speed button selected and no pointer in the frame"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Device Simulator chip naming the console device", "label": "Simulated console" },
+      { "n": 2, "target": "Speed button with the gold ring", "label": "Selected on open" },
+      { "n": 3, "target": "Close button at the bottom of the shop", "label": "Close (B also works)" },
+      { "n": 4, "target": "Controller Emulator Xbox picture", "label": "Emulated pad" },
+      { "n": 5, "target": "HUD stats panel near the top-left edge", "label": "Inside the outer 5%" }
+    ],
+    "captions": [
+      "Beacon Yard on a simulated console: the shop opened with X, Speed selected, the pad emulated in Studio."
+    ],
+    "privacy": "Course account only; no personal username, avatar, UserId, local path, notification or hardware overlay visible."
+  }
+]

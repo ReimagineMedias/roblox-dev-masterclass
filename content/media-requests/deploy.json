@@ -1,0 +1,85 @@
+[
+  {
+    "slot": "api-key-scopes",
+    "file": "site/public/media/deploy/api-key-scopes.png",
+    "also": [
+      "site/public/media/deploy/api-key-scopes.hotspots.json"
+    ],
+    "kind": "screenshot",
+    "recapture": false,
+    "status": "requested, not used in the lesson yet",
+    "why": "Would show the Creator Dashboard Create API Key page set up for the publish key: assets API, Read and Write, one experience, an expiry. The lesson describes it in prose and in a BuildAlong step. The open-cloud-automation lesson requests a similar frame for a read-only key.",
+    "app": "Browser (Creator Dashboard)",
+    "os": "windows-11",
+    "setup": "A staging game on a course account. Create API Key page with the name PLACE_PUBLISHING_KEY, assets added with Read and Write, Restrict by Experience on for the staging game, an expiration date set. The key is never generated.",
+    "frame": "Browser window 1440 wide showing the Access Permissions section and the Security section.",
+    "actions": [
+      "Open Creator Dashboard, API Keys, Create API Key",
+      "Add the assets API",
+      "Select the staging game and Read and Write",
+      "Set an expiry",
+      "Capture without saving"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Select API System menu showing assets",
+        "label": "API system"
+      },
+      {
+        "n": 2,
+        "target": "Experience selector",
+        "label": "One game"
+      },
+      {
+        "n": 3,
+        "target": "Operations Read and Write",
+        "label": "Operations"
+      },
+      {
+        "n": 4,
+        "target": "Expiration field",
+        "label": "Expiry"
+      }
+    ],
+    "captions": [
+      "A publish key limited to one game."
+    ],
+    "privacy": "Course account only; no key value and no real ids in the visible fields."
+  },
+  {
+    "slot": "actions-deploy-run",
+    "file": "site/public/media/deploy/actions-deploy-run.png",
+    "kind": "screenshot",
+    "recapture": false,
+    "status": "requested, pending m14-ship",
+    "why": "Would show the GitHub Actions run of the deploy workflow with its published revision. The workflow does not exist until the m14-ship milestone, so this request waits for it.",
+    "app": "Browser (GitHub)",
+    "os": "windows-11",
+    "setup": "After m14-ship: push to main of a course copy of the repository and open the run.",
+    "frame": "The run summary with the staging job expanded to the line that prints the revision.",
+    "actions": [
+      "Push to main",
+      "Open the Actions run",
+      "Expand the publish step"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Publish step",
+        "label": "Publish"
+      },
+      {
+        "n": 2,
+        "target": "Revision line",
+        "label": "Revision"
+      }
+    ],
+    "captions": [
+      "The deploy job prints the revision it published."
+    ],
+    "privacy": "Course repository and account only; GitHub masks secrets."
+  }
+]

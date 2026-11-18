@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "hub-home",
+    "file": "site/public/media/platform/hub-home.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/platform/hub-home.png",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame. The v1 hub-home frame shows the private course experience in Creator Hub: recapture on the course account."
+  },
+  {
+    "slot": "play-then-stop",
+    "file": "site/public/media/platform/play-then-stop-poster.jpg",
+    "kind": "poster",
+    "source": "v1 masterclass/media/platform/play-then-stop-poster.jpg",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  },
+  {
+    "slot": "play-then-stop",
+    "file": "site/public/media/platform/play-then-stop.mp4",
+    "kind": "clip",
+    "source": "v1 masterclass/media/platform/play-then-stop.mp4",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  }
+]

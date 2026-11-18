@@ -1,0 +1,74 @@
+[
+  {
+    "slot": "pcall-command-poster.jpg",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/pcall-command-poster.jpg",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "pcall-command.chapters.json",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/pcall-command.chapters.json",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "pcall-command.mp4",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/pcall-command.mp4",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "pcall-command.vtt",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/pcall-command.vtt",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "truthiness-command-poster.jpg",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/truthiness-command-poster.jpg",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "truthiness-command.chapters.json",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/truthiness-command.chapters.json",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "truthiness-command.mp4",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/truthiness-command.mp4",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "truthiness-command.vtt",
+    "kind": "copied-v1",
+    "file": "site/public/media/luau-basics-1/truthiness-command.vtt",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "narration",
+    "kind": "audio",
+    "app": "n/a",
+    "os": "n/a",
+    "setup": "Chatterbox through headless ComfyUI, seed 12026, source is the <Narration> block of content/en/*/luau-basics-1.mdx (about 250 words).",
+    "frame": "n/a",
+    "actions": [
+      "Render the narration script and a matching .vtt"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [],
+    "output": "site/public/media/luau-basics-1/narration.mp3 and narration.vtt",
+    "note": "The v1 narration for this chapter is for an older script and must not be reused."
+  }
+]

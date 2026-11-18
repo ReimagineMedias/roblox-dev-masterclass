@@ -1,0 +1,46 @@
+[
+  {
+    "slot": "ads-eligibility",
+    "file": "site/public/media/ads/ads-eligibility.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account (no personal username, no avatar). The private course copy of Beacon Yard is published and selected under Creations. Browser zoom 100%, light or dark Creator Hub theme as the account shows it, no extensions visible, bookmarks bar hidden.",
+    "frame": "A 1440x480 ribbon crop of Monetization, Ads, Eligibility showing only the experience-level requirements (public, content rating, 2K monthly active users). The page has no Rewarded video calculator any more, and the two account-level rows (ID verification, 2-Step Verification) are cropped out on purpose. No browser chrome, no left navigation, no account menu.",
+    "actions": [
+      "Open Creations and select the course experience",
+      "Open Monetization, then Ads, then the Eligibility tab",
+      "Under Ad format, select Rewarded video so the calculator shows",
+      "Crop below the account-level rows so only the experience requirements are in frame"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the public and unrestricted game requirement, shown as not met",
+        "label": "Not public yet"
+      },
+      {
+        "n": 2,
+        "target": "the 2,000 unique visitors a month requirement",
+        "label": "2,000 visitors a month"
+      },
+      {
+        "n": 3,
+        "target": "the content rating questionnaire requirement, shown as not completed",
+        "label": "Content rating"
+      }
+    ],
+    "captions": [
+      "Ads eligibility for a private build copy: the game and visitor requirements are not met, so no ads serve yet."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the account name, avatar, universe id in the URL bar and any Robux balance. If the page layout differs from the labels above, capture what the page shows and update the hotspot labels to match; do not stage a fake state."
+  },
+  {
+    "slot": "ads-eligibility-hotspots",
+    "file": "site/public/media/ads/ads-eligibility.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

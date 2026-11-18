@@ -1,0 +1,27 @@
+[
+  {
+    "slot": "portfolio-case-study",
+    "file": "site/public/media/portfolio-and-hiring/portfolio-case-study.webp",
+    "kind": "screenshot",
+    "app": "GitHub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in with no personal profile or bookmarks bar visible, viewing a clean GitHub README for the course copy of Beacon Yard showing a three-column evidence table (Playable link, Measurable Result, Key Source Files & Tests) and a green CI badge. Browser zoom 110%, dark or light GitHub theme, no personal username or private repos visible.",
+    "frame": "Standard 16:10 crop (1760x1100) of the repository README case-study section showing one profiling result, one economy model link, and one post-mortem summary.",
+    "actions": [
+      "Open the course Beacon Yard repository README in a clean browser profile",
+      "Scroll to the Engineering Case Studies section",
+      "Capture the structured case-study block with no browser chrome"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "The playable staging link at the top of the case study", "label": "Playable proof" },
+      { "n": 2, "target": "The before/after measured numbers table", "label": "Measured impact" },
+      { "n": 3, "target": "The links to exact Luau modules and Jest-Lua specs", "label": "Verifiable code" }
+    ],
+    "captions": [
+      "A case-study README that proves engineering judgement with playable links, measured numbers and tested modules."
+    ],
+    "recapture": false,
+    "privacy": "Course repository only. No personal GitHub handles, emails, or local paths in frame."
+  }
+]

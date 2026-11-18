@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "script-profiler-server",
+    "file": "site/public/media/server-at-scale/script-profiler-server.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, Studio dark theme, reset layout, CPU overlay off. Beacon Yard test place at m15-scale. In the server command bar invoke game.ServerScriptService.RunLoadTest:Invoke(50, 40, 20). The harness sets LoadTest and builds R15 bots, which requires network access. Test > Server and Clients. A drill is running.",
+    "frame": "16:10, 1760x1100 crop of the Developer Console (Ctrl+F9) on the Script Profiler page, Server selected, after a 10-second 1 kHz recording, Callgraph view with the top server functions expanded.",
+    "actions": [
+      "Start the load test and a drill",
+      "Open the Developer Console with Ctrl+F9 and choose Script Profiler",
+      "Select Server, Freq 1 KHz, Time 10 s, then Start",
+      "When it stops, expand the top two nodes of the callgraph",
+      "Capture the console"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "The Script Profiler in Server mode during the load test."
+    ],
+    "privacy": "Course account only; no personal username, avatar thumbnail, local path or overlay.",
+    "notes": "Record the m15-scale tag and report output in the capture log."
+  }
+]

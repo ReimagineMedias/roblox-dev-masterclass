@@ -1,0 +1,53 @@
+[
+  {
+    "slot": "playtest-audience",
+    "file": "site/public/media/producing-a-live-game/playtest-audience.webp",
+    "kind": "screenshot",
+    "type": "F43",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows the Playtest tab of Manage access that the lesson's closed playtest uses. Not captured yet; no image is invented.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub signed in as the generic course account, on the private test copy of Beacon Yard (user-owned by the course account). A group named Beacon Yard Testers already has Play access under Collaborators. Publish settings, Manage Audience, Manage access, Playtest tab, with Playtesters turned on but not yet saved.",
+    "frame": "The Manage access dialog cropped at its edge plus 48 px of surround (F43, 1600x1200): the Playtest and Public tabs, the Early testers line marked always enabled, the Playtesters toggle on, and the Save Changes button. No browser chrome, no account name, avatar or experience id.",
+    "actions": [
+      "Open Publish settings, Manage Audience",
+      "Click Manage access",
+      "Open the Playtest tab",
+      "Turn on Playtesters",
+      "Capture before Save Changes"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Early testers line (always enabled)",
+        "label": "Early testers"
+      },
+      {
+        "n": 2,
+        "target": "Playtesters toggle, on",
+        "label": "Playtesters"
+      },
+      {
+        "n": 3,
+        "target": "Save Changes button",
+        "label": "Save Changes"
+      }
+    ],
+    "captions": [
+      "The Playtest tab of Manage access, with Playtesters turned on for a closed test."
+    ],
+    "privacy": "Course account only. Crop out the account name, avatar, group owner names and the experience id in the URL. Verify the dialog labels against the live Creator Hub; the docs page was read on 2026-11-25 and the UI may differ.",
+    "simulated": true,
+    "captureWhenPublic": "Course-owned Beacon Yard test experience with a Beacon Yard Testers group granted Play access under Collaborators and release requirements cleared so Publish settings > Manage Audience > Manage access shows the Playtest tab with Early testers always enabled, Playtesters toggled on and Save Changes."
+  },
+  {
+    "slot": "playtest-audience-hotspots",
+    "file": "site/public/media/producing-a-live-game/playtest-audience.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for the playtest-audience capture, measured on the final crop per CAPTURE_STYLE section 6, from the hotspots list in the entry above.",
+    "recapture": false
+  }
+]

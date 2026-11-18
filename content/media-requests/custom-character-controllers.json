@@ -1,0 +1,38 @@
+[
+  {
+    "slot": "avatar-settings-ccl",
+    "file": "site/public/media/custom-character-controllers/avatar-settings-ccl.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Course account, CPU overlay off, a fresh Baseplate place in Studio with Avatar > Avatar Settings open on the Movement tab and Character Controller Library selected.",
+    "frame": "Studio Avatar Settings dialog showing the Movement tab with the Humanoid vs Character Controller Library selector and the checked list of default abilities.",
+    "actions": [
+      "Open a new Baseplate place",
+      "Click Avatar > Avatar Settings",
+      "Select the Movement tab and choose Character Controller Library",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Movement system selector (Humanoid vs Character Controller Library)", "label": "Controller mode" },
+      { "n": 2, "target": "Default abilities checkboxes", "label": "Default abilities" }
+    ],
+    "captions": [
+      "Avatar Settings on the Movement tab with Character Controller Library enabled."
+    ],
+    "privacy": "Course account only; no personal username or avatar thumbnail; CPU overlay off."
+  },
+  {
+    "slot": "avatar-settings-ccl-hotspots",
+    "file": "site/public/media/custom-character-controllers/avatar-settings-ccl.hotspots.json",
+    "kind": "hotspots",
+    "for": "avatar-settings-ccl",
+    "note": "JSON array of { x, y, w, h, label, body } pins matching the captured avatar-settings-ccl.webp image.",
+    "pins": [
+      { "label": "Controller mode", "body": "Switches movement from the legacy Humanoid state machine to the Luau Character Controller Library." },
+      { "label": "Default abilities", "body": "Toggle built-in abilities such as running, jumping and climbing individually." }
+    ]
+  }
+]

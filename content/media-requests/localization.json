@@ -1,0 +1,80 @@
+{
+  "lesson": "localization",
+  "copied": [
+    {
+      "file": "site/public/media/localization/hud-idle.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/localization/hud-idle.webp",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "player-emulator",
+      "file": "site/public/media/localization/player-emulator.webp",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Studio Test menu, Player Emulator window with Enable Test Profile on",
+      "frame": "Player Emulator showing Locale, Pseudolocalize and Elongate",
+      "actions": [
+        "Test, Player Emulator",
+        "Enable Test Profile"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Locale",
+        "Pseudolocalize",
+        "Elongate"
+      ],
+      "captions": [
+        "Three switches for testing a language."
+      ]
+    },
+    {
+      "slot": "hud-pseudolocalized",
+      "file": "site/public/media/localization/hud-pseudolocalized.webp",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Play with Pseudolocalize on, course account",
+      "frame": "HUD and shop showing look-alike letters, with one label still plain to show a missed label",
+      "actions": [
+        "Pseudolocalize on",
+        "Play"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Translated label",
+        "Untranslated label"
+      ],
+      "captions": [
+        "Plain English means the text is not being localized."
+      ]
+    },
+    {
+      "slot": "localization-table",
+      "kind": "shot",
+      "app": "browser",
+      "os": "windows",
+      "setup": "Creator Hub localization table with Hud_NextDrill and a French column",
+      "frame": "Table with Source, Context, Key and fr columns",
+      "actions": [
+        "Audience, Localization, Translator Portal"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Source",
+        "Key",
+        "fr"
+      ],
+      "captions": [
+        "One row with a Seconds parameter."
+      ]
+    }
+  ]
+}

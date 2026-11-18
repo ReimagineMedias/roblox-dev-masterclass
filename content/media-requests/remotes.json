@@ -1,0 +1,63 @@
+[
+  {
+    "slot": "remotes-folder.hotspots.json",
+    "kind": "copied-v1",
+    "file": "site/public/media/remotes/remotes-folder.hotspots.json",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "remotes-folder.webp",
+    "kind": "copied-v1",
+    "file": "site/public/media/remotes/remotes-folder.webp",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "narration",
+    "kind": "audio",
+    "app": "n/a",
+    "os": "n/a",
+    "setup": "Chatterbox through headless ComfyUI, seed 12026, source is the <Narration> block of content/en/*/remotes.mdx (about 260 words).",
+    "frame": "n/a",
+    "actions": [
+      "Render the narration script and a matching .vtt"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [],
+    "output": "site/public/media/remotes/narration.mp3 and narration.vtt",
+    "note": "The v1 narration for this chapter is for an older script and must not be reused."
+  },
+  {
+    "slot": "forged-shop-buy",
+    "kind": "clip",
+    "app": "studio",
+    "os": "windows-11",
+    "setup": "Windows 11, Roblox Studio current stable, course account signed in with a neutral display name, course experience open at the tag named in the lesson, Rojo connected, Dark theme, window 1920x1080, no CPU overlay. Tag m06-drone-wrench, Play running, client view, a profile with 3 coins.",
+    "frame": "Command bar, HUD and toast area readable.",
+    "actions": [
+      "0s: client command bar visible",
+      "3s: run game.ReplicatedStorage.Remotes.ShopBuy:FireServer(\"Speed\", 9999, \"free\")",
+      "6s: the Not enough coins toast appears",
+      "10s: hold"
+    ],
+    "durationSec": 14,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "command bar",
+        "label": "Forged request"
+      },
+      {
+        "n": 2,
+        "target": "toast",
+        "label": "Server says no"
+      }
+    ],
+    "captions": [
+      "The client sends a forged price.",
+      "The server ignores it and checks its own balance."
+    ]
+  }
+]

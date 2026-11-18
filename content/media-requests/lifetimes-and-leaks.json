@@ -1,0 +1,28 @@
+[
+  {
+    "slot": "heap-categories",
+    "file": "site/public/media/lifetimes-and-leaks/heap-categories.webp",
+    "kind": "screenshot",
+    "why": "Pending capture: the Luau heap tool's Memory Categories view with one row per tagged Beacon Yard service. Use m15-scale, where the boot wrapper sets service memory categories.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "type": "Dialog (F43)",
+    "setup": "Beacon Yard at tag m15-scale opened in Studio (dark theme, reset layout) from the privately published course copy on the generic course account. Server & Clients test mode with 3 clients started. On the server window, open the Developer Console (F9), pick LuauHeap in the tools dropdown and press Create Snapshot once, after one drill.",
+    "frame": "F43, 1600x1200: the Developer Console window on the LuauHeap tool with the Memory Categories view selected, cropped at its edge plus 64 px. Rows for CombatService, DataService and CrawlerService visible with their sizes and counts.",
+    "actions": [
+      "Play one drill in a client so every service has allocated",
+      "On the server, open the Developer Console, choose LuauHeap and press Create Snapshot",
+      "Switch the snapshot to the Memory Categories view and sort by size",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Memory Categories view selector", "label": "Group by category" },
+      { "n": 2, "target": "CombatService row", "label": "A tagged service" }
+    ],
+    "captions": [
+      "The Luau heap's Memory Categories view, with a row per tagged service."
+    ],
+    "privacy": "Course account only; no personal username, experience id, local path or notification visible."
+  }
+]

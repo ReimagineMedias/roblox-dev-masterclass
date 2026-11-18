@@ -1,0 +1,148 @@
+[
+  {
+    "slot": "roblox-signup",
+    "file": "site/public/media/pre-accounts/roblox-signup.webp",
+    "kind": "screenshot",
+    "app": "Web browser: roblox.com",
+    "os": "windows-11",
+    "setup": "Signed-out browser profile (Edge or Chrome, no extensions, light mode), window 1280x800, zoom 100%. Open https://www.roblox.com/ and stay on the sign-up form. Leave every field empty.",
+    "frame": "Browser content area only (crop the tab strip and bookmarks bar). The whole sign-up form visible: birthday selectors, username, password and the Sign Up button.",
+    "actions": [
+      "Open roblox.com while signed out",
+      "Wait for the sign-up form",
+      "Capture without typing anything"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Birthday month/day/year selectors",
+        "label": "Birthday: enter your real one"
+      },
+      {
+        "n": 2,
+        "target": "Username field",
+        "label": "Username: public, never your real name"
+      },
+      {
+        "n": 3,
+        "target": "Password field",
+        "label": "Password: long and used nowhere else"
+      }
+    ],
+    "captions": [
+      "Sign up on roblox.com. Under 18? Do this together with a parent or guardian."
+    ],
+    "privacy": "No data entered. Do not submit the form."
+  },
+  {
+    "slot": "roblox-signup-hotspots",
+    "file": "site/public/media/pre-accounts/roblox-signup.hotspots.json",
+    "kind": "hotspots",
+    "for": "roblox-signup",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Birthday: enter your real one",
+        "body": "Birthday month/day/year selectors."
+      },
+      {
+        "label": "Username: public, never your real name",
+        "body": "Username field."
+      },
+      {
+        "label": "Password: long and used nowhere else",
+        "body": "Password field."
+      }
+    ]
+  },
+  {
+    "slot": "roblox-2sv",
+    "file": "site/public/media/pre-accounts/roblox-2sv.webp",
+    "kind": "screenshot",
+    "app": "Web browser: roblox.com Settings",
+    "os": "windows-11",
+    "setup": "Open Settings > Security on a verified Roblox account.",
+    "frame": "Crop to the Authenticator App heading and description under Two-step verification.",
+    "actions": [
+      "Click the gear icon",
+      "Choose Settings",
+      "Click the Security tab",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Authenticator App heading",
+        "label": "Authenticator app option"
+      }
+    ],
+    "captions": [
+      "In Settings, open Security and look for Authenticator App under Two-step verification."
+    ],
+    "privacy": "Exclude selection controls, account information and session details."
+  },
+  {
+    "slot": "roblox-2sv-hotspots",
+    "file": "site/public/media/pre-accounts/roblox-2sv.hotspots.json",
+    "kind": "hotspots",
+    "for": "roblox-2sv",
+    "note": "Measure the heading within the cropped frame. Use fractions of the image for x, y, w and h.",
+    "pins": [
+      {
+        "label": "Authenticator app option",
+        "body": "Choose this option to use codes from an authenticator app when you sign in."
+      }
+    ]
+  },
+  {
+    "slot": "github-2fa",
+    "file": "site/public/media/pre-accounts/github-2fa.webp",
+    "kind": "screenshot",
+    "app": "Web browser: github.com Settings",
+    "os": "windows-11",
+    "setup": "Signed in to a course capture GitHub account that does NOT yet have 2FA (a fresh account), light theme, 1280x800, zoom 100%. Open https://github.com/settings/security.",
+    "frame": "Browser content area. Settings sidebar and the Two-factor authentication section with its Enable button visible.",
+    "actions": [
+      "Open the profile menu",
+      "Choose Settings",
+      "Click Password and authentication",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Password and authentication entry in the sidebar",
+        "label": "Password and authentication"
+      },
+      {
+        "n": 2,
+        "target": "Enable two-factor authentication button",
+        "label": "Enable two-factor authentication"
+      }
+    ],
+    "captions": [
+      "GitHub Settings, Password and authentication: two-factor authentication shows as Enabled, with an authenticator app configured."
+    ],
+    "privacy": "Blur the account avatar and username in the header and sidebar."
+  },
+  {
+    "slot": "github-2fa-hotspots",
+    "file": "site/public/media/pre-accounts/github-2fa.hotspots.json",
+    "kind": "hotspots",
+    "for": "github-2fa",
+    "note": "A JSON list the Shot reads next to the image. Each pin needs x, y, w, h as fractions of the captured image (0 to 1), plus label and body. The labels and text are below; only the positions are missing.",
+    "pins": [
+      {
+        "label": "Password and authentication",
+        "body": "Sidebar entry."
+      },
+      {
+        "label": "Enable two-factor authentication",
+        "body": "The green button."
+      }
+    ]
+  }
+]

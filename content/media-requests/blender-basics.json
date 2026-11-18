@@ -1,0 +1,125 @@
+[
+  {
+    "slot": "coin",
+    "file": "site/public/media/blender-basics/coin.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/blender-basics/coin.png (cropped 72 px at the top)",
+    "recapture": true,
+    "why": "v1 footage and frames come from the old repo's Blender and Studio sessions. The top 72 pixels (window title, which carried a local file path, and the CPU overlay) were cropped for this copy, and hotspot text was rewritten, but the window can still show machine details. The coin shows 608 triangles, which is the shipped mesh.",
+    "also": [
+      "site/public/media/blender-basics/coin.hotspots.json"
+    ]
+  },
+  {
+    "slot": "drone",
+    "file": "site/public/media/blender-basics/drone.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/blender-basics/drone.png (cropped 72 px at the top)",
+    "recapture": true,
+    "why": "v1 footage and frames come from the old repo's Blender and Studio sessions. The top 72 pixels (window title, which carried a local file path, and the CPU overlay) were cropped for this copy, and hotspot text was rewritten, but the window can still show machine details. Used by blender-basics-1, blender-rigging-1 and -2 and art-tools-alternatives.",
+    "also": [
+      "site/public/media/blender-basics/drone.hotspots.json"
+    ]
+  },
+  {
+    "slot": "viewport-nav",
+    "file": "site/public/media/blender-basics/viewport-nav.mp4",
+    "kind": "clip",
+    "source": "v1 masterclass/media/blender-basics/viewport-nav.mp4 (cropped 72 px at the top); the poster is a frame at 60 percent extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 footage and frames come from the old repo's Blender and Studio sessions. The top 72 pixels (window title, which carried a local file path, and the CPU overlay) were cropped for this copy, and hotspot text was rewritten, but the window can still show machine details.",
+    "also": [
+      "site/public/media/blender-basics/viewport-nav.vtt",
+      "site/public/media/blender-basics/viewport-nav.chapters.json",
+      "site/public/media/blender-basics/viewport-nav-poster.jpg"
+    ]
+  },
+  {
+    "slot": "model-coin",
+    "file": "site/public/media/blender-basics/model-coin.mp4",
+    "kind": "clip",
+    "source": "v1 masterclass/media/blender-basics/model-coin.mp4 (cropped 72 px at the top); the poster is a frame at 60 percent extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 footage and frames come from the old repo's Blender and Studio sessions. The top 72 pixels (window title, which carried a local file path, and the CPU overlay) were cropped for this copy, and hotspot text was rewritten, but the window can still show machine details. It builds a 180-triangle coin from three cylinders, a teaching version, not the 608-triangle shipped coin; the captions say so.",
+    "also": [
+      "site/public/media/blender-basics/model-coin.vtt",
+      "site/public/media/blender-basics/model-coin.chapters.json",
+      "site/public/media/blender-basics/model-coin-poster.jpg"
+    ]
+  },
+  {
+    "slot": "blender-units-panel",
+    "file": "site/public/media/blender-basics/units-panel.webp",
+    "kind": "screenshot",
+    "app": "Blender 5.x",
+    "os": "windows-11",
+    "setup": "Blender open on a new General file. Properties editor on the Scene tab, Units panel expanded, Unit System None and Rotation Degrees.",
+    "frame": "Blender window 2880x1800, the Properties editor wide enough to read the Units panel, the 3D Viewport showing the default cube and the N-panel Dimensions reading 2, 2, 2.",
+    "actions": [
+      "Open a new General file",
+      "Open Properties, Scene, Units",
+      "Set Unit System to None",
+      "Select the cube and press N",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Unit System dropdown showing None",
+        "label": "Unit System None"
+      },
+      {
+        "n": 2,
+        "target": "Rotation dropdown showing Degrees",
+        "label": "Rotation"
+      },
+      {
+        "n": 3,
+        "target": "Dimensions fields in the N panel",
+        "label": "Plain numbers, no unit"
+      }
+    ],
+    "captions": [
+      "Unit System None makes a length a plain number you treat as studs."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  },
+  {
+    "slot": "blender-statistics",
+    "file": "site/public/media/blender-basics/statistics-overlay.webp",
+    "kind": "screenshot",
+    "app": "Blender 5.x",
+    "os": "windows-11",
+    "setup": "The shipped coin model open in Blender, statistics overlay on, origin visible.",
+    "frame": "Blender window with the coin selected, the Statistics overlay in the top-left of the viewport with the Triangles row readable, and the Object properties showing Scale 1.000.",
+    "actions": [
+      "Select the coin",
+      "Switch Unit System to None",
+      "Tick Statistics in the Overlays menu",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Triangles row",
+        "label": "Triangle count"
+      },
+      {
+        "n": 2,
+        "target": "Orange dot in the middle of the disc",
+        "label": "Origin"
+      },
+      {
+        "n": 3,
+        "target": "Scale fields in the Properties editor",
+        "label": "Scale 1, 1, 1"
+      }
+    ],
+    "captions": [
+      "The Triangles row is the number to watch."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  }
+]

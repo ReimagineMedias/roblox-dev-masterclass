@@ -1,0 +1,51 @@
+[
+  {
+    "slot": "feedback-dashboard",
+    "file": "site/public/media/playtesting-like-a-studio/feedback-dashboard.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows the Creator Hub Audience > Feedback detailed table with Rating, Device Type, Platform, Comment and the Export CSV button.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub signed in as the generic course account on a test experience with Audience > Feedback open to the Detailed view.",
+    "frame": "Standard 16:10 crop (F16, 1760x1100) showing the Date Range selector, summary upvote ratio, Export CSV button, and the Detailed feedback table columns (Rating, Device Type, Platform, Comment). No browser chrome, player personal data, or account name.",
+    "actions": [
+      "Open Audience > Feedback on the Creator Hub",
+      "Scroll so the summary strip, Export button and detailed table headers are visible",
+      "Capture the frame"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Date Range selector",
+        "label": "Date range"
+      },
+      {
+        "n": 2,
+        "target": "Export CSV button in the upper-right",
+        "label": "Export CSV"
+      },
+      {
+        "n": 3,
+        "target": "Device Type and Platform columns",
+        "label": "Device breakdown"
+      }
+    ],
+    "captions": [
+      "Creator Hub Feedback dashboard pairing player comments with device type, platform and CSV export."
+    ],
+    "privacy": "Course account only. Crop out account avatar, username, Robux balance, experience id, and ensure no player PII appears in comments.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience with real player ratings and safety-filtered comments across Phone, Desktop and Tablet in Audience > Feedback (Detailed view) with Export CSV available."
+  },
+  {
+    "slot": "feedback-dashboard-hotspots",
+    "file": "site/public/media/playtesting-like-a-studio/feedback-dashboard.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for feedback-dashboard.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

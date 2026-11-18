@@ -1,0 +1,94 @@
+[
+  {
+    "slot": "rejoin-coins",
+    "files": [
+      "site/public/media/datastores/rejoin-coins.mp4",
+      "site/public/media/datastores/rejoin-coins.vtt",
+      "site/public/media/datastores/rejoin-coins.chapters.json",
+      "site/public/media/datastores/rejoin-coins-poster.jpg"
+    ],
+    "kind": "clip",
+    "source": "v1 masterclass/media/datastores/rejoin-coins.*; the poster is a frame at 3 s extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 footage; shows a personal account name in the player list and the CPU overlay. The profilestore lesson reuses it.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m06-drone-wrench published course place with Studio API access on, course account.",
+    "frame": "Studio 2360x1540, viewport with the HUD coins and the leaderboard.",
+    "actions": [
+      "Play",
+      "Pick up coins",
+      "Stop",
+      "Play again"
+    ],
+    "durationSec": 40,
+    "captions": [
+      "Coins increase in memory when you pick one up.",
+      "Stop ends the session and BindToClose saves if the key is savable.",
+      "The next Play loads the same coins.",
+      "GetAsync prints the row. The game writes it with UpdateAsync."
+    ],
+    "privacy": "Course account only; CPU overlay off. The GetAsync row must not show a real user id."
+  },
+  {
+    "slot": "output-getasync",
+    "files": [
+      "site/public/media/datastores/output-getasync.png",
+      "site/public/media/datastores/output-getasync.hotspots.json"
+    ],
+    "kind": "screenshot",
+    "source": "removed v1 frame; recapture needed on a generic course account before re-adding to datastores.mdx",
+    "recapture": true,
+    "why": "Old v1 frame exposed a personal Roblox username in PlayerList, a real account UserId in Output, CPU overlay, and unrelated Studio plugin errors. Removed from datastores.mdx and git until recaptured.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m06-drone-wrench published private test place on a generic course capture account, Studio API access enabled, CPU overlay off, clean Output window (clear before running GetAsync).",
+    "frame": "Studio 2360x1540 with Output docked at the bottom showing only the clean GetAsync JSON line (coins, speedOwned, sessionJob, sessionAt).",
+    "actions": [
+      "Play",
+      "Collect three coins",
+      "Clear Output",
+      "Switch command bar to Server and run the GetAsync JSONEncode command",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "privacy": "Generic course capture account only; no personal username, no personal UserId, no CPU overlay, no local paths, and no unrelated plugin errors in Output."
+  },
+  {
+    "slot": "datastore-race-poster",
+    "kind": "sim-poster",
+    "app": "Beacon Yard site: datastore-race Sim (to be built)",
+    "os": "any (browser)",
+    "setup": "Preset two-servers, Paper theme, SetAsync from both servers on one key, the second write overwriting the first, the coin lost.",
+    "frame": "The Sim at 960x540 with two server timelines and a key column showing the overwrite.",
+    "actions": [
+      "Open the Sim",
+      "Choose preset two-servers",
+      "Run",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "server A timeline",
+        "label": "Writes 120"
+      },
+      {
+        "n": 2,
+        "target": "server B timeline",
+        "label": "Writes 80 later"
+      },
+      {
+        "n": 3,
+        "target": "the key column",
+        "label": "The last write wins"
+      }
+    ],
+    "captions": [
+      "Two servers and one key: the last write wins."
+    ],
+    "privacy": "None.",
+    "spec": "A deterministic model (sim-core) of two servers, their memory, and one DataStore key with a version. Drag GetAsync, SetAsync, UpdateAsync, leave and crash onto two timelines. Missions: lose a coin with SetAsync; stop it with UpdateAsync; break the lock by letting it expire during a long session; crash a server before it saves. Share the scenario in the URL. Goal predicate: a coin earned in A is present in the store after both servers finish, or the learner sees which write erased it."
+  }
+]

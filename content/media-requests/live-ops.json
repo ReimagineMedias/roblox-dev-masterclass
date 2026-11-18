@@ -1,0 +1,92 @@
+{
+  "lesson": "live-ops",
+  "copied": [
+    {
+      "file": "site/public/media/live-ops/server-management-poster.jpg",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/live-ops/server-management.chapters.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/live-ops/server-management.mp4",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/live-ops/server-management.vtt",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/live-ops/version-history.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/live-ops/version-history.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "config-double-coins",
+      "kind": "shot",
+      "app": "browser",
+      "os": "windows",
+      "setup": "Creator Hub Configs page, double_coins boolean in staged state",
+      "frame": "Config list with the staged change and the Publish now button",
+      "actions": [
+        "Create config double_coins, boolean, false"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Staged badge",
+        "Publish now",
+        "Publish over 15 min"
+      ],
+      "captions": [
+        "Staged until you publish."
+      ]
+    },
+    {
+      "slot": "restart-dialog",
+      "kind": "shot",
+      "app": "browser",
+      "os": "windows",
+      "setup": "Creator Hub server management with a running test server",
+      "frame": "Confirm Server Restart dialog with both options",
+      "actions": [
+        "Open Restart Servers; cancel"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Restart only outdated servers",
+        "Delay server restart"
+      ],
+      "captions": [
+        "Restart only outdated servers, with a delay."
+      ]
+    },
+    {
+      "slot": "restart-warning-chat",
+      "kind": "clip",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Test place that listens to ServerRestartScheduled and posts to chat",
+      "frame": "Chat message announcing a restart in 10 minutes",
+      "actions": [
+        "Trigger a delayed restart from the Creator Hub"
+      ],
+      "durationSec": 20,
+      "hotspots": [],
+      "captions": [
+        "Players get a warning before the restart."
+      ]
+    }
+  ]
+}

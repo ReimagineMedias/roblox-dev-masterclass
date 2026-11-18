@@ -1,0 +1,29 @@
+[
+  {
+    "slot": "cues-and-motes (reused)",
+    "files": [],
+    "kind": "clip",
+    "note": "Uses /media/audio/cues-and-motes.*, copied for the audio lesson. Its recapture entry is in audio.json.",
+    "recapture": false
+  },
+  {
+    "slot": "wrench-trail",
+    "kind": "clip",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m06-drone-wrench, course account. Build-along done: two Attachments on the wrench head and a Trail with Lifetime 0.2, enabled only during the swing.",
+    "frame": "Studio viewport cropped to the character swinging the wrench at the drone, 1280x720.",
+    "actions": [
+      "Play",
+      "Equip the wrench",
+      "Swing three times at the drone"
+    ],
+    "durationSec": 12,
+    "hotspots": [],
+    "captions": [
+      "The trail appears only during the swing and fades in a quarter of a second."
+    ],
+    "privacy": "Course account only.",
+    "optional": "Not referenced from the lesson yet; goes with the Build along step."
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "slot": "track-b-loadtest-table",
+    "file": "site/public/media/pro-capstone-3/track-b-loadtest-table.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Roblox Studio dark theme on the course Beacon Yard place built from the track/b-swarm-rescue branch (unfixed), Rojo connected, network on (the harness builds its bots from a default R15 rig). Play (server view), Output window docked large and cleared. No personal username, no local paths, no hardware overlay.",
+    "frame": "Standard 16:10 crop (1760x1100) of the Output window showing the full table RunLoadTest prints: one row per system (Frame, CrawlerService, BotMovement, PlayerState, RemoteGuard+Swing, DroneStream) with its p50 and p95 milliseconds, budget and OVER markers, then the FrameInterval row marked info. Frame must be the server work (Stats.HeartbeatTime) from the m15 fix; a Frame row ending in (interval, not server work) means recapture.",
+    "actions": [
+      "Check out track/b-swarm-rescue, build the place and connect Rojo",
+      "Press Play and wait for the character to spawn",
+      "Run game.ServerScriptService.RunLoadTest:Invoke(50, 40, 20) in the server command bar",
+      "Capture once the table has printed, without the title bar"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "The Frame row", "label": "Server work per frame" },
+      { "n": 2, "target": "The budget column next to the p95 column", "label": "Config.FRAME_BUDGETS_MS" },
+      { "n": 3, "target": "The worst system row other than Frame", "label": "Start here" }
+    ],
+    "captions": [
+      "The starting point: the game's own load test, with the systems that miss their budget marked OVER."
+    ],
+    "recapture": false,
+    "why": "The current capture predates the Frame fix: its Frame row is the Heartbeat interval (p50 16.9 ms) and it has no FrameInterval line.",
+    "privacy": "Course place only. Exclude title bar, account menu, local paths and hardware overlays."
+  },
+  {
+    "slot": "track-b-loadtest-table-hotspots",
+    "file": "site/public/media/pro-capstone-3/track-b-loadtest-table.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for track-b-loadtest-table.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "slot": "wargame-pass-output",
+    "file": "site/public/media/pro-capstone-2/wargame-pass-output.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Roblox Studio dark theme on the course Beacon Yard place built from m17-live-season, Rojo connected. Append the three rows of scripts/lune/wargame-samples/season2.json (season s02, with a quiet beat called launch) to src/shared/data/season.json and confirm lune run scripts/check-data still passes. Replace challenges/work/season_actions.luau with the reference strategy (scripts/lune/wargame-samples/reference.luau), which passes on any seed. Play (server view), Output window docked large. No personal username in the Output beyond the seed line, no local paths.",
+    "frame": "Standard 16:10 crop (1760x1100) of the Output window showing the 'WARGAME season: s02 (3 beats, days 1 to 14)' line, the WARGAME seed line, the TEST PASS lines for ads_judged_on_ltv, cohort_d7_at_baseline, coins_in_bands_day14, coins_in_bands_day21, experiment_call_correct, input_valid, no_early_experiment_call, postmortem_from_log, recovery_plan_valid, sev1_contained and season_passed, TEST SUITE DONE and the PASS CODE line.",
+    "actions": [
+      "Build the place from m17-live-season and connect Rojo",
+      "Append the season2.json sample rows to season.json, copy the reference strategy into challenges/work/season_actions.luau, and let Rojo sync both",
+      "Press Play and run game.ServerScriptService.RunGameTests:Invoke(\"pro-capstone-wargame\", \"pro-capstone-wargame\") in the server command bar",
+      "Clear earlier Output lines first, then capture once the PASS CODE line prints"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "A passing season in Studio: the season it played, your seed, one TEST PASS per check, and the pass code."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the title bar, account menu and any local paths. The seed number is fine to show."
+  }
+]

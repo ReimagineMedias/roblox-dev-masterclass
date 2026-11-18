@@ -1,0 +1,24 @@
+[
+  {
+    "slot": "player-list",
+    "files": [
+      "site/public/media/leaderboards-badges/player-list.webp",
+      "site/public/media/leaderboards-badges/player-list.hotspots.json"
+    ],
+    "kind": "screenshot",
+    "source": "removed v1 frame; recapture needed on a generic course account before re-adding to leaderboards-badges.mdx",
+    "recapture": true,
+    "why": "Old v1 frame exposed a personal Roblox username in the player list and the CPU overlay. Removed from leaderboards-badges.mdx and git until recaptured.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "m11-two-places published private test place on a generic course capture account, CPU overlay off. Play in Idle with the player list open.",
+    "frame": "Studio 2360x1540 with the HUD top-left and the player list top-right.",
+    "actions": [
+      "Play",
+      "Wait in Idle",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "privacy": "Generic course capture account only; no personal username or real account id; CPU overlay off."
+  }
+]

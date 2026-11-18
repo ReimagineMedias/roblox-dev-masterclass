@@ -1,0 +1,105 @@
+[
+  {
+    "slot": "team-create-settings",
+    "file": "site/public/media/team-workflow/team-create-settings.webp",
+    "kind": "screenshot",
+    "source": "Captured for this lesson from the Experience Settings dialog of a Team Create place (Basic Info), cropped to the dialog.",
+    "recapture": false,
+    "why": "Recaptured without the avatar, CPU overlay and code editor that the earlier image showed.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Development copy of the game on a course account, Experience Settings open on Basic Info, CPU overlay off, Rojo panel closed.",
+    "frame": "Experience Settings dialog centred, the Team Create switch (on) and the Enable Drafts Mode switch (off) both fully visible.",
+    "actions": [
+      "File, Experience Settings",
+      "Select Basic Info",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Team Create switch",
+        "label": "Team Create"
+      },
+      {
+        "n": 2,
+        "target": "Enable Drafts Mode switch",
+        "label": "Drafts Mode"
+      }
+    ],
+    "captions": [
+      "Experience Settings in Studio."
+    ],
+    "privacy": "Dialog only; experience name is the course build; no avatar, account name or overlay."
+  },
+  {
+    "slot": "live-collaborators",
+    "file": "site/public/media/team-workflow/live-collaborators.png",
+    "kind": "screenshot",
+    "recapture": false,
+    "status": "requested, not used in the lesson yet",
+    "why": "Would show Team Create in use: two collaborator colours in Explorer and the Live Collaborators window. Needs two course accounts, so it was not captured.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "A development game with Team Create on and two course accounts, each in its own Studio window.",
+    "frame": "Studio window with the Live Collaborators window open and one object selected by the second account, showing its colour dot in Explorer.",
+    "actions": [
+      "Join the session with the second account",
+      "Select Pad1 in the second account",
+      "Open Live Collaborators in the first",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Collaborator icons, top right",
+        "label": "Collaborators"
+      },
+      {
+        "n": 2,
+        "target": "Coloured dot in Explorer",
+        "label": "Selection"
+      }
+    ],
+    "captions": [
+      "Two people in one place."
+    ],
+    "privacy": "Two course accounts only."
+  },
+  {
+    "slot": "package-link",
+    "file": "site/public/media/team-workflow/package-link.png",
+    "kind": "screenshot",
+    "recapture": false,
+    "status": "requested, not used in the lesson yet",
+    "why": "Would show a package copy with its PackageLink and the AutoUpdate property, for the Packages step.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "A model converted to a package in an Asset place, and a second place with a copy.",
+    "frame": "Explorer showing the package with the chain-link icon and PackageLink selected, Properties showing AutoUpdate.",
+    "actions": [
+      "Convert to Package",
+      "Select PackageLink",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Package icon in Explorer",
+        "label": "Package"
+      },
+      {
+        "n": 2,
+        "target": "AutoUpdate property",
+        "label": "AutoUpdate"
+      }
+    ],
+    "captions": [
+      "A package copy and its PackageLink."
+    ],
+    "privacy": "Course account only."
+  }
+]

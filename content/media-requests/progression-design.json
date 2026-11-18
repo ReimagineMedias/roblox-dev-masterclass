@@ -1,0 +1,23 @@
+[
+  {
+    "slot": "progression-tier-track",
+    "file": "site/public/media/progression-design/progression-tier-track.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Beacon Yard at m16-design-pass in Studio Play mode on a generic course account. Progress panel (J) open showing the 2-tier Wrench upgrade track, the 3-tier Drone shield track, and the locked Rebuild the Yard button with its Wrench tier 2 requirement.",
+    "frame": "F16 (1760x1100) viewport-centre crop showing the open progress panel over the golden-hour yard, HUD settled, pointer hidden.",
+    "actions": [
+      "Press Play and earn enough coins for a couple of tiers",
+      "Press J to open the progress panel showing tiered upgrades and the Rebuild the Yard option",
+      "Hide pointer and capture F16 WebP"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Wrench tier 1 and tier 2 upgrade row", "label": "Tiered wrench curve" },
+      { "n": 2, "target": "Next-tier coin cost and stat delta", "label": "Visible time-to-next" },
+      { "n": 3, "target": "Rebuild the Yard prestige button", "label": "Prestige reset gate" }
+    ],
+    "privacy": "Course account only; no personal username, Robux balance, local paths or overlays."
+  }
+]

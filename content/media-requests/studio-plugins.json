@@ -1,0 +1,41 @@
+[
+  {
+    "slot": "tags-attributes",
+    "file": "site/public/media/studio-plugins/tags-attributes.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Roblox Studio on Windows 11, signed in with the course account, CPU overlay off, window 2360x1540, dark theme, default layout. Game repo at m02-the-pad, built place opened in edit mode with Workspace.Yard.CoinPads.Pad1 selected.",
+    "frame": "Properties scrolled to the Tags and Attributes sections.",
+    "actions": [
+      "Press Play",
+      "Toggle to Server",
+      "Select Pad3",
+      "Scroll Properties to the bottom"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the Tags section containing CoinPad",
+        "label": "Tags"
+      },
+      {
+        "n": 2,
+        "target": "the Attributes section with PadIndex 3",
+        "label": "Attributes"
+      }
+    ],
+    "captions": [
+      "Pad3 selected during Play. Tags and Attributes are at the bottom of Properties."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No personal account name, no CPU overlay, no local paths."
+  },
+  {
+    "slot": "tags-attributes-hotspots",
+    "file": "site/public/media/studio-plugins/tags-attributes.hotspots.json",
+    "kind": "hotspots",
+    "recapture": false
+  }
+]

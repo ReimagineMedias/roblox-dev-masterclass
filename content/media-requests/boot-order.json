@@ -1,0 +1,61 @@
+[
+  {
+    "slot": "init-calls.hotspots.json",
+    "kind": "copied-v1",
+    "file": "site/public/media/boot-order/init-calls.hotspots.json",
+    "recapture": true,
+    "reason": "Companion file of a recaptured slot; update with the new capture."
+  },
+  {
+    "slot": "init-calls.png",
+    "kind": "copied-v1",
+    "file": "site/public/media/boot-order/init-calls.png",
+    "recapture": true,
+    "reason": "Copied from the v1 course media. Frames can show a personal account name and a CPU overlay in the Studio title bar, so recapture on the course account."
+  },
+  {
+    "slot": "narration",
+    "kind": "audio",
+    "app": "n/a",
+    "os": "n/a",
+    "setup": "Chatterbox through headless ComfyUI, seed 12026, source is the <Narration> block of content/en/*/boot-order.mdx (about 243 words).",
+    "frame": "n/a",
+    "actions": [
+      "Render the narration script and a matching .vtt"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [],
+    "output": "site/public/media/boot-order/narration.mp3 and narration.vtt",
+    "note": "The v1 narration for this chapter is for an older script and must not be reused."
+  },
+  {
+    "slot": "boot-prints",
+    "file": "site/public/media/boot-order/boot-prints.webp",
+    "kind": "screenshot",
+    "app": "studio",
+    "os": "windows-11",
+    "setup": "Windows 11, Roblox Studio current stable, course account signed in with a neutral display name, course experience open at the tag named in the lesson, Rojo connected, Dark theme, window 1920x1080, no CPU overlay. Tag m06-drone-wrench. Add print(\"boot remotes\") before Remotes.init() and print(\"boot policy\") after PolicyProbe.start(). Press Play, filter Output to Server.",
+    "frame": "Output window and the Server script visible; Studio title bar cropped to the tab row.",
+    "actions": [
+      "Press Play",
+      "Wait for the two lines in Output"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "boot remotes line",
+        "label": "First"
+      },
+      {
+        "n": 2,
+        "target": "boot policy line",
+        "label": "Last"
+      }
+    ],
+    "captions": [
+      "Your two prints bracket the whole start list."
+    ]
+  }
+]

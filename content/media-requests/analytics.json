@@ -1,0 +1,31 @@
+[
+  {
+    "slot": "dashboard",
+    "files": [
+      "site/public/media/analytics/dashboard.mp4",
+      "site/public/media/analytics/dashboard.vtt",
+      "site/public/media/analytics/dashboard.chapters.json",
+      "site/public/media/analytics/dashboard-poster.jpg"
+    ],
+    "kind": "clip",
+    "source": "v1 masterclass/media/analytics/dashboard.*; the poster is a frame at 2 s extracted with ffmpeg",
+    "recapture": true,
+    "why": "v1 browser footage and poster exposed a real personal account name in the Creator Hub sidebar; removed from the lesson until recaptured on a generic course account.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub, Analytics for the private course experience, signed in as a generic course account (no personal username).",
+    "frame": "Browser 1520x784 on Analytics, Engagement, scrolling to Retention and Economy.",
+    "actions": [
+      "Open Analytics",
+      "Scroll Engagement, Retention, Economy"
+    ],
+    "durationSec": 16,
+    "captions": [
+      "Analytics, Engagement for the course experience. No data yet: the experience is private with no visits.",
+      "Further down Engagement: playtime and session cards, all empty.",
+      "Retention: day 1, day 7 and day 30 cards, empty for the same reason.",
+      "Economy: no economy events are logged yet, so Creator Hub offers setup instead of charts."
+    ],
+    "privacy": "Generic course account only; crop out or blur the avatar and account name."
+  }
+]

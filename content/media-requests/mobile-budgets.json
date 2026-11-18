@@ -1,0 +1,65 @@
+{
+  "lesson": "mobile-budgets",
+  "copied": [
+    {
+      "file": "site/public/media/mobile-budgets/dev-console-memory.png",
+      "recapture": true,
+      "note": "Removed from mobile-budgets.mdx and git-rm'd because the v1 capture showed the Developer Console Log tab (with an open Windows system menu and personal username) instead of the Memory tab. Recapture on the generic course account with the Memory tab selected and PlaceMemory expanded, CPU overlay off."
+    },
+    {
+      "file": "site/public/media/mobile-budgets/device-emulator.hotspots.json",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    },
+    {
+      "file": "site/public/media/mobile-budgets/device-emulator.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "phone-performance-stats",
+      "kind": "shot",
+      "app": "phone",
+      "os": "android",
+      "setup": "Low-end Android phone with 3 to 4 GB RAM joined to the private Beacon Yard game, Performance Stats on, a drill running",
+      "frame": "Phone screenshot showing the FPS, memory and ping overlay over the yard",
+      "actions": [
+        "Settings, Performance Stats on",
+        "Start a drill"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "FPS",
+        "Memory",
+        "Ping"
+      ],
+      "captions": [
+        "Readings from the baseline phone."
+      ]
+    },
+    {
+      "slot": "device-simulator-toolbar",
+      "file": "site/public/media/mobile-budgets/device-simulator-toolbar.webp",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "Studio with a local Beacon Yard place (golden-hour Lighting) open and the Device Simulator toolbar showing",
+      "frame": "Device Simulator toolbar with a Mid-range phone chosen",
+      "actions": [
+        "Pick the Phone category",
+        "Choose iPhone 13 from the Mid-range group"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Category buttons",
+        "Device chip",
+        "Rotate"
+      ],
+      "captions": [
+        "Phone presets run from flagship to entry level."
+      ]
+    }
+  ]
+}

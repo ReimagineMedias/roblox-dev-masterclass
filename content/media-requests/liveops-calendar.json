@@ -1,0 +1,29 @@
+[
+  {
+    "slot": "configs-scrap-rush",
+    "file": "site/public/media/liveops-calendar/configs-scrap-rush.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account on the private course copy of Beacon Yard at m17-live-season. Experience Configs has scrap_rush (boolean, true), scrap_rush_multiplier (number, 2), and scrap_rush_window (JSON object with startsAt and endsAt UTC timestamps) staged in a draft ready to publish. Browser zoom 110%, bookmarks bar hidden, extensions hidden, no personal info or Robux balance.",
+    "frame": "Standard 16:10 crop (1760x1100) of Configurations > Configs showing the three Scrap Rush config keys, their types, staged values, and the Publish now / Publish over 15 min controls.",
+    "actions": [
+      "Open Creations and select the course Beacon Yard experience",
+      "Open Configurations, then Configs",
+      "Stage scrap_rush, scrap_rush_multiplier and scrap_rush_window",
+      "Capture the staged changes table and publish controls"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "The scrap_rush boolean key row", "label": "Master switch" },
+      { "n": 2, "target": "The scrap_rush_multiplier number key row", "label": "Clamped multiplier" },
+      { "n": 3, "target": "The staged state badge on the draft changes", "label": "Staged in Studio" },
+      { "n": 4, "target": "The Publish now and Publish over 15 min buttons", "label": "Rollout controls" }
+    ],
+    "captions": [
+      "Staged Scrap Rush Experience Configs on Creator Hub ready to test in Studio before publishing live."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out the account avatar, universe ID in the URL bar, and any Robux balance."
+  }
+]

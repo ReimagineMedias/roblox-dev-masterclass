@@ -1,0 +1,51 @@
+[
+  {
+    "slot": "thumbnail-personalization",
+    "file": "site/public/media/picking-an-idea/thumbnail-personalization.webp",
+    "kind": "screenshot",
+    "type": "F16",
+    "source": "new capture",
+    "recapture": false,
+    "why": "Shows the Creator Hub Home Page thumbnail personalization table (Impressions, Qualified Plays, Average Playtime, Qualified Play Through Rate, Winning Segment) used to validate visual hooks.",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Creator Hub signed in as the generic course account, on a test experience with at least two active Home thumbnails under Configurations > Places > Thumbnails > Home Page tab, showing the Thumbnail Performance table.",
+    "frame": "Standard 16:10 crop (F16, 1760x1100) showing the Home Page tab, the active thumbnails strip, and the Thumbnail Performance table columns. No browser chrome, no Robux balance, no account name or experience id.",
+    "actions": [
+      "Open Creator Hub and select the test experience",
+      "Go to Configurations > Places > Thumbnails > Home Page",
+      "Scroll so the active thumbnails and Thumbnail Performance table fill the frame"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Active thumbnails toggle strip (2-5 active)",
+        "label": "Active thumbnails"
+      },
+      {
+        "n": 2,
+        "target": "Qualified Play Through Rate column",
+        "label": "QPTR column"
+      },
+      {
+        "n": 3,
+        "target": "Average Playtime column",
+        "label": "Average Playtime"
+      }
+    ],
+    "captions": [
+      "Creator Hub Home Page thumbnail personalization table comparing qualified play-through rate and average playtime across active thumbnails."
+    ],
+    "privacy": "Course account only. Crop out account avatar, username, Robux balance and experience id in the URL.",
+    "simulated": true,
+    "captureWhenPublic": "Public Beacon Yard experience receiving organic Home impressions with 2 to 5 active custom 16:9 thumbnails enrolled in Home Page thumbnail personalization long enough to populate Impressions, Qualified Plays, QPTR, Average Playtime and Winning Segment."
+  },
+  {
+    "slot": "thumbnail-personalization-hotspots",
+    "file": "site/public/media/picking-an-idea/thumbnail-personalization.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for thumbnail-personalization.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

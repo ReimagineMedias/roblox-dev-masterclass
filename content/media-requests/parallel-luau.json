@@ -1,0 +1,32 @@
+{
+  "lesson": "parallel-luau",
+  "copied": [
+    {
+      "file": "site/public/media/parallel-luau/microprofiler.png",
+      "recapture": true,
+      "note": "Copied from v1. May show a personal account name and a CPU overlay: recapture on the course account before publishing."
+    }
+  ],
+  "new": [
+    {
+      "slot": "parallel-workers",
+      "kind": "shot",
+      "app": "studio",
+      "os": "windows",
+      "setup": "A scratch place with 8 Actors each casting 200 rays per Heartbeat with ConnectParallel",
+      "frame": "MicroProfiler showing work on several worker threads",
+      "actions": [
+        "Press Play",
+        "Ctrl+F6, Ctrl+P"
+      ],
+      "durationSec": 0,
+      "hotspots": [
+        "Worker thread rows",
+        "Serial phase"
+      ],
+      "captions": [
+        "Parallel work shows up on extra threads."
+      ]
+    }
+  ]
+}

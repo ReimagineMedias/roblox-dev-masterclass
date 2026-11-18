@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "edit-chrome",
+    "file": "site/public/media/studio-tour/edit-chrome.png",
+    "kind": "screenshot",
+    "source": "v1 masterclass/media/studio-tour/edit-chrome.png",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  },
+  {
+    "slot": "find-then-play",
+    "file": "site/public/media/studio-tour/find-then-play-poster.jpg",
+    "kind": "poster",
+    "source": "v1 masterclass/media/studio-tour/find-then-play-poster.jpg",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  },
+  {
+    "slot": "find-then-play",
+    "file": "site/public/media/studio-tour/find-then-play.mp4",
+    "kind": "clip",
+    "source": "v1 masterclass/media/studio-tour/find-then-play.mp4",
+    "recapture": true,
+    "why": "v1 frame from the old repo's Studio session; it can show a personal account name, the private experience name or ids, and Studio's CPU overlay. Hotspot text was kept, so recheck it against the new frame."
+  }
+]

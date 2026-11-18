@@ -1,0 +1,25 @@
+[
+  {
+    "slot": "loader-boot-log",
+    "file": "site/public/media/architecture-at-scale/loader-boot-log.webp",
+    "kind": "screenshot",
+    "why": "Pending capture: the Output after the loader boots a Solo yard server, one line per service in dependency order. Use m15-scale (src/server/Loader.luau).",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "type": "Output (F16, anchor bottom)",
+    "setup": "Beacon Yard at tag m15-scale opened in Studio (dark theme, reset layout) from the privately published course copy on the generic course account. Solo role (PLACE_ID and YARD_PLACE_ID left at 0). Output docked at the bottom, cleared, filter box set to Loader.",
+    "frame": "F16, 1760x1100, anchor bottom: the Output pane only, at most 12 lines, from the first Loader line to 'Loader: Solo booted'. No title bar, no file paths, no account name.",
+    "actions": [
+      "Clear the Output and type Loader in its filter box",
+      "Press Play (F5) and wait until the character spawns holding the wrench",
+      "Stop the scroll so the first Loader line and the final Solo booted line are both visible",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [],
+    "captions": [
+      "The loader's boot log: one line per service, in dependency order, with timings."
+    ],
+    "privacy": "Course account only; no personal username, experience id, local path or notification visible."
+  }
+]

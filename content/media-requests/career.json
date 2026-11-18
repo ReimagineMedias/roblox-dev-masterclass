@@ -1,0 +1,28 @@
+[
+  {
+    "slot": "yard-loop",
+    "file": "site/public/media/career/yard-loop.mp4",
+    "also": [
+      "site/public/media/career/yard-loop.vtt",
+      "site/public/media/career/yard-loop.chapters.json",
+      "site/public/media/career/yard-loop-poster.jpg"
+    ],
+    "kind": "clip",
+    "source": "v1 masterclass/media/capstone/yard-loop.* (already in site/public/media/career/)",
+    "recapture": true,
+    "why": "v1 footage from the old repo's Studio session. It can show a personal account name in the player list and Studio's CPU overlay. It is also shared with the capstone lessons, so one recapture serves all three.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at m06-drone-wrench, published course place, course account, CPU overlay off, TestRoundSeconds 14 and TestCooldownSeconds 2 set on Workspace for a short round.",
+    "frame": "Viewport only, 1920x1080, HUD visible, player list closed.",
+    "actions": ["Play", "Walk over a coin pad", "Hold E at the beacon to start the drill", "Watch the drone chase", "Swing the wrench (F) until the drone is down"],
+    "durationSec": 40,
+    "captions": [
+      "A coin pad pays 5. That grant stays on the server.",
+      "The beacon starts the drill.",
+      "The drone moves on the server Heartbeat.",
+      "The wrench asks the server to swing."
+    ],
+    "privacy": "Course account only; no personal account name; CPU overlay off."
+  }
+]

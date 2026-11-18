@@ -1,0 +1,44 @@
+[
+  {
+    "slot": "active-round",
+    "file": "site/public/media/game-design/active-round.webp",
+    "kind": "screenshot",
+    "recapture": false,
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Beacon Yard at m14-ship (or m06-drone-wrench), Play mode on the course account, CPU overlay off, drill active with HUD showing phase Active and countdown timer, player holding the wrench near a coin pad while the drone closes in.",
+    "frame": "Studio Play viewport 1920x1080 showing the HUD at top left (Coins, Active, timer), the player holding the wrench near a lit coin pad, the beacon in midground, and the drone approaching.",
+    "actions": [
+      "Press Play",
+      "Press E at the beacon to start the drill",
+      "Equip the wrench and move near a pad with a coin as the drone approaches",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "HUD countdown timer", "label": "Round timer" },
+      { "n": 2, "target": "HUD Coins counter", "label": "Coin counter" },
+      { "n": 3, "target": "Coin on a pad", "label": "Pad with coin" },
+      { "n": 4, "target": "Approaching drone", "label": "Drone" },
+      { "n": 5, "target": "Lit beacon at the centre", "label": "Beacon" }
+    ],
+    "captions": [
+      "An active round of Beacon Yard: HUD timer, coins, a coin pad, the drone and the beacon."
+    ],
+    "privacy": "Course account only; no personal username or avatar thumbnail; CPU overlay off."
+  },
+  {
+    "slot": "active-round-hotspots",
+    "file": "site/public/media/game-design/active-round.hotspots.json",
+    "kind": "hotspots",
+    "for": "active-round",
+    "note": "JSON array of { x, y, w, h, label, body } pins matching the captured active-round.png image.",
+    "pins": [
+      { "label": "Round timer", "body": "40-second active drill followed by an 8-second cooldown." },
+      { "label": "Coin counter", "body": "Tracks pickups (5 coins each) and survival bonuses (10 coins)." },
+      { "label": "Pad with coin", "body": "Six pads sit on a 22-stud ring around the beacon." },
+      { "label": "Drone", "body": "100 health; takes 3 wrench hits (34 damage each) to down." },
+      { "label": "Beacon", "body": "Pressing E starts the round; idle until a player interacts." }
+    ]
+  }
+]

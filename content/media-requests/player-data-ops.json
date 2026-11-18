@@ -1,0 +1,39 @@
+[
+  {
+    "slot": "profile-versions",
+    "file": "site/public/media/player-data-ops/profile-versions.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account (no personal username, no avatar). The private course copy of Beacon Yard at m14-ship is published with API access on, and the course test account has played it twice in two different UTC hours so its profile has at least two versions. Browser zoom 100%, no extensions visible, bookmarks bar hidden, notifications off.",
+    "frame": "A focused crop, 16:10 at 1760x1100, of Configurations, Data stores manager: the BeaconYard_v2 data store selected, the key list filtered to the test account's Player_ key, the key's value showing the ProfileStore envelope (Data with coins, speedOwned, legacyImported, onboardingStep, recentPurchaseIds, and MetaData), and the version history with two versions selected for Compare versions. No browser chrome, no account menu.",
+    "actions": [
+      "Open Creations and select the course experience",
+      "Open Configurations, then Data stores manager",
+      "Select BeaconYard_v2 and filter keys with the prefix for the global scope and Player_",
+      "Select the test account's key, then select an older version in its history"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Data stores manager under Configurations in the left navigation", "label": "Data stores manager" },
+      { "n": 2, "target": "the BeaconYard_v2 row in the data store list", "label": "The profile store" },
+      { "n": 3, "target": "the Data object inside the selected key's value", "label": "Beacon Yard's fields" },
+      { "n": 4, "target": "the MetaData object inside the selected key's value", "label": "ProfileStore's bookkeeping" },
+      { "n": 5, "target": "the version history list and the Compare versions button", "label": "Versions and Compare" }
+    ],
+    "captions": [
+      "One profile entry, its ProfileStore envelope and its versions."
+    ],
+    "recapture": false,
+    "privacy": "Course account and the course test account only. Cover the test account's user id inside the key name and the universe id in the URL with a 100% opaque fill, and crop out the account name and avatar.",
+    "simulated": true,
+    "captureWhenPublic": "Published Beacon Yard test experience with API access on where the course test account has played in at least two distinct UTC hours so BeaconYard_v2 holds a Player_<UserId> ProfileStore entry with two selectable versions for Compare versions."
+  },
+  {
+    "slot": "profile-versions-hotspots",
+    "file": "site/public/media/player-data-ops/profile-versions.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for profile-versions.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

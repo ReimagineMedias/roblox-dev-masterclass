@@ -1,0 +1,116 @@
+[
+  {
+    "slot": "connect-and-play",
+    "file": "site/public/media/setup-3/connect-and-play.mp4",
+    "kind": "clip",
+    "app": "Windows Terminal, then Roblox Studio",
+    "os": "windows-11",
+    "setup": "Windows 11. Two apps shown one after the other, never tiled, on a solid dark backdrop (1760x1100 recording rectangle at the Studio client origin, so no title bar). Windows Terminal (dark theme, prompt 'beacon> ', tabs build and edit) in a drive alias folder named beacon-yard (a C: worktree of the m14-ship tag behind a temporary B: alias). wally install was run once before, so it finishes in seconds. Studio has only Explorer and the Rojo widget, both docked on the right (the Rojo dock is wide enough that Settings and localhost never slice); Studio's client area is taller than the frame so the status bar and its MCP badge fall below it. Course account only.",
+    "frame": "1760x1100 F16 recording, 60 fps master, 30 fps delivery. Terminal window or Studio client area only; the Studio file tab shows beacon-yard.rbxlx and the title bar is out of frame.",
+    "actions": [
+      "0s: terminal open on a clean 'beacon> ' prompt in the beacon-yard folder",
+      "0.9s: wally install",
+      "4.7s: rojo build -o beacon-yard.rbxlx",
+      "8.5s: start beacon-yard.rbxlx opens the place in Studio (the load is cut)",
+      "11.7s: rojo serve",
+      "15.5s: Studio: press Connect in the docked Rojo widget, then Accept on the first sync (Connected)",
+      "26.8s: double-click ReplicatedStorage.Shared.Config in the docked Explorer, Ctrl+End",
+      "30s: second terminal tab: echo '-- Synced by Rojo' >> src/shared/Config.luau (the comment shows in the Studio editor)",
+      "39s: press Play (HUD and sunset sky show, the avatar stands on the spawn pad)"
+    ],
+    "durationSec": 43.0,
+    "hotspots": [],
+    "captions": [
+      "0.9-4.5s: wally install fetches the packages.",
+      "4.7-8.2s: rojo build writes beacon-yard.rbxlx.",
+      "8.5-11.6s: Open that file in Studio.",
+      "11.9-15.2s: rojo serve starts the sync server.",
+      "15.5-19.4s: Press Connect in the Rojo panel.",
+      "19.6-25.5s: Accept the sync: Studio says Connected.",
+      "26.0-29.3s: Open Config in Explorer, go to the end.",
+      "29.95-35.3s: Append a comment to Config.luau.",
+      "35.6-38.9s: The comment appears in Studio at once.",
+      "39.2-43.0s: Press Play: the game runs."
+    ],
+    "poster": "connect-and-play-poster.jpg: frame at 24.5 s (Rojo widget Connected, Explorer at Shared, no cursor)",
+    "transcript": "WebVTT with one cue per action",
+    "recapture": false,
+    "also": [
+      "site/public/media/setup-3/connect-and-play.vtt",
+      "site/public/media/setup-3/connect-and-play.chapters.json",
+      "site/public/media/setup-3/connect-and-play-poster.jpg"
+    ],
+    "privacy": "Neutral B: alias and folder name beacon-yard; no user name or local path in frame; Studio title bar and status bar out of frame; course account avatar only."
+  },
+  {
+    "slot": "connect-and-play-poster",
+    "file": "site/public/media/setup-3/connect-and-play-poster.jpg",
+    "kind": "poster",
+    "for": "connect-and-play",
+    "frame": "Frame at 24.5 s of connect-and-play.mp4, 1760x1100, no cursor."
+  },
+  {
+    "slot": "connect-and-play-transcript",
+    "file": "site/public/media/setup-3/connect-and-play.vtt",
+    "kind": "transcript",
+    "for": "connect-and-play",
+    "note": "WebVTT transcript with one cue per action."
+  },
+  {
+    "slot": "rojo-connected",
+    "file": "site/public/media/setup-3/rojo-connected.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Roblox Studio on Windows 11, signed in with the course account, CPU overlay off, window 2360x1540, dark theme, default layout. Game repo at main, packages installed with wally install, built place opened with rojo build. Rojo widget open and Connected on port 34872.",
+    "frame": "The Studio window with the Rojo widget and Explorer expanded to ReplicatedStorage, Shared, Config.",
+    "actions": [
+      "rojo serve",
+      "Plugins, Rojo, Connect",
+      "Expand Explorer to Config"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "the Rojo widget showing Connected",
+        "label": "Connected"
+      },
+      {
+        "n": 2,
+        "target": "localhost and the port number 34872",
+        "label": "Port 34872"
+      },
+      {
+        "n": 3,
+        "target": "Explorer at ReplicatedStorage.Shared.Config",
+        "label": "The synced module"
+      }
+    ],
+    "captions": [
+      "Connected. From here on, saving in VS Code updates Studio."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. No personal account name, no CPU overlay, no local paths."
+  },
+  {
+    "slot": "rojo-connected-hotspots",
+    "file": "site/public/media/setup-3/rojo-connected.hotspots.json",
+    "kind": "hotspots",
+    "for": "rojo-connected",
+    "pins": [
+      {
+        "label": "Connected",
+        "body": "The Rojo widget showing Connected."
+      },
+      {
+        "label": "Port 34872",
+        "body": "localhost and the port number 34872."
+      },
+      {
+        "label": "The synced module",
+        "body": "Explorer at ReplicatedStorage.Shared.Config."
+      }
+    ]
+  }
+]

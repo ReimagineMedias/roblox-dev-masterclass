@@ -1,0 +1,67 @@
+[
+  {
+    "slot": "rojo-connected",
+    "file": "site/public/media/rojo-and-git/rojo-connected.webp",
+    "kind": "screenshot",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. rojo serve running from the repo (project name beacon-yard), plugin Connected on port 34872.",
+    "frame": "Studio window with the Rojo widget showing beacon-yard and localhost:34872 Connected, and Explorer expanded to ReplicatedStorage.Shared.Config.",
+    "actions": [
+      "Run rojo serve",
+      "Open the Rojo plugin",
+      "Connect",
+      "Select Config in Explorer",
+      "Capture"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "Rojo widget Connected",
+        "label": "Connected"
+      },
+      {
+        "n": 2,
+        "target": "Project name beacon-yard",
+        "label": "Project"
+      },
+      {
+        "n": 3,
+        "target": "Config in Explorer",
+        "label": "Synced from src/shared"
+      }
+    ],
+    "captions": [
+      "Saves under src/ flow into this place."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name)."
+  },
+  {
+    "slot": "rojo-save-sync",
+    "file": "site/public/media/rojo-and-git/rojo-save-sync.mp4",
+    "kind": "clip",
+    "app": "Terminal and Studio",
+    "os": "windows-11",
+    "setup": "Game repo at the tag named below, the published course place opened from Creator Hub, signed in with the course account, Studio CPU overlay off, no account name visible. rojo serve running, plugin connected, editor and Studio side by side.",
+    "frame": "Editor on the left showing Config.luau, Studio on the right with Config selected in Explorer and its source open.",
+    "actions": [
+      "Add a comment line to Config.luau",
+      "Save",
+      "Watch the Studio script update",
+      "git diff",
+      "git checkout the file"
+    ],
+    "durationSec": 40,
+    "captions": [
+      "A save in src/ appears in Studio without rebuilding.",
+      "git diff shows exactly one line."
+    ],
+    "privacy": "Course account only; no personal account name or avatar; CPU and GPU overlays off; no local file paths in any window title or terminal prompt (use a short neutral folder name).",
+    "also": [
+      "site/public/media/rojo-and-git/rojo-save-sync.vtt",
+      "site/public/media/rojo-and-git/rojo-save-sync.chapters.json",
+      "site/public/media/rojo-and-git/rojo-save-sync-poster.jpg"
+    ]
+  }
+]

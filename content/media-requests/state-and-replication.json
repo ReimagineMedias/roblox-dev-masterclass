@@ -1,0 +1,28 @@
+[
+  {
+    "slot": "late-join-hud",
+    "file": "site/public/media/state-and-replication/late-join-hud.webp",
+    "kind": "screenshot",
+    "why": "Pending capture: two clients in a Server & Clients test, one added mid-drill, both showing the same Active countdown. Use m15-scale with PlayerState and the client Store.",
+    "app": "Roblox Studio",
+    "os": "windows-11",
+    "type": "Standard (F16)",
+    "setup": "Beacon Yard at tag m15-scale opened in Studio (dark theme, reset layout) from the privately published course copy on the generic course account. Server & Clients test mode with 1 client. Start a drill in that client, then raise the client count to 2 while the drill is Active. Arrange the two client windows side by side.",
+    "frame": "F16, 1760x1100: the two client windows side by side, each cropped to its game view with the HUD visible. Both HUD phase labels read Active with countdowns within a second of each other. No server window, no title bars, no account names.",
+    "actions": [
+      "Start the Server & Clients test with 1 client",
+      "In the client, hold E at the beacon to start a drill",
+      "Raise the client count to 2 while the drill is Active",
+      "When the second client's HUD appears, capture both windows within one second"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      { "n": 1, "target": "Left client's phase label", "label": "Here from the start" },
+      { "n": 2, "target": "Right client's phase label", "label": "Joined mid-drill" }
+    ],
+    "captions": [
+      "A client that joined mid-drill (right) shows the same Active countdown as one that was there from the start (left)."
+    ],
+    "privacy": "Course account only; test players show as Player1 and Player2; no personal username, experience id, local path or notification visible."
+  }
+]

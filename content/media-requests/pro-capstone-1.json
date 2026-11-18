@@ -1,0 +1,47 @@
+[
+  {
+    "slot": "season2-experiment-setup",
+    "file": "site/public/media/pro-capstone-1/season2-experiment-setup.webp",
+    "kind": "screenshot",
+    "app": "Creator Hub (browser)",
+    "os": "windows-11",
+    "setup": "Chrome signed in to Creator Hub with the generic course account on the private staging copy of Beacon Yard at m17-live-season, with the ftue_beam_hint config already published (string, default pad_then_beacon). Configurations > Experiments > Create experiment, in-game experiment. Fill in: name 'Season 2 beam hint', goal metric D1 retention or the closest FTUE metric offered, planned duration 14 days, rollout 100%, two variants on ftue_beam_hint: control pad_then_beacon and variant beacon_only, split 50/50. Stop before scheduling. Browser zoom 110%, bookmarks bar hidden, no personal info or Robux balance.",
+    "frame": "Standard 16:10 crop (1760x1100) of the experiment form showing the duration field, the two variants with their ftue_beam_hint values and the minimum detectable effect note under the goal metric.",
+    "actions": [
+      "Open Creations and select the staging Beacon Yard experience",
+      "Open Configurations, then Experiments, then Create experiment (in-game)",
+      "Set the name, goal metric, 14-day duration, 100% rollout and the two ftue_beam_hint variants (pad_then_beacon and beacon_only)",
+      "Wait for the minimum detectable effect to appear, then capture without browser chrome and without scheduling"
+    ],
+    "durationSec": 0,
+    "hotspots": [
+      {
+        "n": 1,
+        "target": "The planned duration field set to 14 days",
+        "label": "14 to 60 days"
+      },
+      {
+        "n": 2,
+        "target": "The two variant rows with ftue_beam_hint values pad_then_beacon and beacon_only",
+        "label": "One key, two arms"
+      },
+      {
+        "n": 3,
+        "target": "The minimum detectable effect text under the goal metric",
+        "label": "Read the MDE first"
+      }
+    ],
+    "captions": [
+      "Set the duration, the variants and the goal metric, then read the minimum detectable effect before you schedule anything."
+    ],
+    "recapture": false,
+    "privacy": "Course account only. Crop out account name, avatar and universe ID. Do not schedule or start the experiment."
+  },
+  {
+    "slot": "season2-experiment-setup-hotspots",
+    "file": "site/public/media/pro-capstone-1/season2-experiment-setup.hotspots.json",
+    "kind": "hotspots",
+    "why": "Pins for season2-experiment-setup.webp measured on the final crop per CAPTURE_STYLE section 6.",
+    "recapture": false
+  }
+]

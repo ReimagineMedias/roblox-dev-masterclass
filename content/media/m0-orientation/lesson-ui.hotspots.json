@@ -1,0 +1,42 @@
+[
+  {
+    "x": 0,
+    "y": 0.0711,
+    "w": 1,
+    "h": 0.0033,
+    "label": "Progress bar",
+    "body": "Fills in gold as you move through the steps. Gold is the colour of saved progress everywhere in the course."
+  },
+  {
+    "x": 0.04,
+    "y": 0.0727,
+    "w": 0.5111,
+    "h": 0.0667,
+    "label": "The current step",
+    "body": "Only this step is on screen. Its number and the total sit above the title."
+  },
+  {
+    "x": 0.04,
+    "y": 0.5186,
+    "w": 0.5111,
+    "h": 0.4345,
+    "label": "A question",
+    "body": "Pick an answer, then Check. A miss shows a hint; a second miss shows the explanation."
+  },
+  {
+    "x": 0.7933,
+    "y": 0.1067,
+    "w": 0.1667,
+    "h": 0.4674,
+    "label": "Outline",
+    "body": "Every step in the lesson. The current one is filled; select any step to jump to it."
+  },
+  {
+    "x": 0.04,
+    "y": 0.9476,
+    "w": 0.5111,
+    "h": 0.04,
+    "label": "Step bar",
+    "body": "Back, your position, Skip and the main button. The main button reads Check while a question is open and Continue after."
+  }
+]

@@ -1,0 +1,46 @@
+Beacon Yard Economy Model Template (m16-design-pass data),,,,,,,,
+"Open in Google Sheets, Excel or LibreOffice Calc. Edit only the numbers in column B of Section 1 and columns B to G of Section 2. Every other cell is a formula.",,,,,,,,
+,,,,,,,,
+SECTION 1: LEVERS (from src/shared/data and Config.luau),Value,Unit,Source,Notes,,,,
+COIN_VALUE,5,coins/pad,rewards.json CoinPickup,Base pickup value,,,,
+SURVIVAL_BONUS,10,coins/drill,rewards.json SurvivalBonus,Paid when alive at the end of a 40 s drill,,,,
+CRAWLER_BOUNTY,8,coins/kill,enemies.json Crawler,Paid when a crawler goes down,,,,
+ROUND_CYCLE_SECONDS,48,seconds,Config.luau,40 s drill + 8 s cooldown,,,,
+EVENT_MULTIPLIER,1,multiplier,FlagService,1 normal; 2 during Scrap Rush. Multiplies pad pickups only,,,,
+EVENT_DAYS,3,days,Live ops plan,Days of the 30 that run at EVENT_MULTIPLIER,,,,
+SPEED_PRICE,25,coins,items.json Speed,Bought once,,,,
+SHIELD_PRICE,40,coins,items.json Shield,"Consumable, one hit",,,,
+WRENCH_REPAIR_PER_DRILL,4,coins/drill,items.json Repair,20 coins every 5 drills (Config.WRENCH_REPAIR_EVERY),,,,
+UPGRADE_PASS,962,coins,upgrades.json,"One pass of both tracks: Wrench 200+400, Drone shield 60+108+194",,,,
+REBUILDS_PER_30_DAYS,0,rebuilds,EconomyModel.REBUILDS,Times a player resets the tracks and buys them again. The shipped model allows 80,,,,
+EVENT_SHOP_PER_EVENT_DAY,0,coins/day,Proposed,Coins a player spends in an event shop on each event day,,,,
+MAX_UPKEEP_SHARE,0.5,share,Course rule,Starved when forced upkeep (repair + shields) takes more than this share of income (economy.json maxUpkeepShare),,,,
+,,,,,,,,
+SECTION 2: PLAYER TYPES (economy.json),Drills/Day,Pads/Drill,Crawlers/Drill,Shields/Day,Max Balance,Min Sink Ratio,Daily Source (normal day),Daily Source (event day)
+Casual,3,4,0.5,0,800,0.4,=B20*(C20*$B$5+$B$6+D20*$B$7),=B20*(C20*$B$5*$B$9+$B$6+D20*$B$7)
+Regular,8,6,1,1,1500,0.4,=B21*(C21*$B$5+$B$6+D21*$B$7),=B21*(C21*$B$5*$B$9+$B$6+D21*$B$7)
+Grinder,20,8,2,2,4000,0.3,=B22*(C22*$B$5+$B$6+D22*$B$7),=B22*(C22*$B$5*$B$9+$B$6+D22*$B$7)
+Payer (Regular + 1 Coin Pack a week),8,6,1,1,1500,0.4,=B23*(C23*$B$5+$B$6+D23*$B$7)+50/7,=B23*(C23*$B$5*$B$9+$B$6+D23*$B$7)+50/7
+,,,,,,,,
+SECTION 3: DAILY UPKEEP (forced sinks),Daily Repair,Daily Shields,Total Daily Upkeep,,,,,
+Casual,=B20*$B$13,=E20*$B$12,=B26+C26,,,,,
+Regular,=B21*$B$13,=E21*$B$12,=B27+C27,,,,,
+Grinder,=B22*$B$13,=E22*$B$12,=B28+C28,,,,,
+Payer (Regular + 1 Coin Pack a week),=B23*$B$13,=E23*$B$12,=B29+C29,,,,,
+,,,,,,,,
+SECTION 4: 30-DAY PROJECTION (sources minus sinks should be close to zero),Earned,Upkeep Paid,Event Shop Spent,Upgrades and Rebuilds Spent,Ending Balance,Sink Ratio,Upkeep Share,Verdict
+Casual,=H20*(30-$B$10)+I20*$B$10,"=MIN(B32,D26*30)","=MIN(B32-C32,$B$16*$B$10)","=MIN($B$11+$B$14*(1+$B$15),B32-C32-D32)",=B32-C32-D32-E32,"=(C32+D32+E32)/MAX(1,B32)","=C32/MAX(1,B32)","=IF(OR(G32<G20,F32>F20),""INFLATION"",IF(H32>$B$17,""STARVED"",""HEALTHY""))"
+Regular,=H21*(30-$B$10)+I21*$B$10,"=MIN(B33,D27*30)","=MIN(B33-C33,$B$16*$B$10)","=MIN($B$11+$B$14*(1+$B$15),B33-C33-D33)",=B33-C33-D33-E33,"=(C33+D33+E33)/MAX(1,B33)","=C33/MAX(1,B33)","=IF(OR(G33<G21,F33>F21),""INFLATION"",IF(H33>$B$17,""STARVED"",""HEALTHY""))"
+Grinder,=H22*(30-$B$10)+I22*$B$10,"=MIN(B34,D28*30)","=MIN(B34-C34,$B$16*$B$10)","=MIN($B$11+$B$14*(1+$B$15),B34-C34-D34)",=B34-C34-D34-E34,"=(C34+D34+E34)/MAX(1,B34)","=C34/MAX(1,B34)","=IF(OR(G34<G22,F34>F22),""INFLATION"",IF(H34>$B$17,""STARVED"",""HEALTHY""))"
+Payer (Regular + 1 Coin Pack a week),=H23*(30-$B$10)+I23*$B$10,"=MIN(B35,D29*30)","=MIN(B35-C35,$B$16*$B$10)","=MIN($B$11+$B$14*(1+$B$15),B35-C35-D35)",=B35-C35-D35-E35,"=(C35+D35+E35)/MAX(1,B35)","=C35/MAX(1,B35)","=IF(OR(G35<G23,F35>F23),""INFLATION"",IF(H35>$B$17,""STARVED"",""HEALTHY""))"
+,,,,,,,,
+SECTION 5: EXPECTED VALUE (EV) OF A DRILL BONUS ROLL,Outcome,Drop Chance,Coin Value,EV Contribution,Notes,,,
+Base table,Scrap Bolt,0.7,5,=C38*D38,Common,,,
+Base table,Copper Coil,0.2,15,=C39*D39,Uncommon,,,
+Base table,Beacon Core,0.1,30,=C40*D40,Rare,,,
+Base total,,=SUM(C38:C40),,=SUM(E38:E40),Chances must sum to 1.00,,,
+Event table,Scrap Bolt,0.68,5,=C42*D42,Gives 0.02 to the Golden Rotor,,,
+Event table,Copper Coil,0.2,15,=C43*D43,,,,
+Event table,Beacon Core,0.1,30,=C44*D44,,,,
+Event table,Golden Rotor,0.02,500,=C45*D45,Test before enabling the event,,,
+Event total,,=SUM(C42:C45),,=SUM(E42:E45),Chances must sum to 1.00,,,

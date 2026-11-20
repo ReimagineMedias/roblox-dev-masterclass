@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 150" role="img" aria-labelledby="err-anat-t err-anat-d">
+<title id="err-anat-t">Anatomy of an error line</title>
+<desc id="err-anat-d">The line ServerScriptService.ErrorDemo:2: attempt to perform arithmetic (mul) on nil and number, split into the script path, the line number and the message.</desc>
+<style>.dg-c{fill:var(--panel);stroke:var(--copper);stroke-width:1.5}.dg-n{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.dg-l{fill:none;stroke:var(--ink);stroke-width:1.5}.dg-t{fill:var(--ink);font:13px "IBM Plex Mono",monospace}.dg-m{fill:var(--muted);font:12px "IBM Plex Mono",monospace}</style>
+<rect class="dg-c" x="10" y="20" width="250" height="36" rx="8"/><text class="dg-t" x="20" y="43">ServerScriptService.ErrorDemo</text>
+<rect class="dg-n" x="266" y="20" width="40" height="36" rx="8"/><text class="dg-t" x="276" y="43">:2:</text>
+<rect class="dg-n" x="312" y="20" width="358" height="36" rx="8"/><text class="dg-t" x="322" y="43">attempt to perform arithmetic (mul) on nil...</text>
+<path class="dg-l" d="M135 56 V84 L143 92 H150"/><text class="dg-m" x="154" y="96">WHO: the script, by its full path</text>
+<path class="dg-l" d="M286 56 V110 L294 118 H300"/><text class="dg-m" x="304" y="122">WHERE: line 2</text>
+<path class="dg-l" d="M490 56 V84 L498 92 H504"/><text class="dg-m" x="508" y="96">WHAT: the rule broken</text>
+</svg>

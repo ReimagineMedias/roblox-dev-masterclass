@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0,
+    "y": 0,
+    "w": 0.4374,
+    "h": 0.044,
+    "label": "Shell toggle",
+    "body": "Switch between PowerShell (Windows) and zsh (macOS). The folders stay the same; the commands and messages follow the shell."
+  },
+  {
+    "x": 0,
+    "y": 0.0572,
+    "w": 1,
+    "h": 0.3517,
+    "label": "The pretend terminal",
+    "body": "Type a command and press Enter. Tab completes names, the Up arrow brings back earlier commands, and errors read like the real shell."
+  },
+  {
+    "x": 0,
+    "y": 0.5188,
+    "w": 1,
+    "h": 0.4812,
+    "label": "Where you are",
+    "body": "The current folder and the whole practice tree, with a marker on the folder you stand in, plus the goal checklist."
+  }
+]

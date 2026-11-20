@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.409,
+    "y": 0.124,
+    "w": 0.182,
+    "h": 0.055,
+    "label": "Title bar",
+    "body": "Shows your folder name (you), the active shell (zsh) and the window grid (80x24)."
+  },
+  {
+    "x": 0.118,
+    "y": 0.224,
+    "w": 0.16,
+    "h": 0.066,
+    "label": "The prompt",
+    "body": "User name (you), host (mac), current folder (~ is home), and % ready for a command."
+  }
+]

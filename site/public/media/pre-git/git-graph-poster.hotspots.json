@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0,
+    "y": 0.0513,
+    "w": 0.3795,
+    "h": 0.4716,
+    "label": "The editor",
+    "body": "Edit Config.luau by typing, or with the + and - buttons. Your edits live in the working folder until you stage and commit them."
+  },
+  {
+    "x": 0.3928,
+    "y": 0.0513,
+    "w": 0.6072,
+    "h": 0.3963,
+    "label": "Three places",
+    "body": "The same file in the working folder, the staging area and the last commit. Lines that differ from the next place are marked in gold."
+  },
+  {
+    "x": 0,
+    "y": 0.5407,
+    "w": 0.3795,
+    "h": 0.3367,
+    "label": "The terminal",
+    "body": "Type git commands here. The output follows real Git."
+  },
+  {
+    "x": 0.3928,
+    "y": 0.5702,
+    "w": 0.6072,
+    "h": 0.2377,
+    "label": "The commit graph",
+    "body": "One node per commit, branch names as tags, and HEAD marking where you stand. It redraws after every command."
+  }
+]

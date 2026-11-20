@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 170" role="img" aria-labelledby="git-areas-t git-areas-d">
+<title id="git-areas-t">Git's three places</title>
+<desc id="git-areas-d">Files move from the working folder to the staging area with git add, and from the staging area into a commit in the repository with git commit.</desc>
+<style>.dg-n{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.dg-p{fill:var(--panel);stroke:var(--pad);stroke-width:1.5}.dg-l{fill:none;stroke:var(--ink);stroke-width:1.5}.dg-t{fill:var(--ink);font:15px "IBM Plex Mono",monospace}.dg-m{fill:var(--muted);font:12px "IBM Plex Mono",monospace}</style>
+<rect class="dg-n" x="16" y="40" width="170" height="70" rx="10"/><text class="dg-t" x="30" y="70">working folder</text><text class="dg-m" x="30" y="94">what you edit</text>
+<rect class="dg-n" x="236" y="40" width="170" height="70" rx="10"/><text class="dg-t" x="250" y="70">staging area</text><text class="dg-m" x="250" y="94">the next save</text>
+<rect class="dg-p" x="456" y="40" width="170" height="70" rx="10"/><text class="dg-t" x="470" y="70">commits</text><text class="dg-m" x="470" y="94">saved history</text>
+<path class="dg-l" d="M186 75 H236"/><text class="dg-m" x="190" y="134">git add</text>
+<path class="dg-l" d="M406 75 H456"/><text class="dg-m" x="404" y="134">git commit</text>
+<path class="dg-l" d="M541 110 V140 L533 148 H109 L101 140 V110"/><text class="dg-m" x="250" y="164">git restore brings a saved version back</text>
+</svg>

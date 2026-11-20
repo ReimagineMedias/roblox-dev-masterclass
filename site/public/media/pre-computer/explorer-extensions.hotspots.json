@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.453,
+    "y": 0.163,
+    "w": 0.08,
+    "h": 0.044,
+    "label": "View",
+    "body": "The View button in the command bar opens the menu that holds the display options."
+  },
+  {
+    "x": 0.414,
+    "y": 0.709,
+    "w": 0.165,
+    "h": 0.045,
+    "label": "Show",
+    "body": "Show opens a submenu of things the window can display."
+  },
+  {
+    "x": 0.8,
+    "y": 0.882,
+    "w": 0,
+    "h": 0,
+    "label": "File name extensions",
+    "body": "Tick File name extensions so the ending, like .luau, shows after each name."
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.045,
+    "y": 0.068,
+    "w": 0.25,
+    "h": 0.062,
+    "label": "Shell tab",
+    "body": "The tab title names the shell, here PowerShell."
+  },
+  {
+    "x": 0.335,
+    "y": 0.175,
+    "w": 0,
+    "h": 0,
+    "label": "The prompt",
+    "body": "The prompt shows the folder you are in; the cursor waits after it for a command."
+  },
+  {
+    "x": 0.41,
+    "y": 0.107,
+    "w": 0,
+    "h": 0,
+    "label": "New tab menu",
+    "body": "The down arrow next to the plus lists the other shells you can open in a new tab."
+  }
+]

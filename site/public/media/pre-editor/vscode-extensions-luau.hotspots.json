@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.031,
+    "y": 0.415,
+    "w": 0,
+    "h": 0,
+    "label": "Extensions view",
+    "body": "The Extensions icon opens the marketplace list; Ctrl+Shift+X does the same."
+  },
+  {
+    "x": 0.597,
+    "y": 0.212,
+    "w": 0.143,
+    "h": 0.045,
+    "label": "Publisher name",
+    "body": "Check who published an extension before you install it; this one is by JohnnyMorganz."
+  },
+  {
+    "x": 0.597,
+    "y": 0.352,
+    "w": 0.07,
+    "h": 0.055,
+    "label": "Install",
+    "body": "Install adds the extension; you have only looked at its page so far."
+  }
+]

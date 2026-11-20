@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.031,
+    "y": 0.163,
+    "w": 0,
+    "h": 0,
+    "label": "Source Control view",
+    "body": "The Source Control icon carries a badge with the number of changed files, here 1."
+  },
+  {
+    "x": 0.155,
+    "y": 0.242,
+    "w": 0,
+    "h": 0,
+    "label": "Changed file",
+    "body": "Config.luau is listed under Changes with an M for modified; click it to open the diff."
+  },
+  {
+    "x": 0.3,
+    "y": 0.185,
+    "w": 0.16,
+    "h": 0.035,
+    "label": "Old line",
+    "body": "The left pane is the last commit: COIN_VALUE = 5 sits on a red background."
+  },
+  {
+    "x": 0.648,
+    "y": 0.185,
+    "w": 0.25,
+    "h": 0.035,
+    "label": "New line",
+    "body": "The right pane is your saved file: COIN_VALUE = 10 sits on a green background."
+  }
+]

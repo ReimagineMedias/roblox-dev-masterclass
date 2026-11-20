@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.562,
+    "y": 0.103,
+    "label": "Search terms",
+    "body": "The error message in quotes finds topics that contain exactly those words."
+  },
+  {
+    "x": 0.314,
+    "y": 0.167,
+    "label": "Category filter",
+    "body": "The filter limits results to the Scripting Support category (written #help-and-feedback:scripting-support in the box)."
+  },
+  {
+    "x": 0.181,
+    "y": 0.68,
+    "label": "Solved topics",
+    "body": "A green check mark beside a title means the topic has an accepted solution."
+  }
+]

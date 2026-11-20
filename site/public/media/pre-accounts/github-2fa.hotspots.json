@@ -1,0 +1,24 @@
+[
+  {
+    "x": 0.219,
+    "y": 0.128,
+    "label": "Password and authentication",
+    "body": "The sidebar entry that opens the sign-in and two-factor settings."
+  },
+  {
+    "x": 0.259,
+    "y": 0.291,
+    "w": 0.709,
+    "h": 0.076,
+    "label": "Two-factor status",
+    "body": "The Enabled badge shows two-factor authentication is on for the account."
+  },
+  {
+    "x": 0.265,
+    "y": 0.789,
+    "w": 0.703,
+    "h": 0.084,
+    "label": "Authenticator app",
+    "body": "The authenticator app is the first method to set up, and it shows as Configured."
+  }
+]

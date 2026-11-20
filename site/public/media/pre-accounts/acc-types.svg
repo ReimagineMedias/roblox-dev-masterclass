@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" role="img" aria-labelledby="acc-types-t acc-types-d">
+<title id="acc-types-t">Roblox account types by age</title>
+<desc id="acc-types-d">An age line from 5 to 18 and over. Roblox Kids covers 5 to 8, Roblox Select covers 9 to 15, and Roblox covers 16 and older.</desc>
+<style>.dg-n{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.dg-ok{fill:var(--ok);opacity:.35;stroke:var(--ink);stroke-width:1.5}.dg-no{fill:var(--page);stroke:var(--ink);stroke-width:1.5}.dg-self{fill:var(--beacon);opacity:.45;stroke:var(--ink);stroke-width:1.5}.dg-t{fill:var(--ink);font:14px "IBM Plex Mono",monospace}.dg-m{fill:var(--muted);font:12px "IBM Plex Mono",monospace}</style>
+<rect class="dg-n" x="20" y="30" width="160" height="50" rx="8"/><text class="dg-t" x="36" y="60">Roblox Kids</text>
+<rect class="dg-n" x="196" y="30" width="260" height="50" rx="8"/><text class="dg-t" x="212" y="60">Roblox Select</text>
+<rect class="dg-n" x="472" y="30" width="148" height="50" rx="8"/><text class="dg-t" x="488" y="60">Roblox</text>
+<text class="dg-m" x="20" y="108">5</text><text class="dg-m" x="160" y="108">8</text>
+<text class="dg-m" x="196" y="108">9</text><text class="dg-m" x="436" y="108">15</text>
+<text class="dg-m" x="472" y="108">16+</text>
+<text class="dg-m" x="20" y="136">age, from an age check or, until then, the birthday you entered</text>
+</svg>

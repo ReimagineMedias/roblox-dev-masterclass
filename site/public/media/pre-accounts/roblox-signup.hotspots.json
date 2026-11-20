@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.318,
+    "y": 0.235,
+    "w": 0.352,
+    "h": 0.084,
+    "label": "Birthday",
+    "body": "Month, day and year of your real birthday; Roblox uses it to decide what you can see and do."
+  },
+  {
+    "x": 0.318,
+    "y": 0.345,
+    "w": 0.352,
+    "h": 0.08,
+    "label": "Username",
+    "body": "The username is public, so pick something that is not your real name."
+  },
+  {
+    "x": 0.318,
+    "y": 0.453,
+    "w": 0.352,
+    "h": 0.08,
+    "label": "Password",
+    "body": "At least 8 characters; make it long and use it nowhere else."
+  }
+]

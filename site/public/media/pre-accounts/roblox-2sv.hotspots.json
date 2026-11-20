@@ -1,0 +1,10 @@
+[
+  {
+    "x": 0.008,
+    "y": 0.041,
+    "w": 0.375,
+    "h": 0.251,
+    "label": "Authenticator app option",
+    "body": "Choose this option to use codes from an authenticator app when you sign in."
+  }
+]

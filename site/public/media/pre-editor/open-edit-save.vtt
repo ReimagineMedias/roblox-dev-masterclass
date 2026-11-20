@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:03.600
+Open the folder from a terminal: code .
+
+00:00:03.800 --> 00:00:06.200
+VS Code asks: do you trust the authors?
+
+00:00:06.400 --> 00:00:10.200
+Your own folder, so answer Yes.
+
+00:00:10.600 --> 00:00:14.400
+New File in the Explorer: Config.luau.
+
+00:00:14.800 --> 00:00:17.400
+The dot on the tab means not saved.
+
+00:00:17.800 --> 00:00:19.550
+Ctrl+S saves. The dot goes.

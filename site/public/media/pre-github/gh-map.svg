@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img" aria-labelledby="gh-map-t gh-map-d">
+<title id="gh-map-t">Fork, clone, push and pull request</title>
+<desc id="gh-map-d">On GitHub, the course repository is forked into your fork. Your fork is cloned to your computer. Your computer pushes branches back to your fork. A pull request asks to merge a branch, inside your fork or into the course repository.</desc>
+<style>.dg-n{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.dg-c{fill:var(--panel);stroke:var(--copper);stroke-width:1.5}.dg-b{fill:var(--panel);stroke:var(--beacon);stroke-width:1.5}.dg-l{fill:none;stroke:var(--ink);stroke-width:1.5}.dg-t{fill:var(--ink);font:14px "IBM Plex Mono",monospace}.dg-m{fill:var(--muted);font:12px "IBM Plex Mono",monospace}</style>
+<text class="dg-m" x="16" y="20">on github.com</text>
+<rect class="dg-c" x="16" y="30" width="230" height="56" rx="10"/><text class="dg-t" x="30" y="55">course repository</text><text class="dg-m" x="30" y="74">ReimagineMedias/beacon-yard</text>
+<rect class="dg-c" x="394" y="30" width="230" height="56" rx="10"/><text class="dg-t" x="408" y="55">your fork</text><text class="dg-m" x="408" y="74">YOUR-NAME/beacon-yard</text>
+<path class="dg-l" d="M246 50 H394"/><text class="dg-m" x="296" y="44">1 fork</text>
+<path class="dg-l" d="M394 72 H246"/><text class="dg-m" x="262" y="98">4 pull request (optional)</text>
+<text class="dg-m" x="16" y="150">on your computer</text>
+<rect class="dg-b" x="394" y="160" width="230" height="56" rx="10"/><text class="dg-t" x="408" y="185">your clone</text><text class="dg-m" x="408" y="204">Code/beacon-yard</text>
+<path class="dg-l" d="M470 86 V152 L478 160"/><text class="dg-m" x="404" y="126">2 clone</text>
+<path class="dg-l" d="M560 160 V94 L552 86"/><text class="dg-m" x="568" y="126">3 push</text>
+</svg>

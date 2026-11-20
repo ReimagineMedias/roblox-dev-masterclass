@@ -1,0 +1,5 @@
+[
+  { "x": 0.031, "y": 0.176, "w": 0, "h": 0, "label": "Search view", "body": "The magnifying glass in the Activity Bar opens the Search view; Ctrl+Shift+F does the same." },
+  { "x": 0.085, "y": 0.118, "w": 0.305, "h": 0.055, "label": "Search box", "body": "Type what you are looking for here; COIN_VALUE finds every place that name appears." },
+  { "x": 0.057, "y": 0.28, "w": 0.333, "h": 0.05, "label": "Result: file and line", "body": "Each hit shows its file and the line; clicking one opens the file with the cursor on it." }
+]

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img" aria-labelledby="pc-tree-t pc-tree-d">
+<title id="pc-tree-t">The beacon-yard folder tree</title>
+<desc id="pc-tree-d">A folder named beacon-yard contains game and README.md. game contains src. src contains server and shared. server contains CoinService.luau. shared contains Config.luau.</desc>
+<style>.dg-n{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.dg-f{fill:var(--page);stroke:var(--ink);stroke-width:1.5}.dg-hl{fill:var(--panel);stroke:var(--pad);stroke-width:1.5}.dg-l{fill:none;stroke:var(--ink);stroke-width:1.5}.dg-t{fill:var(--ink);font:14px "IBM Plex Mono",monospace}.dg-m{fill:var(--muted);font:12px "IBM Plex Mono",monospace}</style>
+<rect class="dg-n" x="16" y="16" width="150" height="34" rx="8"/><text class="dg-t" x="30" y="38">beacon-yard/</text>
+<path class="dg-l" d="M40 50 V74 L48 82 H80"/>
+<rect class="dg-n" x="80" y="66" width="110" height="34" rx="8"/><text class="dg-t" x="94" y="88">game/</text>
+<path class="dg-l" d="M40 82 V250 L48 258 H80"/>
+<rect class="dg-f" x="80" y="242" width="140" height="34" rx="8"/><text class="dg-t" x="94" y="264">README.md</text>
+<path class="dg-l" d="M104 100 V124 L112 132 H144"/>
+<rect class="dg-n" x="144" y="116" width="100" height="34" rx="8"/><text class="dg-t" x="158" y="138">src/</text>
+<path class="dg-l" d="M168 150 V174 L176 182 H208"/>
+<rect class="dg-n" x="208" y="166" width="120" height="34" rx="8"/><text class="dg-t" x="222" y="188">server/</text>
+<path class="dg-l" d="M168 182 V216 L176 224 H360"/>
+<rect class="dg-n" x="360" y="208" width="120" height="34" rx="8"/><text class="dg-t" x="374" y="230">shared/</text>
+<path class="dg-l" d="M328 183 H380 L388 175 H400"/>
+<rect class="dg-f" x="400" y="158" width="200" height="34" rx="8"/><text class="dg-t" x="414" y="180">CoinService.luau</text>
+<path class="dg-l" d="M480 225 H520 L528 233 V262"/>
+<rect class="dg-hl" x="460" y="262" width="160" height="34" rx="8"/><text class="dg-t" x="474" y="284">Config.luau</text>
+<text class="dg-m" x="470" y="40">folders end in /</text>
+</svg>

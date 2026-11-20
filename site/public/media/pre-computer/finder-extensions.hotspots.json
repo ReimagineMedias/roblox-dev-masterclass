@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.596,
+    "y": 0.205,
+    "w": 0.11,
+    "h": 0.101,
+    "label": "Advanced tab",
+    "body": "Choose the Advanced tab in Finder Settings."
+  },
+  {
+    "x": 0.215,
+    "y": 0.355,
+    "w": 0.57,
+    "h": 0.063,
+    "label": "Filename extensions",
+    "body": "Tick Show all filename extensions so files like Config.luau show their ending."
+  }
+]

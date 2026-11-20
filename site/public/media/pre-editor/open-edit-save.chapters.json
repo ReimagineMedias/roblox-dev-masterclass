@@ -1,0 +1,7 @@
+[
+  { "t": 0.8, "label": "Open the folder with code ." },
+  { "t": 3.8, "label": "Trust the authors of your own folder" },
+  { "t": 10.4, "label": "New File in the Explorer: Config.luau" },
+  { "t": 14.6, "label": "Paste the code: the dot means unsaved" },
+  { "t": 17.6, "label": "Ctrl+S saves and the dot goes" }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.294,
+    "y": 0.717,
+    "w": 0.413,
+    "h": 0.066,
+    "label": "macOS name and version",
+    "body": "Check that your macOS version is 10.14 or later (14 or later is recommended)."
+  },
+  {
+    "x": 0.294,
+    "y": 0.503,
+    "w": 0.413,
+    "h": 0.066,
+    "label": "Memory",
+    "body": "Your installed RAM; Roblox Studio needs at least 3 GB and recommends 8 GB."
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.18,
+    "y": 0.085,
+    "w": 0.634,
+    "h": 0.049,
+    "label": "Search box",
+    "body": "Type the name you are looking for; here Players.PlayerAdded."
+  },
+  {
+    "x": 0.18,
+    "y": 0.187,
+    "w": 0.634,
+    "h": 0.065,
+    "label": "The API reference result",
+    "body": "The first result is the Engine API entry for the PlayerAdded event of Players."
+  },
+  {
+    "x": 0.18,
+    "y": 0.436,
+    "w": 0.634,
+    "h": 0.207,
+    "label": "Articles and guides",
+    "body": "Below the API entries, articles and guides that mention the search terms."
+  }
+]

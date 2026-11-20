@@ -1,0 +1,5 @@
+[
+  { "x": 0.135, "y": 0.318, "w": 0.453, "h": 0.032, "label": "Installed RAM", "body": "Installed RAM is the memory your PC has; Studio is comfortable with 8 GB or more." },
+  { "x": 0.135, "y": 0.488, "w": 0.69, "h": 0.032, "label": "System type", "body": "Studio needs a 64-bit operating system, so this row must say 64-bit." },
+  { "x": 0.135, "y": 0.808, "w": 0.406, "h": 0.062, "label": "Edition and version", "body": "Edition and Version name your Windows release, which support pages ask for." }
+]

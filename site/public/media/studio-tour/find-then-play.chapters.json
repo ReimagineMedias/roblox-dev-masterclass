@@ -1,0 +1,22 @@
+[
+  {
+    "t": 1.67,
+    "label": "The editor camera orbits the viewport. It is not a script in this repo."
+  },
+  {
+    "t": 5.07,
+    "label": "Explorer search finds the server script. It is not under Workspace."
+  },
+  {
+    "t": 9.35,
+    "label": "Properties is the selected instance."
+  },
+  {
+    "t": 12.36,
+    "label": "The Command Bar is on the Script tab. Ctrl+9 focuses it on Windows."
+  },
+  {
+    "t": 17.08,
+    "label": "Play builds the yard. Stop removes it."
+  }
+]

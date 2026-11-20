@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.82,
+    "y": 0.152,
+    "w": 0.17,
+    "h": 0.024,
+    "label": "Beacon model",
+    "body": "A Model groups parts. Pedestal and CrystalAnchor are its children."
+  },
+  {
+    "x": 0.81,
+    "y": 0.955,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "Anchored",
+    "body": "True means gravity will not move this part."
+  },
+  {
+    "x": 0.81,
+    "y": 0.507,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "Material",
+    "body": "Neon glows. Material also changes density."
+  },
+  {
+    "x": 0.503,
+    "y": 0.62,
+    "w": 0.066,
+    "h": 0.095,
+    "label": "The part",
+    "body": "MapBuilder builds this at Play. It is not stored in the rbxlx."
+  }
+]

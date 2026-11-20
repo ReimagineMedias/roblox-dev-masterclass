@@ -1,0 +1,28 @@
+[
+  {
+    "x": 0.568,
+    "y": 0.058,
+    "label": "Draw",
+    "body": "The Draw tool paints terrain where you drag."
+  },
+  {
+    "x": 0.568,
+    "y": 0.455,
+    "label": "Brush size",
+    "body": "Size 16 is wide enough to raise a hill in a few strokes."
+  },
+  {
+    "x": 0.506,
+    "y": 0.858,
+    "label": "Grass material",
+    "body": "The selected Source Material is Grass, so the brush paints grass."
+  },
+  {
+    "x": 0.662,
+    "y": 0.45,
+    "w": 0.3,
+    "h": 0.142,
+    "label": "The hill",
+    "body": "A grass mound outside the wall."
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "t": 1.69,
+    "label": "ReplicatedFirst holds the loading screen."
+  },
+  {
+    "t": 5.79,
+    "label": "Shared is the folder both the server and the client can require."
+  },
+  {
+    "t": 10.89,
+    "label": "The server entry is one Script. The other files are child modules."
+  },
+  {
+    "t": 18.11,
+    "label": "The client entry lives under StarterPlayerScripts."
+  },
+  {
+    "t": 23.2,
+    "label": "Play adds Yard. The project file did not store that folder."
+  }
+]

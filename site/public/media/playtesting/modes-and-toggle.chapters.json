@@ -1,0 +1,22 @@
+[
+  {
+    "t": 1.75,
+    "label": "Play, Play Here, and Run are the solo modes. Team Test is on this menu. This clip does not start it."
+  },
+  {
+    "t": 6.99,
+    "label": "Play inserts your avatar. The blue border is the client."
+  },
+  {
+    "t": 16.03,
+    "label": "The green border is the server. The yard exists because the server built it."
+  },
+  {
+    "t": 22.91,
+    "label": "Output can filter and color lines by client or server."
+  },
+  {
+    "t": 26.98,
+    "label": "Stop restores the place. Yard was never saved into the file."
+  }
+]

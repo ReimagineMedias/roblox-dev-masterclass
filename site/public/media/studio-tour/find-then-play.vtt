@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:01.669 --> 00:00:05.070
+The editor camera orbits the viewport. It is not a script in this repo.
+
+00:00:05.070 --> 00:00:09.355
+Explorer search finds the server script. It is not under Workspace.
+
+00:00:09.355 --> 00:00:12.355
+Properties is the selected instance.
+
+00:00:12.355 --> 00:00:17.081
+The Command Bar is on the Script tab. Ctrl+9 focuses it on Windows.
+
+00:00:17.081 --> 00:00:55.000
+Play builds the yard. Stop removes it.

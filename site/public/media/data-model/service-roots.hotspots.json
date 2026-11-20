@@ -1,0 +1,10 @@
+[
+  {
+    "x": 0.02,
+    "y": 0.04,
+    "w": 0.06,
+    "h": 0.05,
+    "label": "Client",
+    "body": "src/client. LocalScripts copied onto each player."
+  }
+]

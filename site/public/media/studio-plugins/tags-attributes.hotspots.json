@@ -1,0 +1,4 @@
+[
+  { "x": 0.624, "y": 0.811, "w": 0.362, "h": 0.092, "label": "Tags", "body": "The Tags section lists CoinPad, the label code uses to find every coin pad." },
+  { "x": 0.624, "y": 0.898, "w": 0.362, "h": 0.091, "label": "Attributes", "body": "The Attributes section holds PadIndex, a value this pad carries; here it is 1." }
+]

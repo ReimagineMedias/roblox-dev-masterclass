@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.02,
+    "y": 0.05,
+    "w": 0.36,
+    "h": 0.32,
+    "label": "HUD",
+    "body": "Idle, so the drill has not started. The pads are still the MapBuilder ring."
+  },
+  {
+    "x": 0.38,
+    "y": 0.3,
+    "w": 0.34,
+    "h": 0.42,
+    "label": "Six pads",
+    "body": "A ring around the beacon. Radius 22 studs. Pad color in the file is 214, 160, 48, and the material is Neon."
+  },
+  {
+    "x": 0.45,
+    "y": 0.42,
+    "w": 0.12,
+    "h": 0.16,
+    "label": "Beacon",
+    "body": "The cyan pedestal at the origin. It is a Model named Beacon."
+  }
+]

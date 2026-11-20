@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:01.686 --> 00:00:05.788
+ReplicatedFirst holds the loading screen.
+
+00:00:05.788 --> 00:00:10.890
+Shared is the folder both the server and the client can require.
+
+00:00:10.890 --> 00:00:18.106
+The server entry is one Script. The other files are child modules.
+
+00:00:18.106 --> 00:00:23.202
+The client entry lives under StarterPlayerScripts.
+
+00:00:23.202 --> 00:00:50.000
+Play adds Yard. The project file did not store that folder.

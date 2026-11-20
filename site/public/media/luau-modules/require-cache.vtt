@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.000
+Server command bar. This bar has its own require cache, separate from the running server script.
+
+00:00:01.000 --> 00:00:04.163
+Requiring Config twice in this bar returns the same table, so the compare prints true.
+
+00:00:04.163 --> 00:00:30.000
+COIN_VALUE on that table is 5.

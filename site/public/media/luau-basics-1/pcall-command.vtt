@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00:00.516 --> 00:00:03.667
+pcall runs the function and catches the error.
+
+00:00:03.667 --> 00:00:20.000
+ok is false. The second value is the error text, not a thrown exception in the command bar.

@@ -1,0 +1,5 @@
+[
+  { "x": 0.067, "y": 0.322, "w": 0.412, "h": 0.04, "label": "Paused breakpoint", "body": "The red circle with the yellow arrow marks the line where Play stopped, before it runs." },
+  { "x": 0.499, "y": 0.836, "w": 0.493, "h": 0.045, "label": "Watch", "body": "The Watch window lists the local variables; amount is 5 at this moment." },
+  { "x": 0.05, "y": 0.835, "w": 0.43, "h": 0.045, "label": "Call Stack", "body": "The Call Stack names the script and line that is paused, here line 63." }
+]

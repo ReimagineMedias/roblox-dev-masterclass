@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:05.064 --> 00:00:08.529
+Play is running. A coin is on the pad.
+
+00:00:08.529 --> 00:00:11.530
+The touch collected the coin. The pad is empty.
+
+00:00:11.530 --> 00:00:20.000
+About four seconds later the coin is back. That wait is task.delay.

@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:01.682 --> 00:00:02.842
+The command bar is open in edit mode, and Output has been cleared.
+
+00:00:02.842 --> 00:00:06.948
+Zero is truthy. The print runs.
+
+00:00:06.948 --> 00:00:11.084
+An empty string is truthy. The print runs.
+
+00:00:11.084 --> 00:00:15.218
+Nil is falsy. The else branch runs.
+
+00:00:15.218 --> 00:00:40.000
+False is falsy. The else branch runs.

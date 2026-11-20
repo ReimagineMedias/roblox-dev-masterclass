@@ -1,0 +1,14 @@
+[
+  {
+    "x": 0.957,
+    "y": 0.445,
+    "label": "File and line",
+    "body": "The file, the place in the game tree and the line and column of the problem: Hud, line 247."
+  },
+  {
+    "x": 0.957,
+    "y": 0.526,
+    "label": "What is wrong",
+    "body": "The message: a string that is not a RoundPhase, listing the three values that are allowed."
+  }
+]

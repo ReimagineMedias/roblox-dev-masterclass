@@ -1,0 +1,14 @@
+[
+  {
+    "t": 5.06,
+    "label": "Play is running. A coin is on the pad."
+  },
+  {
+    "t": 8.53,
+    "label": "The touch collected the coin. The pad is empty."
+  },
+  {
+    "t": 11.53,
+    "label": "About four seconds later the coin is back. That wait is task.delay."
+  }
+]

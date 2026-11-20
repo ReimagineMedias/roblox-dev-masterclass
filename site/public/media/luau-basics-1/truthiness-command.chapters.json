@@ -1,0 +1,22 @@
+[
+  {
+    "t": 1.68,
+    "label": "The command bar is open in edit mode, and Output has been cleared."
+  },
+  {
+    "t": 2.84,
+    "label": "Zero is truthy. The print runs."
+  },
+  {
+    "t": 6.95,
+    "label": "An empty string is truthy. The print runs."
+  },
+  {
+    "t": 11.08,
+    "label": "Nil is falsy. The else branch runs."
+  },
+  {
+    "t": 15.22,
+    "label": "False is falsy. The else branch runs."
+  }
+]

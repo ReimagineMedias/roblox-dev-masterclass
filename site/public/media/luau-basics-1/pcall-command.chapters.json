@@ -1,0 +1,10 @@
+[
+  {
+    "t": 0.52,
+    "label": "pcall runs the function and catches the error."
+  },
+  {
+    "t": 3.67,
+    "label": "ok is false. The second value is the error text, not a thrown exception in the command bar."
+  }
+]

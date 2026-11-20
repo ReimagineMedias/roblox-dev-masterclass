@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.41,
+    "y": 0.33,
+    "w": 0.09,
+    "h": 0.14,
+    "label": "Drone",
+    "body": "The one drone. Its state is a plain Drone record that DroneService keeps in a single variable."
+  },
+  {
+    "x": 0.43,
+    "y": 0.28,
+    "w": 0.06,
+    "h": 0.03,
+    "label": "Drone health bar",
+    "body": "Health starts at DRONE_MAX_HEALTH, 100. A class version would keep this number on each object."
+  }
+]

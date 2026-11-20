@@ -1,0 +1,10 @@
+[
+  {
+    "x": 0.3,
+    "y": 0.16,
+    "w": 0.7,
+    "h": 0.48,
+    "label": "Server script",
+    "body": "Rojo turns src/server into this Script and each sibling file into a child ModuleScript, so init.server.luau requires them with require(script.X)."
+  }
+]

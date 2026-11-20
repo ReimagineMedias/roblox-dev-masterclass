@@ -1,0 +1,14 @@
+[
+  {
+    "t": 0.0,
+    "label": "Server command bar. This bar has its own require cache, separate from the running server script."
+  },
+  {
+    "t": 1.0,
+    "label": "Requiring Config twice in this bar returns the same table, so the compare prints true."
+  },
+  {
+    "t": 4.16,
+    "label": "COIN_VALUE on that table is 5."
+  }
+]

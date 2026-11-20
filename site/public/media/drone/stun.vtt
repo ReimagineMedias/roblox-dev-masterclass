@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:03.900 --> 00:00:04.600
+The server ray hit the tagged root.
+
+00:00:04.600 --> 00:00:05.500
+Health drops by 34 and StunnedUntil is 1.6 seconds ahead.
+
+00:00:05.500 --> 00:00:09.000
+The highlight is the stun. The drone does not chase while it is on.

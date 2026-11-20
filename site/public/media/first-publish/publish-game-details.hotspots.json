@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.355,
+    "y": 0.105,
+    "w": 0,
+    "h": 0,
+    "label": "Experience name",
+    "body": "Type the name players will see. You can rename it later in Experience Settings."
+  },
+  {
+    "x": 0.835,
+    "y": 0.205,
+    "w": 0,
+    "h": 0,
+    "label": "Description",
+    "body": "The description is optional now and editable later, so a short line is enough."
+  },
+  {
+    "x": 0.898,
+    "y": 0.895,
+    "w": 0,
+    "h": 0,
+    "label": "Create uploads it",
+    "body": "Create uploads the place as a new experience that stays private to you until you release it."
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.02,
+    "y": 0.04,
+    "w": 0.06,
+    "h": 0.05,
+    "label": "Drillers",
+    "body": "TeamService creates this Team under the Teams service."
+  },
+  {
+    "x": 0.02,
+    "y": 0.04,
+    "w": 0.06,
+    "h": 0.05,
+    "label": "Second client",
+    "body": "Team Test runs two clients against one server."
+  }
+]

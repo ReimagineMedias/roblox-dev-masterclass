@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.81,
+    "y": 0.236,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "Coin",
+    "body": "CoinService parents this part to the pad. The pad itself is not the collector."
+  },
+  {
+    "x": 0.81,
+    "y": 0.507,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "CanTouch",
+    "body": "Touched needs this on. The mesh child turns it off so only the root collects."
+  },
+  {
+    "x": 0.81,
+    "y": 0.963,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "CoinValue",
+    "body": "Set from Config.COIN_VALUE, which is 5. The handler falls back to that constant if the attribute is not a number."
+  }
+]

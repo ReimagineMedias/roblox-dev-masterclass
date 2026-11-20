@@ -1,0 +1,14 @@
+[
+  {
+    "t": 0.0,
+    "label": "The beacon prompt starts the drill for the whole server."
+  },
+  {
+    "t": 5.48,
+    "label": "The gates tween open over one second."
+  },
+  {
+    "t": 8.49,
+    "label": "ClockTime jumps to 18.4. Exposure stays where WorldLook set it."
+  }
+]

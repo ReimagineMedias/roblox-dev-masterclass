@@ -1,0 +1,14 @@
+[
+  {
+    "t": 0.0,
+    "label": "One player starts the drill for the server."
+  },
+  {
+    "t": 5.46,
+    "label": "Active publishes RoundPhase and RoundEndsAt, and fires RoundState."
+  },
+  {
+    "t": 8.46,
+    "label": "The gates move 9 studs on X. The timer starts near 40 seconds."
+  }
+]

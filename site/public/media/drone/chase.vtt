@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:02.900 --> 00:00:04.300
+The server moves the drone on Heartbeat at 12 studs a second.
+
+00:00:04.300 --> 00:00:05.400
+It stops about 3 studs away, which is inside the 3.4 stud hit radius.
+
+00:00:05.400 --> 00:00:08.500
+TakeDamage subtracts 15, then the hit waits 1 second.

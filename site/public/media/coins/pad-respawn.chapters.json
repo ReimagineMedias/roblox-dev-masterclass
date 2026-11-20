@@ -1,0 +1,14 @@
+[
+  {
+    "t": 2.62,
+    "label": "The first coin is gone. Standing here does not pay again."
+  },
+  {
+    "t": 4.69,
+    "label": "After 4 seconds the server spawns a new coin."
+  },
+  {
+    "t": 9.19,
+    "label": "The new coin has its own debounce table, so the second touch pays another 5."
+  }
+]

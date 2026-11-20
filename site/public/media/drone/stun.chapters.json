@@ -1,0 +1,22 @@
+[
+  {
+    "t": 0.0,
+    "label": "Wrench out, Idle"
+  },
+  {
+    "t": 2.0,
+    "label": "Hold E: drill started"
+  },
+  {
+    "t": 3.9,
+    "label": "Swing: outline on, bar 100 to 66"
+  },
+  {
+    "t": 5.5,
+    "label": "Stun over: outline off, the drone chases again"
+  },
+  {
+    "t": 7.8,
+    "label": "Drill over: Cooldown"
+  }
+]

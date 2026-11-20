@@ -1,0 +1,14 @@
+[
+  {
+    "t": 10.73,
+    "label": "The phone emulator shows the WrenchSwing touch button."
+  },
+  {
+    "t": 13.73,
+    "label": "The title is Swing."
+  },
+  {
+    "t": 15.74,
+    "label": "The tap fires the same Swing remote as the F key."
+  }
+]

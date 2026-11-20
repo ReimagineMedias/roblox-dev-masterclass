@@ -1,0 +1,18 @@
+[
+  {
+    "t": 0.0,
+    "label": "Play builds Workspace.Yard from MapBuilder."
+  },
+  {
+    "t": 2.0,
+    "label": "The base is 96 studs across. The walls are 10 studs tall."
+  },
+  {
+    "t": 5.07,
+    "label": "Six pads sit on a circle of radius 22."
+  },
+  {
+    "t": 8.14,
+    "label": "The north gap is 16 studs, closed by two gates until a drill starts."
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.82,
+    "y": 0.357,
+    "w": 0.17,
+    "h": 0.024,
+    "label": "Root",
+    "body": "The anchored part the server pivots. The tag lives here, not on the mesh."
+  },
+  {
+    "x": 0.81,
+    "y": 0.938,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "Health",
+    "body": "Starts at 100. A wrench hit subtracts 34 on the server."
+  },
+  {
+    "x": 0.81,
+    "y": 0.963,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "StunnedUntil",
+    "body": "A server timestamp. While it is in the future the drone does not chase."
+  }
+]

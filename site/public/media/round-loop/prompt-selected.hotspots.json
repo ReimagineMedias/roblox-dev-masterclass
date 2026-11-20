@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.81,
+    "y": 0.243,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "Prompt",
+    "body": "MapBuilder creates it. RoundService connects Triggered."
+  },
+  {
+    "x": 0.81,
+    "y": 0.607,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "HoldDuration",
+    "body": "0.4 seconds. The shop prompt does not use this hold to start a drill."
+  },
+  {
+    "x": 0.81,
+    "y": 0.531,
+    "w": 0.18,
+    "h": 0.024,
+    "label": "Enabled",
+    "body": "True only in Idle. Active and Cooldown turn it off."
+  }
+]

@@ -1,0 +1,6 @@
+[
+  { "x": 0.51, "y": 0.46, "w": 0.07, "h": 0.11, "label": "Sign", "body": "An unanchored plank on SignHinge. Its SurfaceGui reads PHYSICS, Push the sign." },
+  { "x": 0.40, "y": 0.58, "w": 0.09, "h": 0.15, "label": "Crate", "body": "A loose 3-stud crate. CrateRope stops it at 8 studs from the hitch." },
+  { "x": 0.45, "y": 0.42, "w": 0.05, "h": 0.1, "label": "Lamp", "body": "An anchored neon lamp with a PointLight and slow motes. Visual only." },
+  { "x": 0.01, "y": 0.29, "w": 0.28, "h": 0.17, "label": "HUD", "body": "The same HUD as every other lesson: coins, the phase and the objective." }
+]

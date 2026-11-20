@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.02,
+    "y": 0.12,
+    "w": 0.4,
+    "h": 0.18,
+    "label": "Active 8.9s",
+    "body": "The phase line says Active and this frame has 8.9 seconds left. Config.ROUND_SECONDS is 40. This capture is a shortened run, which is what a test override looks like on the HUD."
+  },
+  {
+    "x": 0.78,
+    "y": 0.02,
+    "w": 0.2,
+    "h": 0.06,
+    "label": "Health",
+    "body": "The green bar is the character health. The drill is the dark sky. setDrillLight has moved the clock to 18.4."
+  },
+  {
+    "x": 0.02,
+    "y": 0.16,
+    "w": 0.4,
+    "h": 0.08,
+    "label": "Objective",
+    "body": "Survive and collect coins, swing the wrench at the drone. That sentence is the Active line in Hud.luau."
+  }
+]

@@ -1,0 +1,5 @@
+[
+  { "x": 0.530, "y": 0.623, "w": 0.099, "h": 0.104, "label": "First coin (0.5 s away)", "body": "The nearest lit coin pad is 8 studs ahead of the spawn pad, a half-second walk." },
+  { "x": 0.566, "y": 0.379, "w": 0.086, "h": 0.211, "label": "Start drill here", "body": "The cyan beacon in the centre of the yard is where the player holds E to start the drill." },
+  { "x": 0.882, "y": 0.512, "w": 0.107, "h": 0.178, "label": "World-space onboarding", "body": "Lit sign boards name each station in plain words, so no tutorial text is needed." }
+]

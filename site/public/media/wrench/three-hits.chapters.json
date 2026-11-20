@@ -1,0 +1,26 @@
+[
+  {
+    "t": 0.0,
+    "label": "Wrench out, Idle"
+  },
+  {
+    "t": 2.0,
+    "label": "Hold E: drill started"
+  },
+  {
+    "t": 3.9,
+    "label": "Hit 1: 100 to 66"
+  },
+  {
+    "t": 4.6,
+    "label": "Hit 2: 66 to 32"
+  },
+  {
+    "t": 5.3,
+    "label": "Hit 3: drone destroyed"
+  },
+  {
+    "t": 8.0,
+    "label": "Drone respawns at its pad"
+  }
+]

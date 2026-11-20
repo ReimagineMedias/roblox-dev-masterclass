@@ -1,0 +1,14 @@
+[
+  {
+    "t": 4.89,
+    "label": "The sign swings on SignHinge. Nothing motors it back."
+  },
+  {
+    "t": 9.99,
+    "label": "The limits are minus 55 and plus 55 degrees."
+  },
+  {
+    "t": 12.99,
+    "label": "The rope stops the crate at 8 studs."
+  }
+]

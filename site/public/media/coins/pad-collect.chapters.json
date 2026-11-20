@@ -1,0 +1,14 @@
+[
+  {
+    "t": 0.0,
+    "label": "Walking onto the pad fires Touched on the server."
+  },
+  {
+    "t": 3.12,
+    "label": "The root is within 12 studs, so the server adds 5 coins."
+  },
+  {
+    "t": 7.12,
+    "label": "The leaderboard IntValue updates from the profile. The coin part is destroyed."
+  }
+]

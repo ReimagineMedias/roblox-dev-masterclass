@@ -1,0 +1,14 @@
+[
+  {
+    "t": 0.0,
+    "label": "The server accepted the swing, so the swing sound can play."
+  },
+  {
+    "t": 1.29,
+    "label": "The include list is only the Drone tag. The ground is not a hit."
+  },
+  {
+    "t": 4.62,
+    "label": "The bar stays where it was."
+  }
+]

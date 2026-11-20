@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:02.624 --> 00:00:04.690
+The first coin is gone. Standing here does not pay again.
+
+00:00:04.690 --> 00:00:09.190
+After 4 seconds the server spawns a new coin.
+
+00:00:09.190 --> 00:00:20.000
+The new coin has its own debounce table, so the second touch pays another 5.

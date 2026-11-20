@@ -1,0 +1,26 @@
+[
+  {
+    "t": 0.0,
+    "label": "Two clients on one server"
+  },
+  {
+    "t": 6.0,
+    "label": "Player2 walks onto a pad"
+  },
+  {
+    "t": 7.0,
+    "label": "Player2 35 to 40 on both lists"
+  },
+  {
+    "t": 14.0,
+    "label": "Player1 walks to the beacon"
+  },
+  {
+    "t": 17.0,
+    "label": "Drill started in chat"
+  },
+  {
+    "t": 30.0,
+    "label": "Drone downs Player2"
+  }
+]

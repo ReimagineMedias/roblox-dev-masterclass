@@ -1,0 +1,26 @@
+[
+  {
+    "t": 0.0,
+    "label": "Standing still near the beacon"
+  },
+  {
+    "t": 2.0,
+    "label": "Hold E: drill started"
+  },
+  {
+    "t": 2.9,
+    "label": "The drone flies in"
+  },
+  {
+    "t": 4.3,
+    "label": "It stops about 3 studs away: first hit"
+  },
+  {
+    "t": 5.4,
+    "label": "Next hit waits 1 second"
+  },
+  {
+    "t": 7.8,
+    "label": "Drill over"
+  }
+]

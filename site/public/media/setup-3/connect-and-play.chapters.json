@@ -1,0 +1,8 @@
+[
+  { "t": 0.9, "label": "Install packages and build the place" },
+  { "t": 8.5, "label": "Open the place and serve it" },
+  { "t": 15.5, "label": "Connect Rojo and accept the sync" },
+  { "t": 26.0, "label": "Open Config in Explorer" },
+  { "t": 29.95, "label": "Add a comment from the terminal" },
+  { "t": 39.0, "label": "Press Play" }
+]

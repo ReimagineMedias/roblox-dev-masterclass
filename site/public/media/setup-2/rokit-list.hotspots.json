@@ -1,0 +1,7 @@
+[
+  { "x": 0.7, "y": 0.356, "w": 0, "h": 0, "label": "luau-lsp", "body": "The Luau language server, pinned to 1.70.1; VS Code uses it for types and errors." },
+  { "x": 0.76, "y": 0.402, "w": 0, "h": 0, "label": "Rojo", "body": "Rojo 7.5.1 syncs the files in the folder into Studio." },
+  { "x": 0.7, "y": 0.447, "w": 0, "h": 0, "label": "Selene", "body": "Selene 0.32.0 is the linter that flags suspicious code." },
+  { "x": 0.76, "y": 0.493, "w": 0, "h": 0, "label": "StyLua", "body": "StyLua 2.1.0 formats the code so every file looks the same." },
+  { "x": 0.7, "y": 0.538, "w": 0, "h": 0, "label": "Wally", "body": "Wally 0.3.2 installs the packages the game depends on." }
+]

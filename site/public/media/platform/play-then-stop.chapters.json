@@ -1,0 +1,22 @@
+[
+  {
+    "t": 1.76,
+    "label": "Edit mode has no Yard folder. MapBuilder has not run."
+  },
+  {
+    "t": 4.76,
+    "label": "Play starts a server and a client on this machine."
+  },
+  {
+    "t": 11.63,
+    "label": "The server script builds Workspace.Yard."
+  },
+  {
+    "t": 17.76,
+    "label": "Stop throws that runtime copy away."
+  },
+  {
+    "t": 22.25,
+    "label": "The source files in the repo are unchanged."
+  }
+]

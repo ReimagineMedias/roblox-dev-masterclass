@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:01.763 --> 00:00:04.764
+Edit mode has no Yard folder. MapBuilder has not run.
+
+00:00:04.764 --> 00:00:11.627
+Play starts a server and a client on this machine.
+
+00:00:11.627 --> 00:00:17.761
+The server script builds Workspace.Yard.
+
+00:00:17.761 --> 00:00:22.251
+Stop throws that runtime copy away.
+
+00:00:22.251 --> 00:00:49.967
+The source files in the repo are unchanged.

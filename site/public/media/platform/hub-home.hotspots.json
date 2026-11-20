@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.25,
+    "y": 0.01,
+    "w": 0.12,
+    "h": 0.05,
+    "label": "Experiences",
+    "body": "Your Creator Hub creations list."
+  },
+  {
+    "x": 0.24,
+    "y": 0.24,
+    "w": 0.1,
+    "h": 0.27,
+    "label": "Beacon Yard (course build)",
+    "body": "The one experience, marked Playtesters: it is not public."
+  },
+  {
+    "x": 0.01,
+    "y": 0.08,
+    "w": 0.1,
+    "h": 0.04,
+    "label": "Signed-in account",
+    "body": "The account that owns the experience."
+  }
+]

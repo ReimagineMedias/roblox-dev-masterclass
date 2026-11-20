@@ -1,0 +1,6 @@
+[
+  { "x": 0.088, "y": 0.049, "w": 0, "h": 0, "label": "Play", "body": "The Play button at the top left starts a test of your place." },
+  { "x": 0.271, "y": 0.534, "w": 0.184, "h": 0.155, "label": "A new Baseplate", "body": "The floor and spawn pad of a new Baseplate, in the 3D viewport." },
+  { "x": 0.734, "y": 0.150, "w": 0.262, "h": 0.444, "label": "Explorer", "body": "The Explorer window lists everything in the place, from Workspace down." },
+  { "x": 0.734, "y": 0.603, "w": 0.262, "h": 0.354, "label": "Properties", "body": "The Properties window shows the settings of whatever is selected in Explorer." }
+]

@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.900 --> 00:00:04.500
+wally install fetches the packages.
+
+00:00:04.700 --> 00:00:08.200
+rojo build writes beacon-yard.rbxlx.
+
+00:00:08.500 --> 00:00:11.600
+Open that file in Studio.
+
+00:00:11.900 --> 00:00:15.200
+rojo serve starts the sync server.
+
+00:00:15.500 --> 00:00:19.400
+Press Connect in the Rojo panel.
+
+00:00:19.600 --> 00:00:25.500
+Accept the sync: Studio says Connected.
+
+00:00:26.000 --> 00:00:29.300
+Open Config in Explorer, go to the end.
+
+00:00:29.950 --> 00:00:35.300
+Append a comment to Config.luau.
+
+00:00:35.600 --> 00:00:38.900
+The comment appears in Studio at once.
+
+00:00:39.200 --> 00:00:43.030
+Press Play: the game runs.

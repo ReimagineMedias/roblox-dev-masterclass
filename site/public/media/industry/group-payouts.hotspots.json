@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.795,
+    "y": 0.16,
+    "w": 0.161,
+    "h": 0.067,
+    "label": "One-time payout",
+    "body": "Sends a single payout from group funds for fixed milestones or bonuses."
+  },
+  {
+    "x": 0.047,
+    "y": 0.331,
+    "w": 0.449,
+    "h": 0.529,
+    "label": "Game split",
+    "body": "Recurring percentages paid first from one game's net Robux (40%, 30%, 10%; 20% left over)."
+  },
+  {
+    "x": 0.507,
+    "y": 0.331,
+    "w": 0.449,
+    "h": 0.529,
+    "label": "Group split",
+    "body": "Splits the remaining 20% across members (20%, 20%, 10%); the rest stays in group funds."
+  }
+]

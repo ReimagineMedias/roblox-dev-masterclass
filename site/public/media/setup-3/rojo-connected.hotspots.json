@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.467,
+    "y": 0.356,
+    "label": "Connected",
+    "body": "The widget shows Disconnect and a sync check mark: Studio is connected to rojo serve."
+  },
+  {
+    "x": 0.267,
+    "y": 0.489,
+    "label": "Port 34872",
+    "body": "The widget names the server it is connected to, localhost on port 34872."
+  },
+  {
+    "x": 0.739,
+    "y": 0.517,
+    "label": "The synced module",
+    "body": "Config sits under ReplicatedStorage, Shared: it came from src/shared in your project folder."
+  }
+]

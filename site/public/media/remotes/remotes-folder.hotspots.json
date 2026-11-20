@@ -1,0 +1,5 @@
+[
+  { "x": 0.885, "y": 0.375, "w": 0.11, "h": 0.03, "label": "Remotes folder", "body": "The server creates this folder in Remotes.init, under ReplicatedStorage." },
+  { "x": 0.9, "y": 0.42, "w": 0.095, "h": 0.03, "label": "RoundState", "body": "Server to every client. The payload is the phase and when it ends." },
+  { "x": 0.9, "y": 0.485, "w": 0.095, "h": 0.03, "label": "Swing", "body": "Client to server. The payload is an origin and a direction, never a damage number." }
+]

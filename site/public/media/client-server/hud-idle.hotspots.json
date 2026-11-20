@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.025,
+    "y": 0.095,
+    "w": 0.28,
+    "h": 0.05,
+    "label": "Coins 485",
+    "body": "The HUD reads this number from leaderstats, a display copy of the server profile."
+  },
+  {
+    "x": 0.025,
+    "y": 0.198,
+    "w": 0.36,
+    "h": 0.05,
+    "label": "Idle objective",
+    "body": "The objective line is chosen on the client from the phase the server sends."
+  },
+  {
+    "x": 0.405,
+    "y": 0.28,
+    "w": 0.19,
+    "h": 0.62,
+    "label": "Beacon",
+    "body": "The beacon is a part the server created, so every client sees it."
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "t": 5.14,
+    "label": "The client creates a part named ClientOnly."
+  },
+  {
+    "t": 12.32,
+    "label": "The server view does not have ClientOnly. A client part does not replicate."
+  },
+  {
+    "t": 18.17,
+    "label": "The server creates ServerMarker."
+  },
+  {
+    "t": 21.24,
+    "label": "The client view shows ServerMarker. A server part does replicate."
+  }
+]

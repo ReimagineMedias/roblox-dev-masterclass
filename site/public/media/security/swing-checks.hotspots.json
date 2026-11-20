@@ -1,0 +1,4 @@
+[
+  { "x": 0.04, "y": 0.425, "w": 0.22, "h": 0.03, "label": "ORIGIN_MAX_STUDS = 8", "body": "How far a swing's origin may be from the player's head. A local constant in CombatService, not a Config key, so it is not in the shared table." },
+  { "x": 0.04, "y": 0.465, "w": 0.2, "h": 0.03, "label": "SWING_GAP = 0.4", "body": "The least time between two accepted swings. The server stores the time per player in the lastSwing table." }
+]

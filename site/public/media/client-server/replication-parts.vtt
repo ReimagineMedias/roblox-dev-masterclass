@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:05.136 --> 00:00:12.319
+The client creates a part named ClientOnly.
+
+00:00:12.319 --> 00:00:18.169
+The server view does not have ClientOnly. A client part does not replicate.
+
+00:00:18.169 --> 00:00:21.236
+The server creates ServerMarker.
+
+00:00:21.236 --> 00:00:50.000
+The client view shows ServerMarker. A server part does replicate.

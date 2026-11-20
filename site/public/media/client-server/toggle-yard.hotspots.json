@@ -1,0 +1,10 @@
+[
+  {
+    "x": 0.314,
+    "y": 0.16,
+    "w": 0.686,
+    "h": 0.48,
+    "label": "Yard",
+    "body": "The server builds this yard when Play starts, so it replicates to every client."
+  }
+]

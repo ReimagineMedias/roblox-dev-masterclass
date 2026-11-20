@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.267,
+    "y": 0.11,
+    "label": "First",
+    "body": "print(\"boot remotes\") runs just before Remotes.init(), the first service in the start list; its line is the first one in Output."
+  },
+  {
+    "x": 0.256,
+    "y": 0.674,
+    "label": "Last",
+    "body": "print(\"boot policy\") runs after PolicyProbe.start(), the last service; its line is the last one in Output."
+  },
+  {
+    "x": 0.44,
+    "y": 0.848,
+    "label": "Output order",
+    "body": "boot remotes prints first and boot policy last, so every service in the start list ran between them."
+  }
+]

@@ -1,0 +1,7 @@
+[
+  { "x": 0.04, "y": 0.41, "w": 0.2, "h": 0.03, "label": "Remotes.init()", "body": "First: it creates the Remotes folder that every later service fires and every client waits for." },
+  { "x": 0.04, "y": 0.44, "w": 0.2, "h": 0.03, "label": "WorldLook.start()", "body": "Second, although WorldLook is required thirteenth. It sets the dusk lighting before the round stores the clock." },
+  { "x": 0.04, "y": 0.465, "w": 0.43, "h": 0.04, "label": "The wrench comment", "body": "MapBuilder and DataService can yield, and StarterPack only copies tools at spawn. That is why the next line comes first." },
+  { "x": 0.04, "y": 0.48, "w": 0.2, "h": 0.03, "label": "CombatService.start()", "body": "Puts the Wrench into StarterPack before any call that can yield." },
+  { "x": 0.04, "y": 0.51, "w": 0.2, "h": 0.03, "label": "MapBuilder.build()", "body": "Builds the yard and returns the pads, prompts, gates and drone spawn that later services need." }
+]

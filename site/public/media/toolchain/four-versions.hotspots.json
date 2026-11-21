@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.4,
+    "y": 0.288,
+    "w": 0,
+    "h": 0,
+    "label": "Pinned Rojo",
+    "body": "rojo --version prints 7.5.1, the version rokit.toml pins for everyone."
+  },
+  {
+    "x": 0.4,
+    "y": 0.563,
+    "w": 0,
+    "h": 0,
+    "label": "Exit 0",
+    "body": "stylua --check . prints nothing when every file is already formatted."
+  },
+  {
+    "x": 0.4,
+    "y": 0.68,
+    "w": 0,
+    "h": 0,
+    "label": "Clean lint",
+    "body": "Selene reports 0 errors, 0 warnings and 0 parse errors for src and tests."
+  }
+]

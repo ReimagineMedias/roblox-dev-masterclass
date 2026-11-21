@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.047,
+    "y": 0.148,
+    "w": 0.282,
+    "h": 0.803,
+    "label": "Ranked roles",
+    "body": "Roles are ranked top to bottom (Owner to Tester); Manage roles only reaches roles below yours."
+  },
+  {
+    "x": 0.061,
+    "y": 0.589,
+    "w": 0.252,
+    "h": 0.114,
+    "label": "Builder",
+    "body": "Selected Builder role (rank 100), scoped for Team Create work without publishing access."
+  },
+  {
+    "x": 0.818,
+    "y": 0.595,
+    "w": 0.099,
+    "h": 0.069,
+    "label": "Edit experiences",
+    "body": "Turned on: lets Builders edit group games and assets and open Data Stores Manager."
+  },
+  {
+    "x": 0.811,
+    "y": 0.759,
+    "w": 0.106,
+    "h": 0.069,
+    "label": "No publish",
+    "body": "Turned off: keeps publishing restricted to Lead and the dedicated Deploy bot role."
+  }
+]

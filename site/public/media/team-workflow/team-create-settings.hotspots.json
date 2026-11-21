@@ -1,0 +1,14 @@
+[
+  {
+    "x": 0.54,
+    "y": 0.656,
+    "label": "Team Create",
+    "body": "On: everyone you add edits this place live, with a colour each. The place saves to the cloud while the session runs."
+  },
+  {
+    "x": 0.54,
+    "y": 0.806,
+    "label": "Drafts Mode",
+    "body": "Off by default. Turn it on to edit scripts privately and commit them to the shared copy later, like source control."
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.467,
+    "y": 0.356,
+    "label": "Connected",
+    "body": "The widget shows Disconnect and a sync check mark: Studio is connected to rojo serve."
+  },
+  {
+    "x": 0.267,
+    "y": 0.445,
+    "label": "Project",
+    "body": "The project name beacon-yard comes from default.project.json."
+  },
+  {
+    "x": 0.739,
+    "y": 0.517,
+    "label": "Synced from src/shared",
+    "body": "Config is the file src/shared/Config.luau, synced into this place."
+  }
+]

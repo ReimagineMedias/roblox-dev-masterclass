@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.48,
+    "y": 0.124,
+    "w": 0,
+    "h": 0,
+    "label": "Strict mode",
+    "body": "--!strict on line 1 turns on the full type checker for this file."
+  },
+  {
+    "x": 0.8,
+    "y": 0.83,
+    "w": 0,
+    "h": 0,
+    "label": "Types from the sourcemap",
+    "body": "Hovering a name shows its type, which the language server works out from your code and Rojo's sourcemap."
+  },
+  {
+    "x": 0.953,
+    "y": 0.94,
+    "w": 0,
+    "h": 0,
+    "label": "Luau",
+    "body": "The status bar names the file's language; Luau means the language server is active."
+  }
+]

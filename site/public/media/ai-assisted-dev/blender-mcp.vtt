@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:12.000
+The MCP for Blender tab is in the N sidebar. Connected is on. Preferences stays closed.
+
+00:00:12.000 --> 00:00:18.000
+The checkboxes are the libraries and the generators. None of them is clicked.
+
+00:00:18.000 --> 00:00:32.000
+A Blender MCP command changes the coin from gold to cyan in this window. The file is not saved.

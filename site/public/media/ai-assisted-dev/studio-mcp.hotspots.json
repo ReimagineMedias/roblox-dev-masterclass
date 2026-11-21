@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.812,
+    "y": 0.273,
+    "label": "Enable",
+    "body": "The switch that lets an outside AI client drive this Studio over MCP."
+  },
+  {
+    "x": 0.466,
+    "y": 0.312,
+    "label": "Clients",
+    "body": "The status line names how many clients are connected to Studio. It reads No clients connected until an AI client attaches."
+  },
+  {
+    "x": 0.228,
+    "y": 0.365,
+    "label": "Permissions",
+    "body": "The MCP Permissions tab sets what a connected client may do."
+  }
+]

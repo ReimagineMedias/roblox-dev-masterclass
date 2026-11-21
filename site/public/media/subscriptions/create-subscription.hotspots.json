@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.04,
+    "y": 0.131,
+    "w": 0.94,
+    "h": 0.182,
+    "label": "The promise",
+    "body": "The description lists each benefit: coins, a trail and the premium season track."
+  },
+  {
+    "x": 0.087,
+    "y": 0.541,
+    "w": 0.892,
+    "h": 0.058,
+    "label": "Robux price",
+    "body": "Subscribers pay Robux with 99 entered; Roblox keeps a share of each renewal."
+  },
+  {
+    "x": 0.04,
+    "y": 0.803,
+    "w": 0.878,
+    "h": 0.194,
+    "label": "Product type",
+    "body": "Durable, Consumable or Currency. A subscription with a durable perk is Durable."
+  }
+]

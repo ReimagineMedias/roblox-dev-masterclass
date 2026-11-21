@@ -1,0 +1,22 @@
+[
+  {
+    "x": 0.801,
+    "y": 0.584,
+    "label": "Coin Pack",
+    "body": "The Coin Pack button gives 50 coins through a developer product; Roblox shows the Robux price in its own prompt."
+  },
+  {
+    "x": 0.801,
+    "y": 0.716,
+    "label": "Speed Pass",
+    "body": "The Speed Pass is a game pass: one purchase, a permanent speed boost."
+  },
+  {
+    "x": 0.435,
+    "y": 0.252,
+    "w": 0.324,
+    "h": 0.262,
+    "label": "Coin price",
+    "body": "Speed and Shield cost coins, so they never open a Robux prompt."
+  }
+]

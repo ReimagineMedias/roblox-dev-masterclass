@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.388,
+    "y": 0.148,
+    "w": 0.167,
+    "h": 0.063,
+    "label": "New errors since",
+    "body": "Filters the table to messages first seen in or after the version you just published."
+  },
+  {
+    "x": 0.58,
+    "y": 0.308,
+    "w": 0.219,
+    "h": 0.057,
+    "label": "Version marker",
+    "body": "Show version draws a vertical line at each place publish so new errors line up with a deploy."
+  },
+  {
+    "x": 0.064,
+    "y": 0.677,
+    "w": 0.875,
+    "h": 0.081,
+    "label": "The drill error",
+    "body": "Lists the deliberate [ErrorDrill] message, its Server type, first-seen version and count."
+  },
+  {
+    "x": 0.173,
+    "y": 0.769,
+    "w": 0.766,
+    "h": 0.173,
+    "label": "Stack trace",
+    "body": "Expanding the row reveals the exact script path and line number where error() ran."
+  }
+]

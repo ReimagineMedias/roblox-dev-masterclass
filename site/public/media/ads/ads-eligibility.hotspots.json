@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.851,
+    "y": 0.14,
+    "label": "Not public yet",
+    "body": "The experience must be public before ads can run; this private course copy is not."
+  },
+  {
+    "x": 0.851,
+    "y": 0.4,
+    "label": "Content rating",
+    "body": "The content rating questionnaire must be finished, with no free-form UGC, strong language or romance."
+  },
+  {
+    "x": 0.851,
+    "y": 0.665,
+    "label": "2,000 visitors a month",
+    "body": "The audience requirement: 2,000 unique visitors per month, which a private copy with no visits cannot meet."
+  }
+]

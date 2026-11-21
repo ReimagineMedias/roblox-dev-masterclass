@@ -1,0 +1,38 @@
+[
+  {
+    "x": 0.248,
+    "y": 0.182,
+    "label": "Round timer",
+    "body": "The countdown of the active drill, in seconds. A drill lasts 40."
+  },
+  {
+    "x": 0.145,
+    "y": 0.16,
+    "label": "Coin counter",
+    "body": "Coins collected so far in this round."
+  },
+  {
+    "x": 0.074,
+    "y": 0.755,
+    "w": 0.307,
+    "h": 0.127,
+    "label": "Lit coin pad",
+    "body": "A glowing coin pad. Walk onto one to pick up its coins."
+  },
+  {
+    "x": 0.489,
+    "y": 0.227,
+    "w": 0.17,
+    "h": 0.164,
+    "label": "Drone",
+    "body": "The drone that closes in on the player while the drill runs."
+  },
+  {
+    "x": 0.517,
+    "y": 0.476,
+    "w": 0.136,
+    "h": 0.204,
+    "label": "Beacon",
+    "body": "The glowing cyan beacon at the centre of the yard where the drill starts."
+  }
+]

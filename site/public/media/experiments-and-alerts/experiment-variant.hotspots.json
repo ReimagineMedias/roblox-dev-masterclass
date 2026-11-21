@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.545,
+    "y": 0.398,
+    "w": 0,
+    "h": 0,
+    "label": "Control",
+    "body": "Control keeps the live value, 25 coins for the Speed boost."
+  },
+  {
+    "x": 0.545,
+    "y": 0.507,
+    "w": 0,
+    "h": 0,
+    "label": "Variant",
+    "body": "The treatment arm tests 40 coins, so the two prices run side by side."
+  },
+  {
+    "x": 0.355,
+    "y": 0.445,
+    "w": 0,
+    "h": 0,
+    "label": "Split",
+    "body": "Each arm gets 50 percent of the enrolled players."
+  },
+  {
+    "x": 0.32,
+    "y": 0.915,
+    "w": 0,
+    "h": 0,
+    "label": "Detectable effect",
+    "body": "The minimum detectable effect is the smallest change this audience can show."
+  }
+]

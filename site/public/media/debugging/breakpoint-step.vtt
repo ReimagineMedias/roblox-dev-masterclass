@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:06.100
+The server breakpoint in trySwing hits when the wrench swings.
+
+00:00:06.100 --> 00:00:14.000
+Watch shows the origin the client sent, and its magnitude. head reads Value not found. That local is not assigned yet.
+
+00:00:14.000 --> 00:00:25.400
+The call stack is the Swing remote, then trySwing.
+
+00:00:25.400 --> 00:00:31.967
+Continue, and the server runs again.

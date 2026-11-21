@@ -1,0 +1,26 @@
+[
+  {
+    "t": 0.0,
+    "label": "Play, wrench out, drill running"
+  },
+  {
+    "t": 1.0,
+    "label": "Swing"
+  },
+  {
+    "t": 4.1,
+    "label": "Paused on trySwing line 138"
+  },
+  {
+    "t": 6.1,
+    "label": "F10 steps through the checks"
+  },
+  {
+    "t": 22.4,
+    "label": "Line 164, still paused"
+  },
+  {
+    "t": 25.4,
+    "label": "F5 continue"
+  }
+]

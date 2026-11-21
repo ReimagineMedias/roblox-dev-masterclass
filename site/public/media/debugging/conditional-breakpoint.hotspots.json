@@ -1,0 +1,16 @@
+[
+  {
+    "x": 0.35,
+    "y": 0.29,
+    "w": 0.56,
+    "h": 0.105,
+    "label": "Condition field",
+    "body": "The breakpoint pauses only when this expression is true: here, when the coin is more than 12 studs away, the refused touch."
+  },
+  {
+    "x": 0.765,
+    "y": 0.24,
+    "label": "Enabled",
+    "body": "Untick Enabled to keep the breakpoint and its condition without pausing on it."
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "x": 0.568,
+    "y": 0.203,
+    "label": "Suites",
+    "body": "Each spec suite gets a PASS line, and its tests follow with a check mark and the time they took."
+  },
+  {
+    "x": 0.568,
+    "y": 0.932,
+    "label": "Pass count",
+    "body": "UNIT SUITE DONE with the number of tests that passed. Jest's own totals sit just above it."
+  }
+]

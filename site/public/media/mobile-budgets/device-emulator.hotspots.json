@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.01,
+    "y": 0.165,
+    "w": 0.48,
+    "h": 0.04,
+    "label": "Device Simulator toolbar",
+    "body": "Pick a phone preset (here iPhone 17 Pro), emulate network speed (LAN) and choose a graphics quality level (Q21)."
+  },
+  {
+    "x": 0.06,
+    "y": 0.36,
+    "w": 0.16,
+    "h": 0.11,
+    "label": "Scaled HUD",
+    "body": "The HUD scales down cleanly so coins and objective text stay legible on a narrow screen."
+  },
+  {
+    "x": 0.37,
+    "y": 0.53,
+    "w": 0.06,
+    "h": 0.08,
+    "label": "Touch Swing button",
+    "body": "ContextActionService places the wrench Swing touch button under the right thumb."
+  }
+]

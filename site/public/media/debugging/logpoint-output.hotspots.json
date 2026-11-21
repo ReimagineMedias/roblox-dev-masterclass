@@ -1,0 +1,14 @@
+[
+  {
+    "x": 0.105,
+    "y": 0.281,
+    "label": "Logpoint diamond",
+    "body": "A red diamond in the gutter marks a logpoint: it writes a message to Output and does not pause."
+  },
+  {
+    "x": 0.682,
+    "y": 0.609,
+    "label": "Logged distances",
+    "body": "One distance line for each touch, written by the logpoint while the game kept running."
+  }
+]

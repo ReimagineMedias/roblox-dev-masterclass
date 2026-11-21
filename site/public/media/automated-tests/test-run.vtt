@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.051
+Play is running and the yard has been built.
+
+00:00:07.051 --> 00:00:26.852
+RunGameTests uses the server script's require cache.
+
+00:00:26.852 --> 00:00:29.852
+The pass lines include the coin, the shop, the drone, and the shield.
+
+00:00:29.852 --> 00:00:44.967
+The client module then prints TEST CLIENT DONE.

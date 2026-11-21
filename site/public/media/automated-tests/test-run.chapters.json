@@ -1,0 +1,18 @@
+[
+  {
+    "t": 0.0,
+    "label": "Play is running and the yard has been built."
+  },
+  {
+    "t": 7.05,
+    "label": "RunGameTests uses the server script's require cache."
+  },
+  {
+    "t": 26.85,
+    "label": "The pass lines include the coin, the shop, the drone, and the shield."
+  },
+  {
+    "t": 29.85,
+    "label": "The client module then prints TEST CLIENT DONE."
+  }
+]

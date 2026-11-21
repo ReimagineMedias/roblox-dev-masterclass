@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.094,
+    "y": 0.109,
+    "label": "Device chip",
+    "body": "The chip names the device being simulated and opens the preset list; iPhone 13 is a Mid-range phone."
+  },
+  {
+    "x": 0.234,
+    "y": 0.109,
+    "label": "Category buttons",
+    "body": "Switch between the phone, desktop, console and VR categories."
+  },
+  {
+    "x": 0.622,
+    "y": 0.109,
+    "label": "Rotate",
+    "body": "Rotates the simulated phone between portrait and landscape."
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.636,
+    "y": 0.278,
+    "w": 0.072,
+    "h": 0.05,
+    "label": "Server log",
+    "body": "The server log is for the owner, not for every player."
+  },
+  {
+    "x": 0.163,
+    "y": 0.343,
+    "w": 0.545,
+    "h": 0.054,
+    "label": "Engine and analytics lines",
+    "body": "The lines in view are a content warning about an avatar asset id and an AnalyticsService LogCustomEvent line. Neither names a script from the game, so neither is a Luau error in your code."
+  }
+]

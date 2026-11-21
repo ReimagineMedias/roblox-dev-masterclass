@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.702,
+    "y": 0.627,
+    "label": "Unit System None",
+    "body": "Unit System set to None: a length is a plain number, which you treat as studs."
+  },
+  {
+    "x": 0.702,
+    "y": 0.758,
+    "label": "Rotation",
+    "body": "Rotation stays on Degrees."
+  },
+  {
+    "x": 0.598,
+    "y": 0.784,
+    "label": "Plain numbers, no unit",
+    "body": "The Dimensions fields read 2.000 with no m or cm after them."
+  }
+]

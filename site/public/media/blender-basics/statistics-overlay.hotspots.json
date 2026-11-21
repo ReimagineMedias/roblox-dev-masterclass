@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.239,
+    "y": 0.383,
+    "label": "Triangle count",
+    "body": "The Triangles row of the statistics overlay: 608 for the shipped coin."
+  },
+  {
+    "x": 0.355,
+    "y": 0.442,
+    "label": "Origin",
+    "body": "The orange dot in the middle of the disc is the object's origin."
+  },
+  {
+    "x": 0.71,
+    "y": 0.835,
+    "label": "Scale 1, 1, 1",
+    "body": "Scale reads 1.000 on all three axes, so no transform is waiting to be applied."
+  }
+]

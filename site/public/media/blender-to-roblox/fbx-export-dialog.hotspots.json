@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.392,
+    "y": 0.057,
+    "label": "Only the coin",
+    "body": "Limit to Selected Objects exports only the coin, not the camera or the light."
+  },
+  {
+    "x": 0.295,
+    "y": 0.429,
+    "label": "Scale",
+    "body": "Apply Scalings set to FBX Units Scale keeps the size you modelled when Roblox reads the file."
+  },
+  {
+    "x": 0.405,
+    "y": 0.486,
+    "label": "Axes",
+    "body": "Forward is Z Forward and Up is Y Up, the pair Roblox's Blender guide gives."
+  },
+  {
+    "x": 0.475,
+    "y": 0.835,
+    "label": "No leaf bones",
+    "body": "Add Leaf Bones is unticked so a prop with no rig carries no extra bones."
+  }
+]

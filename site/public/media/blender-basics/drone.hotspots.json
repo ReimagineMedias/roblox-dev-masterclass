@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.23,
+    "y": 0.3156,
+    "w": 0.378,
+    "h": 0.274,
+    "label": "Body",
+    "body": "The drone body with its four rotor arms. Each rotor becomes its own MeshPart in the game's Drone template."
+  },
+  {
+    "x": 0.302,
+    "y": 0.576,
+    "w": 0.217,
+    "h": 0.0542,
+    "label": "Skids",
+    "body": "Landing skids, modelled as part of the body mesh."
+  }
+]

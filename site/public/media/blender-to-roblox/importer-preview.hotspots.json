@@ -1,0 +1,28 @@
+[
+  {
+    "x": 0.8,
+    "y": 0.123,
+    "label": "Size check only",
+    "body": "Upload to Roblox is off, so this import only checks the file's size and shape."
+  },
+  {
+    "x": 0.8,
+    "y": 0.248,
+    "label": "Add to Workspace",
+    "body": "Add to Workspace puts the mesh into this game after the import."
+  },
+  {
+    "x": 0.85,
+    "y": 0.94,
+    "label": "Scale Unit",
+    "body": "Scale Unit reads Stud, so the coin arrives about 2 studs across."
+  },
+  {
+    "x": 0.113,
+    "y": 0.24,
+    "w": 0.275,
+    "h": 0.258,
+    "label": "Preview",
+    "body": "The 3D preview shows the coin at its real size before anything is imported."
+  }
+]

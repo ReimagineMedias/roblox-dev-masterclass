@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.169,
+    "y": 0.1396,
+    "w": 0.663,
+    "h": 0.6667,
+    "label": "Coin",
+    "body": "The shipped coin mesh: 608 triangles, about 2 studs across and 0.34 studs thick."
+  },
+  {
+    "x": 0.385,
+    "y": 0.4562,
+    "w": 0.055,
+    "h": 0.075,
+    "label": "Origin",
+    "body": "Move, rotate, and scale use this point."
+  }
+]

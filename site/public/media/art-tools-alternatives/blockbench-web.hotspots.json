@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.312,
+    "y": 0.372,
+    "w": 0.182,
+    "h": 0.31,
+    "label": "Export",
+    "body": "File, Export lists glTF, OBJ and FBX, the formats Studio can import."
+  },
+  {
+    "x": 0.565,
+    "y": 0.62,
+    "w": 0,
+    "h": 0,
+    "label": "A low-poly model",
+    "body": "A cube modelled in the viewport; low-poly shapes like this import cleanly."
+  },
+  {
+    "x": 0.16,
+    "y": 0.722,
+    "w": 0.128,
+    "h": 0.075,
+    "label": "Painting built in",
+    "body": "The Textures panel lets you paint the model without a second app."
+  }
+]

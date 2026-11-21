@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.84,
+    "y": 0.035,
+    "label": "Physics come from here",
+    "body": "Base Material is Metal, so the variant takes its physics from the Metal material."
+  },
+  {
+    "x": 0.875,
+    "y": 0.911,
+    "label": "Repeat size",
+    "body": "Studs Per Tile is 8: the textures repeat every 8 studs."
+  },
+  {
+    "x": 0.668,
+    "y": 0.171,
+    "label": "Maps",
+    "body": "Each map slot holds one texture id: Color first, then Metalness, Normal and Roughness."
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.588,
+    "y": 0.655,
+    "label": "Colour",
+    "body": "ColorMapContent holds the colour texture of this part's SurfaceAppearance."
+  },
+  {
+    "x": 0.588,
+    "y": 0.858,
+    "label": "Normal, OpenGL",
+    "body": "NormalMapContent holds the normal map; Roblox expects the OpenGL convention."
+  },
+  {
+    "x": 0.502,
+    "y": 0.932,
+    "label": "Greyscale maps",
+    "body": "RoughnessMapContent and MetalnessMapContent (the row above Normal) are greyscale maps: dark and light values, no colour."
+  }
+]

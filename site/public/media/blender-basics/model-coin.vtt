@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:09.000
+A new file opens on the default cube, and the cube is deleted.
+
+00:00:09.000 --> 00:00:40.000
+The coin is three cylinders: rim, face, and pip.
+
+00:00:40.000 --> 00:00:46.000
+Edit Mode is where the vertices live.
+
+00:00:46.000 --> 00:00:50.000
+The origin goes in the middle of the disc.
+
+00:00:50.000 --> 00:00:54.000
+Apply transforms so the object scale is 1. The mesh reads 180 triangles.

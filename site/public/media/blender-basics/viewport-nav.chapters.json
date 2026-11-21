@@ -1,0 +1,7 @@
+[
+  {"t": 0, "label": "Drone in the viewport"},
+  {"t": 2.5, "label": "Orbit"},
+  {"t": 12.1, "label": "Pan"},
+  {"t": 15.3, "label": "Zoom"},
+  {"t": 20.1, "label": "Drone still named in the Outliner"}
+]

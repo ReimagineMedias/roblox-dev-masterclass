@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.8,
+    "y": 0.25,
+    "label": "Template filled",
+    "body": "The Coin template was filled from your id and written to assets/roblox/Coin.rbxmx."
+  },
+  {
+    "x": 0.852,
+    "y": 0.482,
+    "label": "Missing ids skipped",
+    "body": "Every model or material whose ids are not set is skipped, with the names of the ids it needs."
+  },
+  {
+    "x": 0.3,
+    "y": 0.668,
+    "label": "Written and skipped",
+    "body": "The summary counts the files written and the items skipped."
+  }
+]

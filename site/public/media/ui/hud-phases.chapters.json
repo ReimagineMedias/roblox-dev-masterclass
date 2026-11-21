@@ -1,0 +1,18 @@
+[
+  {
+    "t": 0.0,
+    "label": "The HUD starts in Idle, with coins and a timer."
+  },
+  {
+    "t": 3.0,
+    "label": "Active replaces the phase name while the drill runs."
+  },
+  {
+    "t": 10.48,
+    "label": "Cooldown is the short pause before Idle returns."
+  },
+  {
+    "t": 18.48,
+    "label": "The shop opens above the HUD. Close hides it locally."
+  }
+]

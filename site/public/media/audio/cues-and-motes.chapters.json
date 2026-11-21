@@ -1,0 +1,14 @@
+[
+  {
+    "t": 5.0,
+    "label": "The coin plays electronicpingshort through SoundClient."
+  },
+  {
+    "t": 10.1,
+    "label": "LampMotes emit upward at 8 particles a second."
+  },
+  {
+    "t": 16.4,
+    "label": "Drill start plays the victory cue and shifts ClockTime to 18.4."
+  }
+]

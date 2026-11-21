@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.151,
+    "y": 0.098,
+    "label": "Simulated console",
+    "body": "The Device Simulator chip names the console the viewport is imitating."
+  },
+  {
+    "x": 0.449,
+    "y": 0.421,
+    "label": "Selected on open",
+    "body": "The shop opens with focus on Speed, so a pad player can buy straight away."
+  },
+  {
+    "x": 0.449,
+    "y": 0.689,
+    "label": "Close (B also works)",
+    "body": "Close is the last button in the list; B on the pad closes the shop too."
+  },
+  {
+    "x": 0.69,
+    "y": 0.086,
+    "w": 0.307,
+    "h": 0.295,
+    "label": "Emulated pad",
+    "body": "The Controller Emulator drives the game with an Xbox pad from the keyboard and mouse."
+  },
+  {
+    "x": 0.226,
+    "y": 0.329,
+    "label": "Inside the outer 5%",
+    "body": "The HUD panel sits well inside the console safe area, away from the screen edge."
+  }
+]

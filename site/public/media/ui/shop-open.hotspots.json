@@ -1,0 +1,7 @@
+[
+  {"x": 0.367, "y": 0.309, "w": 0.261, "h": 0.115, "label": "Speed", "body": "25 coins, from Config.SPEED_PRICE. Activated fires ShopBuy with Speed. The button does not spend anything."},
+  {"x": 0.367, "y": 0.443, "w": 0.261, "h": 0.114, "label": "Shield", "body": "40 coins, from Config.SHIELD_PRICE. LayoutOrder 3 puts it under Speed."},
+  {"x": 0.367, "y": 0.579, "w": 0.261, "h": 0.112, "label": "Coin Pack", "body": "The label shows the 50 coins the pack grants, not its Robux price."},
+  {"x": 0.367, "y": 0.72, "w": 0.261, "h": 0.1, "label": "Close", "body": "Hides the panel on this client only. The server is not told."},
+  {"x": 0.015, "y": 0.109, "w": 0.324, "h": 0.237, "label": "HUD", "body": "Still visible under the shop: the HUD's DisplayOrder 10 draws below the shop's 20."}
+]

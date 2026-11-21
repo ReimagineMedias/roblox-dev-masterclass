@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+The HUD starts in Idle, with coins and a timer.
+
+00:00:03.000 --> 00:00:10.476
+Active replaces the phase name while the drill runs.
+
+00:00:10.476 --> 00:00:18.476
+Cooldown is the short pause before Idle returns.
+
+00:00:18.476 --> 00:00:35.000
+The shop opens above the HUD. Close hides it locally.

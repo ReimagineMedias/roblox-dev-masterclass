@@ -1,0 +1,18 @@
+[
+  {
+    "t": 0.0,
+    "label": "Coins increase in memory when you pick one up."
+  },
+  {
+    "t": 5.19,
+    "label": "Stop ends the session and BindToClose saves if the key is savable."
+  },
+  {
+    "t": 10.59,
+    "label": "The next Play loads the same coins."
+  },
+  {
+    "t": 20.24,
+    "label": "GetAsync prints the row. The game writes it with UpdateAsync."
+  }
+]

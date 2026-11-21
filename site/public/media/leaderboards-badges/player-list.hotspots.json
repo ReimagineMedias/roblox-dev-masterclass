@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.702,
+    "y": 0.092,
+    "w": 0.292,
+    "h": 0.215,
+    "label": "Player list",
+    "body": "The Roblox player list in the top right shows every player in this server with the Coins column from leaderstats."
+  },
+  {
+    "x": 0.125,
+    "y": 0.162,
+    "w": 0,
+    "h": 0,
+    "label": "Coins HUD",
+    "body": "The game's own HUD shows your coins; the player list reads the same value from leaderstats."
+  }
+]

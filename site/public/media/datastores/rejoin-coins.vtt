@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.188
+Coins increase in memory when you pick one up.
+
+00:00:05.188 --> 00:00:10.586
+Stop ends the session and BindToClose saves if the key is savable.
+
+00:00:10.586 --> 00:00:20.239
+The next Play loads the same coins.
+
+00:00:20.239 --> 00:00:40.000
+GetAsync prints the row. The game writes it with UpdateAsync.

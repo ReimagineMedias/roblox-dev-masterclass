@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.821,
+    "y": 0.213,
+    "label": "Locale",
+    "body": "The language the test player gets; pick one your table covers."
+  },
+  {
+    "x": 0.821,
+    "y": 0.329,
+    "label": "Pseudolocalize",
+    "body": "Swaps every localized string for look-alike letters, so any text left plain was never localized."
+  },
+  {
+    "x": 0.167,
+    "y": 0.364,
+    "label": "Elongate",
+    "body": "Stretches the text to simulate languages that run longer than English."
+  }
+]

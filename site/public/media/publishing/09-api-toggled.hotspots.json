@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.167,
+    "y": 0.281,
+    "w": 0.132,
+    "h": 0.046,
+    "label": "Security selected",
+    "body": "Security stays highlighted in the left nav. The change on this page is one switch in the main column."
+  },
+  {
+    "x": 0.31,
+    "y": 0.47,
+    "w": 0.2,
+    "h": 0.06,
+    "label": "API access on",
+    "body": "Enable Studio Access to API Services is the green switch. Allow HTTP Requests, Allow Third Party Sales, and Allow Third Party Teleports stay off."
+  },
+  {
+    "x": 0.724,
+    "y": 0.793,
+    "w": 0.084,
+    "h": 0.04,
+    "label": "Save is blue",
+    "body": "Save turned blue after the switch changed. Clicking it closes the dialog. That is 10-after-save.png."
+  }
+]

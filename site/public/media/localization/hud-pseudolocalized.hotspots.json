@@ -1,0 +1,14 @@
+[
+  {
+    "x": 0.801,
+    "y": 0.316,
+    "label": "Translated label",
+    "body": "The Speed button runs through pseudolocalization, so its letters are replaced by look-alikes."
+  },
+  {
+    "x": 0.801,
+    "y": 0.716,
+    "label": "Untranslated label",
+    "body": "The Speed Pass button stays plain English: this text is not being localized."
+  }
+]

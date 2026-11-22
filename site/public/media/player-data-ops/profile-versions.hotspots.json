@@ -1,0 +1,42 @@
+[
+  {
+    "x": 0.059,
+    "y": 0.283,
+    "w": 0.155,
+    "h": 0.097,
+    "label": "Data stores manager",
+    "body": "Open Configurations, then Data stores manager to browse stores, keys and hourly versions."
+  },
+  {
+    "x": 0.25,
+    "y": 0.164,
+    "w": 0.129,
+    "h": 0.058,
+    "label": "The profile store",
+    "body": "BeaconYard_v2 holds every player's ProfileStore entry under the global scope as Player_<UserId>."
+  },
+  {
+    "x": 0.263,
+    "y": 0.334,
+    "w": 0.36,
+    "h": 0.277,
+    "label": "Beacon Yard's fields",
+    "body": "Data holds gameplay fields (coins, speedOwned, legacyImported, onboardingStep, recentPurchaseIds)."
+  },
+  {
+    "x": 0.263,
+    "y": 0.612,
+    "w": 0.36,
+    "h": 0.219,
+    "label": "ProfileStore bookkeeping",
+    "body": "MetaData tracks session locks (ActiveSession must be empty before any external restore writes)."
+  },
+  {
+    "x": 0.656,
+    "y": 0.246,
+    "w": 0.3,
+    "h": 0.705,
+    "label": "Versions and Compare",
+    "body": "Roblox keeps the last write of each UTC hour for 30 days; pick two to compare before merging."
+  }
+]

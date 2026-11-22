@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.105,
+    "y": 0.327,
+    "w": 0.79,
+    "h": 0.155,
+    "label": "Early testers",
+    "body": "Up to 10 similar-aged friends invited from Studio; stays on whenever the game is in Playtest."
+  },
+  {
+    "x": 0.759,
+    "y": 0.539,
+    "w": 0.114,
+    "h": 0.067,
+    "label": "Playtesters",
+    "body": "Lets users or a group with Play access (like Beacon Yard Testers) join while the game stays private."
+  },
+  {
+    "x": 0.736,
+    "y": 0.816,
+    "w": 0.159,
+    "h": 0.07,
+    "label": "Save Changes",
+    "body": "Applies the new playtest audience; release requirements (age check and content rating) apply here."
+  }
+]

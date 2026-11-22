@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.02,
+    "y": 0.12,
+    "w": 0.36,
+    "h": 0.18,
+    "label": "Idle",
+    "body": "Phase Idle. The objective is Go to the beacon and hold E to start the drill. The prompt is enabled only in this phase."
+  },
+  {
+    "x": 0.38,
+    "y": 0.28,
+    "w": 0.26,
+    "h": 0.6,
+    "label": "Beacon",
+    "body": "The hold happens here. Action text is Start drill, hold 0.4 seconds, max distance 12."
+  }
+]

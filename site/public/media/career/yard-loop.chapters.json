@@ -1,0 +1,18 @@
+[
+  {
+    "t": 0.0,
+    "label": "A coin pad pays 5. That grant stays on the server."
+  },
+  {
+    "t": 3.12,
+    "label": "The beacon starts the drill."
+  },
+  {
+    "t": 8.02,
+    "label": "The drone moves on the server Heartbeat."
+  },
+  {
+    "t": 11.09,
+    "label": "The wrench asks the server to swing. Extensions hook this loop."
+  }
+]

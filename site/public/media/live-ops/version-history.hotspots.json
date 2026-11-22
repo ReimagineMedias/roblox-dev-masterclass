@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.3,
+    "y": 0.32,
+    "w": 0.45,
+    "h": 0.66,
+    "label": "Version list",
+    "body": "Every Studio save and publish makes a numbered version."
+  },
+  {
+    "x": 0.69,
+    "y": 0.41,
+    "w": 0.06,
+    "h": 0.04,
+    "label": "Restore",
+    "body": "Restores a version as a save. Not clicked here."
+  },
+  {
+    "x": 0.3,
+    "y": 0.24,
+    "w": 0.25,
+    "h": 0.04,
+    "label": "Show published only",
+    "body": "Filters to versions players actually got."
+  }
+]

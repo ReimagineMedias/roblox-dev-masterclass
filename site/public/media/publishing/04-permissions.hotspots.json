@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.32,
+    "y": 0.22,
+    "w": 0.26,
+    "h": 0.08,
+    "label": "Private audience",
+    "body": "The dialog says Beacon Yard (course build) is ready to test, and only available to you and your collaborators."
+  },
+  {
+    "x": 0.3,
+    "y": 0.46,
+    "w": 0.4,
+    "h": 0.06,
+    "label": "Release publicly, not used",
+    "body": "Release publicly on Roblox is on the dialog, with a Continue button. That Continue was not clicked."
+  },
+  {
+    "x": 0.66,
+    "y": 0.74,
+    "w": 0.08,
+    "h": 0.09,
+    "label": "Done",
+    "body": "Done closes the dialog and keeps the audience on you and your collaborators. Players cannot join from a public listing."
+  }
+]

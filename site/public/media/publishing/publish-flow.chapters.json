@@ -1,0 +1,30 @@
+[
+  {
+    "t": 0.0,
+    "label": "Edit mode"
+  },
+  {
+    "t": 1.5,
+    "label": "File menu"
+  },
+  {
+    "t": 4.3,
+    "label": "Experience Settings: Basic Info"
+  },
+  {
+    "t": 11.7,
+    "label": "Additional Settings: icon, thumbnails, audience on Creator Hub"
+  },
+  {
+    "t": 19.1,
+    "label": "Cancel, nothing saved"
+  },
+  {
+    "t": 21.6,
+    "label": "File, Manage Audience: only you and collaborators"
+  },
+  {
+    "t": 31.8,
+    "label": "Closed with X, not released"
+  }
+]

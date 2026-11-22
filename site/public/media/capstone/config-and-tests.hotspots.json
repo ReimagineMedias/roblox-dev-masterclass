@@ -1,0 +1,7 @@
+[
+  { "x": 0.415, "y": 0.135, "w": 0.075, "h": 0.025, "label": "The playtest module", "body": "GameTests is a ModuleScript in ReplicatedStorage. The server script requires it and exposes it as the RunGameTests bindable, so the suite runs against the live services." },
+  { "x": 0.075, "y": 0.165, "w": 0.24, "h": 0.03, "label": "Config contract", "body": "The suite starts by checking that Config.luau still says what the contract says, so a changed number is caught before any behaviour test runs." },
+  { "x": 0.07, "y": 0.6, "w": 0.56, "h": 0.07, "label": "A coin adds Config.COIN_VALUE", "body": "coin_pickup stands the player on a pad and expects the server's coin count to rise by Config.COIN_VALUE, which is 5. The test reads the number from Config, so it follows a retune." },
+  { "x": 0.07, "y": 0.72, "w": 0.4, "h": 0.03, "label": "Test-only attribute", "body": "TestCoinRespawnSeconds shortens the respawn for one Play so the suite does not wait 4 seconds. The game never sets it." },
+  { "x": 0.875, "y": 0.17, "w": 0.115, "h": 0.65, "label": "Where the module lives", "body": "Explorer shows ReplicatedStorage with Assets and Shared (Config, MeshForge, Types, UiScale). The tests sit next to the shared code they check." }
+]

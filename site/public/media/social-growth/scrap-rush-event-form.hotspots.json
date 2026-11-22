@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.917,
+    "y": 0.228,
+    "label": "Event title",
+    "body": "Event Name and Subtitle are what players see on the experience page."
+  },
+  {
+    "x": 0.917,
+    "y": 0.595,
+    "label": "Start and end",
+    "body": "Pick when the event opens and closes; this one runs for two hours."
+  },
+  {
+    "x": 0.917,
+    "y": 0.693,
+    "label": "Event place",
+    "body": "The Start Place is where players land when they join the event."
+  },
+  {
+    "x": 0.227,
+    "y": 0.847,
+    "label": "Private until ready",
+    "body": "Private keeps the event hidden from players until you switch it to Public."
+  }
+]

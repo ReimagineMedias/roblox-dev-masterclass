@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.664,
+    "y": 0.427,
+    "label": "Forgiving streak",
+    "body": "The streak counts days played. Grace Ready means one missed day will still be forgiven."
+  },
+  {
+    "x": 0.562,
+    "y": 0.509,
+    "label": "Daily quests",
+    "body": "Three rotating dailies, each with a progress bar. Finished ones turn into a Claim button."
+  },
+  {
+    "x": 0.664,
+    "y": 0.591,
+    "label": "Claim reward",
+    "body": "The finished daily is ready: pressing Claim pays its coins once."
+  },
+  {
+    "x": 0.562,
+    "y": 0.677,
+    "label": "Weekly milestone",
+    "body": "The weekly quest has a bigger target and a bigger coin payout than any daily."
+  }
+]

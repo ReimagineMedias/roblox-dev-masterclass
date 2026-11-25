@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.705,
+    "y": 0.7,
+    "w": 0.062,
+    "h": 0.105,
+    "label": "Spawn sightline start",
+    "body": "The west apron spawn pad looks straight through the 16-stud west doorway at the beacon."
+  },
+  {
+    "x": 0.386,
+    "y": 0.511,
+    "w": 0.045,
+    "h": 0.105,
+    "label": "Tall focal landmark",
+    "body": "The cyan beacon is the tallest thing in the yard, so a player can find it from anywhere."
+  },
+  {
+    "x": 0.531,
+    "y": 0.336,
+    "w": 0.074,
+    "h": 0.073,
+    "label": "North Vault choke",
+    "body": "The 16-stud north gate is the way from the yard into the vault, so fights bunch up here."
+  },
+  {
+    "x": 0.793,
+    "y": 0.435,
+    "w": 0.06,
+    "h": 0.1,
+    "label": "Kiting loop return",
+    "body": "A 10-stud passage lets a player run from the vault back into the apron and loop around."
+  }
+]

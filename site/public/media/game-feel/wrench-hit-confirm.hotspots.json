@@ -1,0 +1,24 @@
+[
+  {
+    "x": 0.662,
+    "y": 0.364,
+    "label": "Damage number",
+    "body": "The -34 popup rises from the exact hit position, so a confirmed hit shows its real damage."
+  },
+  {
+    "x": 0.528,
+    "y": 0.4,
+    "w": 0.153,
+    "h": 0.1,
+    "label": "Hit sparks",
+    "body": "A spark burst at the point where the wrench landed. A miss never gets one."
+  },
+  {
+    "x": 0.489,
+    "y": 0.232,
+    "w": 0.244,
+    "h": 0.227,
+    "label": "Stun flash",
+    "body": "The drone flashes white for the hit stop, the moment the swing holds still."
+  }
+]

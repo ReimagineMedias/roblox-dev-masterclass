@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.801,
+    "y": 0.316,
+    "label": "Coin price on the button",
+    "body": "The Speed button shows its price in coins, 25, and is enabled because the player has 30."
+  },
+  {
+    "x": 0.801,
+    "y": 0.449,
+    "label": "Shortfall shown",
+    "body": "The Shield button shows 40 coins and how many more the player needs: 10."
+  },
+  {
+    "x": 0.801,
+    "y": 0.584,
+    "label": "No Robux price",
+    "body": "The Coin Pack button shows the coins it gives, 50, and no Robux amount."
+  },
+  {
+    "x": 0.801,
+    "y": 0.716,
+    "label": "Robux, no number",
+    "body": "The Speed Pass button names the boost and says Robux but shows no number; the price appears only in Roblox's own purchase prompt."
+  }
+]

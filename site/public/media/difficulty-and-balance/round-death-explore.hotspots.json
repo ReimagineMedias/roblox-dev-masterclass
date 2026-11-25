@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.047,
+    "y": 0.152,
+    "w": 0.269,
+    "h": 0.063,
+    "label": "Custom event",
+    "body": "Select round_death and break it down by CustomField01 (Wave) beside round_survived."
+  },
+  {
+    "x": 0.541,
+    "y": 0.321,
+    "w": 0.219,
+    "h": 0.125,
+    "label": "Time of death",
+    "body": "Wave 2 averages 7.0 s elapsed inside a 40 s drill, flagging an early burst spike."
+  },
+  {
+    "x": 0.662,
+    "y": 0.148,
+    "w": 0.293,
+    "h": 0.071,
+    "label": "Aggregations",
+    "body": "Switch between Count, Unique users and Average value; Explore aggregates daily."
+  }
+]

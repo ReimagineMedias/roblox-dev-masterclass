@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.168,
+    "y": 0.255,
+    "label": "Server & Clients",
+    "body": "The testing mode dropdown lists Test, Test Here, Run and Server & Clients; pick the last one."
+  },
+  {
+    "x": 0.298,
+    "y": 0.119,
+    "label": "Two clients",
+    "body": "The client count next to the mode: 2 players joined to one test server."
+  },
+  {
+    "x": 0.131,
+    "y": 0.119,
+    "label": "Start the test",
+    "body": "Play starts the server and both clients on this machine."
+  }
+]

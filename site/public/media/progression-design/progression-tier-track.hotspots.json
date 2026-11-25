@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.341,
+    "y": 0.525,
+    "label": "Tiered wrench curve",
+    "body": "The Wrench row shows its tier out of 2 and the coins the next tier costs."
+  },
+  {
+    "x": 0.442,
+    "y": 0.609,
+    "label": "Visible time-to-next",
+    "body": "The Drone shield row shows its tier out of 3 and the coin price of the next one, so the next goal is always on screen."
+  },
+  {
+    "x": 0.341,
+    "y": 0.693,
+    "label": "Prestige reset gate",
+    "body": "Rebuild the yard stays greyed out until the Wrench reaches tier 2."
+  }
+]

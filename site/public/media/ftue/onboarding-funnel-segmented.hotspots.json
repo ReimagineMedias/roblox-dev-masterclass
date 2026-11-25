@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.066,
+    "y": 0.829,
+    "w": 0.87,
+    "h": 0.089,
+    "label": "Five FTUE steps",
+    "body": "Beacon Yard's five onboarding steps from Analytics.luau, in order."
+  },
+  {
+    "x": 0.514,
+    "y": 0.4,
+    "w": 0.136,
+    "h": 0.089,
+    "label": "Step-to-step leak",
+    "body": "Phone loses 50% between FirstCoin (840) and StartedDrill (420), versus 20% on Desktop."
+  },
+  {
+    "x": 0.66,
+    "y": 0.177,
+    "w": 0.296,
+    "h": 0.063,
+    "label": "Platform segment",
+    "body": "Segment by Platform to separate mobile touch friction from desktop behaviour."
+  }
+]

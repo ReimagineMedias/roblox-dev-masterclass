@@ -1,0 +1,24 @@
+[
+  {
+    "x": 0.188,
+    "y": 0.323,
+    "label": "Player types",
+    "body": "One row per player type, so a healthy total never hides a starved casual or an inflated grinder."
+  },
+  {
+    "x": 0.759,
+    "y": 0.105,
+    "w": 0.083,
+    "h": 0.288,
+    "label": "Sink Ratio",
+    "body": "Spent divided by earned. Near 1.00 means players spend about what they earn."
+  },
+  {
+    "x": 0.919,
+    "y": 0.105,
+    "w": 0.071,
+    "h": 0.288,
+    "label": "Verdict",
+    "body": "HEALTHY, INFLATION or STARVED, checked against the bands in economy.json."
+  }
+]

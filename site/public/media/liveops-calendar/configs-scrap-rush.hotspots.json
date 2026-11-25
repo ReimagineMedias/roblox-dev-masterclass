@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.635,
+    "y": 0.353,
+    "label": "Master switch",
+    "body": "scrap_rush is the boolean master switch; here it is staged from True to False, and nothing is live until you publish."
+  },
+  {
+    "x": 0.74,
+    "y": 0.446,
+    "label": "Clamped multiplier",
+    "body": "scrap_rush_multiplier is a number, staged here from 2 to 3; the game clamps it before using it."
+  },
+  {
+    "x": 0.489,
+    "y": 0.064,
+    "label": "Staged, not live",
+    "body": "Staged changes are testable in Studio and do not reach players until you publish."
+  },
+  {
+    "x": 0.67,
+    "y": 0.173,
+    "label": "Rollout controls",
+    "body": "Publish now goes live at once; Publish over 15 min rolls the change out gradually."
+  }
+]

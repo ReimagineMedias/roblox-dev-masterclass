@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.047,
+    "y": 0.255,
+    "w": 0.275,
+    "h": 0.734,
+    "label": "Role hierarchy",
+    "body": "Ranks permanent leads above Contract Artist and QA Tester so offboarding revokes one scoped role."
+  },
+  {
+    "x": 0.333,
+    "y": 0.654,
+    "w": 0.623,
+    "h": 0.335,
+    "label": "Sensitive permissions",
+    "body": "2FA-gated permissions (ManageGroupGames, GroupRevenueManager, DataStoresDeleter) stay off for contractors."
+  },
+  {
+    "x": 0.788,
+    "y": 0.292,
+    "w": 0.151,
+    "h": 0.074,
+    "label": "Role visibility",
+    "body": "Sets whether non-members can view role membership; keep scoped contractor roles Private."
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.816,
+    "y": 0.173,
+    "w": 0.14,
+    "h": 0.071,
+    "label": "Cohort grouping",
+    "body": "Switch between daily and weekly first-play cohorts to compare updates cleanly."
+  },
+  {
+    "x": 0.066,
+    "y": 0.318,
+    "w": 0.13,
+    "h": 0.5,
+    "label": "First-play cohort",
+    "body": "Each row groups players by the date they first joined, split by traffic source."
+  },
+  {
+    "x": 0.717,
+    "y": 0.318,
+    "w": 0.219,
+    "h": 0.5,
+    "label": "Down-funnel LTV",
+    "body": "Cumulative 7-day and 30-day gross Robux per new user; immature rows stay pending."
+  }
+]

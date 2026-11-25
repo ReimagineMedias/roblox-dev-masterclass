@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.395,
+    "y": 0.18,
+    "w": 0,
+    "h": 0,
+    "label": "Server work per frame",
+    "body": "The Frame row is the server's own work each frame (Stats.HeartbeatTime): about 3 ms at p95, far under its 16.70 ms budget."
+  },
+  {
+    "x": 0.335,
+    "y": 0.238,
+    "w": 0,
+    "h": 0,
+    "label": "Config.FRAME_BUDGETS_MS",
+    "body": "Each budget comes from Config.FRAME_BUDGETS_MS, so every system has a number to stay under."
+  },
+  {
+    "x": 0.46,
+    "y": 0.151,
+    "w": 0,
+    "h": 0,
+    "label": "Start here",
+    "body": "CrawlerService is the worst system and the only one marked OVER: about 6 ms at p95 against a 3.00 ms budget."
+  }
+]

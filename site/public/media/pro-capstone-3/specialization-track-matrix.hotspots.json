@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.04,
+    "y": 0.136,
+    "w": 0.455,
+    "h": 0.091,
+    "label": "Bandwidth budget",
+    "body": "Incoming KB/s in Network Stats, here well under half a kilobyte per second for the idle yard."
+  },
+  {
+    "x": 0.568,
+    "y": 0.455,
+    "w": 0.409,
+    "h": 0.4,
+    "label": "Playable proof",
+    "body": "The live yard in Play mode, with the player on a spawn pad."
+  }
+]

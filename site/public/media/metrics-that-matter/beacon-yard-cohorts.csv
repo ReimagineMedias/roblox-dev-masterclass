@@ -1,0 +1,7 @@
+cohort_date,source,observed_on,new_users,d1_retained,d7_retained,d30_retained,playtime_7d_minutes,gross_spend_7d_robux,gross_spend_30d_robux
+2026-09-07,HomeRecommendations,2026-11-05,2000,320,120,40,40000,2400,4800
+2026-09-14,SponsoredAds,2026-11-05,1500,150,45,12,9000,600,1200
+2026-09-21,HomeRecommendations,2026-11-05,2500,550,225,75,75000,4500,9500
+2026-09-28,HomeRecommendations,2026-11-05,3000,720,330,120,108000,7500,16500
+2026-10-05,FriendInvites,2026-11-05,1000,340,170,70,55000,3800,8200
+2026-10-19,HomeRecommendations,2026-11-05,2800,672,308,,100800,7000,

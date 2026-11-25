@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.649,
+    "y": 0.162,
+    "w": 0.184,
+    "h": 0.063,
+    "label": "Date range",
+    "body": "Scope ratings and comments to the days after a build or playtest."
+  },
+  {
+    "x": 0.837,
+    "y": 0.162,
+    "w": 0.118,
+    "h": 0.063,
+    "label": "Export CSV",
+    "body": "Export filtered comments to tag themes and cross-check against playtest notes."
+  },
+  {
+    "x": 0.275,
+    "y": 0.431,
+    "w": 0.22,
+    "h": 0.396,
+    "label": "Device breakdown",
+    "body": "Device Type and Platform reveal mobile-only blockers such as shop overlap on Phone."
+  }
+]

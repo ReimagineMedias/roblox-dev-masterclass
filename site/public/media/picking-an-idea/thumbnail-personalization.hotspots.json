@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.047,
+    "y": 0.253,
+    "w": 0.909,
+    "h": 0.334,
+    "label": "Active thumbnails",
+    "body": "Keep 2 to 5 honest 16:9 thumbnails active so personalization matches each user group."
+  },
+  {
+    "x": 0.511,
+    "y": 0.674,
+    "w": 0.116,
+    "h": 0.264,
+    "label": "QPTR column",
+    "body": "Qualified Play Through Rate (qualified plays / Home impressions); read alongside playtime."
+  },
+  {
+    "x": 0.62,
+    "y": 0.729,
+    "w": 0.155,
+    "h": 0.208,
+    "label": "Average Playtime",
+    "body": "Minutes per qualified play; Thumb C's 6.0 min exposes a clickbait mismatch."
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "x": 0.781,
+    "y": 0.154,
+    "label": "One key, two arms",
+    "body": "Both variants set ftue_beam_hint: control keeps pad_then_beacon and the treatment sets beacon_only."
+  },
+  {
+    "x": 0.275,
+    "y": 0.412,
+    "w": 0.239,
+    "h": 0.197,
+    "label": "50/50 split",
+    "body": "Each arm gets half of the enrolled players."
+  },
+  {
+    "x": 0.35,
+    "y": 0.948,
+    "label": "Read the MDE first",
+    "body": "The minimum detectable effect says how small a change this audience can show. N/A means too few players yet."
+  }
+]

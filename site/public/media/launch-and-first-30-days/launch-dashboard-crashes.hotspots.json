@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.594,
+    "y": 0.162,
+    "w": 0.196,
+    "h": 0.063,
+    "label": "Place filter",
+    "body": "Filter crashes to the yard place so lobby and yard memory stay separate."
+  },
+  {
+    "x": 0.659,
+    "y": 0.277,
+    "w": 0.279,
+    "h": 0.063,
+    "label": "Crash split",
+    "body": "Out-of-memory crashes point to leaks in your code; Platform crashes are engine-level."
+  },
+  {
+    "x": 0.047,
+    "y": 0.637,
+    "w": 0.909,
+    "h": 0.348,
+    "label": "OOM snapshots",
+    "body": "Open a server memory snapshot treemap to see which service or table grew over 3 hours."
+  }
+]

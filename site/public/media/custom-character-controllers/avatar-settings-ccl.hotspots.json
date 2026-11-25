@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.932,
+    "y": 0.666,
+    "w": 0,
+    "h": 0,
+    "label": "Controller mode",
+    "body": "Choose the legacy Humanoid or the Character Controller Library for movement."
+  },
+  {
+    "x": 0.34,
+    "y": 0.835,
+    "w": 0,
+    "h": 0,
+    "label": "Default abilities",
+    "body": "With the library chosen, tick the abilities to turn on at runtime, such as Running and Jumping."
+  }
+]

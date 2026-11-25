@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.144,
+    "y": 0.107,
+    "w": 0.15,
+    "h": 0.354,
+    "label": "Bodies and clothing preview",
+    "body": "Switch bodies, layered items and animations to check clipping before paying an upload fee."
+  },
+  {
+    "x": 0.445,
+    "y": 0.153,
+    "w": 0.095,
+    "h": 0.062,
+    "label": "Edit cage tools",
+    "body": "Nudge the outer cage outward without deleting vertices."
+  },
+  {
+    "x": 0.121,
+    "y": 0.866,
+    "w": 0.292,
+    "h": 0.07,
+    "label": "Generate Accessory",
+    "body": "Builds the accessory with a Handle, a WrapLayer and a body attachment."
+  }
+]

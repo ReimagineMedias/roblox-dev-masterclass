@@ -1,0 +1,20 @@
+[
+  {
+    "x": 0.744,
+    "y": 0.338,
+    "label": "Dense heap",
+    "body": "Value noise above the 0.55 threshold clusters piles together naturally."
+  },
+  {
+    "x": 0.682,
+    "y": 0.532,
+    "label": "Open ground",
+    "body": "Low noise regions stay clear without manual placement."
+  },
+  {
+    "x": 0.545,
+    "y": 0.318,
+    "label": "Keep-out margin",
+    "body": "The 52-stud square keeps every pile at least 6 studs outside the 46-stud outer walls."
+  }
+]

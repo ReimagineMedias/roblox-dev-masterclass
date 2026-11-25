@@ -1,0 +1,32 @@
+[
+  {
+    "x": 0.534,
+    "y": 0.167,
+    "label": "API system",
+    "body": "Pick the Open Cloud system the key can call, here universe-datastores."
+  },
+  {
+    "x": 0.585,
+    "y": 0.391,
+    "label": "Experience",
+    "body": "Limit the key to one experience, so it cannot touch your other games."
+  },
+  {
+    "x": 0.875,
+    "y": 0.488,
+    "label": "Read scope",
+    "body": "objects:read lets the key read values and nothing else; add write scopes only if you need them."
+  },
+  {
+    "x": 0.699,
+    "y": 0.828,
+    "label": "IP list",
+    "body": "Restrict which IP addresses can use the key; leave it off only for local tests."
+  },
+  {
+    "x": 0.778,
+    "y": 0.927,
+    "label": "Expiry",
+    "body": "Set an expiration date so a leaked key stops working on its own."
+  }
+]

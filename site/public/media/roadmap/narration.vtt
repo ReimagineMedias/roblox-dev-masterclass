@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.400
+Welcome to Beacon Yard.
+
+00:00:01.580 --> 00:00:06.900
+Over this course you build one Roblox game, from an empty baseplate to a release that real players can join.
+
+00:00:07.080 --> 00:00:12.160
+The main build covers fifteen snapshots, from m00-baseplate to m14-ship.
+
+00:00:12.340 --> 00:00:15.940
+Three advanced snapshots continue through m17-live-season.
+
+00:00:16.120 --> 00:00:18.960
+You can download and run the tagged snapshots at any point.
+
+00:00:19.140 --> 00:00:21.300
+A lesson shows one step at a time.
+
+00:00:21.480 --> 00:00:27.280
+Read the step, then do what it asks: answer a question, run some code, or try something in Studio.
+
+00:00:27.460 --> 00:00:29.860
+The bar at the bottom checks your answer and moves you on.
+
+00:00:30.040 --> 00:00:33.120
+If you would rather read the whole thing at once, switch to the manual.
+
+00:00:33.300 --> 00:00:37.620
+It is the same lesson with numbered sections, and it is the best way to look something up later.
+
+00:00:37.800 --> 00:00:39.080
+Watch the colours.
+
+00:00:39.260 --> 00:00:43.460
+Copper is the server, the machine Roblox runs for each copy of your game.
+
+00:00:43.640 --> 00:00:46.480
+Cyan is the client, each player's own device.
+
+00:00:46.660 --> 00:00:48.420
+Gold is data that is saved.
+
+00:00:48.600 --> 00:00:54.160
+Most bugs in Roblox games come from mixing those two places up, so every diagram paints them the same way.
+
+00:00:54.340 --> 00:00:58.060
+The code cells run real Luau, the language of Roblox, right in your browser.
+
+00:00:58.240 --> 00:01:01.560
+Change the code and run it again; you cannot break anything.
+
+00:01:01.740 --> 00:01:04.820
+When a cell has a goal, passing it earns experience points.
+
+00:01:05.000 --> 00:01:07.200
+Your progress stays in this browser.
+
+00:01:07.380 --> 00:01:08.820
+There are no accounts.
+
+00:01:09.000 --> 00:01:12.560
+Export it from the home page if you want to move to another computer.
+
+00:01:12.740 --> 00:01:13.820
+Let's start.

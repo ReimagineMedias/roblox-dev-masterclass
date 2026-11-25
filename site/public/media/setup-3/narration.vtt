@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.280
+Open the game's code in VS Code.
+
+00:00:02.460 --> 00:00:08.340
+Type a comment into the game's Config file, press save, then switch to Studio and see it there a moment later.
+
+00:00:08.520 --> 00:00:10.040
+This lesson wires that up.
+
+00:00:10.220 --> 00:00:16.980
+First, run wally install so the packages folders exist, then rojo build turns the repository into a place file.
+
+00:00:17.160 --> 00:00:18.880
+Open that file in Studio.
+
+00:00:19.060 --> 00:00:21.620
+Then run rojo serve and leave its window open.
+
+00:00:21.800 --> 00:00:24.640
+In Studio, press the Rojo button and Connect.
+
+00:00:24.820 --> 00:00:27.460
+Now every file you save is copied into Studio.
+
+00:00:27.640 --> 00:00:30.680
+Then try the other direction, once, on purpose.
+
+00:00:30.860 --> 00:00:35.540
+Type a comment into the script inside Studio, then save a change on disk.
+
+00:00:35.720 --> 00:00:37.400
+Your Studio comment is gone.
+
+00:00:37.580 --> 00:00:42.660
+That is where the photocopier picture breaks: Rojo copies from the folder to Studio, never back.
+
+00:00:42.840 --> 00:00:44.280
+The files are the original.
+
+00:00:44.460 --> 00:00:46.700
+Press Play and the whole yard appears.
+
+00:00:46.880 --> 00:00:48.560
+You will see a few warnings.
+
+00:00:48.740 --> 00:00:53.420
+Lines that start with Ids mean a feature is switched off until you add your own Roblox ids.
+
+00:00:53.600 --> 00:00:56.320
+A DataStore warning means the place is not published yet.
+
+00:00:56.500 --> 00:00:57.700
+Both are expected.
+
+00:00:57.880 --> 00:00:59.880
+A red error is not.
+
+00:01:00.060 --> 00:01:05.860
+Studio's Output window prints the script path and stack trace so you can click to inspect it, then fix the file on disk.
+
+00:01:06.040 --> 00:01:11.480
+Run the game's tests through the RunGameTests bindable from the server command bar, and watch the passes roll in.
+
+00:01:11.660 --> 00:01:13.460
+Node and Blender are optional.
+
+00:01:13.640 --> 00:01:15.560
+Install them when a lesson asks.
+
+00:01:15.740 --> 00:01:21.940
+And keep the table at the end of this lesson: every tool, how to check it, how big it is, and how to remove it.

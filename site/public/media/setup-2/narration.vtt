@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.160
+Open the file called rokit dot toml in the game's folder.
+
+00:00:03.340 --> 00:00:09.540
+It pins five tools with exact versions: Rojo, StyLua, Selene, Wally and luau-lsp.
+
+00:00:09.720 --> 00:00:14.720
+That shared shopping list is why two developers on different computers get the same results.
+
+00:00:14.900 --> 00:00:16.740
+Rokit is the program that reads it.
+
+00:00:16.920 --> 00:00:22.320
+You install Rokit with one command, open a new terminal, and run rokit install inside the game's folder.
+
+00:00:22.500 --> 00:00:25.180
+Rokit asks before it trusts a tool from GitHub.
+
+00:00:25.360 --> 00:00:30.160
+If your terminal cannot show that question, run rokit trust with all five repositories first.
+
+00:00:30.340 --> 00:00:36.420
+Remember where the shopping-list picture breaks: Rokit's shims only work inside a folder with rokit dot toml above it.
+
+00:00:36.600 --> 00:00:38.520
+Each tool has one job.
+
+00:00:38.700 --> 00:00:41.020
+Rojo copies your files into Studio.
+
+00:00:41.200 --> 00:00:46.520
+Wally downloads the libraries listed in wally dot toml, so run wally install before building a place.
+
+00:00:46.700 --> 00:00:51.220
+StyLua formats code, Selene lints it, and luau-lsp checks types.
+
+00:00:51.400 --> 00:00:57.600
+Rojo has two halves: the command line tool from Rokit, and a matching Studio plugin installed with rojo plugin install.
+
+00:00:57.780 --> 00:01:04.820
+Restart Studio so it loads the plugin, then confirm the Luau Language Server extension you installed earlier reads the project sourcemap.
+
+00:01:05.000 --> 00:01:08.800
+Part three connects Rojo and tests the photocopier picture for real.

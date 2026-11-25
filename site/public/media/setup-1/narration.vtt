@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.680
+By the end of these three setup lessons, you will save a file in your editor and see Studio change a second later.
+
+00:00:05.860 --> 00:00:08.180
+That is how professional Roblox teams work.
+
+00:00:08.360 --> 00:00:10.880
+This first part installs one thing and checks two.
+
+00:00:11.060 --> 00:00:13.740
+Roblox Studio is the editor that runs your game.
+
+00:00:13.920 --> 00:00:22.240
+It needs about one point two gigabytes of disk, and eight gigabytes of memory is the comfortable amount, because pressing Play runs a server and a client at the same time.
+
+00:00:22.420 --> 00:00:27.860
+Visual Studio Code is where you will write code, and Git records every change to the game's files.
+
+00:00:28.040 --> 00:00:32.040
+You installed both in Before you start, so here you only confirm they answer.
+
+00:00:32.220 --> 00:00:39.220
+For each tool you get one command for Windows and one for Mac, a way to check it worked, roughly how much space it takes, and how to remove it.
+
+00:00:39.400 --> 00:00:45.040
+One rule saves a lot of confusion: after you install a command-line tool, open a new terminal window.
+
+00:00:45.220 --> 00:00:48.060
+An old window does not know the new program exists.
+
+00:00:48.240 --> 00:00:49.800
+Then you clone Beacon Yard.
+
+00:00:49.980 --> 00:00:54.380
+The tags inside it are the milestones of the game, from an empty baseplate to the full loop.
+
+00:00:54.560 --> 00:00:59.280
+Git is like save points in a video game, with branches as parallel save files.
+
+00:00:59.460 --> 00:01:01.500
+Here is where that picture breaks.
+
+00:01:01.680 --> 00:01:04.240
+Git understands text, line by line.
+
+00:01:04.420 --> 00:01:07.980
+A place file is binary, so Git cannot merge two people's building work.
+
+00:01:08.160 --> 00:01:11.600
+That is why the code lives in Git, and the place is something you build from it.

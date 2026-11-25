@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.680
+Open Beacon Yard in Studio and you see sky.
+
+00:00:02.860 --> 00:00:07.220
+Press Play, and a whole yard appears: walls, coin pads, a beacon.
+
+00:00:07.400 --> 00:00:09.600
+Press Stop, and it is gone.
+
+00:00:09.780 --> 00:00:12.380
+That is your first lesson about what Roblox really is.
+
+00:00:12.560 --> 00:00:15.640
+There is the repository, the folder of code you edit.
+
+00:00:15.820 --> 00:00:18.020
+There is Studio, the editor.
+
+00:00:18.200 --> 00:00:21.960
+There is Creator Hub, the website where you manage what you publish.
+
+00:00:22.140 --> 00:00:24.820
+And there is the Roblox app that players use.
+
+00:00:25.000 --> 00:00:27.680
+A game on Roblox is called an experience.
+
+00:00:27.860 --> 00:00:30.820
+Inside it are places, like buildings on a campus.
+
+00:00:31.000 --> 00:00:35.680
+When players join, Roblox starts a server in its data centre and copies the place onto it.
+
+00:00:35.860 --> 00:00:39.140
+Every player's device runs a client that gets its copy from that server.
+
+00:00:39.320 --> 00:00:43.600
+When you press Play in Studio, you get one server and one client on your own machine.
+
+00:00:43.780 --> 00:00:48.900
+Beacon Yard's server script builds the yard as it starts, and Stop throws that running copy away.
+
+00:00:49.080 --> 00:00:51.400
+Here is where the campus picture breaks.
+
+00:00:51.580 --> 00:00:53.660
+A real campus has one of each building.
+
+00:00:53.840 --> 00:01:00.280
+Roblox runs many copies of the same place at once, one per server, and they do not share anything.
+
+00:01:00.460 --> 00:01:02.060
+Money works through Robux.
+
+00:01:02.240 --> 00:01:07.440
+Beacon Yard sells a coin pack, and the server grants it once per purchase, even if the receipt arrives twice.
+
+00:01:07.620 --> 00:01:12.340
+Developers turn earned Robux into money through DevEx, starting at thirty thousand Earned Robux.

@@ -1,0 +1,22 @@
+[
+  {
+    "x": 0.324,
+    "y": 0.238,
+    "w": 0.375,
+    "h": 0.341,
+    "label": "Zone boxes",
+    "body": "Each translucent box is one zone from zones.json: cyan for a zone, gold for a landmark."
+  },
+  {
+    "x": 0.318,
+    "y": 0.095,
+    "label": "Validate and export",
+    "body": "Export zones checks every box with the same rules the game and CI use, then prints the JSON."
+  },
+  {
+    "x": 0.765,
+    "y": 0.692,
+    "label": "Exported zone data",
+    "body": "Six zones passed the validator, and the JSON below is what you paste over src/shared/data/zones.json."
+  }
+]

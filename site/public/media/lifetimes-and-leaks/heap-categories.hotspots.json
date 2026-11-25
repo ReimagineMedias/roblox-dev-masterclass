@@ -1,0 +1,18 @@
+[
+  {
+    "x": 0.436,
+    "y": 0.076,
+    "w": 0.135,
+    "h": 0.047,
+    "label": "Group by category",
+    "body": "Memory Categories splits the heap by the category each allocation was made under, not by script."
+  },
+  {
+    "x": 0.2,
+    "y": 0.79,
+    "w": 0.789,
+    "h": 0.032,
+    "label": "A tagged service",
+    "body": "CombatService has its own row, so its size and count can be compared snapshot to snapshot."
+  }
+]

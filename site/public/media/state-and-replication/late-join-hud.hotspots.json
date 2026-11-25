@@ -1,0 +1,14 @@
+[
+  {
+    "x": 0.166,
+    "y": 0.162,
+    "label": "Here from the start",
+    "body": "This client was in the yard before the drill began, and its HUD counts down the Active phase."
+  },
+  {
+    "x": 0.666,
+    "y": 0.162,
+    "label": "Joined mid-drill",
+    "body": "This client joined after the drill started, yet its HUD shows Active and the same countdown."
+  }
+]

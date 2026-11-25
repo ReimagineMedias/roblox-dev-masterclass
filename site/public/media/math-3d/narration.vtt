@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.720
+Inside Beacon Yard's coin code is one line that decides whether you get paid.
+
+00:00:03.900 --> 00:00:10.340
+It subtracts the coin's position from your character's position, takes the length, and refuses if that is more than twelve studs.
+
+00:00:10.520 --> 00:00:12.720
+That line is most of the math you need.
+
+00:00:12.900 --> 00:00:17.700
+A Vector3 is three numbers, X, Y and Z, like walking directions.
+
+00:00:17.880 --> 00:00:20.720
+Subtract a start from an end and you get the walk between them.
+
+00:00:20.900 --> 00:00:24.220
+Its Magnitude is how long that walk is, by Pythagoras.
+
+00:00:24.400 --> 00:00:27.240
+Nine studs one way and nine the other is not under twelve.
+
+00:00:27.420 --> 00:00:29.140
+It is about twelve point seven.
+
+00:00:29.320 --> 00:00:31.880
+Unit keeps only the direction, with length one.
+
+00:00:32.060 --> 00:00:34.620
+The drone uses it every frame to steer toward you.
+
+00:00:34.800 --> 00:00:37.640
+Never take the Unit of zero; it is not a number.
+
+00:00:37.820 --> 00:00:44.020
+The dot product of two directions says how much they agree: one is the same way, zero is sideways, minus one is behind.
+
+00:00:44.200 --> 00:00:47.160
+That makes a cheap check for whether something is in front of you.
+
+00:00:47.340 --> 00:00:51.740
+A CFrame is a map pin with an arrow: a place and a facing.
+
+00:00:51.920 --> 00:00:53.920
+And here is where that picture breaks.
+
+00:00:54.100 --> 00:01:00.380
+A pin on paper has one arrow, but a CFrame turns in all three dimensions, and the order you multiply in changes the answer.
+
+00:01:00.560 --> 00:01:04.160
+Last, lerp: part of the way from one point to another.
+
+00:01:04.340 --> 00:01:05.940
+Halfway is point five.

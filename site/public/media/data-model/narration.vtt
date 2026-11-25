@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.200
+A new teammate opens Workspace looking for the coin code and finds only parts.
+
+00:00:04.380 --> 00:00:06.500
+The code is there, just not in that drawer.
+
+00:00:06.680 --> 00:00:10.080
+It is a module inside the server script in ServerScriptService.
+
+00:00:10.260 --> 00:00:14.260
+Everything in a place is an instance: a part, a script, a folder.
+
+00:00:14.440 --> 00:00:16.400
+The top of the tree is services.
+
+00:00:16.580 --> 00:00:22.780
+You never create a service; you ask for it by name with get service, like knocking on the one front door of a department.
+
+00:00:22.960 --> 00:00:27.040
+Some services are containers you fill, like Workspace and ReplicatedStorage.
+
+00:00:27.220 --> 00:00:30.420
+Others you call, like Players, which tells you when someone joins.
+
+00:00:30.600 --> 00:00:33.160
+Where a script sits decides who runs it.
+
+00:00:33.340 --> 00:00:35.060
+A Script runs on the server.
+
+00:00:35.240 --> 00:00:37.760
+A LocalScript runs on each player's device.
+
+00:00:37.940 --> 00:00:42.380
+A ModuleScript runs wherever it is required, and each side gets its own copy.
+
+00:00:42.560 --> 00:00:50.040
+That is why Config lives in shared storage: both sides read the same numbers, but a cheater changing their copy changes nothing on the server.
+
+00:00:50.220 --> 00:00:52.340
+Beacon Yard's project file is the map.
+
+00:00:52.520 --> 00:00:58.400
+Source server becomes the server script, source client becomes the client script, source shared becomes the shared folder.
+
+00:00:58.580 --> 00:01:04.620
+Remember that many Roblox services exist on both the server and every client, and each side has its own copy.
+
+00:01:04.800 --> 00:01:09.920
+And unlike a real filing cabinet, where a folder sits in Studio decides whether its scripts run at all.

@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.640
+Insert a part, lift it, and press Play.
+
+00:00:02.820 --> 00:00:03.740
+It falls.
+
+00:00:03.920 --> 00:00:07.520
+Now imagine the whole floor of Beacon Yard doing that on the first frame.
+
+00:00:07.700 --> 00:00:10.860
+That is why the first property you learn is Anchored.
+
+00:00:11.040 --> 00:00:12.840
+A part has three switches.
+
+00:00:13.020 --> 00:00:14.820
+Anchored means physics never moves it.
+
+00:00:15.000 --> 00:00:16.800
+CanCollide means it is solid.
+
+00:00:16.980 --> 00:00:20.300
+CanTouch means it fires the Touched event when something bumps it.
+
+00:00:20.480 --> 00:00:21.840
+They are independent.
+
+00:00:22.020 --> 00:00:25.180
+The coin is anchored, you can walk through it, and it still notices you.
+
+00:00:25.360 --> 00:00:29.080
+Touched is like a bump sensor, and here is where that picture breaks.
+
+00:00:29.260 --> 00:00:31.780
+A real sensor fires however the robot moved.
+
+00:00:31.960 --> 00:00:34.120
+Roblox's only fires from physics.
+
+00:00:34.300 --> 00:00:38.140
+The drone is anchored and moved by a script, so moving it never fires Touched.
+
+00:00:38.320 --> 00:00:40.440
+The server measures distance instead.
+
+00:00:40.620 --> 00:00:44.980
+Sizes and positions are in studs, and a position is the centre of the part.
+
+00:00:45.160 --> 00:00:48.480
+The base is ninety-six studs wide, with its top at zero.
+
+00:00:48.660 --> 00:00:50.980
+The walls are ten tall, centred at five.
+
+00:00:51.160 --> 00:00:57.760
+You build those walls, the gates and the spawn yourself in this lesson, by numbers, in Studio's Properties window.
+
+00:00:57.940 --> 00:01:00.820
+Materials change looks and physics.
+
+00:01:01.000 --> 00:01:04.200
+Neon glows, so the pads and the beacon light up at dusk.
+
+00:01:04.380 --> 00:01:05.860
+Last, models.
+
+00:01:06.040 --> 00:01:07.720
+A model groups parts.
+
+00:01:07.900 --> 00:01:12.340
+The drone sets a primary part and calls PivotTo every frame, and every child follows.
+
+00:01:12.520 --> 00:01:18.880
+And later in the course, MapBuilder places six pads on a circle with cosine and sine, twenty-two studs from the middle.

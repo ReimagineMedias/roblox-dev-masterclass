@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.360
+You press the wrong button on the coins milestone, and the yard appears with six glowing coins, no avatar and no player list.
+
+00:00:06.540 --> 00:00:08.740
+You file a bug against the coin script.
+
+00:00:08.920 --> 00:00:10.560
+But the script is fine.
+
+00:00:10.740 --> 00:00:13.220
+You pressed Run, which inserts nobody.
+
+00:00:13.400 --> 00:00:15.360
+Studio has several test modes.
+
+00:00:15.540 --> 00:00:18.380
+Play, on F5, inserts your avatar.
+
+00:00:18.560 --> 00:00:20.800
+Run, on F8, does not.
+
+00:00:20.980 --> 00:00:27.660
+Server and Clients, on F7, gives you a server window and a window for each player, so you can see what a second player sees.
+
+00:00:27.840 --> 00:00:30.240
+Team Test lets your collaborators join.
+
+00:00:30.420 --> 00:00:36.620
+Shift F5 stops, and everything created during the test is thrown away while static parts in the place file stay.
+
+00:00:36.800 --> 00:00:40.000
+In a solo test you actually get two simulations.
+
+00:00:40.180 --> 00:00:43.580
+A blue border means the client, your character and your screen.
+
+00:00:43.760 --> 00:00:48.200
+A green border means the server, with a free camera and the scripts clients never receive.
+
+00:00:48.380 --> 00:00:51.100
+Switch with the toggle before you decide something is missing.
+
+00:00:51.280 --> 00:00:54.600
+Think of Play as a dress rehearsal where the stage resets at Stop.
+
+00:00:54.780 --> 00:00:56.780
+And here is where that picture breaks.
+
+00:00:56.960 --> 00:01:06.040
+Studio shows both views in one window, which looks like one shared stage, but the client and server each hold their own copy of the world and a client edit never travels up to the server.
+
+00:01:06.220 --> 00:01:10.180
+Turn on Show Context in Output, so every line says client or server.
+
+00:01:10.360 --> 00:01:13.920
+Pause does not stop everything: Heartbeat callbacks keep firing.
+
+00:01:14.100 --> 00:01:18.420
+Finally, run the game's tests from the server with the RunGameTests bindable.
+
+00:01:18.600 --> 00:01:23.280
+The command bar has its own require cache, so calling the services from there gives you empty copies.

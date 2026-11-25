@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.080
+Open the second milestone, select Pad1, and look at the bottom of Properties.
+
+00:00:04.260 --> 00:00:07.940
+There is a tag, CoinPad, and an attribute, PadIndex.
+
+00:00:08.120 --> 00:00:10.320
+Studio lets you edit both by hand.
+
+00:00:10.500 --> 00:00:11.980
+These used to need a plugin.
+
+00:00:12.160 --> 00:00:13.520
+Now they are built in.
+
+00:00:13.700 --> 00:00:15.780
+A tag is like a coloured sticker.
+
+00:00:15.960 --> 00:00:18.720
+Any script can ask for everything with that sticker.
+
+00:00:18.900 --> 00:00:22.660
+And here is where the picture breaks: a sticker does nothing on its own.
+
+00:00:22.840 --> 00:00:28.040
+The Drone tag only matters because the wrench's raycast is told to see tagged things and nothing else.
+
+00:00:28.220 --> 00:00:31.700
+Tag a crate as a drone, and your wrench damages the drone when you hit the crate.
+
+00:00:31.880 --> 00:00:34.560
+Then the plugins that studios actually use.
+
+00:00:34.740 --> 00:00:36.340
+Rojo for syncing.
+
+00:00:36.520 --> 00:00:38.360
+Archimedes for smooth arcs.
+
+00:00:38.540 --> 00:00:40.260
+F3X for fast building.
+
+00:00:40.440 --> 00:00:42.400
+Moon Animator for cutscenes.
+
+00:00:42.580 --> 00:00:46.900
+Hoarcekat and UI Labs for previewing interface code without pressing Play.
+
+00:00:47.080 --> 00:00:48.360
+A plugin is powerful.
+
+00:00:48.540 --> 00:00:51.460
+It runs on your computer and can change every place you open.
+
+00:00:51.640 --> 00:00:58.200
+So check who made it, whether its source is public, which websites it wants to talk to, and whether new scripts appear in your place after you install it.
+
+00:00:58.380 --> 00:01:10.460
+Finally, you learn how local plugins are saved from Studio's Plugins menu, reloaded from PluginDebugService, and made undoable with ChangeHistoryService, with an optional Yard Ruler preview you can try now or after Module 2.

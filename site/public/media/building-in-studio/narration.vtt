@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.280
+Beacon Yard's straight walls and exact circles suit typed numbers and code.
+
+00:00:04.460 --> 00:00:09.020
+But hills, rocks and old archways are built by hand, and that is this lesson.
+
+00:00:09.200 --> 00:00:10.880
+Start with the transform tools.
+
+00:00:11.060 --> 00:00:13.660
+Two moves, three scales, four rotates.
+
+00:00:13.840 --> 00:00:15.960
+Snapping keeps things on a grid.
+
+00:00:16.140 --> 00:00:23.500
+Hold Shift to break free for one drag, and press Control L, or Command L on a Mac, to move along the part's own axes once it is rotated.
+
+00:00:23.680 --> 00:00:25.400
+Terrain is different from parts.
+
+00:00:25.580 --> 00:00:29.900
+It is a grid of four-stud blocks called voxels, smoothed into hills and water.
+
+00:00:30.080 --> 00:00:33.280
+In the Terrain Editor you draw, sculpt, smooth and paint.
+
+00:00:33.460 --> 00:00:36.300
+Keep it outside the walls, or it buries the yard floor.
+
+00:00:36.480 --> 00:00:38.360
+Solid modeling cuts shapes.
+
+00:00:38.540 --> 00:00:42.500
+Mark a cylinder as Negate, union it with a block, and you have an arch.
+
+00:00:42.680 --> 00:00:43.920
+Now the catch.
+
+00:00:44.100 --> 00:00:48.260
+Rojo is a photocopier from your files into Studio, and your hill is not a file.
+
+00:00:48.440 --> 00:00:50.560
+Rebuild the place and it is gone.
+
+00:00:50.740 --> 00:00:56.620
+Hand-built work needs its own home: a saved place, Team Create, or a model file the project includes.
+
+00:00:56.800 --> 00:01:03.960
+The Toolbox is the fastest way to fill a world and the most common way to get a backdoor: a hidden script that hands your server to a stranger.
+
+00:01:04.140 --> 00:01:08.700
+Read every script, look for require with a number, and delete what a tree does not need.
+
+00:01:08.880 --> 00:01:10.480
+Last, Packages.
+
+00:01:10.660 --> 00:01:14.620
+Make a model once, share it everywhere, and update every copy together.

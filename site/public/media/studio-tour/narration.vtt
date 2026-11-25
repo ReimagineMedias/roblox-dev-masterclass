@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.160
+Open Beacon Yard at the baseplate milestone in Studio and the big 3D view, the viewport, shows the dark asphalt baseplate under the sky.
+
+00:00:07.340 --> 00:00:10.580
+Output is quiet, because no script runs in edit mode.
+
+00:00:10.760 --> 00:00:14.760
+Press Play, and your avatar drops in while the server prints that it started.
+
+00:00:14.940 --> 00:00:17.380
+This lesson is the tour around that window.
+
+00:00:17.560 --> 00:00:19.360
+At the top is the mezzanine.
+
+00:00:19.540 --> 00:00:22.060
+Play and the test controls sit on the left.
+
+00:00:22.240 --> 00:00:28.920
+In the middle are the tabs: Home and Model for building, Avatar, UI, Script, and Plugins, where Rojo lives.
+
+00:00:29.100 --> 00:00:31.780
+To move the camera, hold the right mouse button and drag.
+
+00:00:31.960 --> 00:00:36.200
+Fly with W, A, S and D, and use Q and E to go down and up.
+
+00:00:36.380 --> 00:00:39.060
+Select something and press F to fly straight to it.
+
+00:00:39.240 --> 00:00:45.040
+Explorer, on the right, is the tree of everything in the place, like the index of a filing cabinet.
+
+00:00:45.220 --> 00:00:46.940
+Services are the drawers.
+
+00:00:47.120 --> 00:00:49.440
+Beacon Yard's code is not in Workspace.
+
+00:00:49.620 --> 00:00:52.260
+The server script is in ServerScriptService.
+
+00:00:52.440 --> 00:00:57.280
+Press Control Shift X, or Command Shift X on a Mac, to search instead of scrolling.
+
+00:00:57.460 --> 00:01:01.700
+Properties shows whatever you selected, including tags and attributes at the bottom.
+
+00:01:01.880 --> 00:01:03.120
+Output is the log.
+
+00:01:03.300 --> 00:01:06.900
+Turn on Show Context, so every line says client or server.
+
+00:01:07.080 --> 00:01:10.040
+The command bar is a multi-line Luau box at the bottom.
+
+00:01:10.220 --> 00:01:13.660
+Control nine jumps to it, and Control Enter runs it.
+
+00:01:13.840 --> 00:01:16.240
+Here is where the cabinet picture breaks.
+
+00:01:16.420 --> 00:01:18.780
+Moving a paper between drawers changes nothing.
+
+00:01:18.960 --> 00:01:22.160
+Moving a script between services changes whether it runs at all.

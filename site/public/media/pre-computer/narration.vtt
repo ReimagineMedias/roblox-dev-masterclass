@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.640
+Before you build a Roblox game, it helps to know the machine you build it on.
+
+00:00:03.820 --> 00:00:07.460
+This lesson is about your computer, and it takes no experience at all.
+
+00:00:07.640 --> 00:00:09.800
+First, find out what you have.
+
+00:00:09.980 --> 00:00:14.660
+Open your system's About page and write down your operating system, its version and your memory.
+
+00:00:14.840 --> 00:00:18.840
+Roblox Studio runs on Windows and on recent versions of macOS.
+
+00:00:19.020 --> 00:00:27.140
+Phones, tablets and Chromebooks can play Roblox, but they cannot run Studio, so we will talk about honest plans if one of those is all you have.
+
+00:00:27.320 --> 00:00:29.280
+Then we meet files and folders.
+
+00:00:29.460 --> 00:00:31.940
+A file is a named bundle of data.
+
+00:00:32.120 --> 00:00:36.440
+A folder holds files and other folders, and folders inside folders make a tree.
+
+00:00:36.620 --> 00:00:39.660
+Every file lives at the end of a path, which is its address.
+
+00:00:39.840 --> 00:00:46.280
+Think of a path as a postal address: the drive is the country, the folders are the streets, and the file name is the house.
+
+00:00:46.460 --> 00:00:50.220
+Sometimes you give directions instead, starting from where you stand.
+
+00:00:50.400 --> 00:00:52.000
+Those are relative paths.
+
+00:00:52.180 --> 00:00:53.460
+Watch out for one thing.
+
+00:00:53.640 --> 00:00:57.640
+The post office forgives capital letters, but some computers do not.
+
+00:00:57.820 --> 00:01:03.260
+Windows and macOS usually do, and the Linux machines that check your code online do not.
+
+00:01:03.440 --> 00:01:05.240
+Copy file names exactly.
+
+00:01:05.420 --> 00:01:11.700
+By the end you will have a Code folder in your home folder, file extensions switched on, and the confidence to read a path out loud.
+
+00:01:11.880 --> 00:01:14.120
+Everything else in this module builds on that.
+
+00:01:14.300 --> 00:01:16.460
+Take the break point in the middle if you need one.
+
+00:01:16.640 --> 00:01:18.320
+Your progress is saved.

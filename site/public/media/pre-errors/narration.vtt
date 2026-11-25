@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.960
+Every programmer sees red text.
+
+00:00:02.140 --> 00:00:05.340
+The difference between a beginner and a professional is what happens next.
+
+00:00:05.520 --> 00:00:09.480
+This lesson teaches you to read an error like the panel in a building's fire alarm.
+
+00:00:09.660 --> 00:00:12.540
+When the alarm sounds, the panel does not just ring.
+
+00:00:12.720 --> 00:00:15.680
+It names the room, the zone and what it sensed.
+
+00:00:15.860 --> 00:00:17.740
+The script name is the room.
+
+00:00:17.920 --> 00:00:19.720
+The line number is the zone.
+
+00:00:19.900 --> 00:00:21.620
+The message is what it sensed.
+
+00:00:21.800 --> 00:00:25.000
+Read the first red line first, slowly, and word by word.
+
+00:00:25.180 --> 00:00:28.740
+Then the stack trace, which is the list of doors the smoke came through.
+
+00:00:28.920 --> 00:00:33.080
+It lists the calls that were active, newest first, so read it from the bottom for the story.
+
+00:00:33.260 --> 00:00:35.340
+And remember where the alarm sounds.
+
+00:00:35.520 --> 00:00:38.680
+It sounds where the problem was noticed, not where it began.
+
+00:00:38.860 --> 00:00:41.820
+A nil is usually made earlier, and only caught later.
+
+00:00:42.000 --> 00:00:45.600
+When you cannot see it, print the actual values and their types.
+
+00:00:45.780 --> 00:00:48.540
+Then shrink the problem until only the bug is left.
+
+00:00:48.720 --> 00:00:52.040
+That is a minimal reproduction, and it often solves itself.
+
+00:00:52.220 --> 00:00:53.940
+Next, getting help well.
+
+00:00:54.120 --> 00:00:57.320
+Search the API reference first, then the Developer Forum.
+
+00:00:57.500 --> 00:01:03.700
+Ask with your goal, what you expected, what happened, the exact error text, and a small repro, and never include a secret.
+
+00:01:03.880 --> 00:01:05.200
+Last, AI.
+
+00:01:05.380 --> 00:01:07.900
+Use it as a tutor that explains and hints.
+
+00:01:08.080 --> 00:01:13.480
+Check every method it names against the documentation, and never paste cookies, keys or passwords.

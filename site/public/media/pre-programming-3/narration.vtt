@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.320
+In part three you meet tables, the one data structure Luau uses for almost everything, and then build a tiny version of Beacon Yard's coin system and shop.
+
+00:00:08.500 --> 00:00:14.300
+A table can be a list, numbered from one, or a dictionary of keys and values with no promised order.
+
+00:00:14.480 --> 00:00:19.080
+You can even put tables inside tables, such as one small profile table per player.
+
+00:00:19.260 --> 00:00:22.460
+Here is where the name tag picture from part one breaks.
+
+00:00:22.640 --> 00:00:26.480
+Moving a tag onto a number or a string never affects any other tag.
+
+00:00:26.660 --> 00:00:33.820
+Assigning a table does not copy it; it sticks a second name tag on the exact same table, so changing it through one changes it for both.
+
+00:00:34.000 --> 00:00:44.600
+Then you meet string interpolation, which puts values cleanly inside backticks, and put everything together into a coin counter that collects coins, checks purchases in a shop, and sorts a leaderboard report.

@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.400
+In part two, your programs learn to decide, repeat and package work into reusable pieces.
+
+00:00:05.580 --> 00:00:07.740
+First, comparisons and decisions.
+
+00:00:07.920 --> 00:00:12.360
+If, elseif and else pick one path, and the first true condition wins.
+
+00:00:12.540 --> 00:00:16.540
+In Luau, only false and nil count as false, so even zero counts as true.
+
+00:00:16.720 --> 00:00:18.120
+Next, loops.
+
+00:00:18.300 --> 00:00:20.980
+A while loop repeats as long as a condition holds.
+
+00:00:21.160 --> 00:00:24.560
+A numeric for loop counts from a start number to an end number.
+
+00:00:24.740 --> 00:00:26.540
+Then come functions.
+
+00:00:26.720 --> 00:00:34.520
+Picture a function as a recipe card: give it ingredients, called parameters, follow the steps, and hand back a dish with return.
+
+00:00:34.700 --> 00:00:37.740
+Printing a value only shows it; returning hands it back.
+
+00:00:37.920 --> 00:00:45.200
+Watch where the recipe picture breaks: a human cook stops if an ingredient is missing, but Luau runs the function anyway with nil in the blank.
+
+00:00:45.380 --> 00:00:49.580
+Finally, you see scope: a local variable lives only inside its block.

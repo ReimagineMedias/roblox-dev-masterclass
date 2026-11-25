@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.120
+Later in this course you will type two words, rojo serve, and your code will flow into Studio.
+
+00:00:05.300 --> 00:00:06.580
+There is no button for that.
+
+00:00:06.760 --> 00:00:10.400
+It happens in a terminal, and this lesson makes the terminal feel friendly.
+
+00:00:10.580 --> 00:00:14.860
+A terminal is a window where you type a command, press Enter, and read the reply.
+
+00:00:15.040 --> 00:00:17.480
+Picture the tool counter at the back of a workshop.
+
+00:00:17.660 --> 00:00:21.500
+The clerk does exactly what you ask, as long as you ask in the clerk's words.
+
+00:00:21.680 --> 00:00:23.560
+The prompt is the clerk saying next.
+
+00:00:23.740 --> 00:00:29.940
+The command is your order, the arguments are its details, and the exit code is the receipt that says whether it worked.
+
+00:00:30.120 --> 00:00:31.800
+You will learn five moves.
+
+00:00:31.980 --> 00:00:34.300
+Use pwd to see where you are standing.
+
+00:00:34.480 --> 00:00:36.400
+Use ls to look around.
+
+00:00:36.580 --> 00:00:40.660
+Use cd to walk into a folder, and cd dot dot to climb out.
+
+00:00:40.840 --> 00:00:42.760
+Use mkdir to make a folder.
+
+00:00:42.940 --> 00:00:45.780
+And press Tab, to let the shell finish names for you.
+
+00:00:45.960 --> 00:00:53.080
+You will also meet PATH, the list of places the shell searches for programs, and why you must open a new terminal after installing something.
+
+00:00:53.260 --> 00:00:54.340
+One warning.
+
+00:00:54.520 --> 00:00:56.440
+The real clerk would ask are you sure.
+
+00:00:56.620 --> 00:00:57.940
+The terminal will not.
+
+00:00:58.120 --> 00:01:03.600
+A delete has no recycle bin and no undo, so slow down before you press Enter on anything with rm in it.
+
+00:01:03.780 --> 00:01:07.180
+Practise in the sandbox first, then do the same moves for real.

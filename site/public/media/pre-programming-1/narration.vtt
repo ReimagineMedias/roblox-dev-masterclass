@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+This is part one of learning to program, in Luau, the language of Roblox.
+
+00:00:04.180 --> 00:00:07.020
+You need no experience, and you cannot break anything.
+
+00:00:07.200 --> 00:00:10.160
+Every grey box runs real Luau right in your browser.
+
+00:00:10.340 --> 00:00:14.860
+We start with values: numbers, text in quotes, true, false and nil.
+
+00:00:15.040 --> 00:00:18.880
+Print shows them in the output, and type tells you which kind of value you have.
+
+00:00:19.060 --> 00:00:20.860
+Next come variables.
+
+00:00:21.040 --> 00:00:23.960
+Think of a variable as a name tag stuck on a value.
+
+00:00:24.140 --> 00:00:27.420
+Local makes a tag, and a single equals sign moves it.
+
+00:00:27.600 --> 00:00:32.400
+Watch out for one trap from school maths: coins equals coins plus five is not a maths riddle.
+
+00:00:32.580 --> 00:00:36.660
+Luau works out the right side first, then moves the coins tag onto the answer.
+
+00:00:36.840 --> 00:00:46.400
+You also meet the shortcut plus-equals, Beacon Yard's naming style, and the first bug every programmer hits: a misspelt name is a different, empty tag, so reading it gives nil.
+
+00:00:46.580 --> 00:00:49.660
+Run every cell, change a number, and run it again.

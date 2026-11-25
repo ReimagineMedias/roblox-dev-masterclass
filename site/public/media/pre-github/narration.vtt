@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.960
+Your practice repository lives on one computer.
+
+00:00:03.140 --> 00:00:07.460
+If that computer breaks, so does your history, and nobody else can see your work.
+
+00:00:07.640 --> 00:00:08.920
+GitHub fixes that.
+
+00:00:09.100 --> 00:00:11.500
+GitHub hosts Git repositories online.
+
+00:00:11.680 --> 00:00:14.520
+A copy of your repository there is called a remote.
+
+00:00:14.700 --> 00:00:17.540
+You push commits up to it, and pull commits down from it.
+
+00:00:17.720 --> 00:00:21.480
+GitHub also adds pull requests, issues, and automatic checks.
+
+00:00:21.660 --> 00:00:24.500
+In this lesson you fork the Beacon Yard game repository.
+
+00:00:24.680 --> 00:00:28.560
+A fork is your own copy on GitHub, under your account, which you can change freely.
+
+00:00:28.740 --> 00:00:33.060
+Then you clone your fork, which copies it onto your computer, linked to where it came from.
+
+00:00:33.240 --> 00:00:34.960
+Your fork is called origin.
+
+00:00:35.140 --> 00:00:37.540
+The game repository is called upstream.
+
+00:00:37.720 --> 00:00:40.840
+You can write to origin, and you only read from upstream.
+
+00:00:41.020 --> 00:00:43.340
+You sign in once, so pushing works.
+
+00:00:43.520 --> 00:00:50.320
+Then you make a small change on a branch, push it, and open a pull request inside your own fork, never in the course repository.
+
+00:00:50.500 --> 00:00:52.700
+The interesting part is the checks.
+
+00:00:52.880 --> 00:00:56.600
+They are programs GitHub runs on a fresh machine for every push.
+
+00:00:56.780 --> 00:01:00.180
+Green means every command finished with exit code zero.
+
+00:01:00.360 --> 00:01:03.960
+Red means a log is waiting to tell you why, and it reads like a diff.
+
+00:01:04.140 --> 00:01:07.220
+Remember, a green tick proves only what the checks test.
+
+00:01:07.400 --> 00:01:10.800
+A neat change that sets a coin to five thousand still goes green.
+
+00:01:10.980 --> 00:01:13.180
+You finish by filing a useful issue.

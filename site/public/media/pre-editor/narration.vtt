@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.400
+Now that you can use a terminal, let's get a proper place to write code.
+
+00:00:03.580 --> 00:00:08.380
+This lesson installs Visual Studio Code, and shows you why it earns the name code editor.
+
+00:00:08.560 --> 00:00:10.640
+A plain text editor shows letters.
+
+00:00:10.820 --> 00:00:21.540
+A code editor colours your code so you can read its structure, numbers every line so an error's line number means something, finds a name across hundreds of files in a second, and warns you about mistakes before you press Play.
+
+00:00:21.720 --> 00:00:23.520
+Think of it as your bench in the workshop.
+
+00:00:23.700 --> 00:00:26.780
+When you open a folder, you lay out one project on the bench.
+
+00:00:26.960 --> 00:00:30.280
+Search looks only inside that folder, and the terminal starts in it.
+
+00:00:30.460 --> 00:00:34.220
+So always open the project folder, never a single file.
+
+00:00:34.400 --> 00:00:37.240
+You will learn three shortcuts that cover most of what you need.
+
+00:00:37.420 --> 00:00:39.540
+Control P finds a file by name.
+
+00:00:39.720 --> 00:00:41.840
+Control Shift F searches every file.
+
+00:00:42.020 --> 00:00:46.340
+Control Shift P runs any command by name, so you never have to remember a menu.
+
+00:00:46.520 --> 00:00:52.720
+Then you install your first extension, the Luau Language Server, and watch the Problems panel point at a mistake you made on purpose.
+
+00:00:52.900 --> 00:00:55.740
+Notice that the error points just after the real mistake.
+
+00:00:55.920 --> 00:00:57.080
+That happens a lot.
+
+00:00:57.260 --> 00:00:58.100
+One trap.
+
+00:00:58.280 --> 00:01:01.600
+On a real bench, once a part is filed down, it is filed.
+
+00:01:01.780 --> 00:01:04.460
+In the editor, nothing reaches the disk until you save.
+
+00:01:04.640 --> 00:01:06.760
+A dot on the tab means unsaved.
+
+00:01:06.940 --> 00:01:09.660
+Turn on Auto Save, and the dot stops being a problem.

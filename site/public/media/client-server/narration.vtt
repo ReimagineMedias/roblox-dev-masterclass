@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.480
+Press Play and Studio starts two programs.
+
+00:00:02.660 --> 00:00:04.420
+A server, and a client for you.
+
+00:00:04.600 --> 00:00:05.680
+They share nothing.
+
+00:00:05.860 --> 00:00:09.180
+On a real Roblox server they would not even be on the same continent.
+
+00:00:09.360 --> 00:00:12.080
+The server is the referee with the only real scoreboard.
+
+00:00:12.260 --> 00:00:15.420
+It holds the world, every player's coins, the round timer.
+
+00:00:15.600 --> 00:00:18.440
+Your client is your screen and controller at home.
+
+00:00:18.620 --> 00:00:21.700
+It draws the world, reads your input, and sends requests.
+
+00:00:21.880 --> 00:00:25.600
+Where a script runs depends on what it is and where it lives.
+
+00:00:25.780 --> 00:00:28.700
+Scripts in Server Script Service run on the server.
+
+00:00:28.880 --> 00:00:32.880
+Local scripts in Starter Player Scripts run on every player's device.
+
+00:00:33.060 --> 00:00:35.700
+Module scripts run wherever they are required.
+
+00:00:35.880 --> 00:00:38.000
+Replication is the live broadcast.
+
+00:00:38.180 --> 00:00:40.860
+The server's world is copied down to every client.
+
+00:00:41.040 --> 00:00:46.520
+Server Script Service and Server Storage are never sent, which keeps server code and secrets private.
+
+00:00:46.700 --> 00:00:49.100
+And nothing a client changes travels back up.
+
+00:00:49.280 --> 00:00:52.120
+Paint a pad red from your client, and only you see red.
+
+00:00:52.300 --> 00:00:54.620
+The picture breaks in one important place.
+
+00:00:54.800 --> 00:00:58.800
+Your client simulates your own character, so movement starts on the client.
+
+00:00:58.980 --> 00:01:02.780
+That is why a cheater can run fast, and why movement needs checks on the server.
+
+00:01:02.960 --> 00:01:05.480
+In Beacon Yard the coins live in a table on the server.
+
+00:01:05.660 --> 00:01:10.940
+The number on your screen is a copy, written into leaderstats so the player list and the HUD can show it.
+
+00:01:11.120 --> 00:01:15.720
+Last, in big worlds with streaming on, a client only receives the parts near it.
+
+00:01:15.900 --> 00:01:19.100
+So client code waits for things to exist before it touches them.

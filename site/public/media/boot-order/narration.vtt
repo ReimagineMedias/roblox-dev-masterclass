@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Join Beacon Yard a split second after the server starts, and the map is still being built.
+
+00:00:04.180 --> 00:00:09.980
+Your character spawns, and Roblox copies the contents of StarterPack into your backpack at that exact moment.
+
+00:00:10.160 --> 00:00:16.120
+If the wrench is not there yet, you spawn with an empty hand for the rest of your session, and no log will tell you why.
+
+00:00:16.300 --> 00:00:20.380
+That is a boot-order bug, and the server entry script is written to avoid it.
+
+00:00:20.560 --> 00:00:21.720
+It has two lists.
+
+00:00:21.900 --> 00:00:25.660
+First, a block of requires, which only run each module's body.
+
+00:00:25.840 --> 00:00:30.040
+Then a block of start calls, which do the actual work in an order written by hand.
+
+00:00:30.220 --> 00:00:31.900
+They are allowed to disagree.
+
+00:00:32.080 --> 00:00:35.280
+The lighting module is required near the end and started second.
+
+00:00:35.460 --> 00:00:37.820
+Every position in the start list has a reason.
+
+00:00:38.000 --> 00:00:40.680
+Remotes first, because everything else fires them.
+
+00:00:40.860 --> 00:00:46.140
+The wrench before the map, because the map build can yield, and the engine can spawn a character at any yield.
+
+00:00:46.320 --> 00:00:48.880
+Data before the services that read profiles.
+
+00:00:49.060 --> 00:00:52.380
+The drone before the round, because the round is handed the drone's switch.
+
+00:00:52.560 --> 00:00:54.280
+The client has the mirror problem.
+
+00:00:54.460 --> 00:00:56.100
+It cannot see the server's list.
+
+00:00:56.280 --> 00:01:00.600
+It can only wait for something that replicates, so the HUD waits for the Remotes folder.
+
+00:01:00.780 --> 00:01:06.980
+And a loading script in ReplicatedFirst runs before everything else arrives, and gives up after eight seconds if the server never shows.
+
+00:01:07.160 --> 00:01:10.720
+Open the checklist, read each line, and ask what breaks if it moves.

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.160
+The client can ask.
+
+00:00:01.340 --> 00:00:02.620
+The server decides.
+
+00:00:02.800 --> 00:00:08.800
+Fire the shop remote with a note that says nine thousand coins, and nothing happens, because the shop never reads that field.
+
+00:00:08.980 --> 00:00:14.740
+It takes the item name, looks up the price in its own table, and checks the balance in its own profile.
+
+00:00:14.920 --> 00:00:16.000
+Start with a list.
+
+00:00:16.180 --> 00:00:19.300
+What must stay true, and every door a client can reach it through.
+
+00:00:19.480 --> 00:00:24.000
+In Beacon Yard the profile coins, the speed flag, the shield and the drone's health.
+
+00:00:24.180 --> 00:00:28.580
+The doors are the shop remote, the swing remote, a coin touch, and the purchase receipt.
+
+00:00:28.760 --> 00:00:32.160
+The server is a clerk who checks every note against the real scoreboard.
+
+00:00:32.340 --> 00:00:34.540
+One unchecked note is the exploit.
+
+00:00:34.720 --> 00:00:38.120
+A good handler checks shape, permission, distance and rate.
+
+00:00:38.300 --> 00:00:46.900
+The swing wants two real vectors, the wrench in hand, an origin within eight studs of the head, and at least four tenths of a second since the last swing.
+
+00:00:47.080 --> 00:00:50.480
+Only then does the server apply its own damage of thirty-four.
+
+00:00:50.660 --> 00:00:54.260
+Movement is the awkward one, because each client simulates its own character.
+
+00:00:54.440 --> 00:01:01.600
+The server compares where a player was with where they are, flat on the ground, with a tolerance for lag, and exempts real teleports.
+
+00:01:01.780 --> 00:01:04.340
+It is a heuristic, and it needs tuning.
+
+00:01:04.520 --> 00:01:06.000
+Beware free models.
+
+00:01:06.180 --> 00:01:11.740
+A script can hide a require with a long number that loads someone else's code into your server, and they can change it later.
+
+00:01:11.920 --> 00:01:15.120
+Read what you install, and keep ids in one guarded place.
+
+00:01:15.300 --> 00:01:18.460
+And never rely on a script that runs on the client to catch a cheater.
+
+00:01:18.640 --> 00:01:20.080
+They control that machine.

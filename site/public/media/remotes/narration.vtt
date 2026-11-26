@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.200
+Beacon Yard's server and clients talk through five objects.
+
+00:00:03.380 --> 00:00:06.780
+Round state, feedback, shop open, shop buy and swing.
+
+00:00:06.960 --> 00:00:13.040
+The server creates all five, from one list, so a client that joins late and the server always agree on what exists.
+
+00:00:13.220 --> 00:00:15.700
+A remote event is a note handed to the front desk.
+
+00:00:15.880 --> 00:00:18.440
+One way, and the sender does not wait.
+
+00:00:18.620 --> 00:00:22.140
+When a client fires it, the server's handler gets the player first.
+
+00:00:22.320 --> 00:00:25.160
+The engine fills that slot, so nobody can forge it.
+
+00:00:25.340 --> 00:00:29.140
+Everything after it is whatever the client wrote on the note, and that can be a lie.
+
+00:00:29.320 --> 00:00:32.040
+A remote function is a phone call on hold.
+
+00:00:32.220 --> 00:00:33.660
+The caller waits for an answer.
+
+00:00:33.840 --> 00:00:38.000
+That is dangerous when the server calls a client, because the client may never answer.
+
+00:00:38.180 --> 00:00:40.860
+So Beacon Yard has no remote functions.
+
+00:00:41.040 --> 00:00:44.200
+The result of a purchase comes back later, as feedback.
+
+00:00:44.380 --> 00:00:48.020
+An unreliable remote event is shouting across a noisy field.
+
+00:00:48.200 --> 00:00:53.280
+Messages can be lost or arrive out of order, and a payload over a thousand bytes is dropped.
+
+00:00:53.460 --> 00:00:56.860
+That is fine for a stream of positions and never fine for a purchase.
+
+00:00:57.040 --> 00:00:59.440
+A buffer is a block of bytes you fill yourself.
+
+00:00:59.620 --> 00:01:02.300
+One byte for an id, four for each float.
+
+00:01:02.480 --> 00:01:04.400
+Fifteen bytes for a drone update.
+
+00:01:04.580 --> 00:01:07.140
+You choose every byte, and write the layout twice.
+
+00:01:07.320 --> 00:01:10.640
+The engine allows about five hundred fires a second per client.
+
+00:01:10.820 --> 00:01:15.460
+Past that, a remote event delays the extra calls, and an unreliable one drops them.
+
+00:01:15.640 --> 00:01:19.240
+Your own rules sit on top, like the wrench's four tenths of a second.
+
+00:01:19.420 --> 00:01:23.380
+And libraries like Zap, ByteNet and Warp are for when the traffic gets heavy.

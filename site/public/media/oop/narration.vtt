@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.600
+Beacon Yard has one drone, and no drone class.
+
+00:00:02.780 --> 00:00:06.660
+It is a plain record with a few fields, and the drone service holds the functions.
+
+00:00:06.840 --> 00:00:12.800
+If the game ever needs three drones at once, each with its own health and stun timer, that is when a class pays off.
+
+00:00:12.980 --> 00:00:14.100
+Start with the colon.
+
+00:00:14.280 --> 00:00:19.840
+Drone colon damage passes the drone itself as the first argument, which the method calls self.
+
+00:00:20.020 --> 00:00:23.620
+Use a dot by mistake, and the number lands in self instead.
+
+00:00:23.800 --> 00:00:25.480
+Next, metatables.
+
+00:00:25.660 --> 00:00:29.220
+A metatable is a second table attached to the first with setmetatable.
+
+00:00:29.400 --> 00:00:32.320
+The key one is double underscore index.
+
+00:00:32.500 --> 00:00:35.260
+When a table is missing a key, Luau looks there instead.
+
+00:00:35.440 --> 00:00:42.240
+That gives you a class: one table of shared methods, and a constructor called new that makes small objects pointing back to it.
+
+00:00:42.420 --> 00:00:46.180
+Like cards that say, for anything not written here, see the recipe book.
+
+00:00:46.360 --> 00:00:48.240
+The picture breaks on writes.
+
+00:00:48.420 --> 00:00:51.260
+Writing a field puts it on the card, not in the book.
+
+00:00:51.440 --> 00:00:56.360
+But a table stored in the book is shared by every object, so one drone's hits would show up on all of them.
+
+00:00:56.540 --> 00:00:58.420
+Create those tables in new.
+
+00:00:58.600 --> 00:01:01.920
+Inheritance chains classes together, and gets hard to read fast.
+
+00:01:02.100 --> 00:01:06.740
+Composition builds an object from small parts instead, and is usually the better choice.
+
+00:01:06.920 --> 00:01:09.000
+And often you need no class at all.
+
+00:01:09.180 --> 00:01:12.380
+Services are singletons, so a module table is enough.
+
+00:01:12.560 --> 00:01:17.920
+Anything saved or sent across the network must be plain data, because metatables do not survive the trip.

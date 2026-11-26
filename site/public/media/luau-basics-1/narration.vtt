@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.640
+Before you dive into Roblox scripting, keep one picture in mind.
+
+00:00:03.820 --> 00:00:12.700
+Every Roblox game runs as two separate programs: the server, which is the referee holding the real scoreboard, and each player's client, which is their screen and controller.
+
+00:00:12.880 --> 00:00:18.440
+You already learned values, variables, ifs, loops and functions in Programming from zero.
+
+00:00:18.620 --> 00:00:21.100
+This lesson adds what is specific to Luau.
+
+00:00:21.280 --> 00:00:28.680
+First, typeof names Roblox types like Vector3, while tonumber, tostring and math clamp help keep numbers safe.
+
+00:00:28.860 --> 00:00:38.180
+Next, strings come with methods you call using a colon, like name colon upper, and string format fills exact placeholders like plus five or one point six seconds.
+
+00:00:38.360 --> 00:00:43.480
+To pick a value inline, Luau gives you if expressions: if condition then a else b.
+
+00:00:43.660 --> 00:00:48.420
+Guard clauses return early at the top of a function, while continue and repeat round out loops.
+
+00:00:48.600 --> 00:00:51.440
+Functions can also return several values at once.
+
+00:00:51.620 --> 00:00:54.300
+When a call might throw an error, wrap it in pcall.
+
+00:00:54.480 --> 00:00:58.480
+It always comes back with true and the results, or false and the error text.
+
+00:00:58.660 --> 00:01:00.020
+Keep both values.
+
+00:01:00.200 --> 00:01:04.720
+Finally, the type labels you see in Beacon Yard's files are like labels on jars.
+
+00:01:04.900 --> 00:01:11.100
+The editor reads them before you press Play, but nothing checks them while the game runs, so real checks still belong in your code.

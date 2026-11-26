@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.800
+At the third milestone, Beacon Yard gets a config file with the coin value and the respawn time.
+
+00:00:04.980 --> 00:00:08.980
+It ends with return Config, and nothing in it runs on its own.
+
+00:00:09.160 --> 00:00:11.120
+That file is a module script.
+
+00:00:11.300 --> 00:00:14.380
+A module returns one value, usually a table.
+
+00:00:14.560 --> 00:00:17.080
+It runs only when another script requires it.
+
+00:00:17.260 --> 00:00:20.620
+The first require on the server runs the body and remembers the table.
+
+00:00:20.800 --> 00:00:24.800
+Every require after that gets the same table, so the body runs once.
+
+00:00:24.980 --> 00:00:30.060
+Like a whiteboard in a shared office: written once, read by everyone, and a change is seen by all.
+
+00:00:30.240 --> 00:00:32.160
+The picture breaks across environments.
+
+00:00:32.340 --> 00:00:39.140
+The server, each player's client, and Studio's command bar each get their own whiteboard, so state is only shared within one environment.
+
+00:00:39.320 --> 00:00:44.760
+That is also why Beacon Yard runs its test suite through the server's RunGameTests bindable from the playtesting lesson.
+
+00:00:44.940 --> 00:00:51.900
+Beacon Yard's modules all look alike: a table at the top, private locals, public functions on the table, and a return at the bottom.
+
+00:00:52.080 --> 00:00:57.960
+Server modules are children of the server script, so the boot script reaches them with require of script dot name.
+
+00:00:58.140 --> 00:01:00.620
+Requiring a service only defines it.
+
+00:01:00.800 --> 00:01:03.840
+The start calls, in their own written order, do the work.
+
+00:01:04.020 --> 00:01:09.660
+Keep module dependencies pointing one way, because a cyclic require raises a recursive require error.

@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.560
+When one program sends a value to another, the receiver cannot trust it.
+
+00:00:03.740 --> 00:00:09.060
+Beacon Yard takes values from outside as unknown, and checks them against exact strings before using them.
+
+00:00:09.240 --> 00:00:11.160
+That pattern is the heart of this lesson.
+
+00:00:11.340 --> 00:00:14.620
+Beacon Yard runs the type checker in strict mode, in every file.
+
+00:00:14.800 --> 00:00:20.280
+The checker reads the labels on your values: this is a number, this is a player, this is one of three phases.
+
+00:00:20.460 --> 00:00:24.060
+It reports anything that does not fit, before you press Play.
+
+00:00:24.240 --> 00:00:28.960
+The labels can be simple, like number or player, or exact, like a union of three strings.
+
+00:00:29.140 --> 00:00:34.940
+Type aliases give them names, and the shared ones live in Types dot luau, which returns an empty table at run time.
+
+00:00:35.120 --> 00:00:36.720
+The types are only for the checker.
+
+00:00:36.900 --> 00:00:37.980
+That is the catch.
+
+00:00:38.160 --> 00:00:40.480
+Nothing reads the labels while the game runs.
+
+00:00:40.660 --> 00:00:45.660
+So anything from outside starts as unknown, and code narrows it with real comparisons.
+
+00:00:45.840 --> 00:00:48.760
+A double colon cast only tells the checker to trust you.
+
+00:00:48.940 --> 00:00:51.380
+Generics let one function work for any type.
+
+00:00:51.560 --> 00:00:56.280
+First where returns a number from a list of numbers, and a part from a list of parts.
+
+00:00:56.460 --> 00:01:00.900
+Type packs describe several values in a row, like extra variadic arguments.
+
+00:01:01.080 --> 00:01:03.040
+The checker itself was rebuilt.
+
+00:01:03.220 --> 00:01:10.020
+The new type solver reached general release in November 2025, and strict Studio places opt in with a workspace setting.
+
+00:01:10.200 --> 00:01:17.760
+Outside Studio, luau-lsp analyze checks every file from the command line, and Beacon Yard's m14-ship milestone already runs it in CI.

@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+Collect a coin and the pad stays empty for four seconds.
+
+00:00:03.180 --> 00:00:04.780
+Nothing is watching the clock.
+
+00:00:04.960 --> 00:00:09.400
+The coin service asked the engine to call a function later, and went back to doing nothing.
+
+00:00:09.580 --> 00:00:12.100
+That is the whole style of Roblox code.
+
+00:00:12.280 --> 00:00:14.480
+Things happen, and the engine calls you.
+
+00:00:14.660 --> 00:00:17.860
+A part is touched, a player joins, a frame ends.
+
+00:00:18.040 --> 00:00:21.240
+You connect a function to the event, like wiring a doorbell.
+
+00:00:21.420 --> 00:00:23.220
+Connect gives you back a handle.
+
+00:00:23.400 --> 00:00:27.480
+Disconnect it when you are done, or handlers pile up and every frame gets heavier.
+
+00:00:27.660 --> 00:00:30.340
+The function you connect remembers the locals around it.
+
+00:00:30.520 --> 00:00:31.640
+That is a closure.
+
+00:00:31.820 --> 00:00:38.020
+Each coin's handler keeps its own claimed flag and its own set of players, long after the code that made the coin has finished.
+
+00:00:38.200 --> 00:00:40.160
+The task library schedules work.
+
+00:00:40.340 --> 00:00:48.380
+Task wait is like setting a timer and taking a nap, and it breaks on frame boundaries: you wake on the first Heartbeat at or after the time is up, never early.
+
+00:00:48.560 --> 00:00:51.880
+Task delay schedules a function for later without pausing you.
+
+00:00:52.060 --> 00:01:00.500
+Task spawn hands a job to a helper right now, and that picture breaks too: helpers take turns cooperatively on one scheduler, so a spawned loop that never yields blocks everything.
+
+00:01:00.680 --> 00:01:06.080
+Task defer runs right after the current work, so the order is spawn, then your next line, then defer.
+
+00:01:06.260 --> 00:01:10.940
+For things that move every frame, connect to Heartbeat and multiply speed by the frame time.
+
+00:01:11.120 --> 00:01:16.040
+And remember, events can ring many times for one visit and run deferred a moment later.

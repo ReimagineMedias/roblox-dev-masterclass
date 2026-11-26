@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.320
+Every script you write from here on will misbehave at least once.
+
+00:00:03.500 --> 00:00:07.500
+Debugging is how you stop guessing and look at what the code actually did.
+
+00:00:07.680 --> 00:00:11.000
+You start with three built-in calls that write to the Output window.
+
+00:00:11.180 --> 00:00:13.660
+Print writes plain text and keeps running.
+
+00:00:13.840 --> 00:00:17.120
+Warn writes a yellow line you can filter for, and keeps running.
+
+00:00:17.300 --> 00:00:22.100
+Error writes a red line, prints a stack trace, and stops the current thread immediately.
+
+00:00:22.280 --> 00:00:27.400
+When an error appears, read the red line first for the script path, the line number, and the message.
+
+00:00:27.580 --> 00:00:30.980
+Then read the stack trace under it to see which function called which.
+
+00:00:31.160 --> 00:00:36.960
+Remember where the alarm sounds: it rings on the line that failed, which can be several lines after the bug that made a value nil.
+
+00:00:37.140 --> 00:00:41.820
+Once a bug hides inside a function that runs over and over, print statements get noisy fast.
+
+00:00:42.000 --> 00:00:45.640
+That is when you click the gutter next to a line in Studio to place a breakpoint.
+
+00:00:45.820 --> 00:00:49.740
+Play pauses right before that line runs, and a yellow arrow shows where you are.
+
+00:00:49.920 --> 00:00:58.240
+Open Watch to inspect live values, open Call Stack to see who called the function, and step one line at a time with F10, F11, and Shift plus F11.
+
+00:00:58.420 --> 00:01:01.500
+Let's practise both in the browser and in Beacon Yard.

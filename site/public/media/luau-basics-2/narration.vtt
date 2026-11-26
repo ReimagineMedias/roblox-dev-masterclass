@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.600
+You already know 1-based lists, dictionaries and shared table references from Programming from zero.
+
+00:00:05.780 --> 00:00:09.420
+This lesson covers the Luau table details that trip up real Roblox code.
+
+00:00:09.600 --> 00:00:10.880
+First, holes.
+
+00:00:11.060 --> 00:00:15.820
+The length operator counts a list until it finds a gap, and ipairs stops silently at the first nil.
+
+00:00:16.000 --> 00:00:18.760
+Never remove from a list by assigning nil in the middle.
+
+00:00:18.940 --> 00:00:23.420
+Add with table insert and remove with table remove so the list stays tight.
+
+00:00:23.600 --> 00:00:26.920
+In modern Luau, write for key, value in table do.
+
+00:00:27.100 --> 00:00:33.140
+Remember that ipairs stops at holes, while pairs visits every non-nil key in no promised order.
+
+00:00:33.320 --> 00:00:36.960
+Any non-nil value can be a key, even a Player instance.
+
+00:00:37.140 --> 00:00:43.020
+Each coin keeps a seen set keyed by player so one step pays once, like an elevator button that ignores mashing.
+
+00:00:43.200 --> 00:00:50.240
+Except the elevator picture breaks here: a coin's debounce is per player and per coin, created fresh inside spawnCoin.
+
+00:00:50.420 --> 00:00:58.340
+When you need a copy instead of a second name for the same table, call table clone, and remember it is shallow: nested tables are still shared.
+
+00:00:58.520 --> 00:01:03.600
+Finally, table sort orders lists in place and table concat joins lists of strings cleanly.

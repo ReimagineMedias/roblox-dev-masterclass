@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.720
+Open the shop in Beacon Yard.
+
+00:00:01.900 --> 00:00:06.660
+A dark panel with a gold edge appears over the game, with the coin counter still showing in the corner.
+
+00:00:06.840 --> 00:00:10.400
+Every piece of that is a GUI object inside a ScreenGui.
+
+00:00:10.580 --> 00:00:12.460
+A ScreenGui belongs to one player.
+
+00:00:12.640 --> 00:00:14.560
+Think of it as your screen at home.
+
+00:00:14.740 --> 00:00:19.420
+Beacon Yard builds the shop in a LocalScript on your own device, and nobody else ever sees it.
+
+00:00:19.600 --> 00:00:25.040
+The HUD sits at display order ten and the shop at twenty, so the shop draws on top.
+
+00:00:25.220 --> 00:00:27.660
+Sizes use a UDim2.
+
+00:00:27.840 --> 00:00:33.040
+Each axis has a scale, which is a fraction of the parent, and an offset, which is a number of pixels.
+
+00:00:33.220 --> 00:00:36.860
+A shop button is the full width of the panel and eighty-four pixels tall.
+
+00:00:37.040 --> 00:00:40.560
+A list layout stacks the buttons, and padding keeps them off the edges.
+
+00:00:40.740 --> 00:00:41.940
+Phones need more.
+
+00:00:42.120 --> 00:00:48.880
+Beacon Yard adds one UIScale that divides the shorter side of the screen by seven hundred and twenty, and keeps it between point six five and one point four.
+
+00:00:49.060 --> 00:00:52.380
+On a small phone the whole shop shrinks to sixty-five percent.
+
+00:00:52.560 --> 00:00:54.680
+Now the place where the picture breaks.
+
+00:00:54.860 --> 00:00:56.660
+A screen at home only shows things.
+
+00:00:56.840 --> 00:01:00.640
+A Roblox client runs code, and a cheater can change any button.
+
+00:01:00.820 --> 00:01:03.220
+So the Speed button never takes your coins.
+
+00:01:03.400 --> 00:01:07.040
+It sends a request, and the server checks the price and your balance.
+
+00:01:07.220 --> 00:01:09.420
+Display and ask on the client.
+
+00:01:09.600 --> 00:01:11.080
+Decide on the server.

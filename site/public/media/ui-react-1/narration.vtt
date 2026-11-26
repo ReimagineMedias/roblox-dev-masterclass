@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.720
+Open Beacon Yard's shop script and count.
+
+00:00:02.900 --> 00:00:05.740
+The Coin Pack button alone takes twelve property writes.
+
+00:00:05.920 --> 00:00:08.880
+Opening the shop is one more line, closing it another.
+
+00:00:09.060 --> 00:00:12.460
+Every change on screen is a line someone had to remember to write.
+
+00:00:12.640 --> 00:00:15.120
+A UI framework turns that around.
+
+00:00:15.300 --> 00:00:18.900
+You write one function that says what the screen should look like for the current state.
+
+00:00:19.080 --> 00:00:22.920
+The framework compares that with what is on screen and changes only what differs.
+
+00:00:23.100 --> 00:00:24.780
+That function is a component.
+
+00:00:24.960 --> 00:00:27.800
+React is the most used way to do this on the web.
+
+00:00:27.980 --> 00:00:31.740
+React-lua is a translation of React seventeen into Luau.
+
+00:00:31.920 --> 00:00:38.280
+You install two packages through Wally, React and ReactRoblox, and map the Packages folder with Rojo.
+
+00:00:38.460 --> 00:00:41.180
+Roact, from older tutorials, is archived.
+
+00:00:41.360 --> 00:00:43.320
+An element describes one instance.
+
+00:00:43.500 --> 00:00:46.540
+A component takes props from its parent and returns elements.
+
+00:00:46.720 --> 00:00:48.680
+State belongs to the component.
+
+00:00:48.860 --> 00:00:51.580
+Call its setter and React-lua renders again.
+
+00:00:51.760 --> 00:00:53.840
+The shop listens for a remote event.
+
+00:00:54.020 --> 00:00:55.420
+Think of it as a doorbell.
+
+00:00:55.600 --> 00:01:00.480
+In React-lua you hang the doorbell in an effect, and the effect returns a cleanup that disconnects it.
+
+00:01:00.660 --> 00:01:02.460
+Here the picture breaks.
+
+00:01:02.640 --> 00:01:04.840
+A real doorbell does no harm when you move out.
+
+00:01:05.020 --> 00:01:09.940
+A connection you never disconnect keeps firing, piles up, and tries to update a shop that is gone.

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.680
+Look at the gold Coin Pack button in Beacon Yard's shop.
+
+00:00:02.860 --> 00:00:04.460
+White text on gold.
+
+00:00:04.640 --> 00:00:05.640
+It looks fine.
+
+00:00:05.820 --> 00:00:08.660
+Measure it, and the contrast is about four point two to one.
+
+00:00:08.840 --> 00:00:14.320
+The usual rule asks for four and a half to one for normal text, and three to one for large text.
+
+00:00:14.500 --> 00:00:19.620
+The button's text is twenty-six pixels and extra bold, so it counts as large, and it passes.
+
+00:00:19.800 --> 00:00:22.960
+But on a small phone the shop shrinks to sixty-five percent.
+
+00:00:23.140 --> 00:00:27.140
+The text drops to about seventeen pixels, and now the same colours fail.
+
+00:00:27.320 --> 00:00:30.440
+That is why designers check every screen at phone size.
+
+00:00:30.620 --> 00:00:33.540
+Most studios design in Figma before anyone writes code.
+
+00:00:33.720 --> 00:00:35.520
+A frame is a screen.
+
+00:00:35.700 --> 00:00:41.500
+Auto layout stacks things with a gap and padding, which is exactly what a list layout and padding do in Roblox.
+
+00:00:41.680 --> 00:00:45.080
+A component is a button you design once and reuse everywhere.
+
+00:00:45.260 --> 00:00:48.740
+To build it, divide pixels by the frame size to get a scale.
+
+00:00:48.920 --> 00:00:51.960
+Four hundred over twelve eighty is about point three one.
+
+00:00:52.140 --> 00:00:54.180
+A button is a note to the front desk.
+
+00:00:54.360 --> 00:00:59.360
+Your design must show every answer the desk can give: bought, not enough coins, already owned.
+
+00:00:59.540 --> 00:01:01.340
+Here the picture breaks.
+
+00:01:01.520 --> 00:01:04.560
+A prototype can pretend the purchase happened the moment you click.
+
+00:01:04.740 --> 00:01:06.420
+The real game cannot.
+
+00:01:06.600 --> 00:01:08.400
+It waits for the server's reply.

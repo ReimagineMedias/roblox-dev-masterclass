@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.960
+Picture Beacon Yard on a big TV.
+
+00:00:02.140 --> 00:00:05.860
+You are on the sofa, three metres away, with a controller in your hands.
+
+00:00:06.040 --> 00:00:11.440
+The coin counter is a smudge in the top left corner, and on some TVs the edge of it is cut off.
+
+00:00:11.620 --> 00:00:15.700
+You open the settings panel with the D-pad, and there is no obvious way to back out of it.
+
+00:00:15.880 --> 00:00:18.560
+This lesson makes the finished yard work from the sofa.
+
+00:00:18.740 --> 00:00:20.140
+First, size.
+
+00:00:20.320 --> 00:00:30.120
+Text that reads well on a laptop looks almost a third smaller from across the room, and Beacon Yard's own scaling cannot tell a laptop from a TV, because both have 1080 rows of pixels.
+
+00:00:30.300 --> 00:00:36.020
+Roblox gives you a better signal: the display size, which reads Large on most TVs.
+
+00:00:36.200 --> 00:00:37.800
+Second, the edges.
+
+00:00:37.980 --> 00:00:43.260
+Some TVs crop the outside of the picture, so anything you need stays out of the outer five percent.
+
+00:00:43.440 --> 00:00:44.920
+Third, the menus.
+
+00:00:45.100 --> 00:00:49.620
+With a gamepad you walk a menu one press at a time, so every button needs a way out.
+
+00:00:49.800 --> 00:00:56.840
+You will map the shop and the settings panel as a little graph, find the dead ends, and fix them with a selection group and the B button.
+
+00:00:57.020 --> 00:01:04.260
+Then the rules for a console release, and a short virtual reality check: what makes a headset player feel sick, and the one Beacon Yard feature to switch off for them.
+
+00:01:04.440 --> 00:01:08.040
+You test it all in Studio's Controller Emulator, no console needed.

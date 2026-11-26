@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.920
+Look past the coins in Beacon Yard.
+
+00:00:02.100 --> 00:00:07.300
+Sparks rise above each pad, the beacon crystal drifts a few more, and a lamp sheds slow warm motes.
+
+00:00:07.480 --> 00:00:08.840
+None of those are parts.
+
+00:00:09.020 --> 00:00:14.100
+Each is a particle emitter, one object that keeps spawning small images that move, shrink and fade.
+
+00:00:14.280 --> 00:00:15.720
+Two numbers matter most.
+
+00:00:15.900 --> 00:00:18.300
+Rate is how many per second.
+
+00:00:18.480 --> 00:00:20.880
+Lifetime is how long each one lives.
+
+00:00:21.060 --> 00:00:23.620
+Multiply them and you know how many are on screen.
+
+00:00:23.800 --> 00:00:29.600
+The lamp makes eight a second, each living about a second and three quarters, so around fourteen motes at once.
+
+00:00:29.780 --> 00:00:31.540
+The whole yard is about fifty.
+
+00:00:31.720 --> 00:00:33.440
+Feedback is different.
+
+00:00:33.620 --> 00:00:36.300
+A coin pickup wants a quick burst, not a fountain.
+
+00:00:36.480 --> 00:00:42.040
+So the game makes an emitter with a rate of zero and calls emit, fourteen sparks, once.
+
+00:00:42.220 --> 00:00:44.740
+With reduced motion, it keeps thirty percent.
+
+00:00:44.920 --> 00:00:46.880
+Attachments are points stuck to parts.
+
+00:00:47.060 --> 00:00:48.780
+A beam draws between two of them.
+
+00:00:48.960 --> 00:00:52.360
+A trail follows two of them as they move, like a slash behind the wrench.
+
+00:00:52.540 --> 00:00:55.460
+Lights and post effects such as bloom set the mood.
+
+00:00:55.640 --> 00:00:57.680
+Want the lamp to get busier in a drill?
+
+00:00:57.860 --> 00:01:00.060
+Read the round phase attribute.
+
+00:01:00.240 --> 00:01:03.080
+Think of it as a sticky note the server writes on the workspace.
+
+00:01:03.260 --> 00:01:08.940
+Here the note breaks: it only holds simple types, and a note a client writes stays on that client.

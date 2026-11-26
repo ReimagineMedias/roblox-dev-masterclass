@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.200
+Play Beacon Yard with the sound on.
+
+00:00:02.380 --> 00:00:06.020
+A ping for a coin, a snap for the wrench, a fanfare for the drill.
+
+00:00:06.200 --> 00:00:08.240
+Every one of those ships inside Studio.
+
+00:00:08.420 --> 00:00:10.100
+None was made for this game.
+
+00:00:10.280 --> 00:00:11.200
+Who plays them?
+
+00:00:11.380 --> 00:00:12.580
+Not the server.
+
+00:00:12.760 --> 00:00:16.960
+If the server played your coin ping, it would go out on the broadcast and everyone would hear it.
+
+00:00:17.140 --> 00:00:21.020
+The server sends a note to your client, and your client plays the sound for you alone.
+
+00:00:21.200 --> 00:00:23.680
+To make your own, use Audacity.
+
+00:00:23.860 --> 00:00:25.300
+It is free.
+
+00:00:25.480 --> 00:00:31.280
+Record a spoon on a pan, trim the silence, fade the tail, reduce the hiss, and normalize to minus one decibel.
+
+00:00:31.460 --> 00:00:32.660
+Export mono.
+
+00:00:32.840 --> 00:00:34.880
+A sound effect does not need stereo.
+
+00:00:35.060 --> 00:00:40.860
+Roblox takes MP3, OGG, WAV and FLAC, under twenty megabytes and seven minutes.
+
+00:00:41.040 --> 00:00:44.680
+You must own the rights, so record it yourself or keep the licence.
+
+00:00:44.860 --> 00:00:47.700
+A new upload is private to you until you grant permission.
+
+00:00:47.880 --> 00:00:49.520
+There are two ways to play it.
+
+00:00:49.700 --> 00:00:52.260
+The classic Sound object does everything in one.
+
+00:00:52.440 --> 00:01:00.040
+The newer audio graph splits the jobs: an audio player, a speaker in the world called an emitter, a microphone called a listener, and wires between them.
+
+00:01:00.220 --> 00:01:01.820
+Faders make the mix.
+
+00:01:02.000 --> 00:01:04.400
+And here the broadcast picture breaks.
+
+00:01:04.580 --> 00:01:07.900
+A client can play any sound, and only that client hears it.
+
+00:01:08.080 --> 00:01:09.680
+Nothing travels back up.

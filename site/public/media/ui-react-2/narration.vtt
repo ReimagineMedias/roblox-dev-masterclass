@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.200
+Now the whole shop.
+
+00:00:01.380 --> 00:00:10.020
+Draw the hand-built version as a tree and the components fall out: a screen that owns the state, a panel with the layout, one buy button per item, and a close button.
+
+00:00:10.200 --> 00:00:12.600
+The shop has more state than open and closed.
+
+00:00:12.780 --> 00:00:15.980
+After a click, the item is pending until the server answers.
+
+00:00:16.160 --> 00:00:17.640
+A reducer handles that.
+
+00:00:17.820 --> 00:00:22.220
+It takes the current state and an action, and returns a new state, without touching the old one.
+
+00:00:22.400 --> 00:00:25.960
+Because it is a pure function, you can test it without Studio.
+
+00:00:26.140 --> 00:00:28.500
+The screen connects two remotes in an effect.
+
+00:00:28.680 --> 00:00:30.040
+Shop open sets open.
+
+00:00:30.220 --> 00:00:33.180
+Feedback ends the pending state with the server's message.
+
+00:00:33.360 --> 00:00:36.280
+A click marks the item pending and fires the buy request.
+
+00:00:36.460 --> 00:00:38.540
+The button is still a note to the front desk.
+
+00:00:38.720 --> 00:00:40.600
+Here the picture breaks again.
+
+00:00:40.780 --> 00:00:45.860
+A cheater can edit the React tree, change a label to zero coins, and fire any request.
+
+00:00:46.040 --> 00:00:47.080
+It does not matter.
+
+00:00:47.260 --> 00:00:50.860
+The server reads the price from the config and checks the balance itself.
+
+00:00:51.040 --> 00:00:52.720
+React is not the only choice.
+
+00:00:52.900 --> 00:00:59.900
+Fusion and Vide are reactive: they track which values each property reads, and update just that property.
+
+00:01:00.080 --> 00:01:03.640
+Roblox TS lets you write the same React in TypeScript.
+
+00:01:03.820 --> 00:01:07.340
+And a small HUD is fine as plain instances.
+
+00:01:07.520 --> 00:01:11.240
+Reach for a framework when the same state shows up in more than one place on screen.

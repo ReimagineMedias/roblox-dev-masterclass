@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.320
+Press one to take out the wrench, face the drone and click.
+
+00:00:03.500 --> 00:00:06.340
+Its health bar drops by a third and it freezes.
+
+00:00:06.520 --> 00:00:09.000
+Two more hits and it is scrap.
+
+00:00:09.180 --> 00:00:12.620
+The wrench is a Tool, and a tool you hold needs a part named Handle.
+
+00:00:12.800 --> 00:00:17.600
+The server builds it at boot and puts it in StarterPack, so every player who spawns gets a copy.
+
+00:00:17.780 --> 00:00:20.780
+When you swing, your device does not decide anything.
+
+00:00:20.960 --> 00:00:26.080
+It sends a request with two arrows: where the swing starts, near your head, and which way you are aiming.
+
+00:00:26.260 --> 00:00:28.300
+No damage, no hit or miss.
+
+00:00:28.480 --> 00:00:36.960
+The server checks that you are holding the wrench, that the start point is within eight studs of your head, and that you are not swinging faster than every zero point four seconds.
+
+00:00:37.140 --> 00:00:39.060
+Then the server fires a laser.
+
+00:00:39.240 --> 00:00:45.120
+That is a raycast: a line from the start point, fourteen studs long, that reports the first thing it meets.
+
+00:00:45.300 --> 00:00:51.300
+The drone wears a tag, a coloured sticker that says Drone, and the ray is told to look only at things with that sticker.
+
+00:00:51.480 --> 00:00:54.000
+That is why swinging at the floor never counts.
+
+00:00:54.180 --> 00:00:56.380
+Here is where the laser picture breaks.
+
+00:00:56.560 --> 00:00:59.280
+A real laser lights up whatever is first in its path.
+
+00:00:59.460 --> 00:01:02.020
+A raycast only sees what its filter allows.
+
+00:01:02.200 --> 00:01:06.320
+With this filter, walls are invisible to it, so you can hit the drone through one.

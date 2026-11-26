@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.080
+Hold E at the beacon for less than half a second, and the whole server changes.
+
+00:00:04.260 --> 00:00:10.020
+The gates slide open, the sky goes red, and every player's screen starts counting down from forty.
+
+00:00:10.200 --> 00:00:12.600
+That is the round loop, and it is a state machine.
+
+00:00:12.780 --> 00:00:14.300
+Think of a traffic light.
+
+00:00:14.480 --> 00:00:19.840
+It is always exactly one colour, it changes in a fixed order, and everyone sees the same colour.
+
+00:00:20.020 --> 00:00:26.580
+The round is always Idle, Active or Cooldown, and it only moves forward: Idle to Active, Active to Cooldown, Cooldown back to Idle.
+
+00:00:26.760 --> 00:00:29.440
+Each change has a condition and side effects.
+
+00:00:29.620 --> 00:00:33.020
+Starting needs a press and a round that is not already busy.
+
+00:00:33.200 --> 00:00:37.000
+Then the prompt turns off, the gates open and the light changes.
+
+00:00:37.180 --> 00:00:40.780
+After forty seconds, living players get a bonus and the gates close.
+
+00:00:40.960 --> 00:00:43.120
+After eight more, the prompt comes back.
+
+00:00:43.300 --> 00:00:45.460
+The server tells everyone in two ways.
+
+00:00:45.640 --> 00:00:50.760
+It sets attributes on Workspace, like sticky notes anyone can read, even a player who joins late.
+
+00:00:50.940 --> 00:00:54.700
+And it fires a remote, so the HUD hears the change straight away.
+
+00:00:54.880 --> 00:00:59.480
+The end time is a moment on the server's clock, so every screen counts down to the same instant.
+
+00:00:59.660 --> 00:01:01.860
+Here is where the sticky notes break.
+
+00:01:02.040 --> 00:01:04.000
+Notes travel from the server down.
+
+00:01:04.180 --> 00:01:08.380
+If a cheater writes a new phase on their own copy, the server never sees it.
+
+00:01:08.560 --> 00:01:09.640
+The round goes on.

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.200
+The drone has it easy.
+
+00:00:01.380 --> 00:00:04.140
+It floats above everything and flies in a straight line.
+
+00:00:04.320 --> 00:00:05.800
+The scrap crawler walks.
+
+00:00:05.980 --> 00:00:10.180
+Put a crate in its way and a straight line means it pushes into the crate and stays there.
+
+00:00:10.360 --> 00:00:12.360
+So the crawler asks for a plan.
+
+00:00:12.540 --> 00:00:20.220
+PathfindingService takes a description of the walker, how wide it is, how tall, whether it can jump, and finds a route around the obstacles.
+
+00:00:20.400 --> 00:00:22.440
+The route comes back as waypoints.
+
+00:00:22.620 --> 00:00:26.380
+The crawler walks toward one, checks until it arrives, and moves on to the next.
+
+00:00:26.560 --> 00:00:28.120
+The yard keeps changing, though.
+
+00:00:28.300 --> 00:00:31.100
+A crate falls over, and the path fires a Blocked event.
+
+00:00:31.280 --> 00:00:34.480
+The player keeps running, and the old path points to where they used to be.
+
+00:00:34.660 --> 00:00:37.500
+So the crawler plans again, but not every frame.
+
+00:00:37.680 --> 00:00:45.600
+Path searches cost real time on the server, so it re-plans when something ahead is blocked, or when the target has moved six studs, and never more than twice a second.
+
+00:00:45.780 --> 00:00:47.460
+Costs make routes sensible.
+
+00:00:47.640 --> 00:00:52.160
+Tell it that neon is expensive and it walks around the hazard stripe instead of across it.
+
+00:00:52.340 --> 00:00:57.020
+Its decisions are a state machine: idle, chase, attack, stunned.
+
+00:00:57.200 --> 00:00:59.880
+That is a traffic light again, until it breaks.
+
+00:01:00.060 --> 00:01:02.900
+A light changes on a timer and nothing else happens.
+
+00:01:03.080 --> 00:01:06.120
+The crawler changes on events, and each change has to do work.
+
+00:01:06.300 --> 00:01:08.820
+When it is stunned, someone has to stop its legs.
+
+00:01:09.000 --> 00:01:15.040
+And because its body is a loose physics object, the server keeps hold of the ball, so no player can push it around.

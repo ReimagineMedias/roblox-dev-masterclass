@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.760
+Press Play in Beacon Yard and a whole yard appears.
+
+00:00:02.940 --> 00:00:07.500
+A slab, walls, two gates, six glowing pads, a beacon and a shop.
+
+00:00:07.680 --> 00:00:09.280
+Nobody placed them by hand.
+
+00:00:09.460 --> 00:00:12.860
+A server script called MapBuilder builds them in the first moment of the game.
+
+00:00:13.040 --> 00:00:15.120
+Think of the game as a filing cabinet.
+
+00:00:15.300 --> 00:00:19.820
+Services like Workspace and Lighting are drawers, and folders hold the parts.
+
+00:00:20.000 --> 00:00:24.360
+MapBuilder throws away the old Yard folder and makes a fresh one every time.
+
+00:00:24.540 --> 00:00:28.540
+That is why a bench you drop into the yard by hand is gone the next time you press Play.
+
+00:00:28.720 --> 00:00:31.640
+If you want something in the yard, you build it in the script.
+
+00:00:31.820 --> 00:00:33.020
+The numbers are simple.
+
+00:00:33.200 --> 00:00:41.120
+The yard is eighty-eight studs across, the walls are two studs thick and ten tall, and a loop puts six pads on a circle of radius twenty-two.
+
+00:00:41.300 --> 00:00:43.580
+Change one number and the whole yard follows.
+
+00:00:43.760 --> 00:00:45.480
+The dusk is a script too.
+
+00:00:45.660 --> 00:00:49.060
+WorldLook sets the clock, the brightness and the haze once at boot.
+
+00:00:49.240 --> 00:00:54.920
+When a drill starts, only two things change: the clock moves to eighteen point four and the ambient light turns red.
+
+00:00:55.100 --> 00:00:56.140
+Then they go back.
+
+00:00:56.320 --> 00:00:58.720
+Here is where the cabinet picture breaks.
+
+00:00:58.900 --> 00:01:01.580
+In a real cabinet, a file is the same in any drawer.
+
+00:01:01.760 --> 00:01:04.720
+In Roblox, the drawer decides what a thing does.
+
+00:01:04.900 --> 00:01:06.860
+In Workspace it is part of the world.
+
+00:01:07.040 --> 00:01:09.600
+In ServerStorage, nobody sees it at all.

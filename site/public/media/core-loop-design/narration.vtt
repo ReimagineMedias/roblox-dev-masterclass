@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.920
+Before you build Beacon Yard's map, coins, rounds, drone, and wrench in this module, step back and look at how those five systems fit together as a game.
+
+00:00:08.100 --> 00:00:14.220
+Every engaging Roblox game rests on a core loop: act, reward, spend, repeat.
+
+00:00:14.400 --> 00:00:18.720
+In Beacon Yard, every number in that loop lives in one file, Config.luau.
+
+00:00:18.900 --> 00:00:22.980
+Six pads pay 5 coins each and respawn every 4 seconds.
+
+00:00:23.160 --> 00:00:28.480
+Starting a drill at the beacon opens the gates for 40 seconds while the drone chases you at 12 studs per second.
+
+00:00:28.660 --> 00:00:36.460
+Three wrench hits at 34 damage each bring the 100-health drone down, and surviving the drill pays a 10-coin bonus before an 8-second cooldown.
+
+00:00:36.640 --> 00:00:43.680
+Then you walk to the quartermaster and spend 25 coins on Speed or 40 on a Shield, which makes the next drill faster and safer.
+
+00:00:43.860 --> 00:00:46.620
+Those numbers are design levers, not accidents.
+
+00:00:46.800 --> 00:00:53.000
+A tiny tweak to coin value or wrench damage changes how many rounds it takes to earn an upgrade and how tense a 10-minute session feels.
+
+00:00:53.180 --> 00:00:57.140
+And none of it matters if a brand-new player feels lost in the first 60 seconds.
+
+00:00:57.320 --> 00:01:01.240
+Let's read the real numbers, trace the loop, and check the first minute from spawn.

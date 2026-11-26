@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.800
+Up to now, Beacon Yard has lived only as a file on your own computer.
+
+00:00:03.980 --> 00:00:09.300
+That worked for parts, coins, the drone, and the wrench, but it hits a wall in the very next lesson.
+
+00:00:09.480 --> 00:00:18.160
+Animations only play when your account or group owns the uploaded asset, or its owner has granted your experience access, and DataStores are out of reach until the place is published.
+
+00:00:18.340 --> 00:00:21.980
+Today you connect your local repo to a private cloud place on Roblox.
+
+00:00:22.160 --> 00:00:24.560
+Publishing is not the same as going public.
+
+00:00:24.740 --> 00:00:30.420
+When you click File and Publish in Studio and save your game details, Roblox creates a private experience.
+
+00:00:30.600 --> 00:00:33.640
+You and collaborators with edit access can open it.
+
+00:00:33.820 --> 00:00:36.780
+For a group game, access depends on member permissions.
+
+00:00:36.960 --> 00:00:39.400
+Inviting early testers is a separate step.
+
+00:00:39.580 --> 00:00:45.020
+It gives your project two numbers: a Universe ID for the experience and a Place ID for its start place.
+
+00:00:45.200 --> 00:00:50.720
+Next you flip one switch in Studio's Experience Settings so Play can talk to Roblox's cloud APIs.
+
+00:00:50.900 --> 00:00:58.780
+Then you put your own numbers into a git-ignored file called Ids.local.luau, keeping real account ids completely out of Git.
+
+00:00:58.960 --> 00:01:08.240
+Beacon Yard even ships two Node scripts to help: gen-assets fills mesh and texture templates from your ids, and check-ids stops an account number from ever slipping into a commit.
+
+00:01:08.420 --> 00:01:10.340
+Let's set up your private cloud place.

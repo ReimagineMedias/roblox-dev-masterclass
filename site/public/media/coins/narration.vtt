@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.400
+Walk onto the first coin pad in Beacon Yard and the Output window fills up.
+
+00:00:03.580 --> 00:00:05.020
+Left foot touched the pad.
+
+00:00:05.200 --> 00:00:06.640
+Left leg touched the pad.
+
+00:00:06.820 --> 00:00:07.660
+Right foot.
+
+00:00:07.840 --> 00:00:09.120
+Again and again.
+
+00:00:09.300 --> 00:00:11.180
+That is the Touched event.
+
+00:00:11.360 --> 00:00:15.440
+It is a bump sensor, and it fires once for every body part that bumps the pad.
+
+00:00:15.620 --> 00:00:18.540
+If every bump paid five coins, one step would pay fifty.
+
+00:00:18.720 --> 00:00:21.280
+So CoinService keeps two guards on each coin.
+
+00:00:21.460 --> 00:00:24.380
+The first, claimed, flips the moment anyone is paid.
+
+00:00:24.560 --> 00:00:27.760
+The second, seen, remembers each player who already touched it.
+
+00:00:27.940 --> 00:00:32.940
+That pair is a debounce, like an elevator button that comes once no matter how often you press it.
+
+00:00:33.120 --> 00:00:34.840
+There is one more check.
+
+00:00:35.020 --> 00:00:39.700
+A touch is only a hint, so the server measures how far your character really is from the coin.
+
+00:00:39.880 --> 00:00:42.040
+More than twelve studs and it pays nothing.
+
+00:00:42.220 --> 00:00:43.580
+And notice the order.
+
+00:00:43.760 --> 00:00:49.320
+The distance check comes before the player is marked as seen, so a fake touch from across the yard cannot lock you out.
+
+00:00:49.500 --> 00:00:53.500
+The number on the player list lives in a folder called leaderstats, all lowercase.
+
+00:00:53.680 --> 00:00:55.160
+It is a display copy.
+
+00:00:55.340 --> 00:00:57.700
+The real balance sits in the server's profile.
+
+00:00:57.880 --> 00:01:00.320
+Here is where the elevator picture breaks.
+
+00:01:00.500 --> 00:01:02.860
+One elevator button serves the whole building.
+
+00:01:03.040 --> 00:01:06.560
+A game debounce has to live on the server, and it has to be kept per player.

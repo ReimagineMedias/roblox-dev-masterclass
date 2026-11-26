@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.160
+Open the device emulator, pick a phone, and a round Swing button appears.
+
+00:00:04.340 --> 00:00:09.700
+Tap it and the wrench swings, just as the F key does on a keyboard and the right trigger does on a gamepad.
+
+00:00:09.880 --> 00:00:13.720
+Most Roblox sessions are on phones and tablets, so that button matters.
+
+00:00:13.900 --> 00:00:17.420
+Beacon Yard binds one named action, WrenchSwing, to all three.
+
+00:00:17.600 --> 00:00:23.000
+However the swing starts, it ends in the same request to the server: a start point and a direction.
+
+00:00:23.180 --> 00:00:24.980
+Aiming is the only difference.
+
+00:00:25.160 --> 00:00:27.640
+With a mouse, the swing follows the cursor.
+
+00:00:27.820 --> 00:00:29.980
+Without one, it follows the camera.
+
+00:00:30.160 --> 00:00:34.600
+And notice it checks for a mouse, not for touch, because touch-screen laptops have both.
+
+00:00:34.780 --> 00:00:37.580
+The binding call Beacon Yard uses is now legacy.
+
+00:00:37.760 --> 00:00:42.560
+Roblox recommends the Input Action System, where actions and their keys are objects.
+
+00:00:42.740 --> 00:00:49.860
+In part 2 you move the yard onto it: one context for play, one for menus, an action per control, and touch buttons you draw yourself.
+
+00:00:50.040 --> 00:00:53.680
+Objects make remapping easy: a settings menu changes one property.
+
+00:00:53.860 --> 00:00:58.300
+Just never let a new key steal one that another action uses, like Q for the camera zoom.
+
+00:00:58.480 --> 00:01:05.520
+Gamepad players need a selection to use menus, so when the shop opens, select its first button, and when it closes, clear the selection.
+
+00:01:05.700 --> 00:01:10.980
+Players also choose settings for text size, background transparency and reduced motion.
+
+00:01:11.160 --> 00:01:11.960
+Read them.
+
+00:01:12.140 --> 00:01:16.420
+Snap the zoom instead of gliding it when motion is reduced, and never signal with colour alone.
+
+00:01:16.600 --> 00:01:18.920
+Last, the front desk picture breaks.
+
+00:01:19.100 --> 00:01:22.180
+The server knows who sent a note, not which device wrote it.
+
+00:01:22.360 --> 00:01:26.080
+So never trust a note that says, I'm on a phone, give me more range.

@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.520
+Swing the wrench and two things happen at once.
+
+00:00:02.700 --> 00:00:04.660
+The server decides whether you hit.
+
+00:00:04.840 --> 00:00:08.000
+Your own device plays an arm movement so it looks like a swing.
+
+00:00:08.180 --> 00:00:11.380
+That movement is an animation, and the game never waits for it.
+
+00:00:11.560 --> 00:00:13.800
+An animation moves the joints of a rig.
+
+00:00:13.980 --> 00:00:20.340
+Roblox characters use R15, with fifteen parts and real elbows, or the older R6 with six.
+
+00:00:20.520 --> 00:00:25.560
+You pose the arm at a few moments on a timeline, and the editor fills in the motion between those keyframes.
+
+00:00:25.740 --> 00:00:34.620
+You can do that in Studio's own Animation Editor, in Moon Animator 2, a paid plugin many cutscene animators love, or in Blender, if your art team already lives there.
+
+00:00:34.800 --> 00:00:38.360
+In code, an Animator loads the animation and hands you a track.
+
+00:00:38.540 --> 00:00:41.740
+You play the track with a fade time, a weight and a speed.
+
+00:00:41.920 --> 00:00:44.600
+Usually a client's changes never reach the server.
+
+00:00:44.780 --> 00:00:50.980
+Animations on your own character are the exception: they replicate to everyone, as long as the server created the Animator.
+
+00:00:51.160 --> 00:00:55.480
+Priority decides who moves a joint when the walk and the swing both want your arm.
+
+00:00:55.660 --> 00:00:57.580
+Weights let two tracks share it.
+
+00:00:57.760 --> 00:01:02.840
+And a marker on the timeline, like Impact, rings a doorbell your code can listen to, perfect for a clang.
+
+00:01:03.020 --> 00:01:04.740
+But a doorbell picture breaks.
+
+00:01:04.920 --> 00:01:09.200
+Connect it on every swing, and after twenty swings it rings twenty times.

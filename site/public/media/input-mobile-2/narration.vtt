@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.360
+In the first part, Beacon Yard bound every control through one file, Controls dot luau, using the legacy binding call.
+
+00:00:06.540 --> 00:00:09.460
+Now you move that file onto the Input Action System.
+
+00:00:09.640 --> 00:00:11.360
+Only two game files change.
+
+00:00:11.540 --> 00:00:15.820
+Controls dot luau itself, and the camera's zoom handler, which used to read an input state.
+
+00:00:16.000 --> 00:00:20.440
+Every other script keeps calling the same four functions, so none of them notices.
+
+00:00:20.620 --> 00:00:24.940
+The server changes not at all: the note to the front desk is the same, and its checks are the same.
+
+00:00:25.120 --> 00:00:27.560
+Behind those functions there are now two contexts.
+
+00:00:27.740 --> 00:00:30.580
+Play holds the swing, the zoom and the settings button.
+
+00:00:30.760 --> 00:00:35.200
+Menu holds the shop's close button, and it sits above play with its sink switched on.
+
+00:00:35.380 --> 00:00:39.140
+While the shop is open, a press of B is heard by the menu first and stops there.
+
+00:00:39.320 --> 00:00:43.520
+When the shop closes, the menu context is switched off and every key goes back to play.
+
+00:00:43.700 --> 00:00:48.660
+Each control becomes an action with a type of bool, and each key becomes a binding under it.
+
+00:00:48.840 --> 00:00:54.920
+The handler connects to the pressed event, which fires once per press, so the old check for the begin state disappears.
+
+00:00:55.100 --> 00:01:00.740
+Build all four actions on the first call, so the close action exists before the shop is ever opened.
+
+00:01:00.920 --> 00:01:03.320
+The system draws no touch buttons for you.
+
+00:01:03.500 --> 00:01:09.860
+Make a button for each touch action, show them only while the player's preferred input is touch, and add a binding whose button points at yours.
+
+00:01:10.040 --> 00:01:11.520
+One rule for later.
+
+00:01:11.700 --> 00:01:17.060
+Under Server Authority, the contexts must live under the player, so the server knows whose input it is.
+
+00:01:17.240 --> 00:01:19.960
+The custom character controllers lesson clones them there.
+
+00:01:20.140 --> 00:01:26.100
+Finish with the challenge: every yard control on the Input Action System, and nothing left on the old service.

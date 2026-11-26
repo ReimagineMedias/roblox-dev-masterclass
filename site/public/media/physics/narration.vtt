@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.720
+In a corner of the yard there is a little physics exhibit.
+
+00:00:02.900 --> 00:00:06.300
+Walk into the wooden sign and it swings away, then settles.
+
+00:00:06.480 --> 00:00:09.160
+Shove the crate and it slides until its rope goes tight.
+
+00:00:09.340 --> 00:00:10.820
+No script is moving them.
+
+00:00:11.000 --> 00:00:12.600
+The physics engine is.
+
+00:00:12.780 --> 00:00:17.020
+The sign hangs on a hinge, a joint that only lets it turn around one axis.
+
+00:00:17.200 --> 00:00:19.880
+Its motor setting is none, so nothing pushes it back.
+
+00:00:20.060 --> 00:00:22.860
+Its limits stop it at fifty-five degrees either way.
+
+00:00:23.040 --> 00:00:25.280
+The crate is tied with a rope.
+
+00:00:25.460 --> 00:00:31.660
+A rope is a maximum, not a rod: the crate can come closer, but it can never get more than eight studs away.
+
+00:00:31.840 --> 00:00:36.600
+And if you anchor the crate, the rope can do nothing, because anchored parts are never simulated.
+
+00:00:36.780 --> 00:00:40.060
+Welds glue parts together into one assembly that moves and weighs as one.
+
+00:00:40.240 --> 00:00:48.160
+Beacon Yard welds its uploaded meshes onto simple invisible parts, and marks them massless and invisible to raycasts, so the art never changes how the game plays.
+
+00:00:48.340 --> 00:00:51.020
+Then there is the question of who runs the physics.
+
+00:00:51.200 --> 00:00:55.400
+The engine hands a loose part to the player standing next to it, like passing them the ball.
+
+00:00:55.580 --> 00:00:58.020
+That makes pushing the crate feel instant.
+
+00:00:58.200 --> 00:01:00.160
+But here the ball picture breaks.
+
+00:01:00.340 --> 00:01:04.300
+Whoever holds the ball controls it, and a cheater would happily carry it anywhere.
+
+00:01:04.480 --> 00:01:05.960
+That is fine for a crate.
+
+00:01:06.140 --> 00:01:10.060
+It is why the drone stays anchored, and why the crawler's body is kept on the server.

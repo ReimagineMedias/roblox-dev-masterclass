@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.480
+Start a test with two players and watch.
+
+00:00:02.660 --> 00:00:04.660
+Both land on the cyan Drillers team.
+
+00:00:04.840 --> 00:00:07.400
+One picks up a coin and only their number goes up.
+
+00:00:07.580 --> 00:00:11.180
+One starts a drill, and both chat windows say Drill started.
+
+00:00:11.360 --> 00:00:13.840
+A player and a character are different things.
+
+00:00:14.020 --> 00:00:17.220
+The Player object arrives first, the moment someone joins.
+
+00:00:17.400 --> 00:00:22.520
+The character, the body you walk around in, spawns afterwards and is replaced every time you respawn.
+
+00:00:22.700 --> 00:00:27.900
+Saved coins are keyed by the user's id number, never their name, because names can change.
+
+00:00:28.080 --> 00:00:30.920
+A team is an instance that lives under the Teams service.
+
+00:00:31.100 --> 00:00:34.180
+Beacon Yard makes one, Drillers, and puts everyone on it.
+
+00:00:34.360 --> 00:00:36.560
+Chat runs through TextChatService.
+
+00:00:36.740 --> 00:00:38.700
+The drill message is a system line.
+
+00:00:38.880 --> 00:00:44.000
+The server tells every device, and each device writes it into its own chat window.
+
+00:00:44.180 --> 00:00:50.220
+A chat command, like slash crew, is a TextChatCommand: the server hears it and answers with a system line of its own.
+
+00:00:50.400 --> 00:00:59.480
+If players can type text that others see, like a name for the crate, you must filter it on the server with TextService before showing it, and limit how often they can change it.
+
+00:00:59.660 --> 00:01:01.860
+If the filter fails, show nothing.
+
+00:01:02.040 --> 00:01:03.920
+And chat itself has changed.
+
+00:01:04.100 --> 00:01:09.100
+Today, everyone needs an age check before they can chat, and they chat with people of a similar age.
+
+00:01:09.280 --> 00:01:11.200
+Your game does not check ages.
+
+00:01:11.380 --> 00:01:13.340
+TextChatService does.
+
+00:01:13.520 --> 00:01:15.920
+Your job is never to build a way around it.
+
+00:01:16.100 --> 00:01:18.060
+Last, a picture that breaks.
+
+00:01:18.240 --> 00:01:21.040
+Your device is a controller, sending requests.
+
+00:01:21.220 --> 00:01:23.260
+Except for your own character.
+
+00:01:23.440 --> 00:01:27.960
+Your device moves that body itself, so a cheater can change its speed.

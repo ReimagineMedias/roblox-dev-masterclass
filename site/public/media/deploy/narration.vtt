@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.880
+It is five o'clock on a Friday.
+
+00:00:02.060 --> 00:00:04.300
+The shop is merged and the checks are green.
+
+00:00:04.480 --> 00:00:06.040
+How does it reach players?
+
+00:00:06.220 --> 00:00:08.420
+You could open Studio and press Publish.
+
+00:00:08.600 --> 00:00:11.280
+Or you could let a program do it, the same way every time.
+
+00:00:11.460 --> 00:00:15.900
+Beacon Yard's build job already makes the file: a place built from the repository.
+
+00:00:16.080 --> 00:00:19.240
+Deploying sends that file to Roblox through Open Cloud.
+
+00:00:19.420 --> 00:00:20.860
+First, the key.
+
+00:00:21.040 --> 00:00:26.360
+Give it only the permissions it needs, on one game, and keep it in your CI's secret store, never in a file.
+
+00:00:26.540 --> 00:00:32.020
+GitHub tries to hide a secret if it shows up in a log, but it does not promise to, so no step ever prints the key.
+
+00:00:32.200 --> 00:00:34.560
+Place ids stay out of files too.
+
+00:00:34.740 --> 00:00:37.820
+Beacon Yard's id guard fails the build on any long number.
+
+00:00:38.000 --> 00:00:39.600
+Think of a dress rehearsal.
+
+00:00:39.780 --> 00:00:43.740
+You publish to a staging game first, then to production after an approval.
+
+00:00:43.920 --> 00:00:47.240
+They are separate games, so their data stores are separate too.
+
+00:00:47.420 --> 00:00:49.740
+The publish request must say published is true.
+
+00:00:49.920 --> 00:00:53.200
+Roblox answers with an operation, and you poll it until it is done.
+
+00:00:53.380 --> 00:00:56.700
+If it finished but is not published, treat that as a failure.
+
+00:00:56.880 --> 00:01:00.160
+The real script does exactly that and exits with an error.
+
+00:01:00.340 --> 00:01:01.700
+Then test in the cloud.
+
+00:01:01.880 --> 00:01:08.320
+A Luau execution task can run pure tests, but not the playtest suite, because tasks do not start your game scripts.
+
+00:01:08.500 --> 00:01:10.820
+Read the logs, and never trust silence.
+
+00:01:11.000 --> 00:01:12.200
+And plan the way back.
+
+00:01:12.380 --> 00:01:16.340
+Restore a version, publish it, and restart outdated servers.
+
+00:01:16.520 --> 00:01:18.080
+A rollback changes code.
+
+00:01:18.260 --> 00:01:20.540
+It does not undo saved data.

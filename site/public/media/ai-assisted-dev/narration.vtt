@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.640
+Ask an assistant to write Beacon Yard's idle line.
+
+00:00:02.820 --> 00:00:06.340
+It answers in a second, and it copies the nearest sentence it can find.
+
+00:00:06.520 --> 00:00:08.960
+In the game there are two sentences that look the same.
+
+00:00:09.140 --> 00:00:10.420
+One is the label.
+
+00:00:10.600 --> 00:00:13.000
+One is a toast, with a period on the end.
+
+00:00:13.180 --> 00:00:18.260
+If the assistant copies the toast, it has changed your interface, and nothing warns you.
+
+00:00:18.440 --> 00:00:19.840
+That is the whole lesson.
+
+00:00:20.020 --> 00:00:24.140
+AI agents are fast and fluent, and they are right less often than they sound.
+
+00:00:24.320 --> 00:00:30.800
+Studio's built-in MCP server lets an outside agent read your scripts, run Luau, press Play and read the output.
+
+00:00:30.980 --> 00:00:33.340
+Assistant does similar work inside Studio.
+
+00:00:33.520 --> 00:00:39.320
+Blender MCP is a third-party plugin, and it can run Python in your open file, so save first.
+
+00:00:39.500 --> 00:00:42.180
+ComfyUI runs models on your own machine.
+
+00:00:42.360 --> 00:00:45.440
+This course was built with about ten Claude and Grok workers.
+
+00:00:45.620 --> 00:00:47.460
+It went wrong in useful ways.
+
+00:00:47.640 --> 00:00:50.680
+Twenty-seven of forty-five captures failed review.
+
+00:00:50.860 --> 00:00:53.420
+Some forum links led to unrelated threads.
+
+00:00:53.600 --> 00:00:58.800
+Some challenge tests passed on the unchanged game, so they were redesigned until every one failed first.
+
+00:00:58.980 --> 00:01:02.100
+Each failure has the same cure: look at the thing itself.
+
+00:01:02.280 --> 00:01:03.280
+Read the diff.
+
+00:01:03.460 --> 00:01:05.220
+Run a test that failed before.
+
+00:01:05.400 --> 00:01:06.320
+Press Play.
+
+00:01:06.500 --> 00:01:07.500
+Open the link.
+
+00:01:07.680 --> 00:01:10.240
+Last, an agent forgets between sessions.
+
+00:01:10.420 --> 00:01:15.620
+Write its rules in a file in the repository, work on a development game, and review its changes like a teammate's.

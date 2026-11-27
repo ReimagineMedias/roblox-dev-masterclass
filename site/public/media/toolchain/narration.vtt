@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.040
+You already installed Rokit and Beacon Yard's tools in Setup.
+
+00:00:03.220 --> 00:00:05.340
+Now use them as your daily check loop.
+
+00:00:05.520 --> 00:00:11.800
+Open rokit dot toml: four lines pin Rojo, StyLua, Selene and Wally, and m14-ship adds luau-lsp.
+
+00:00:11.980 --> 00:00:16.060
+Every machine and every CI run installs those exact versions.
+
+00:00:16.240 --> 00:00:18.440
+Think of a shadow board on a workshop wall.
+
+00:00:18.620 --> 00:00:23.460
+Each tool has its outline painted on the board, so you see at once what is missing or the wrong size.
+
+00:00:23.640 --> 00:00:25.040
+Rokit checks the board.
+
+00:00:25.220 --> 00:00:27.580
+A pin can lag the newest release on purpose.
+
+00:00:27.760 --> 00:00:33.240
+Beacon Yard pins Rojo at seven point five and StyLua at two point one while newer releases exist.
+
+00:00:33.420 --> 00:00:40.260
+Raising a pin gets its own branch and commit, because a new StyLua might reformat dozens of files and bury a gameplay change.
+
+00:00:40.440 --> 00:00:41.920
+StyLua formats.
+
+00:00:42.100 --> 00:00:46.340
+Run it with the check flag and it changes nothing, exiting one if a file would change.
+
+00:00:46.520 --> 00:00:47.800
+Selene lints.
+
+00:00:47.980 --> 00:00:51.180
+It warns about an unused variable, and exits one.
+
+00:00:51.360 --> 00:00:53.040
+Neither runs the game.
+
+00:00:53.220 --> 00:01:00.740
+With std set to roblox, Selene refreshes its Roblox standard library every six hours, or whenever you run update-roblox-std.
+
+00:01:00.920 --> 00:01:03.120
+Wally installs libraries by realm.
+
+00:01:03.300 --> 00:01:09.500
+React goes into Packages for shared code, and ProfileStore goes into ServerPackages so clients never receive it.
+
+00:01:09.680 --> 00:01:11.840
+Commit the lock file, not the folders.
+
+00:01:12.020 --> 00:01:18.020
+And at m14-ship, luau-lsp reads a Rojo sourcemap and type-checks the project in CI.
+
+00:01:18.200 --> 00:01:25.760
+Remember where the shadow board breaks: a pin guarantees every teammate has the same tool version, not that the tool or its API data is up to date.
+
+00:01:25.940 --> 00:01:28.500
+Bump pins deliberately when you need newer features.

@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.760
+A workshop wall has a pegboard.
+
+00:00:01.940 --> 00:00:05.340
+Every tool has a hook, and you take down only what the job needs.
+
+00:00:05.520 --> 00:00:09.040
+This lesson adds the tools you will see on other studios' walls.
+
+00:00:09.220 --> 00:00:11.060
+Lune is Luau with a terminal.
+
+00:00:11.240 --> 00:00:17.800
+It reads files, calls the internet and parses JSON and TOML, so a build script can be written in the same language as the game.
+
+00:00:17.980 --> 00:00:22.180
+It has full access to your computer, so read a stranger's script before you run it.
+
+00:00:22.360 --> 00:00:29.600
+darklua rewrites Luau files with a list of rules, and the order of the rules matters. roblox-ts compiles TypeScript into Luau.
+
+00:00:29.780 --> 00:00:35.580
+Teams use it if they already love TypeScript, and they pay for it with a build step and a second language.
+
+00:00:35.760 --> 00:00:37.920
+Wally and pesde download libraries.
+
+00:00:38.100 --> 00:00:40.180
+Both read version requirements.
+
+00:00:40.360 --> 00:00:47.160
+A bare one point two point three means the caret rule: any newer release, as long as the leftmost non-zero number stays the same.
+
+00:00:47.340 --> 00:00:50.020
+Below one point zero, that means the minor number.
+
+00:00:50.200 --> 00:00:55.840
+Beacon Yard's StyLua file shows another useful habit: it writes down the defaults, so the style is visible.
+
+00:00:56.020 --> 00:00:58.180
+Last, look before you depend.
+
+00:00:58.360 --> 00:01:05.320
+Mantle's own README says it is no longer maintained. roblox-ts has a stable release from two years ago and development builds since.
+
+00:01:05.500 --> 00:01:07.820
+Wally's last release was in twenty twenty-three.
+
+00:01:08.000 --> 00:01:12.520
+Pin every tool, upgrade one at a time, and plan a way out before a tool breaks.

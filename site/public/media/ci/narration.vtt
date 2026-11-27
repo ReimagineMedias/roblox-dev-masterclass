@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.080
+Every time someone pushes to Beacon Yard, GitHub runs a file called ci dot yml on fresh Linux machines.
+
+00:00:05.260 --> 00:00:08.340
+At m14-ship, nine jobs can run in parallel.
+
+00:00:08.520 --> 00:00:12.560
+One checks that every commit message in a pull request is a conventional commit.
+
+00:00:12.740 --> 00:00:21.380
+The others format, lint, type-check, guard IDs, check the challenge index, build both places, check the milestone tags and verify that Actions are pinned.
+
+00:00:21.560 --> 00:00:34.840
+A GitHub Actions workflow uses a few simple keywords: on says when to start, jobs lists the work, runs-on picks the machine, needs orders jobs when one depends on another, uses calls a reusable action, and run executes a shell command.
+
+00:00:35.020 --> 00:00:37.060
+Think of an inspector at the workshop door.
+
+00:00:37.240 --> 00:00:40.400
+Whatever arrives gets the same checklist, whoever sent it.
+
+00:00:40.580 --> 00:00:42.540
+And the checklist is not magic.
+
+00:00:42.720 --> 00:00:49.560
+It is the same commands you run locally: stylua with the check flag, selene, scripts typecheck, the id guard, and rojo build.
+
+00:00:49.740 --> 00:00:51.780
+CI only reads exit codes.
+
+00:00:51.960 --> 00:00:53.160
+Zero is green.
+
+00:00:53.340 --> 00:00:54.740
+Anything else is red.
+
+00:00:54.920 --> 00:00:58.360
+Put an unused variable in a file and selene exits one.
+
+00:00:58.540 --> 00:01:03.020
+Put a nine-digit number outside the ids file and the id guard exits one.
+
+00:01:03.200 --> 00:01:05.000
+But red is not the same as blocked.
+
+00:01:05.180 --> 00:01:12.860
+Open Settings, then Branches, add a branch protection rule for main, and tick Require status checks to pass before merging, then add every job to the list.
+
+00:01:13.040 --> 00:01:19.400
+And remember what the inspector misses: Beacon Yard's CI builds the test place and checks types, but it does not run the game in Roblox.
+
+00:01:19.580 --> 00:01:23.420
+A pull request that sets the coin value to five thousand still passes green.
+
+00:01:23.600 --> 00:01:25.680
+CI is only as strong as its checklist.

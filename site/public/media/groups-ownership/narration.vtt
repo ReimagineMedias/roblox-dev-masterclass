@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.320
+Right now, Beacon Yard belongs to you.
+
+00:00:02.500 --> 00:00:07.980
+Your account owns the experience, the wrench swing animation, the meshes and the texture maps.
+
+00:00:08.160 --> 00:00:09.640
+That is fine for one person.
+
+00:00:09.820 --> 00:00:17.060
+The day a second person joins, it becomes a problem: you cannot give them part of your account, and if you step away, the game steps away with you.
+
+00:00:17.240 --> 00:00:19.560
+Studios solve this with a Roblox group.
+
+00:00:19.740 --> 00:00:27.340
+The group owns the game and its Robux, and every member gets a role: a set of permissions such as edit, publish, manage API keys or spend group revenue.
+
+00:00:27.520 --> 00:00:33.600
+Some of those permissions are so powerful that Roblox makes you turn on two-step verification before you can hand them out.
+
+00:00:33.780 --> 00:00:39.540
+Moving a game into a group is one transfer, and it keeps the game id, the place ids and the address.
+
+00:00:39.720 --> 00:00:42.000
+But the game is not the only thing with an owner.
+
+00:00:42.180 --> 00:00:43.700
+Every asset has its own.
+
+00:00:43.880 --> 00:00:55.040
+Animations, packages and private modules owned by your account do not move with the game, and Beacon Yard's code already warns you: the wrench swing must be owned by you, or by the group that owns the experience.
+
+00:00:55.220 --> 00:01:05.580
+In this lesson you set up roles with the least access that still works, walk through the transfer, sort Beacon Yard's assets into the ones to move and the ones to check, and plan a dedicated account for deploy keys.

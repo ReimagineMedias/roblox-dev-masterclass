@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.440
+Open default dot project dot json in Beacon Yard.
+
+00:00:03.620 --> 00:00:04.900
+It is a street map.
+
+00:00:05.080 --> 00:00:08.720
+Each path says which folder on your disk becomes which place in the game.
+
+00:00:08.900 --> 00:00:11.380
+Source client lands in StarterPlayerScripts.
+
+00:00:11.560 --> 00:00:14.160
+Source server lands in ServerScriptService.
+
+00:00:14.340 --> 00:00:15.940
+Rojo reads that map.
+
+00:00:16.120 --> 00:00:19.280
+Think of Rojo as a photocopier from your folders to Studio.
+
+00:00:19.460 --> 00:00:23.660
+You edit the original, in any editor you like, and the copy follows when you save.
+
+00:00:23.840 --> 00:00:25.080
+It copies one way.
+
+00:00:25.260 --> 00:00:28.940
+If you type something only into Studio, the next sync replaces it.
+
+00:00:29.120 --> 00:00:35.320
+Run rojo serve, press Connect in the plugin, and the server listens on port thirty-four eight seventy-two on your own machine.
+
+00:00:35.500 --> 00:00:38.060
+Run rojo build and you get a place file.
+
+00:00:38.240 --> 00:00:39.520
+That file is output.
+
+00:00:39.700 --> 00:00:43.940
+It is big, and Git cannot show a useful difference for it, so it stays out of commits.
+
+00:00:44.120 --> 00:00:46.880
+Studio's Script Sync is Roblox's own option.
+
+00:00:47.060 --> 00:00:52.140
+It syncs scripts both ways and needs no extra tools, but only scripts and folders.
+
+00:00:52.320 --> 00:00:54.960
+Argon is a community tool with two-way sync.
+
+00:00:55.140 --> 00:00:59.140
+Roblox's docs recommend partially managed Rojo for most teams that use Git.
+
+00:00:59.320 --> 00:01:01.040
+Git is your save points.
+
+00:01:01.220 --> 00:01:03.300
+A branch is a parallel save file.
+
+00:01:03.480 --> 00:01:07.760
+Beacon Yard's milestones are tags, and the difference between two tags is the lesson.
+
+00:01:07.940 --> 00:01:12.900
+Changing a coin price is one line in Config dot luau, which a reviewer can read in a second.
+
+00:01:13.080 --> 00:01:17.280
+Keep out of commits: the built place, your local ids, and downloaded packages.

@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.400
+Two people fix the shop on the same Friday.
+
+00:00:02.580 --> 00:00:05.140
+One moves a button, the other changes a price.
+
+00:00:05.320 --> 00:00:09.840
+If both save the place, the last save wins and the other change disappears.
+
+00:00:10.020 --> 00:00:11.900
+Roblox has two answers.
+
+00:00:12.080 --> 00:00:16.720
+Team Create lets everyone edit the same place live, with a colour for each person.
+
+00:00:16.900 --> 00:00:20.220
+It is great for building and art, but there is no review step.
+
+00:00:20.400 --> 00:00:21.680
+Git adds the review.
+
+00:00:21.860 --> 00:00:27.260
+You make a branch, open a pull request, and a teammate reads the diff before it merges.
+
+00:00:27.440 --> 00:00:28.800
+Git has a limit.
+
+00:00:28.980 --> 00:00:32.300
+A place file is binary, so Git cannot merge two edits to it.
+
+00:00:32.480 --> 00:00:36.920
+That is why Beacon Yard keeps its code and project file in Git, and builds the place from them.
+
+00:00:37.100 --> 00:00:39.060
+Its yard is not even saved in the place.
+
+00:00:39.240 --> 00:00:44.560
+A script builds it every time the server starts, so a hand edit in Studio is gone at the next Play.
+
+00:00:44.740 --> 00:00:47.140
+Roblox's guide names three setups.
+
+00:00:47.320 --> 00:00:51.520
+Studio-native keeps the place as the truth and uses Script Sync for scripts.
+
+00:00:51.700 --> 00:00:55.500
+Partially managed Rojo keeps code in Git and art in the place.
+
+00:00:55.680 --> 00:00:58.560
+Fully managed Rojo puts everything in Git.
+
+00:00:58.740 --> 00:01:00.580
+Start with the simplest one that fits.
+
+00:01:00.760 --> 00:01:02.960
+For review, add a CODEOWNERS file.
+
+00:01:03.140 --> 00:01:06.460
+The last matching line wins, so put general rules first.
+
+00:01:06.640 --> 00:01:11.920
+For art, use Packages: edit once in an Asset place, publish, and the copies follow.
+
+00:01:12.100 --> 00:01:16.340
+And give each environment its own game, so tests never touch live data.

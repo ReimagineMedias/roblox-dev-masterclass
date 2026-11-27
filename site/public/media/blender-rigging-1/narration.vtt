@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.640
+Watch the drone in Beacon Yard and you will notice something.
+
+00:00:02.820 --> 00:00:04.620
+Its rotors never spin.
+
+00:00:04.800 --> 00:00:11.440
+That is because the server welds every piece of the drone's costume to one invisible part, so the whole thing moves as a single block.
+
+00:00:11.620 --> 00:00:13.700
+There are three ways to fix that.
+
+00:00:13.880 --> 00:00:16.080
+You can spin the rotor parts with a script.
+
+00:00:16.260 --> 00:00:19.900
+You can join the parts with Motor6D joints and animate them.
+
+00:00:20.080 --> 00:00:25.520
+Or you can rig the mesh: give it an internal skeleton of bones, and let each part of the mesh follow a bone.
+
+00:00:25.700 --> 00:00:26.980
+Today is the rig.
+
+00:00:27.160 --> 00:00:28.320
+Think of a puppet.
+
+00:00:28.500 --> 00:00:32.340
+Inside is a wooden frame, and the cloth goes wherever the frame goes.
+
+00:00:32.520 --> 00:00:35.960
+In Blender the frame is called an armature, and its pieces are bones.
+
+00:00:36.140 --> 00:00:38.060
+The drone gets six bones.
+
+00:00:38.240 --> 00:00:40.680
+A root at the origin that drives nothing.
+
+00:00:40.860 --> 00:00:41.780
+A body bone.
+
+00:00:41.960 --> 00:00:47.280
+And one bone for each rotor, placed at the rotor's centre, using the same numbers the game's template stores.
+
+00:00:47.460 --> 00:00:48.740
+Then you bind the mesh.
+
+00:00:48.920 --> 00:00:53.400
+Parent it to the armature with automatic weights, and Blender makes one group of vertices per bone.
+
+00:00:53.580 --> 00:00:56.420
+Weights say how strongly each bone pulls each vertex.
+
+00:00:56.600 --> 00:00:58.840
+For an elbow, you want them blended.
+
+00:00:59.020 --> 00:01:03.740
+For a propeller, you want each rotor fully on its own bone, weight one, and nothing else.
+
+00:01:03.920 --> 00:01:05.080
+Test in Pose Mode.
+
+00:01:05.260 --> 00:01:08.020
+Turn a rotor bone, and only that rotor should move.

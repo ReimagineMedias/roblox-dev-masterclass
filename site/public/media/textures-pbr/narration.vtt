@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.320
+Look inside Beacon Yard's drone template and you find four empty picture slots on the body: colour, normal, roughness and metalness.
+
+00:00:06.500 --> 00:00:10.260
+Together they are a PBR texture, short for physically based rendering.
+
+00:00:10.440 --> 00:00:14.680
+Think of transparent sheets stacked on a projector, each telling the light one thing.
+
+00:00:14.860 --> 00:00:17.940
+The colour map is the paint, with no shadows baked in.
+
+00:00:18.120 --> 00:00:19.920
+The normal map fakes little bumps.
+
+00:00:20.100 --> 00:00:22.300
+Roughness says how sharp the shine is.
+
+00:00:22.480 --> 00:00:24.440
+Metalness says whether it is metal.
+
+00:00:24.620 --> 00:00:28.420
+Roblox also takes a fifth, an emissive mask, for parts that glow.
+
+00:00:28.600 --> 00:00:30.760
+Those maps live in one of two places.
+
+00:00:30.940 --> 00:00:33.940
+A SurfaceAppearance belongs to one mesh, like the drone.
+
+00:00:34.120 --> 00:00:41.440
+A MaterialVariant is a repeating material for parts and terrain, like the yard's walkway, and you set how many studs each tile covers.
+
+00:00:41.620 --> 00:00:43.500
+How big should the image be?
+
+00:00:43.680 --> 00:00:47.640
+Roblox's own materials put a thousand and twenty four pixels on eight studs.
+
+00:00:47.820 --> 00:00:50.380
+That is a hundred and twenty eight pixels per stud.
+
+00:00:50.560 --> 00:00:54.440
+Match that, and new art sits comfortably beside the built-in materials.
+
+00:00:54.620 --> 00:00:56.300
+You do not have to paint everything.
+
+00:00:56.480 --> 00:01:01.560
+Poly Haven and ambientCG publish textures under CC0, so you can ship them anywhere.
+
+00:01:01.740 --> 00:01:06.060
+Beacon Yard's four sets come from ambientCG, with a credits file beside them.
+
+00:01:06.240 --> 00:01:13.320
+When you do paint, Material Maker is free and great for tiles, and Substance 3D Painter is what most studios use for hero props.
+
+00:01:13.500 --> 00:01:14.580
+One warning.
+
+00:01:14.760 --> 00:01:16.640
+The sheets change shading only.
+
+00:01:16.820 --> 00:01:19.660
+A bumpy normal map never makes a bumpy outline.

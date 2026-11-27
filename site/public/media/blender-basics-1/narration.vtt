@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.880
+The coin you pick up in Beacon Yard was made in Blender, a free 3D program.
+
+00:00:04.060 --> 00:00:08.980
+It is three cylinders stacked on top of each other: a rim, a raised face and a little pip in the middle.
+
+00:00:09.160 --> 00:00:11.560
+Blender's window has four parts that matter today.
+
+00:00:11.740 --> 00:00:14.140
+The big view in the middle is where you look at the model.
+
+00:00:14.320 --> 00:00:17.960
+The list in the top corner, the Outliner, is like Explorer in Studio.
+
+00:00:18.140 --> 00:00:21.460
+Under it, the Properties editor is like Studio's Properties window.
+
+00:00:21.640 --> 00:00:24.120
+And along the bottom sits the timeline, for later.
+
+00:00:24.300 --> 00:00:26.780
+Hold the middle mouse button and drag to orbit.
+
+00:00:26.960 --> 00:00:28.400
+Add Shift to pan.
+
+00:00:28.580 --> 00:00:30.100
+Roll the wheel to zoom.
+
+00:00:30.280 --> 00:00:32.000
+None of that touches the model.
+
+00:00:32.180 --> 00:00:34.060
+You are only moving your eyes.
+
+00:00:34.240 --> 00:00:40.200
+Press Tab and you switch between Object Mode, where you move whole things, and Edit Mode, where you push the points inside them.
+
+00:00:40.380 --> 00:00:43.060
+Two settings make Blender line up with Roblox.
+
+00:00:43.240 --> 00:00:44.640
+First, units.
+
+00:00:44.820 --> 00:00:50.140
+Roblox measures in studs, so set the unit system to None and treat one Blender unit as one stud.
+
+00:00:50.320 --> 00:00:53.000
+Then a two-stud coin is simply two units.
+
+00:00:53.180 --> 00:00:54.380
+Second, up.
+
+00:00:54.560 --> 00:00:56.040
+Blender points Z up.
+
+00:00:56.220 --> 00:00:57.860
+Roblox points Y up.
+
+00:00:58.040 --> 00:01:01.440
+Think of two maps of the same town with the axes printed differently.
+
+00:01:01.620 --> 00:01:03.020
+The town does not move.
+
+00:01:03.200 --> 00:01:08.320
+You just write positions another way: Blender x, y, z becomes Roblox x, z, minus y.
+
+00:01:08.500 --> 00:01:13.020
+And that minus sign matters, because without it the drone would arrive facing backwards.

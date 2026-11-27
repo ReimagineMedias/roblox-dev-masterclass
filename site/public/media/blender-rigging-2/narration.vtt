@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.600
+You rigged the drone in Blender.
+
+00:00:01.780 --> 00:00:04.580
+Now it has to survive the trip into Roblox.
+
+00:00:04.760 --> 00:00:07.080
+Export the mesh and the armature together.
+
+00:00:07.260 --> 00:00:15.060
+Turn Add Leaf Bones off, because those are extra tip bones Roblox does not need, and leave Bake Animation off unless you are exporting keyframes.
+
+00:00:15.240 --> 00:00:18.160
+In Studio's Importer, choose a Custom rig.
+
+00:00:18.340 --> 00:00:21.820
+Watch one setting: Keep Zero Influence Bones.
+
+00:00:22.000 --> 00:00:25.640
+It is off by default, which means bones that move nothing get removed.
+
+00:00:25.820 --> 00:00:30.020
+Your root bone moves nothing on purpose, so turn that setting on if Root goes missing.
+
+00:00:30.200 --> 00:00:35.400
+What arrives is one MeshPart with Bone instances inside it, named exactly as you named them.
+
+00:00:35.580 --> 00:00:38.100
+Change a bone's orientation and the rotor turns.
+
+00:00:38.280 --> 00:00:39.880
+Here is the twist.
+
+00:00:40.060 --> 00:00:42.300
+A bone's Transform is not replicated.
+
+00:00:42.480 --> 00:00:45.520
+If the server spins the rotors, no player sees it.
+
+00:00:45.700 --> 00:00:47.900
+So the spin goes in a client script.
+
+00:00:48.080 --> 00:00:54.760
+Beacon Yard's RotorClient does it: every frame it adds speed times frame time to an angle, and writes it to every rotor joint or bone.
+
+00:00:54.940 --> 00:01:01.220
+The speed is forty radians a second, so a quarter of a second is ten radians, a bit more than one and a half turns.
+
+00:01:01.400 --> 00:01:03.960
+Every other rotor turns the other way.
+
+00:01:04.140 --> 00:01:10.700
+For hand-made motion, like a wobble when the drone is stunned, animate the bones instead and play the clip through an Animator.
+
+00:01:10.880 --> 00:01:12.840
+And remember the costume rule.
+
+00:01:13.020 --> 00:01:14.660
+Bones move what you see.
+
+00:01:14.840 --> 00:01:16.280
+They never move collision.
+
+00:01:16.460 --> 00:01:18.620
+The server still decides who gets hurt.

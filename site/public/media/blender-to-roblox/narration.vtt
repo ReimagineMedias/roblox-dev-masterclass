@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.760
+Clone Beacon Yard, press Play, and the coins are glowing yellow balls.
+
+00:00:03.940 --> 00:00:05.260
+That is on purpose.
+
+00:00:05.440 --> 00:00:08.880
+An uploaded mesh belongs to a Roblox account, so the repo cannot ship one.
+
+00:00:09.060 --> 00:00:11.460
+Your coin gets into the yard in seven hops.
+
+00:00:11.640 --> 00:00:14.360
+First, export from Blender as FBX.
+
+00:00:14.540 --> 00:00:20.700
+Export only the coin, set forward to Z forward and up to Y up, and set Apply Scalings to FBX Unit Scale.
+
+00:00:20.880 --> 00:00:22.320
+That last setting matters.
+
+00:00:22.500 --> 00:00:29.980
+When this course first imported its meshes, Studio read the file as centimetres, and every mesh arrived a hundred times too big.
+
+00:00:30.160 --> 00:00:32.480
+A two-stud coin became wider than the whole yard.
+
+00:00:32.660 --> 00:00:34.900
+Second, import in Studio.
+
+00:00:35.080 --> 00:00:37.000
+Read the settings before you press the button.
+
+00:00:37.180 --> 00:00:41.700
+Turn Upload off for a size check, so you are not filling your inventory with test copies.
+
+00:00:41.880 --> 00:00:47.680
+When it looks right, import again with Upload on, and copy the mesh id from the MeshPart's MeshId property.
+
+00:00:47.860 --> 00:00:50.780
+That id is yours, so it never goes in a committed file.
+
+00:00:50.960 --> 00:00:54.600
+Put it in Ids dot local dot luau, which Git ignores.
+
+00:00:54.780 --> 00:00:56.860
+Then run the gen-assets script.
+
+00:00:57.040 --> 00:01:02.000
+It fills the coin template with your id and writes a model that Rojo puts in ReplicatedStorage.
+
+00:01:02.180 --> 00:01:05.940
+Rebuild the place, press Play, and the coin you modelled is in the yard.
+
+00:01:06.120 --> 00:01:11.920
+It is still a costume: collision off, touch off, welded to the invisible part the server actually checks.

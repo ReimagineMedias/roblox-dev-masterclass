@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.560
+Before you model anything, read a finished model like a reviewer.
+
+00:00:03.740 --> 00:00:09.100
+Beacon Yard's coin is one object, named Coin, with its little orange origin dot in the middle of the disc.
+
+00:00:09.280 --> 00:00:12.000
+The statistics say six hundred and eight triangles.
+
+00:00:12.180 --> 00:00:15.620
+That is the number to watch, because games draw everything as triangles.
+
+00:00:15.800 --> 00:00:18.000
+Most props start from simple shapes.
+
+00:00:18.180 --> 00:00:23.980
+Add a cylinder, flatten it, then go into Edit Mode and inset and extrude the top face to raise a ring.
+
+00:00:24.160 --> 00:00:25.520
+Keep the side count low.
+
+00:00:25.700 --> 00:00:29.020
+Nobody standing in the yard can tell twenty-four sides from sixty-four.
+
+00:00:29.200 --> 00:00:31.520
+Here is the idea that matters most.
+
+00:00:31.700 --> 00:00:34.060
+In Beacon Yard, the mesh is a costume.
+
+00:00:34.240 --> 00:00:38.240
+The thing a player touches is a plain, invisible part that the server made.
+
+00:00:38.420 --> 00:00:43.700
+The mesh is welded on top, with touch and collision switched off, like a mascot costume over a player.
+
+00:00:43.880 --> 00:00:46.520
+The referee watches the player, not the costume.
+
+00:00:46.700 --> 00:00:48.620
+That is why the origin matters.
+
+00:00:48.800 --> 00:00:54.440
+The costume is welded at its pivot, so a coin's origin goes in the middle, and a cone's goes at the centre of its base.
+
+00:00:54.620 --> 00:00:56.060
+Two more habits.
+
+00:00:56.240 --> 00:01:01.920
+Apply all transforms before you export, so the scale reads one and nothing gets multiplied by surprise.
+
+00:01:02.100 --> 00:01:04.860
+And name things exactly the way the game looks them up.
+
+00:01:05.040 --> 00:01:06.760
+RotorFR is found.
+
+00:01:06.940 --> 00:01:09.780
+RotorFR final version two is not.

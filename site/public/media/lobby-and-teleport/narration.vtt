@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.720
+Today Beacon Yard is one place.
+
+00:00:01.900 --> 00:00:05.540
+You join a server with strangers, and the drill starts with whoever is there.
+
+00:00:05.720 --> 00:00:10.840
+Most session games fix this with a lobby where players gather, and match servers they are sent to as a group.
+
+00:00:11.020 --> 00:00:12.980
+Think of the experience as a campus.
+
+00:00:13.160 --> 00:00:16.200
+Each place is a building: the lobby and the yard.
+
+00:00:16.380 --> 00:00:18.180
+Here the picture breaks.
+
+00:00:18.360 --> 00:00:20.280
+A real building exists once.
+
+00:00:20.460 --> 00:00:24.780
+A Roblox place runs many copies at the same time, and they know nothing about each other.
+
+00:00:24.960 --> 00:00:28.240
+To move players, the lobby server calls teleport async.
+
+00:00:28.420 --> 00:00:30.300
+Think of it as a shuttle with a ticket.
+
+00:00:30.480 --> 00:00:32.640
+Up to fifty players ride in one call.
+
+00:00:32.820 --> 00:00:40.740
+For a private yard, the lobby makes up a fresh id, puts it on the ticket as the reserved server id, and everyone with that ticket lands in the same server.
+
+00:00:40.920 --> 00:00:43.120
+The old reserve server call is deprecated.
+
+00:00:43.300 --> 00:00:44.500
+Teleports can fail.
+
+00:00:44.680 --> 00:00:51.840
+Wrap them in a protected call, retry a few times, wait longer when the result says flooded, and watch for the teleport init failed event.
+
+00:00:52.020 --> 00:00:55.180
+You can send a small table with the ticket, called teleport data.
+
+00:00:55.360 --> 00:00:57.720
+And here the shuttle picture breaks again.
+
+00:00:57.900 --> 00:00:59.620
+Nobody checks this ticket.
+
+00:00:59.800 --> 00:01:05.600
+It passes through the player's device, so the yard treats it as a hint, and loads coins from the data store, as always.

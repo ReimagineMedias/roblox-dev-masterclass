@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.560
+Picture Beacon Yard with two lobby servers.
+
+00:00:02.740 --> 00:00:06.220
+Three players wait in server A and two in server B.
+
+00:00:06.400 --> 00:00:07.800
+A yard needs four.
+
+00:00:07.980 --> 00:00:12.180
+Each server has its own table of waiting players, so nobody can start a match.
+
+00:00:12.360 --> 00:00:14.520
+You need a place every server can reach.
+
+00:00:14.700 --> 00:00:16.900
+MemoryStore is the lobby whiteboard.
+
+00:00:17.080 --> 00:00:20.360
+Anyone can write a ticket on it, and the janitor wipes it on a schedule.
+
+00:00:20.540 --> 00:00:26.820
+It is fast, shared, and everything on it expires, so it never holds your only copy of anything.
+
+00:00:27.000 --> 00:00:28.720
+Matchmaking uses its queue.
+
+00:00:28.900 --> 00:00:30.340
+A lobby adds a ticket.
+
+00:00:30.520 --> 00:00:36.880
+One server reads four tickets, which hides them from other readers for thirty seconds, forms a match, and then removes them.
+
+00:00:37.060 --> 00:00:39.460
+If it crashes, the tickets come back.
+
+00:00:39.640 --> 00:00:41.120
+Here is the catch.
+
+00:00:41.300 --> 00:00:43.900
+A server can only teleport players who are in it.
+
+00:00:44.080 --> 00:00:49.960
+So the matcher picks a reserved server id and announces the match through MessagingService, the PA system across arenas.
+
+00:00:50.140 --> 00:00:52.540
+Each lobby then teleports its own players.
+
+00:00:52.720 --> 00:00:54.680
+And here the PA picture breaks.
+
+00:00:54.860 --> 00:00:56.820
+A real announcement is heard by everyone.
+
+00:00:57.000 --> 00:00:58.640
+This one is best effort.
+
+00:00:58.820 --> 00:01:01.060
+A message can be late or lost.
+
+00:01:01.240 --> 00:01:05.760
+So write the match into MemoryStore too, and have each lobby poll for its own players.
+
+00:01:05.940 --> 00:01:07.540
+Messages make it fast.
+
+00:01:07.720 --> 00:01:09.080
+Polling makes it correct.
+
+00:01:09.260 --> 00:01:10.220
+Budgets matter.
+
+00:01:10.400 --> 00:01:17.480
+Memory store requests are one thousand plus one hundred and twenty per player each minute, and a single queue throttles around thirty thousand a minute.
+
+00:01:17.660 --> 00:01:20.060
+Poll every few seconds, with a little jitter.

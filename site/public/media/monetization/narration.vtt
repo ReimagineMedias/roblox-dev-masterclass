@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.720
+Open Beacon Yard's shop.
+
+00:00:01.900 --> 00:00:04.060
+Speed and Shield cost coins you earned.
+
+00:00:04.240 --> 00:00:06.840
+The Coin Pack and the Speed Pass cost Robux.
+
+00:00:07.020 --> 00:00:10.420
+They look the same on screen, but they are different mechanisms underneath.
+
+00:00:10.600 --> 00:00:13.280
+A developer product can be bought again and again.
+
+00:00:13.460 --> 00:00:15.540
+A game pass is bought once and kept.
+
+00:00:15.720 --> 00:00:18.800
+A subscription renews every month until the player cancels it.
+
+00:00:18.980 --> 00:00:22.140
+The Coin Pack runs through a callback named process receipt.
+
+00:00:22.320 --> 00:00:26.440
+Think of it as a courier who keeps coming back with the parcel until you sign for it.
+
+00:00:26.620 --> 00:00:29.780
+He knocks when the player rejoins or buys something else.
+
+00:00:29.960 --> 00:00:38.280
+So you sign only at the very end: check the purchase was not already granted, add fifty coins, save, record the purchase, and only then say granted.
+
+00:00:38.460 --> 00:00:41.660
+Say it too early and a crash leaves the player charged with nothing.
+
+00:00:41.840 --> 00:00:43.960
+Here the courier picture breaks.
+
+00:00:44.140 --> 00:00:47.420
+A courier redelivers, but you decide what a duplicate does.
+
+00:00:47.600 --> 00:00:53.680
+The stored purchase id makes a second delivery harmless, and it is safest when it is saved in the same write as the coins.
+
+00:00:53.860 --> 00:00:57.940
+Beacon Yard keeps it in a separate row, which leaves a small gap you now know how to close.
+
+00:00:58.120 --> 00:00:59.800
+The Speed Pass is simpler.
+
+00:00:59.980 --> 00:01:05.540
+When a player joins, the server asks Roblox whether they own it, and stores the answer in a server attribute.
+
+00:01:05.720 --> 00:01:07.560
+A cheater cannot set that.
+
+00:01:07.740 --> 00:01:13.740
+Money flows to you from sales, Creator Rewards, Roblox Plus incentives, and the Developer Exchange.
+
+00:01:13.920 --> 00:01:17.160
+The old Premium payouts ended in July twenty twenty-five.
+
+00:01:17.340 --> 00:01:22.140
+Testing prices needs about sixty thousand sales a month, so a new game cannot do it yet.
+
+00:01:22.320 --> 00:01:26.400
+What it can do is balance its coins: what comes in, and what goes out.

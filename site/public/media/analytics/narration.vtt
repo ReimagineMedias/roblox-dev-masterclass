@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.440
+Open the analytics page for a new private game and every card is empty.
+
+00:00:03.620 --> 00:00:04.580
+That is right.
+
+00:00:04.760 --> 00:00:13.080
+Analytics events are sent only from live servers in a published game, never from Studio, and the full dashboard needs more than ten daily players for a week.
+
+00:00:13.260 --> 00:00:18.340
+So the work happens before launch: deciding what you will ask, and sending events that answer it.
+
+00:00:18.520 --> 00:00:20.000
+There are four kinds.
+
+00:00:20.180 --> 00:00:23.100
+Custom events count things, like a round starting.
+
+00:00:23.280 --> 00:00:26.080
+Funnel events show where players stop in a straight sequence.
+
+00:00:26.260 --> 00:00:29.340
+Journey events track paths that branch and reconnect.
+
+00:00:29.520 --> 00:00:33.000
+Economy events show where a currency comes from and where it goes.
+
+00:00:33.180 --> 00:00:39.860
+Beacon Yard's funnel has five steps: joined, first coin, started a drill, survived a drill, first purchase.
+
+00:00:40.040 --> 00:00:46.120
+Each is logged once per player, and the furthest step is saved in the profile so a returning player never logs the same step twice.
+
+00:00:46.300 --> 00:00:49.900
+A funnel is useful for one number, the biggest drop between two steps.
+
+00:00:50.080 --> 00:00:51.680
+That is where players leave.
+
+00:00:51.860 --> 00:00:55.900
+Every coin that enters or leaves is an economy event, with the balance after it.
+
+00:00:56.080 --> 00:00:57.480
+Pickups are sources.
+
+00:00:57.660 --> 00:00:59.220
+Shop buys are sinks.
+
+00:00:59.400 --> 00:01:01.200
+Think of it as the store's till roll.
+
+00:01:01.380 --> 00:01:02.980
+And here the picture breaks.
+
+00:01:03.160 --> 00:01:05.080
+The till roll is a record.
+
+00:01:05.260 --> 00:01:06.540
+It is not the bank.
+
+00:01:06.720 --> 00:01:09.400
+Analytics can never restore a lost balance.
+
+00:01:09.580 --> 00:01:11.060
+Your profile does that.
+
+00:01:11.240 --> 00:01:12.440
+Mind the limits.
+
+00:01:12.620 --> 00:01:16.860
+The rate limit is one hundred twenty plus twenty per player each minute, so never log a Heartbeat.
+
+00:01:17.040 --> 00:01:19.600
+And keep user ids out of custom fields.
+
+00:01:19.780 --> 00:01:21.420
+Finally, retention.
+
+00:01:21.600 --> 00:01:27.600
+D1, D7 and D30 are the share of new players who come back after a day, a week and a month.

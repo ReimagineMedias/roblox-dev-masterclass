@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.600
+A game pass is bought once.
+
+00:00:01.780 --> 00:00:07.620
+A subscription is a membership: it renews every month, and its benefits last only while the player keeps paying.
+
+00:00:07.800 --> 00:00:09.840
+Beacon Yard's membership is Yard Crew.
+
+00:00:10.020 --> 00:00:16.100
+Members get twenty coins each day they play, a copper trail, and the premium rewards of the Scrap Rush season.
+
+00:00:16.280 --> 00:00:17.960
+Think of a gym membership card.
+
+00:00:18.140 --> 00:00:22.660
+The gym checks it at the door, and the front desk gets a call when a membership starts or ends.
+
+00:00:22.840 --> 00:00:29.800
+In Roblox, the server asks get user subscription status when the player joins, and listens for user subscription status changed.
+
+00:00:29.980 --> 00:00:31.780
+Here the card picture breaks.
+
+00:00:31.960 --> 00:00:34.920
+A gym can photocopy your card and keep it on file.
+
+00:00:35.100 --> 00:00:36.700
+Your game must not.
+
+00:00:36.880 --> 00:00:41.280
+If you save "member" in the profile, a player who cancelled keeps the perks forever.
+
+00:00:41.460 --> 00:00:47.420
+Ask Roblox every session, and save only what you gave: the day of the last stipend, and which rewards were claimed.
+
+00:00:47.600 --> 00:00:49.080
+The rules are a contract.
+
+00:00:49.260 --> 00:00:51.260
+Same benefits on every platform.
+
+00:00:51.440 --> 00:00:52.600
+Honour the whole month.
+
+00:00:52.780 --> 00:00:56.500
+No extra tasks, and never send players to buy somewhere else.
+
+00:00:56.680 --> 00:01:03.120
+The season pass is a track of about ten tiers over about a month, with a free side for everyone and a premium side for members.
+
+00:01:03.300 --> 00:01:08.860
+The season itself comes from an Experience Config, so a new season needs no new code.
+
+00:01:09.040 --> 00:01:13.640
+When it changes, unclaimed rewards are handed back, and the track starts again.

@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.760
+A teammate wants to raise the price of Speed from twenty-five coins to forty.
+
+00:00:03.940 --> 00:00:06.100
+They are sure players buy it too early.
+
+00:00:06.280 --> 00:00:08.960
+You could change it on Monday and compare with last week.
+
+00:00:09.140 --> 00:00:12.300
+But last week had a weekend, an update and a different crowd.
+
+00:00:12.480 --> 00:00:14.560
+Any difference could be any of those.
+
+00:00:14.740 --> 00:00:16.780
+An experiment removes the guesswork.
+
+00:00:16.960 --> 00:00:19.120
+Roblox splits players at random.
+
+00:00:19.300 --> 00:00:23.940
+Half see the old price and half see the new one, over the same days, in the same game.
+
+00:00:24.120 --> 00:00:28.440
+Think of a blind taste test: two cups, and a coin toss decides who drinks which.
+
+00:00:28.620 --> 00:00:30.020
+Write the plan first.
+
+00:00:30.200 --> 00:00:31.920
+One sentence of hypothesis.
+
+00:00:32.100 --> 00:00:33.980
+One goal metric that decides it.
+
+00:00:34.160 --> 00:00:35.960
+One guardrail that must not get worse.
+
+00:00:36.140 --> 00:00:38.180
+And the date you will read the result.
+
+00:00:38.360 --> 00:00:44.160
+In code, the server asks ConfigService for this player's value, at the moment the player opens the shop.
+
+00:00:44.340 --> 00:00:45.860
+That call enrolls them.
+
+00:00:46.040 --> 00:00:50.480
+Check the value before you use it, because a typo in a config is still a typo.
+
+00:00:50.660 --> 00:00:51.780
+Then wait.
+
+00:00:51.960 --> 00:00:54.000
+Results are confidence intervals.
+
+00:00:54.180 --> 00:00:58.700
+If the interval still touches zero, you have no evidence, however big the number looks.
+
+00:00:58.880 --> 00:01:02.040
+A small game may never get there, and that is an honest answer too.
+
+00:01:02.220 --> 00:01:04.140
+The taste test breaks in one place.
+
+00:01:04.320 --> 00:01:08.360
+Players in one server see each other and talk, so the cups are not as separate as they look.
+
+00:01:08.540 --> 00:01:10.500
+Last, watch the live game.
+
+00:01:10.680 --> 00:01:13.240
+Error Report lists new errors by version.
+
+00:01:13.420 --> 00:01:16.740
+Alerts ping a webhook when crash rate or memory crosses a line.
+
+00:01:16.920 --> 00:01:20.120
+A custom dashboard puts the numbers you care about on one page.

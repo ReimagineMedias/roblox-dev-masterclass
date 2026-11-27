@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.200
+Most players never spend Robux.
+
+00:00:02.380 --> 00:00:05.460
+A rewarded video ad lets them support your game anyway.
+
+00:00:05.640 --> 00:00:08.880
+They choose to watch a short video, and they get something for it.
+
+00:00:09.060 --> 00:00:11.460
+Think of a sponsored sample stall at the shop counter.
+
+00:00:11.640 --> 00:00:17.680
+The sponsor pays the shop, the customer watches a short demo, and they get a free sample of something the shop already sells.
+
+00:00:17.860 --> 00:00:20.180
+In Beacon Yard the sample is a Double Round.
+
+00:00:20.360 --> 00:00:22.480
+The next drill pays twice for every coin.
+
+00:00:22.660 --> 00:00:25.580
+The shop sells it for Robux, and an ad gives it free.
+
+00:00:25.760 --> 00:00:31.240
+It is worth about twenty coins, less than half a Coin Pack, so it rewards the player without flooding the economy.
+
+00:00:31.420 --> 00:00:33.380
+Here the stall picture breaks.
+
+00:00:33.560 --> 00:00:36.040
+The shop does not decide who may watch.
+
+00:00:36.220 --> 00:00:37.500
+Roblox does.
+
+00:00:37.680 --> 00:00:42.680
+It checks the player's age, region and device, and whether any advertiser wants them right now.
+
+00:00:42.860 --> 00:00:45.060
+And the sample is not handed across the counter.
+
+00:00:45.240 --> 00:00:51.040
+When the video ends, Roblox sends a receipt to process receipt, the same callback that grants the Coin Pack.
+
+00:00:51.220 --> 00:00:53.260
+The receipt says it came from an ad.
+
+00:00:53.440 --> 00:00:59.320
+So the receipt handler must know both products, grant each purchase id once, and never pay from the result of showing the ad.
+
+00:00:59.500 --> 00:01:03.100
+Ads only serve in public games with about two thousand visitors a month.
+
+00:01:03.280 --> 00:01:05.520
+Billboards and portals in the lobby earn too.
+
+00:01:05.700 --> 00:01:09.940
+Measure everything, and give ad coins their own line on the economy page.

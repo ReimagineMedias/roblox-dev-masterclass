@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.960
+Beacon Yard is a handful of numbers.
+
+00:00:02.140 --> 00:00:03.740
+Forty seconds of drill.
+
+00:00:03.920 --> 00:00:05.360
+Five coins a pickup.
+
+00:00:05.540 --> 00:00:07.780
+Thirty-four damage against a hundred health.
+
+00:00:07.960 --> 00:00:09.920
+Twenty-five coins for Speed.
+
+00:00:10.100 --> 00:00:11.340
+None of those is code.
+
+00:00:11.520 --> 00:00:19.440
+Each one is a design decision, and together they decide how long people play, whether they come back, and whether paying gives anyone an edge.
+
+00:00:19.620 --> 00:00:21.020
+Start with the core loop.
+
+00:00:21.200 --> 00:00:23.440
+You move and dodge every second.
+
+00:00:23.620 --> 00:00:26.780
+You repeat two actions: grabbing coins and hitting the drone.
+
+00:00:26.960 --> 00:00:32.160
+And a progression engine turns that into growth, which in Beacon Yard is just a shop with two items.
+
+00:00:32.340 --> 00:00:40.020
+That thin engine is the first thing a designer would fix, along with the lack of arcs: one-time moments like a story beat or a first-drill tutorial.
+
+00:00:40.200 --> 00:00:41.200
+Then the session.
+
+00:00:41.380 --> 00:00:48.180
+A round plus cooldown is forty-eight seconds, about twelve rounds in ten minutes, and nothing happens until someone presses the beacon.
+
+00:00:48.360 --> 00:00:55.280
+So onboarding matters: get a new player to a coin and a drill in the first minute, and log each step as a funnel to see where they drop off.
+
+00:00:55.460 --> 00:00:56.540
+Fairness next.
+
+00:00:56.720 --> 00:00:59.720
+Coins can be bought with Robux, and coins buy speed.
+
+00:00:59.900 --> 00:01:02.100
+In a cooperative game that helps the team.
+
+00:01:02.280 --> 00:01:05.120
+In a competitive one it would be pay-to-win.
+
+00:01:05.300 --> 00:01:09.380
+And if you ever sell random rewards, Roblox requires you to show the odds.
+
+00:01:09.560 --> 00:01:11.040
+Finally, measure.
+
+00:01:11.220 --> 00:01:13.420
+Retention tells you whether players return.
+
+00:01:13.600 --> 00:01:15.280
+Experiments tell you why.
+
+00:01:15.460 --> 00:01:17.500
+Change one number at a time.

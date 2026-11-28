@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.320
+Your computer is not your player.
+
+00:00:02.500 --> 00:00:07.940
+Most Roblox players are on Android phones, and most of those phones have two to four gigabytes of memory.
+
+00:00:08.120 --> 00:00:11.560
+So pick one cheap phone as your baseline, and make the game work there.
+
+00:00:11.740 --> 00:00:13.020
+Start in Studio.
+
+00:00:13.200 --> 00:00:18.280
+Device simulation shows you whether the HUD fits and whether a thumb can reach the Swing button.
+
+00:00:18.460 --> 00:00:23.260
+But Studio runs on your powerful machine, so it cannot tell you about frame rate, memory or heat.
+
+00:00:23.440 --> 00:00:25.240
+For that, hold the real phone.
+
+00:00:25.420 --> 00:00:27.020
+Turn on Performance Stats.
+
+00:00:27.200 --> 00:00:28.880
+Play drills for fifteen minutes.
+
+00:00:29.060 --> 00:00:32.340
+If the frame rate slowly sinks, the phone is getting hot and slowing down.
+
+00:00:32.520 --> 00:00:34.000
+Then use the budgets.
+
+00:00:34.180 --> 00:00:39.620
+Instance streaming sends each player only the parts of Workspace near them, like a stage set built as you walk.
+
+00:00:39.800 --> 00:00:42.640
+Client code must wait for parts and cope when they are missing.
+
+00:00:42.820 --> 00:00:49.180
+Choose Atomic for models a script reads as a whole, and Persistent only for the few things every client must always have.
+
+00:00:49.360 --> 00:00:55.560
+And remember the stage picture breaks: the server always holds the whole world, so the drone keeps hunting even where nobody can see it.
+
+00:00:55.740 --> 00:00:57.220
+Last, graphics.
+
+00:00:57.400 --> 00:01:00.200
+Texture memory follows pixels, not file size.
+
+00:01:00.380 --> 00:01:04.140
+A texture twice as wide and twice as tall costs four times as much.
+
+00:01:04.320 --> 00:01:08.400
+Draw calls drop when many objects share the same mesh and the same texture.
+
+00:01:08.580 --> 00:01:12.340
+Measure, fix the biggest cost, and measure again on the same phone.

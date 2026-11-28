@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.320
+Beacon Yard's test suite proves the shop works by playing the game.
+
+00:00:03.500 --> 00:00:07.740
+It gives your character coins, buys a speed upgrade, and checks the balance.
+
+00:00:07.920 --> 00:00:09.200
+That is a good test.
+
+00:00:09.380 --> 00:00:11.020
+It also takes most of a minute.
+
+00:00:11.200 --> 00:00:12.920
+Look at the rule it checks.
+
+00:00:13.100 --> 00:00:18.500
+Refuse the spend if the amount is zero or less, or if the player has fewer coins than the price.
+
+00:00:18.680 --> 00:00:21.360
+That rule needs no player and no Play session.
+
+00:00:21.540 --> 00:00:23.660
+Give it two numbers and it gives you an answer.
+
+00:00:23.840 --> 00:00:25.360
+So pull it out.
+
+00:00:25.540 --> 00:00:28.460
+Put the rule in a small module of pure functions.
+
+00:00:28.640 --> 00:00:31.760
+Same inputs, same output, nothing else touched.
+
+00:00:31.940 --> 00:00:34.620
+The service keeps the saving and the leaderboard.
+
+00:00:34.800 --> 00:00:37.360
+The rule becomes something you can test in a millisecond.
+
+00:00:37.540 --> 00:00:39.740
+Jest-Lua is how professionals do that.
+
+00:00:39.920 --> 00:00:45.720
+You describe the thing under test, write one it block per case, and expect a value with a dot, not a colon.
+
+00:00:45.900 --> 00:00:50.700
+Edge cases matter most: exactly enough coins, one short, zero, negative.
+
+00:00:50.880 --> 00:00:53.720
+Some code talks to slow things, like the DataStore.
+
+00:00:53.900 --> 00:00:56.100
+Do not drive to the bank in another city.
+
+00:00:56.280 --> 00:01:02.160
+Pass the store in as an argument, and in the test pass a mock that answers instantly and records its calls.
+
+00:01:02.340 --> 00:01:04.940
+Then remember the mock only fails if you tell it to.
+
+00:01:05.120 --> 00:01:07.160
+Write a second mock that throws.
+
+00:01:07.340 --> 00:01:10.660
+Finally, know how Beacon Yard runs it at m14-ship.
+
+00:01:10.840 --> 00:01:18.480
+Build test dot project dot json, open it in Studio, and run unit run server from the command bar in Edit mode, not Play.
+
+00:01:18.660 --> 00:01:22.980
+Beacon Yard's CI type-checks and builds the test place without running cloud tests.
+
+00:01:23.160 --> 00:01:24.640
+TestEZ is archived.
+
+00:01:24.820 --> 00:01:28.460
+Your next lesson is the other layer: the playtests that check the wiring.

@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.800
+You swing the wrench.
+
+00:00:01.980 --> 00:00:03.820
+The drone's health bar does not move.
+
+00:00:04.000 --> 00:00:05.880
+Nothing is red in Output.
+
+00:00:06.060 --> 00:00:08.260
+This is the moment debugging starts.
+
+00:00:08.440 --> 00:00:09.880
+First, find the side.
+
+00:00:10.060 --> 00:00:14.060
+The swing is checked on the server, in a function called trySwing.
+
+00:00:14.240 --> 00:00:16.200
+So that is where the breakpoint goes.
+
+00:00:16.380 --> 00:00:20.020
+Click in the gutter next to its first line, press Play, and swing.
+
+00:00:20.200 --> 00:00:21.760
+The server stops on that line.
+
+00:00:21.940 --> 00:00:26.220
+Your screen keeps running, because a breakpoint only pauses the side that runs the code.
+
+00:00:26.400 --> 00:00:27.320
+Now read.
+
+00:00:27.500 --> 00:00:29.700
+Watch shows the origin your client sent.
+
+00:00:29.880 --> 00:00:33.720
+It cannot show the head yet, because that local is assigned a few lines later.
+
+00:00:33.900 --> 00:00:38.700
+The call stack shows that the Swing remote called trySwing, so this is a real click, not a test.
+
+00:00:38.880 --> 00:00:40.880
+Some events are too noisy to pause on.
+
+00:00:41.060 --> 00:00:43.460
+Touched fires for every foot and every leg.
+
+00:00:43.640 --> 00:00:45.440
+Put a logpoint there instead.
+
+00:00:45.620 --> 00:00:48.180
+It prints the distance and lets you keep walking.
+
+00:00:48.360 --> 00:00:51.560
+If you only care about refused touches, use a conditional breakpoint.
+
+00:00:51.740 --> 00:00:54.140
+Then learn to read Output by its shape.
+
+00:00:54.320 --> 00:00:56.840
+A Luau error names a script and a line.
+
+00:00:57.020 --> 00:00:59.700
+An engine warning names an asset and no script.
+
+00:00:59.880 --> 00:01:02.680
+A game warning is text the game chose to write.
+
+00:01:02.860 --> 00:01:04.580
+Finally, keep a method.
+
+00:01:04.760 --> 00:01:06.280
+Reproduce the bug.
+
+00:01:06.460 --> 00:01:07.860
+Find the side.
+
+00:01:08.040 --> 00:01:09.040
+Make one guess.
+
+00:01:09.220 --> 00:01:11.900
+Test that guess with one breakpoint or one print.
+
+00:01:12.080 --> 00:01:15.280
+Then fix it, and write a test that fails without your fix.
+
+00:01:15.460 --> 00:01:17.860
+That last step is what the next lesson is about.

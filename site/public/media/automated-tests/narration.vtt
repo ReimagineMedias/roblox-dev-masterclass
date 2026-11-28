@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.320
+Press Play, wait for the yard, and invoke one bindable from the server command bar.
+
+00:00:04.500 --> 00:00:06.980
+For about a minute, the game tests itself.
+
+00:00:07.160 --> 00:00:09.560
+It walks your character onto a coin pad.
+
+00:00:09.740 --> 00:00:11.220
+It starts a round.
+
+00:00:11.400 --> 00:00:14.720
+It stands you next to the drone and swings the wrench three times.
+
+00:00:14.900 --> 00:00:19.860
+Every check prints TEST PASS or TEST FAIL, with the real numbers when it fails.
+
+00:00:20.040 --> 00:00:21.760
+This is an integration test.
+
+00:00:21.940 --> 00:00:23.860
+Unit tests check one rule.
+
+00:00:24.040 --> 00:00:27.680
+This suite checks that the rules are wired together in the real engine.
+
+00:00:27.860 --> 00:00:29.580
+Notice three habits.
+
+00:00:29.760 --> 00:00:37.640
+First, the suite runs through RunGameTests, a bindable the server script made, so it uses the live services and not a second, empty copy.
+
+00:00:37.820 --> 00:00:43.580
+Second, the server suite reads the scoreboard: the IntValue the server wrote, never the label on your screen.
+
+00:00:43.760 --> 00:00:48.200
+The client half checks the labels and the input bindings, because only the client has them.
+
+00:00:48.380 --> 00:00:51.060
+Third, it never edits Config to go faster.
+
+00:00:51.240 --> 00:00:56.360
+It sets test-only attributes, like a fourteen-second round, and clears them afterwards.
+
+00:00:56.540 --> 00:00:57.940
+Output must stay clean.
+
+00:00:58.120 --> 00:01:02.640
+Any error fails the run, and any warning that is not on a written allow list fails it too.
+
+00:01:02.820 --> 00:01:05.860
+And when a check flakes, find the rule you really meant.
+
+00:01:06.040 --> 00:01:08.440
+The shield check used to compare health with equals.
+
+00:01:08.620 --> 00:01:10.700
+But your character heals while it waits.
+
+00:01:10.880 --> 00:01:13.080
+The rule you mean is: no drone strike.
+
+00:01:13.260 --> 00:01:16.100
+Health above the old value minus five.

@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.240
+At sixty frames a second, every frame has sixteen and two thirds milliseconds.
+
+00:00:04.420 --> 00:00:08.260
+Scripts, physics, networking and drawing all share that slice.
+
+00:00:08.440 --> 00:00:10.480
+Go over, and the frame arrives late.
+
+00:00:10.660 --> 00:00:13.660
+Players feel late frames far more than they notice an average.
+
+00:00:13.840 --> 00:00:16.200
+So start with the question, then pick the tool.
+
+00:00:16.380 --> 00:00:18.500
+Why was this one frame slow?
+
+00:00:18.680 --> 00:00:23.800
+Open the MicroProfiler with Control F6, wait for a tall bar, and pause with Control P.
+
+00:00:23.980 --> 00:00:26.460
+Which functions used the CPU?
+
+00:00:26.640 --> 00:00:30.720
+That is the Script Profiler, and remember it ignores threads that are waiting.
+
+00:00:30.900 --> 00:00:32.300
+What keeps growing?
+
+00:00:32.480 --> 00:00:37.160
+That is the Memory tool and two Luau heap snapshots, taken some rounds apart.
+
+00:00:37.340 --> 00:00:40.020
+Before you capture anything, read the source.
+
+00:00:40.200 --> 00:00:44.480
+In Beacon Yard, one server connection runs every frame: the drone step.
+
+00:00:44.660 --> 00:00:46.740
+Outside a drill it returns at once.
+
+00:00:46.920 --> 00:00:52.960
+During a drill it moves the drone with PivotTo, and that new position is sent to every client, every frame.
+
+00:00:53.140 --> 00:00:58.500
+The HUD, by contrast, updates its clock ten times a second, because text can wait.
+
+00:00:58.680 --> 00:01:00.240
+Then there are particles.
+
+00:01:00.420 --> 00:01:04.300
+Ten on the crystal, four on each of six pads, eight on the lamp.
+
+00:01:04.480 --> 00:01:06.600
+Forty-two a second, all the time.
+
+00:01:06.780 --> 00:01:10.900
+The server sends each emitter once, and every phone makes its own particles.
+
+00:01:11.080 --> 00:01:13.280
+That cost never shows up as network traffic.
+
+00:01:13.460 --> 00:01:16.060
+It shows up as frame time on the weakest device.
+
+00:01:16.240 --> 00:01:17.720
+Last, the habit.
+
+00:01:17.900 --> 00:01:20.100
+Write down the side and the device.
+
+00:01:20.280 --> 00:01:21.560
+Capture a baseline.
+
+00:01:21.740 --> 00:01:23.140
+Change one thing.
+
+00:01:23.320 --> 00:01:24.400
+Capture again.
+
+00:01:24.580 --> 00:01:26.900
+And never quote a number you did not measure.

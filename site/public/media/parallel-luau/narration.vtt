@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.000
+Your phone has six or eight cores.
+
+00:00:02.180 --> 00:00:06.780
+By default, your game's Luau uses one of them. task.spawn does not change that.
+
+00:00:06.960 --> 00:00:10.040
+It hands a job to a helper, and the helpers take turns.
+
+00:00:10.220 --> 00:00:13.220
+Parallel Luau is how helpers truly work at the same time.
+
+00:00:13.400 --> 00:00:15.520
+Put scripts under Actors.
+
+00:00:15.700 --> 00:00:19.100
+Scripts in the same Actor still run one after another.
+
+00:00:19.280 --> 00:00:22.920
+Scripts in different Actors can run on different cores at once.
+
+00:00:23.100 --> 00:00:25.180
+Each script also has two phases.
+
+00:00:25.360 --> 00:00:27.800
+Call task desynchronize to go parallel.
+
+00:00:27.980 --> 00:00:31.180
+There you may read the world, do maths and cast rays.
+
+00:00:31.360 --> 00:00:35.120
+Then call task synchronize before you change anything players can see.
+
+00:00:35.300 --> 00:00:38.380
+The engine checks every call against a thread safety label.
+
+00:00:38.560 --> 00:00:39.960
+Raycast is safe.
+
+00:00:40.140 --> 00:00:44.140
+Pathfinding's ComputeAsync is unsafe, so it waits for the serial phase.
+
+00:00:44.320 --> 00:00:46.600
+Anything without a label counts as unsafe.
+
+00:00:46.780 --> 00:00:49.260
+Actors cannot share ordinary tables.
+
+00:00:49.440 --> 00:00:54.640
+Send a message to one Actor, or use a SharedTable for state many of them read and update.
+
+00:00:54.820 --> 00:00:57.020
+Then be honest about when it helps.
+
+00:00:57.200 --> 00:01:01.960
+Many independent jobs, like validating thirty players' hits with raycasts, spread well.
+
+00:01:02.140 --> 00:01:04.020
+Beacon Yard's single drone does not.
+
+00:01:04.200 --> 00:01:06.600
+It is a few sums and one write.
+
+00:01:06.780 --> 00:01:08.260
+So profile first.
+
+00:01:08.440 --> 00:01:09.560
+Do less work.
+
+00:01:09.740 --> 00:01:11.300
+Spread work over frames.
+
+00:01:11.480 --> 00:01:16.680
+Reach for Actors only when a capture shows a batch worth sharing, and measure again on a real phone.

@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.320
+Every forty-eight seconds, a Beacon Yard server finishes a drill.
+
+00:00:03.500 --> 00:00:05.540
+Roblox Analytics already counts them.
+
+00:00:05.720 --> 00:00:11.920
+But say your team wants every finished round in its own dashboard, next to data from your website, with an alert when something looks wrong.
+
+00:00:12.100 --> 00:00:17.180
+For that you need your own backend: a small web service you run, and a game server that talks to it.
+
+00:00:17.360 --> 00:00:20.560
+Roblox gives you one door out: HttpService.
+
+00:00:20.740 --> 00:00:26.940
+It sends requests from game servers, never from a player's device, and it never listens for requests coming in.
+
+00:00:27.120 --> 00:00:29.320
+The first rule is about keys.
+
+00:00:29.500 --> 00:00:35.060
+Your backend should only accept requests that carry a secret key, and that key must never sit in a script.
+
+00:00:35.240 --> 00:00:38.000
+Roblox has a secrets store for exactly this.
+
+00:00:38.180 --> 00:00:42.300
+A script can put the secret into a request header, but it cannot read it or print it.
+
+00:00:42.480 --> 00:00:44.760
+The second rule is the one that matters most.
+
+00:00:44.940 --> 00:00:46.900
+Your backend will go down one day.
+
+00:00:47.080 --> 00:00:50.400
+When it does, the yard must play on as if nothing happened.
+
+00:00:50.580 --> 00:00:53.180
+So the round loop never waits for a request.
+
+00:00:53.360 --> 00:00:58.800
+It drops a summary into a queue, like a letter into an outbox tray, and a background loop sends the queue when it can.
+
+00:00:58.980 --> 00:01:06.060
+It retries timeouts and server errors with growing pauses, gives up on requests that are simply wrong, and never lets the queue grow without limit.
+
+00:01:06.240 --> 00:01:12.040
+You will build that outbox, test it against an echo service, then switch the backend off and watch the drills carry on.

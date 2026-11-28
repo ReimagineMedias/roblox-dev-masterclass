@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.600
+A player writes in on a Sunday.
+
+00:00:01.780 --> 00:00:04.820
+They had eighty-five coins yesterday and now they have ten.
+
+00:00:05.000 --> 00:00:07.200
+You are at home, without Studio.
+
+00:00:07.380 --> 00:00:08.460
+How do you look?
+
+00:00:08.640 --> 00:00:11.600
+With Open Cloud: Roblox's web APIs.
+
+00:00:11.780 --> 00:00:22.940
+Any program that can send a web request can read a data store, send a message to live servers, publish a place, run Luau inside a server, or receive webhooks when something happens, like a refund.
+
+00:00:23.120 --> 00:00:25.560
+Your own tools use an API key.
+
+00:00:25.740 --> 00:00:29.220
+Give it only what the job needs: read access, to one experience.
+
+00:00:29.400 --> 00:00:33.680
+Keep it in an environment variable, never in a file, because Git remembers everything.
+
+00:00:33.860 --> 00:00:36.340
+OAuth is for apps that act for other people.
+
+00:00:36.520 --> 00:00:44.560
+Beacon Yard keeps each profile in the BeaconYard underscore v two store, under the key Player underscore and the user id, wrapped in a ProfileStore envelope.
+
+00:00:44.740 --> 00:00:49.180
+The admin tool in this lesson is a short Lune script, in the same Luau as the game.
+
+00:00:49.360 --> 00:00:55.560
+It fetches the entry, decodes the JSON, and prints the coins, the speed upgrade, and whether a server holds the session.
+
+00:00:55.740 --> 00:00:57.140
+That lock matters.
+
+00:00:57.320 --> 00:00:59.040
+Open Cloud does not check it.
+
+00:00:59.220 --> 00:01:05.420
+If you change coins while the player is online, their server saves its own copy later and quietly undoes your fix.
+
+00:01:05.600 --> 00:01:09.920
+Even checking first is not enough, because a server can take the profile a moment later.
+
+00:01:10.100 --> 00:01:14.100
+Read anytime, and let the server that owns the profile make the change.
+
+00:01:14.280 --> 00:01:16.080
+The same pattern scales up.
+
+00:01:16.260 --> 00:01:23.620
+Continuous integration publishes a place through the Assets API and runs the tests inside a real server with Luau execution.
+
+00:01:23.800 --> 00:01:29.760
+And a refund webhook can take back the fifty coins from a refunded Coin Pack, applied by the server that owns the profile.

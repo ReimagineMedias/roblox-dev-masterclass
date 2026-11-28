@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.760
+When you buy Speed in Beacon Yard, the server sets your walk speed to twenty-four.
+
+00:00:03.940 --> 00:00:09.500
+But when you press W, it is your own device that moves your character, frame by frame, and tells the server where you ended up.
+
+00:00:09.680 --> 00:00:11.840
+That is why walking feels instant.
+
+00:00:12.020 --> 00:00:14.180
+It is also why speed hacks exist.
+
+00:00:14.360 --> 00:00:16.840
+The default character is the Humanoid.
+
+00:00:17.020 --> 00:00:24.660
+It walks, jumps, climbs and swims through a fixed set of states, and for most games, including Beacon Yard, it is the right choice.
+
+00:00:24.840 --> 00:00:31.480
+Beacon Yard simply refuses to trust positions for anything that pays: a coin only pays if the server measures you within twelve studs.
+
+00:00:31.660 --> 00:00:33.980
+Underneath the Humanoid sits a scriptable layer.
+
+00:00:34.160 --> 00:00:39.600
+A ControllerManager drives a character with physics, using controllers for the ground, the air, climbing and swimming.
+
+00:00:39.780 --> 00:00:46.220
+In twenty twenty-six Roblox built the Character Controller Library on top of it, a Luau character made of abilities.
+
+00:00:46.400 --> 00:00:54.720
+The library runs in live games, but its custom abilities API is still a beta, and it was renamed in November, so check the date of anything you copy.
+
+00:00:54.900 --> 00:00:56.940
+Then there is Server Authority.
+
+00:00:57.120 --> 00:01:03.680
+The server runs the real simulation, clients only send input, and each client predicts ahead and rolls back when it guessed wrong.
+
+00:01:03.860 --> 00:01:08.940
+Movement cheats stop working, at the cost of deterministic code and the occasional visible correction.
+
+00:01:09.120 --> 00:01:14.000
+Your challenge is the simple version: a server check that asks whether a move was even possible.

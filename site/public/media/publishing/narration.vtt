@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.280
+You already did a quick private publish back in Module 4 so custom animations and DataStores could run.
+
+00:00:05.460 --> 00:00:09.100
+Now we turn that private place into a real studio release process.
+
+00:00:09.280 --> 00:00:15.480
+When you publish, Roblox stores your place in the cloud, gives it a place id, and puts it inside a game with a universe id.
+
+00:00:15.660 --> 00:00:17.140
+The game is still private.
+
+00:00:17.320 --> 00:00:20.920
+Only you, your collaborators and up to ten early testers can play it.
+
+00:00:21.100 --> 00:00:26.460
+Opening it to the public is a separate step called release, and it has its own requirements, which the next lesson covers.
+
+00:00:26.640 --> 00:00:28.120
+Keep three words apart.
+
+00:00:28.300 --> 00:00:29.860
+Publish makes a new version.
+
+00:00:30.040 --> 00:00:32.160
+Release changes who may join.
+
+00:00:32.340 --> 00:00:38.860
+Restarting servers moves players onto the new version, because servers that are already running keep the version they started with.
+
+00:00:39.040 --> 00:00:42.680
+Every save and every publish appears in Version History.
+
+00:00:42.860 --> 00:00:49.900
+If an update breaks the shop, restore the last good version from the Creator Dashboard, or open a local copy in Studio and save over the place.
+
+00:00:50.080 --> 00:00:53.160
+That creates a new version, but it does not publish it.
+
+00:00:53.340 --> 00:00:55.620
+Publish it, then restart the servers.
+
+00:00:55.800 --> 00:01:00.120
+Write your universe, place and Coin Pack product ids down where code can read them.
+
+00:01:00.300 --> 00:01:04.820
+Beacon Yard keeps them in a local file that git ignores, with zero as a safe default.
+
+00:01:05.000 --> 00:01:06.800
+Last, the shop window.
+
+00:01:06.980 --> 00:01:11.660
+A square icon, at least five hundred and twelve pixels, that still reads when it is tiny.
+
+00:01:11.840 --> 00:01:15.920
+Wide thumbnails, nineteen twenty by ten eighty, showing real gameplay.
+
+00:01:16.100 --> 00:01:18.660
+And a first sentence that says what the player does.

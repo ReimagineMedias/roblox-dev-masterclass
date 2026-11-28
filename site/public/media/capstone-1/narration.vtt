@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:11.160
+You have spent this course building Beacon Yard one milestone at a time, all the way through ProfileStore, the React shop, the crawler, two places, art, CI, Jest-Lua, streaming, localization and the Open Cloud deploy workflow.
+
+00:00:11.340 --> 00:00:15.540
+Now the capstone starts from your own m14-ship game, not an older snapshot.
+
+00:00:15.720 --> 00:00:20.400
+Part one covers the five rules that keep the yard safe, then sets your first two in-game projects.
+
+00:00:20.580 --> 00:00:30.300
+First, you add a Swarm tag to the wrench's raycast include list in CombatService so a new enemy type takes damage and breaks on a lethal hit without breaking the Drone or Crawler.
+
+00:00:30.480 --> 00:00:37.440
+Second, you add a daily coin grant on top of ProfileStore, with a default in DataMigration.template so Reconcile fills it in for returning players.
+
+00:00:37.620 --> 00:00:42.820
+Both projects are graded inside Studio by real playtest checks against your running services.
+
+00:00:43.000 --> 00:00:47.080
+Before you edit Studio, a quick browser check lets you verify the Swarm hit math.
+
+00:00:47.260 --> 00:00:51.780
+Remember the sticker picture: a CollectionService tag does nothing until code asks for it.
+
+00:00:51.960 --> 00:00:55.280
+Keep your experience private while you work through all four project parts.
+
+00:00:55.460 --> 00:00:59.100
+When both Studio checks print TEST PASS, move on to part two.

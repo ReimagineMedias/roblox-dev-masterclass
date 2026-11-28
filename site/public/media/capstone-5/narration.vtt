@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:09.280
+This is the cumulative exam: thirty-five questions spanning every module from Before You Start through Shipping and LiveOps, all grounded in Beacon Yard's real m14-ship code, numbers and tools.
+
+00:00:09.460 --> 00:00:11.060
+There are no trick questions.
+
+00:00:11.240 --> 00:00:20.520
+When a question asks about remote counts, controls, crawler repathing, particle budgets, Jest specs or feature-flag clamping, the real source file at m14-ship is right beside it.
+
+00:00:20.700 --> 00:00:24.340
+This site has no accounts and issues no external certificate.
+
+00:00:24.520 --> 00:00:26.720
+It is an honest self-check.
+
+00:00:26.900 --> 00:00:34.300
+Each question awards ten XP on the first try and five after a miss, and the pass mark is twenty-eight of thirty-five right on the first try.
+
+00:00:34.480 --> 00:00:40.280
+If you miss one, the explanation names the rule and the module so you know exactly which lesson to revisit.
+
+00:00:40.460 --> 00:00:50.220
+Remember what studios actually hire on: a quiz proves you remember the vocabulary, while your seven capstone projects, green CI run and staging deploy prove you can ship.
+
+00:00:50.400 --> 00:00:55.360
+Take your time, read the code carefully, and read every explanation even when you get it right.

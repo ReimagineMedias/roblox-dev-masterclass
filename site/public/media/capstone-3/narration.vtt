@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.320
+Earlier modules already asked you to write a single-product receipt check and a solo lobby queue.
+
+00:00:04.500 --> 00:00:10.140
+Part three raises the bar with two harder systems that studios actually have to reason through in production.
+
+00:00:10.320 --> 00:00:13.400
+Project five is a multi-product receipt router.
+
+00:00:13.580 --> 00:00:24.420
+Real games sell more than one developer product, log each sale once to analytics, and have to survive a failure at either of two separate writes in the drill: saving the player's profile, or writing the receipt id.
+
+00:00:24.600 --> 00:00:31.760
+If either write fails, the handler must leave the player's balance and seen set clean and return NotProcessedYet so Roblox retries safely.
+
+00:00:31.940 --> 00:00:38.940
+If a purchase id arrives a second time, it must return PurchaseGranted without paying coins again and without logging a second analytics SKU.
+
+00:00:39.120 --> 00:00:41.080
+A real server has a harder case.
+
+00:00:41.260 --> 00:00:47.620
+It can stop between two durable writes, so the safe design keeps the coins and the purchase id in one saved profile.
+
+00:00:47.800 --> 00:00:50.560
+Project six is an atomic party matchmaker.
+
+00:00:50.740 --> 00:00:55.180
+Friends queueing together must land in the same server, never split across two matches.
+
+00:00:55.360 --> 00:01:03.400
+A three-player party followed by a two-player party and a solo player in a four-seat match should pair the three with the solo, leaving the pair intact for the next match.
+
+00:01:03.580 --> 00:01:06.260
+And an oversized party must never clog the front of the queue.
+
+00:01:06.440 --> 00:01:10.960
+Both projects are pure Luau so you can grade them immediately in the browser cells or in Studio.

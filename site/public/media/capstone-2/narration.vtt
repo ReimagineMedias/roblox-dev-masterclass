@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.360
+In part one you extended combat and saving.
+
+00:00:02.540 --> 00:00:10.460
+Part two crosses four more systems in your m14-ship game: game passes, visual effects, localization and the React shop UI.
+
+00:00:10.640 --> 00:00:16.880
+Beacon Yard's existing SpeedPass adds four walk speed, which is fine in a co-op yard where everyone fights the same drone.
+
+00:00:17.060 --> 00:00:21.380
+In a competitive mode, paying for speed feels unfair, so studios sell cosmetics instead.
+
+00:00:21.560 --> 00:00:30.480
+Project three adds a server-owned Spark Trail pass to PassService: the server writes a TrailPass attribute, attaches a real Trail instance to the character, and leaves WalkSpeed untouched.
+
+00:00:30.660 --> 00:00:38.020
+You also keep the shop localized by adding the shop.trail key to both ShopLabels and Strings.csv in English, French and Spanish.
+
+00:00:38.200 --> 00:00:42.000
+Project four looks at mobile ergonomics in the real m14-ship code.
+
+00:00:42.180 --> 00:00:51.660
+Open ShopApp and you will spot a bug hiding in plain sight: the item buttons are eighty-four pixels tall, but the Close button is forty-four pixels tall, four pixels short of the forty-eight pixel thumb rule.
+
+00:00:51.840 --> 00:00:56.920
+You fix it in ShopApp and verify the touch and control-binding rules right here in the browser or in Studio.

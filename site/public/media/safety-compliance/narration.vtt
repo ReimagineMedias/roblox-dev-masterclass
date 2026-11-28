@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.320
+Beacon Yard is published and private.
+
+00:00:02.500 --> 00:00:07.700
+When you press Release, Studio stops you with one question: does your game contain age-restricted content?
+
+00:00:07.880 --> 00:00:10.560
+That is page one of the content ratings questionnaire.
+
+00:00:10.740 --> 00:00:13.540
+A game without ratings cannot be played by the public.
+
+00:00:13.720 --> 00:00:15.000
+Behind it are rules.
+
+00:00:15.180 --> 00:00:21.980
+The Community Standards and the age-restricted content policy apply to your game and to every image, mesh and sound you upload.
+
+00:00:22.160 --> 00:00:25.800
+Any text a player writes for others to see must pass the text filter.
+
+00:00:25.980 --> 00:00:28.020
+The questionnaire has one big rule.
+
+00:00:28.200 --> 00:00:32.320
+Answer from the most mature content a player can reach, not the average minute.
+
+00:00:32.500 --> 00:00:34.580
+And it is not a one-time form.
+
+00:00:34.760 --> 00:00:37.440
+If an update changes an answer, resubmit.
+
+00:00:37.620 --> 00:00:40.100
+Roblox checks answers against reports.
+
+00:00:40.280 --> 00:00:42.480
+The rating decides which account tiers may enter.
+
+00:00:42.660 --> 00:00:47.740
+Minimal, Mild and Moderate open to standard sixteen-plus accounts during the trial phase.
+
+00:00:47.920 --> 00:00:57.880
+Kids takes only Minimal or Mild, Select takes Minimal, Mild or Moderate, and reaching either also needs a verified account, a subscription or a refundable fee, and an evaluation.
+
+00:00:58.060 --> 00:01:02.700
+Those numbers change, so check Publish Settings, Manage Audience for your game, not a lesson.
+
+00:01:02.880 --> 00:01:05.360
+Some rules depend on the player, not the game.
+
+00:01:05.540 --> 00:01:07.260
+That is PolicyService.
+
+00:01:07.440 --> 00:01:10.920
+Wrap it in pcall, and when the answer is missing, fail closed.
+
+00:01:11.100 --> 00:01:13.940
+Only an explicit yes opens a restricted feature.
+
+00:01:14.120 --> 00:01:21.120
+For moderation, call Players BanAsync on the server behind an admin check, wrapped in pcall, with no direct links in the display reason.
+
+00:01:21.300 --> 00:01:26.180
+Watch abuse report trends on the Safety Overview dashboard and respond when a channel spikes.
+
+00:01:26.360 --> 00:01:27.440
+Two more rules.
+
+00:01:27.620 --> 00:01:30.780
+Social links go on the game page, never inside the game.
+
+00:01:30.960 --> 00:01:33.880
+And only upload what you made or may license.
+
+00:01:34.060 --> 00:01:36.380
+A copyright notice takes content down.
+
+00:01:36.560 --> 00:01:38.280
+A counter notice can bring it back.
+
+00:01:38.460 --> 00:01:39.860
+A false one is illegal.

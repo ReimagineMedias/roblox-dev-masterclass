@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.040
+Code that only works on your own computer has not shipped.
+
+00:00:03.220 --> 00:00:12.900
+Part four takes your extended m14-ship game through the real studio release pipeline, all the way to a privately published staging experience updated by GitHub Actions and Open Cloud.
+
+00:00:13.080 --> 00:00:27.920
+First, you publish the place privately in Roblox Studio, turn on Studio Access to API Services, put your universe and place ids into the git-ignored Ids.local.luau file, and run scripts/check-ids.mjs to prove no account numbers landed in Git.
+
+00:00:28.100 --> 00:00:45.860
+Second, you run the full check loop locally and push a branch to your fork so every job in ci.yml turns green: formatting with StyLua, linting with Selene, strict type checking with luau-lsp, the id guard, building both default.project.json and the Jest-Lua test.project.json place, and checking the milestones.
+
+00:00:46.040 --> 00:00:58.080
+Third, you run scripts/publish-place.mjs with dry-run, then configure your GitHub environment secrets and trigger deploy.yml to push a new version straight to your private staging place via Roblox's Open Cloud Assets API.
+
+00:00:58.260 --> 00:01:01.540
+Finally, you run challenges/capstone_ship.luau in Studio.
+
+00:01:01.720 --> 00:01:07.520
+It checks the build inside Studio, so you also confirm the ids, the audience, CI and the deploy yourself.

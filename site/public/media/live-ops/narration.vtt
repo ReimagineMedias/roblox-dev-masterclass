@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.800
+You replace the speedOwned boolean with a numeric speedTier so players can buy two levels of speed.
+
+00:00:04.980 --> 00:00:06.860
+You publish on a Friday afternoon.
+
+00:00:07.040 --> 00:00:08.640
+Players are in the game.
+
+00:00:08.820 --> 00:00:09.820
+What happens?
+
+00:00:10.000 --> 00:00:14.520
+Servers that started on Thursday keep running the old code until they empty or you restart them.
+
+00:00:14.700 --> 00:00:18.900
+So for a while, two versions of your game are saving the same player's record.
+
+00:00:19.080 --> 00:00:24.560
+With ProfileStore, simply adding a new optional field is safe because Reconcile preserves unknown keys.
+
+00:00:24.740 --> 00:00:31.780
+Renaming a field or changing its type still breaks every store: old servers expect the old key or type and save a broken record back.
+
+00:00:31.960 --> 00:00:36.240
+On a fixed-table saver like m06, even an added field gets dropped.
+
+00:00:36.420 --> 00:00:38.380
+The vault keeps only the last write.
+
+00:00:38.560 --> 00:00:41.400
+So roll out breaking shape changes in two phases.
+
+00:00:41.580 --> 00:00:46.660
+First publish a version that can read both shapes while still writing the old one, and restart the old servers.
+
+00:00:46.840 --> 00:00:49.000
+Only then switch on writing the new shape.
+
+00:00:49.180 --> 00:00:51.460
+Give every profile a version number.
+
+00:00:51.640 --> 00:00:55.640
+Write one small migration for each step, and run them forward when a profile loads.
+
+00:00:55.820 --> 00:00:57.500
+Add fields with defaults.
+
+00:00:57.680 --> 00:00:59.240
+Never rename the store.
+
+00:00:59.420 --> 00:01:02.460
+If a record is newer than your code, refuse to touch it.
+
+00:01:02.640 --> 00:01:04.360
+Then clear out the old code.
+
+00:01:04.540 --> 00:01:09.140
+In the Creator Hub, restart only outdated servers, with a delay so players can finish.
+
+00:01:09.320 --> 00:01:12.640
+Your code can listen for ServerRestartScheduled to warn them.
+
+00:01:12.820 --> 00:01:15.060
+Saves happen on leave and on close.
+
+00:01:15.240 --> 00:01:17.440
+For toggles, skip the restart.
+
+00:01:17.620 --> 00:01:21.380
+Read a flag from ConfigService, with a safe default if it cannot load.
+
+00:01:21.560 --> 00:01:24.240
+Double Coin Weekend becomes a switch, not a publish.
+
+00:01:24.420 --> 00:01:26.140
+Finally, keep a rhythm.
+
+00:01:26.320 --> 00:01:33.080
+Small updates, on a 12-week calendar, with a rollback plan: restore, publish, restart outdated servers.

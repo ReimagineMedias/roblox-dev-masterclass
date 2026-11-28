@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.320
+Open Beacon Yard's HUD for a player in France and it says: Go to the beacon and hold E to start the drill.
+
+00:00:05.500 --> 00:00:06.500
+In English.
+
+00:00:06.680 --> 00:00:10.280
+The sentence is written into the script, and so is every other word on the screen.
+
+00:00:10.460 --> 00:00:12.780
+Roblox gives you a localization table.
+
+00:00:12.960 --> 00:00:18.760
+Each row holds one piece of text: the source, optional context, and an optional key your code can look up.
+
+00:00:18.940 --> 00:00:21.300
+Think of a phrasebook with a key on every line.
+
+00:00:21.480 --> 00:00:23.440
+You do not have to fill it by hand.
+
+00:00:23.620 --> 00:00:27.260
+Turn on automatic text capture and Roblox collects the text players see.
+
+00:00:27.440 --> 00:00:30.520
+Turn on automatic translation and it fills the blank rows.
+
+00:00:30.700 --> 00:00:36.500
+It never overwrites a human translation, and it has quotas, counted per character and per language.
+
+00:00:36.680 --> 00:00:38.120
+Then meet the problem.
+
+00:00:38.300 --> 00:00:41.460
+The cooldown says: Next drill in seven seconds.
+
+00:00:41.640 --> 00:00:43.440
+Next second, a different string.
+
+00:00:43.620 --> 00:00:45.660
+Do not make a row for every number.
+
+00:00:45.840 --> 00:00:50.040
+Make one row with a parameter, Seconds, and let each language place it.
+
+00:00:50.220 --> 00:00:53.660
+In code, ask a Translator for the key and pass the number.
+
+00:00:53.840 --> 00:00:56.680
+Wrap the calls in pcall, and fall back to English.
+
+00:00:56.860 --> 00:01:01.260
+The phrasebook breaks at text nobody wrote in advance, like what a player types.
+
+00:01:01.440 --> 00:01:02.880
+Last, test.
+
+00:01:03.060 --> 00:01:08.860
+In the Player Emulator, pseudolocalize makes any translated text look odd, so untranslated text stands out.
+
+00:01:09.040 --> 00:01:12.240
+Elongate stretches strings to show where a long translation will clip.
+
+00:01:12.420 --> 00:01:14.780
+Do that before you hire a single translator.

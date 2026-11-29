@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.880
+Running a live Roblox game by player count alone is like flying by looking out the side window.
+
+00:00:05.060 --> 00:00:11.020
+Concurrent players tell you how busy the room is right now, not whether tomorrow's room will be empty or whether your store is carrying the team.
+
+00:00:11.200 --> 00:00:15.160
+Studios read a small set of connected numbers from Creator Hub cohorts.
+
+00:00:15.340 --> 00:00:23.540
+Retention asks who comes back: Day one, Day seven and Day thirty, always grouped by the day a player first joined so updates can be compared cleanly.
+
+00:00:23.720 --> 00:00:26.200
+Engagement asks how long they stay per session.
+
+00:00:26.380 --> 00:00:34.540
+Monetization links three numbers by one exact formula: payer conversion rate times average revenue per paying user equals average revenue per daily active user.
+
+00:00:34.720 --> 00:00:39.000
+Think of a hospital monitor with separate traces for pulse, oxygen and blood pressure.
+
+00:00:39.180 --> 00:00:41.620
+One healthy line can hide a collapse on another.
+
+00:00:41.800 --> 00:00:46.360
+High spend per payer looks great until you notice only half a percent of players ever buy.
+
+00:00:46.540 --> 00:00:50.780
+High clicks on Home look great until you see players bouncing in under sixty seconds.
+
+00:00:50.960 --> 00:00:57.880
+Here the analogy breaks: humans share one healthy range, while game benchmarks depend on genre, audience and traffic source.
+
+00:00:58.060 --> 00:01:12.180
+In this lesson you will download a synthetic Beacon Yard cohort export and a daily export, compute every metric in Luau, turn thirty-day player spend into the creator's DevEx dollars, and pair Roblox's eight Home recommendation signals with Beacon Yard's own diagnostic events.

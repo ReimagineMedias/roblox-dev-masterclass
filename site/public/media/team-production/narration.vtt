@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.240
+Shipping a hit with one person takes skill.
+
+00:00:02.420 --> 00:00:05.820
+Running a studio of five people and two contractors takes structure.
+
+00:00:06.000 --> 00:00:09.640
+Most small Roblox teams do not fail because nobody can code or model.
+
+00:00:09.820 --> 00:00:20.060
+They fail because two leads give conflicting notes to a contractor, a mesh arrives with forty thousand triangles and no rig, or a departing member still holds edit rights and a group revenue split.
+
+00:00:20.240 --> 00:00:21.680
+Start with decision rights.
+
+00:00:21.860 --> 00:00:31.980
+Every area needs one final owner: the producer owns schedule and budget, the design lead owns rules and economy, the tech lead owns architecture and code review, and the art lead owns visual readability.
+
+00:00:32.160 --> 00:00:37.280
+Next, treat every contractor handoff like a relay team passing a baton inside a marked zone.
+
+00:00:37.460 --> 00:00:40.980
+The brief and acceptance checklist are the painted lines on the track.
+
+00:00:41.160 --> 00:00:48.000
+You specify exact triangle counts, texture sizes, bone names, milestone payments and written ownership before work starts.
+
+00:00:48.180 --> 00:00:57.820
+Here the relay picture breaks: art, design and engineering iterate in parallel loops rather than strictly one after another, so handoffs are staged checkpoints rather than one-shot passes.
+
+00:00:58.000 --> 00:01:00.520
+Finally, protect the group and the money.
+
+00:01:00.700 --> 00:01:12.100
+Use least-privilege roles with two-step verification on sensitive permissions, keep a group reserve before splitting revenue, respect Team Create age rules, and run an offboarding checklist the same day anyone leaves.

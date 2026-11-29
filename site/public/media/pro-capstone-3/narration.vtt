@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.520
+You have shipped a season and run it under pressure.
+
+00:00:02.700 --> 00:00:06.340
+This last part is where you go deep on the one thing you want to be hired for.
+
+00:00:06.520 --> 00:00:07.960
+There are four tracks.
+
+00:00:08.140 --> 00:00:11.740
+Two of them start from a branch of Beacon Yard that is broken on purpose.
+
+00:00:11.920 --> 00:00:22.880
+In the swarm rescue, a rushed feature week has left the game playable but slow: fifty bots and forty crawlers push the server past its frame budget, players receive far too much data, and the server keeps memory for players who left long ago.
+
+00:00:23.060 --> 00:00:28.140
+You get symptoms and targets, not a list of causes, and a check that runs the game's own load test.
+
+00:00:28.320 --> 00:00:38.800
+In the exchange, players can sell items to each other across servers, and everything around the money is already built except the one part that decides whether a coin or an item is ever duplicated or lost.
+
+00:00:38.980 --> 00:00:48.380
+You write that part, and then a red team attacks it eight ways: failed requests halfway through a purchase, a second server buying the same listing, the same receipt sent twice, and more.
+
+00:00:48.560 --> 00:00:54.120
+The other two tracks, a soft launch of your own game and a boss fight with real netcode, have no starter code.
+
+00:00:54.300 --> 00:00:57.900
+You build them yourself and a peer reviews them against a written checklist.
+
+00:00:58.080 --> 00:01:05.160
+Whichever you pick, the finish line is the same: something real that runs, numbers you measured yourself, and a one-page write-up of what you traded away.

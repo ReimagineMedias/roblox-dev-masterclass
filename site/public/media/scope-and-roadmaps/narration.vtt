@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.400
+Planning for yourself is arithmetic.
+
+00:00:02.580 --> 00:00:04.780
+Planning for a team of four is choreography.
+
+00:00:04.960 --> 00:00:08.040
+When one developer slips by two days, one schedule moves.
+
+00:00:08.220 --> 00:00:16.540
+When a scripter finishes a quest board on Tuesday, an artist finishes the icons on Friday, and nobody wired the analytics event, the update misses the weekend anyway.
+
+00:00:16.720 --> 00:00:19.120
+That is why studios plan in three layers.
+
+00:00:19.300 --> 00:00:27.460
+First comes a vertical slice: one small, representative loop built all the way to shippable quality across code, art, UI, sound and telemetry.
+
+00:00:27.640 --> 00:00:32.320
+Think of one finished slice of a layered cake rather than ten dry sponge layers with no frosting.
+
+00:00:32.500 --> 00:00:37.140
+Tasting one slice tells you how good the game feels and how fast your team actually ships.
+
+00:00:37.320 --> 00:00:44.560
+Here the cake picture breaks: in a live game, shared foundations like data schemas and networking still sit underneath every future slice.
+
+00:00:44.740 --> 00:00:46.940
+Second comes sprint cadence.
+
+00:00:47.120 --> 00:00:54.920
+A two-week sprint turns a huge wish list into a committed list of issues sized per discipline, with room reserved for bugs, code reviews and live support.
+
+00:00:55.100 --> 00:01:01.660
+Cutting scope means checking each role's bottleneck and task dependencies, never just summing everyone's days into one pile.
+
+00:01:01.840 --> 00:01:10.000
+Third comes the six-month roadmap: detailed milestones for the next four weeks, metric-tied themes for months two and three, and rough bets beyond that.
+
+00:01:10.180 --> 00:01:15.380
+In this lesson you will scope Beacon Yard's Scrap Rush Season 1 as a real two-sprint team release.

@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.640
+Watching a friend play your game while you sit beside them explaining every button is not a playtest.
+
+00:00:04.820 --> 00:00:06.060
+It is a live demo.
+
+00:00:06.240 --> 00:00:12.880
+The moment strangers join your game from Home, nobody will be sitting next to them to say "walk to the glowing pillar" or "press E to open the shop".
+
+00:00:13.060 --> 00:00:16.380
+Studio playtesting is built to reveal that gap before launch.
+
+00:00:16.560 --> 00:00:24.480
+Start with a one-page test plan naming two or three concrete questions, such as whether a first-time phone player reaches their first drill within ninety seconds.
+
+00:00:24.660 --> 00:00:27.980
+Recruit testers who did not build the game, including mobile players.
+
+00:00:28.160 --> 00:00:31.600
+During the session, act like a researcher behind one-way glass.
+
+00:00:31.780 --> 00:00:38.580
+Use a think-aloud protocol: ask the player to speak what they expect before they click, and stay completely silent when they hesitate.
+
+00:00:38.760 --> 00:00:42.320
+Never ask leading questions like "did you like the new beacon?"
+
+00:00:42.500 --> 00:00:45.500
+Ask "what did you expect to happen when you walked over there?"
+
+00:00:45.680 --> 00:00:54.960
+Here the one-way glass analogy breaks: in a multiplayer Roblox game, other players and chat change how people explore, so solo lab tests must be paired with live group sessions.
+
+00:00:55.140 --> 00:01:03.180
+After five sessions, tag every timestamped note by severity and count unique testers affected, not how many times one vocal player repeated a complaint.
+
+00:01:03.360 --> 00:01:09.640
+Then match your notes against Beacon Yard's onboarding funnel and Creator Hub Feedback so you pick the two fixes that actually move retention.

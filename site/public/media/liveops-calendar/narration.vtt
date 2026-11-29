@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.560
+Shipping a game is the start of the real schedule.
+
+00:00:02.740 --> 00:00:07.540
+Even your most loyal players run out of things to earn within a few weeks if the yard never changes.
+
+00:00:07.720 --> 00:00:11.560
+Top Roblox studios do not improvise Friday updates on Thursday night.
+
+00:00:11.740 --> 00:00:20.740
+They run a twelve-week live-ops calendar where every event, quality-of-life patch and major season beat has an owner, a content lock date, a staging check and a metric target.
+
+00:00:20.920 --> 00:00:27.600
+In this lesson you download a twelve-week calendar template for Beacon Yard and learn how to mix repeatable cadence beats with major updates.
+
+00:00:27.780 --> 00:00:38.500
+You wire those beats into real code using Experience Configs and FlagService so a weekend event like Scrap Rush turns on and off cleanly with hard multiplier clamps and zero emergency place publishes.
+
+00:00:38.680 --> 00:00:53.400
+We walk through the four-stage content pipeline from pitch to post-event review, show why overlapping events poison your experiment baselines, and finish with a Level 3 Luau challenge that tests your schedule windows, clamp guards, overlap detector and KPI lift math.

@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.840
+Every live game eventually ships a Friday afternoon bug.
+
+00:00:03.020 --> 00:00:11.340
+Maybe a shop price goes out at zero coins, maybe a server update spikes errors right as weekend traffic climbs, or maybe a bad write corrupts fifteen player profiles.
+
+00:00:11.520 --> 00:00:15.960
+The difference between a ten-minute blip and a forty-percent player collapse is not heroics.
+
+00:00:16.140 --> 00:00:17.860
+It is preparation.
+
+00:00:18.040 --> 00:00:32.040
+In this lesson you learn the four-tier severity table studios use to triage live problems, wire a real Experience Config kill switch around Beacon Yard's shop so purchases stop within one snapshot refresh, and compare admin tools like Cmdr against Open Cloud workflows.
+
+00:00:32.220 --> 00:00:36.340
+Then you step into the on-call chair for an interactive Friday 5 PM outage war-game.
+
+00:00:36.520 --> 00:00:42.200
+A ticking fifteen-minute crisis hits staging with spiking errors, bad shop prices, and corrupted profiles.
+
+00:00:42.380 --> 00:00:52.100
+You test your response order inside a live Luau outage simulator and watch how panic moves like hard-restarting every server tank concurrent players, while the calm studio playbook recovers cleanly.
+
+00:00:52.280 --> 00:00:57.240
+You finish by grading your kill switch, severity triage and recovery rules in the Beacon Yard repository.

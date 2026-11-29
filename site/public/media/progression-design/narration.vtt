@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.720
+Players never feel raw numbers.
+
+00:00:01.900 --> 00:00:07.020
+A five-hundred-coin wrench upgrade means nothing until you divide it by how many coins a player earns per minute.
+
+00:00:07.200 --> 00:00:09.120
+Players feel time to next unlock.
+
+00:00:09.300 --> 00:00:19.500
+If the first upgrade arrives in two minutes, the second in five, and the third suddenly demands two hours of grinding, you did not design a progression system: you built a cliff that drives players away on Day 2.
+
+00:00:19.680 --> 00:00:26.360
+In Module 7's subscriptions challenge, Beacon Yard's ten-tier season track was typed by hand as a literal list of ten numbers.
+
+00:00:26.540 --> 00:00:30.340
+Hand-typed tables drift the moment you adjust coin value or round length.
+
+00:00:30.520 --> 00:00:38.640
+Pros generate thresholds from curve formulas, check minutes-to-next across every tier, and build a prestige rebuild loop before veterans hit the roof.
+
+00:00:38.820 --> 00:00:54.460
+In this lesson you will compare the four progression curve families, discover the hidden quadratic formula inside Beacon Yard's own season track, build tiered wrench and shield-plating upgrades, design a Rebuild the Yard prestige reset that never wipes a Robux pass, and pass a pure-Luau curve and prestige verification suite.

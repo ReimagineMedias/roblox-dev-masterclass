@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.960
+Live Roblox economies rarely break in minute three.
+
+00:00:03.140 --> 00:00:04.940
+They break in hour fifteen.
+
+00:00:05.120 --> 00:00:17.200
+If your currency faucets outpace your sinks, regular players stockpile thousands of unspent coins, every new update either gets bought out in ten seconds or gets priced out of reach for newcomers, and Robux coin packs stop making sense.
+
+00:00:17.380 --> 00:00:29.540
+At m14-ship, Beacon Yard already logs every coin in and out through Analytics economy events, yet its actual shop only has two drains: a one-time twenty-five-coin Speed upgrade and a single forty-coin Shield charge.
+
+00:00:29.720 --> 00:00:38.040
+Meanwhile coin pads, survival bonuses, crawler bounties, and Scrap Rush multipliers keep pouring coins into player wallets every forty-eight seconds.
+
+00:00:38.220 --> 00:00:56.780
+In this lesson you will map every source and sink in Beacon Yard, download a working spreadsheet model you can open in Excel or Google Sheets, compute Expected Value for random event drops, run an interactive thirty-day economy simulator right in the browser, and build a pure-Luau simulation harness that enforces healthy inflation bands before any balance patch ships.

@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.200
+Space shapes gameplay more than code does.
+
+00:00:02.380 --> 00:00:09.620
+At m14-ship, Beacon Yard is a single eighty-eight-stud square slab with two scrap stacks and four lit text signs telling players where to walk.
+
+00:00:09.800 --> 00:00:17.840
+If you hid those four signs, a brand-new player would still see the glowing beacon, yet the yard itself has only one open loop and zero spatial variety.
+
+00:00:18.020 --> 00:00:26.740
+Before you ever open Blender or build a custom mesh, professional level designers work in greybox: untextured, colour-coded blocks driven by clean coordinates.
+
+00:00:26.920 --> 00:00:34.160
+You can move a wall in three seconds, test whether a sightline leads the eye from spawn to the objective, and walk every choke point at real avatar speed.
+
+00:00:34.340 --> 00:00:48.460
+In this lesson you will decide when paper beats Studio, audit MapBuilder's current coordinates, greybox two new Beacon Yard zones as data, and build a pure-Luau blockout validator that proves every zone is reachable, wide enough to fight in, and readable without a single sign.

@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.440
+Play a drill in Beacon Yard with a friend and something odd happens.
+
+00:00:03.620 --> 00:00:04.740
+Nothing changes.
+
+00:00:04.920 --> 00:00:10.240
+The drone is the same, the timer is the same, and each of you gets the same ten-coin bonus you would have got alone.
+
+00:00:10.420 --> 00:00:12.380
+Your friend is company, not a teammate.
+
+00:00:12.560 --> 00:00:15.360
+That matters more on Roblox than almost anywhere else.
+
+00:00:15.540 --> 00:00:18.860
+People arrive in groups, hop between games together, and leave together.
+
+00:00:19.040 --> 00:00:25.840
+Roblox's own discovery documentation counts the days players come back to play with friends as one of the signals it uses to recommend a game.
+
+00:00:26.020 --> 00:00:28.980
+In this lesson you look at group play the way a designer does.
+
+00:00:29.160 --> 00:00:34.360
+There are four shapes of it: co-op with roles, shared goals, competition, and exchange.
+
+00:00:34.540 --> 00:00:37.740
+Each one asks something different of your code and of your players.
+
+00:00:37.920 --> 00:00:46.600
+Then you design one real co-op feature for the yard: a beacon repair with two levers, far apart, that must be pulled within a second and a half of each other by two different players.
+
+00:00:46.780 --> 00:00:54.260
+You will find out why that rule is harder than it sounds, what happens when one player walks away, and why a solo player should never see the job at all.
+
+00:00:54.440 --> 00:00:57.760
+Last, you look at trading, the feature every player asks for.
+
+00:00:57.940 --> 00:01:02.700
+You will see why Beacon Yard should say no for now, and what a game needs before it can say yes.

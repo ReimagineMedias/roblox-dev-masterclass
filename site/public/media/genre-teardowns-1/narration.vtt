@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.120
+Every successful Roblox genre is a set of promises.
+
+00:00:03.300 --> 00:00:07.460
+A player who opens a tycoon expects to watch money pile up and spend it on the next button.
+
+00:00:07.640 --> 00:00:12.320
+A player who opens an obby expects a jump that is hard, and a checkpoint that keeps the progress.
+
+00:00:12.500 --> 00:00:15.260
+Break a promise and players leave in the first minute.
+
+00:00:15.440 --> 00:00:20.080
+Keep every promise and nothing else, and your game is one more of hundreds.
+
+00:00:20.260 --> 00:00:25.140
+In these two lessons you take eight genres apart the way a studio does before it commits to one.
+
+00:00:25.320 --> 00:00:27.360
+You will not look at any particular game.
+
+00:00:27.540 --> 00:00:32.980
+You will look at the patterns that a whole genre shares, so the lesson stays true when this year's hits are forgotten.
+
+00:00:33.160 --> 00:00:35.360
+For each genre you fill in the same card.
+
+00:00:35.540 --> 00:00:36.980
+What is the loop?
+
+00:00:37.160 --> 00:00:39.120
+What shape does the economy have?
+
+00:00:39.300 --> 00:00:41.500
+What brings players back tomorrow?
+
+00:00:41.680 --> 00:00:45.680
+How does the genre usually make money, and where does that turn unfair?
+
+00:00:45.860 --> 00:00:47.700
+What will break in the code first?
+
+00:00:47.880 --> 00:00:50.200
+And how big a team does it really take?
+
+00:00:50.380 --> 00:00:57.260
+Part one covers four genres built on numbers going up: the incremental simulator, the obby, the tycoon and tower defense.
+
+00:00:57.440 --> 00:01:05.360
+You will model the one number at the heart of each in a few lines of Luau: a cost curve, a stage pass rate, a payback time and a wave's health.
+
+00:01:05.540 --> 00:01:11.180
+Last, for each genre, you ask what Beacon Yard already gives you, and what you would have to build from nothing.

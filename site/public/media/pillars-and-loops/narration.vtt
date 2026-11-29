@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.800
+You already shipped Beacon Yard at m14-ship.
+
+00:00:02.980 --> 00:00:09.620
+The code compiles cleanly, profiles save through ProfileStore, and the first sixty seconds guide a new player to a coin and a drill.
+
+00:00:09.800 --> 00:00:11.920
+Now step into the lead designer's seat.
+
+00:00:12.100 --> 00:00:22.500
+Studios keep a game coherent by agreeing on two things before they build: a small set of design pillars that decide what gets cut, and a three-scale loop map covering the moment, the session, and the meta.
+
+00:00:22.680 --> 00:00:30.080
+Right now Beacon Yard has a crisp five-second moment loop and a tight forty-eight-second drill cycle, yet its meta loop runs dry after sixty-five coins.
+
+00:00:30.260 --> 00:00:33.660
+Two shop buttons cannot carry a week of return visits.
+
+00:00:33.840 --> 00:00:45.560
+In this lesson you will write three testable pillars for Beacon Yard, map all three loop time scales, separate mastery from compulsion, audit the shop ceiling in Luau, and build a living design doc that updates from playtests instead of collecting dust.

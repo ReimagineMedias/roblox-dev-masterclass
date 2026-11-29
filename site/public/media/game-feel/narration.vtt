@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.520
+Combat feel is judged in the first few swings.
+
+00:00:02.700 --> 00:00:09.460
+At m14-ship, Beacon Yard's combat rules are already server-authoritative and fair, yet swinging the wrench still feels light.
+
+00:00:09.640 --> 00:00:13.880
+The client bursts orange sparks on the wrench handle on every swing, hit or miss.
+
+00:00:14.060 --> 00:00:20.820
+When a hit does land, there is no damage number, no camera kick, no brief impact freeze, and only a single flat sound effect.
+
+00:00:21.000 --> 00:00:23.840
+In this lesson you separate anticipation from impact.
+
+00:00:24.020 --> 00:00:29.100
+Raising the wrench and playing a whoosh happens immediately on local input so controls stay snappy.
+
+00:00:29.280 --> 00:00:43.040
+Everything that confirms contact, hit sparks at the impact point, a sixty-millisecond hit stop, a floating damage number, a layered metallic clang and a damped camera shake, fires strictly once per server-confirmed hit, and never on a miss or a swing rejected during cooldown.
+
+00:00:43.220 --> 00:00:45.540
+You also respect every player's comfort.
+
+00:00:45.720 --> 00:00:55.400
+Whenever Accessibility.reducedMotion is on, camera shake and hit stop drop to zero while damage numbers, sparks and layered sound stay crisp so hit confirmation never disappears.
+
+00:00:55.580 --> 00:01:00.020
+By the end you will have a tested hit-feedback planner ready for Beacon Yard's design pass.

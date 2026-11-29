@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.200
+Play five drills of Beacon Yard at m14-ship and you will notice the problem right away.
+
+00:00:04.380 --> 00:00:08.820
+Round five spawns the exact same single drone and single crawler as round one.
+
+00:00:09.000 --> 00:00:15.200
+Once you buy the Speed upgrade, you move at twenty-four studs per second while the drone creeps along at twelve, and tension evaporates.
+
+00:00:15.380 --> 00:00:20.580
+Difficulty should rise and fall: a peak, a short breather wave, then a slightly higher peak.
+
+00:00:20.760 --> 00:00:35.000
+Before you touch a single spawn count, though, you calculate exact hits-to-kill and minimum time-to-kill tables straight from Config.luau, because a single point of damage across an integer breakpoint, like thirty-four versus thirty-three against one hundred health, adds an entire extra swing to every fight.
+
+00:00:35.180 --> 00:00:36.980
+Then you face the multiplayer trap.
+
+00:00:37.160 --> 00:00:42.560
+In a shared Roblox yard, a brand-new player at sixteen walk speed shares the same wave as a veteran at twenty-eight.
+
+00:00:42.740 --> 00:00:47.260
+If you crank drone speed up to challenge the veteran, newcomers get run down in six seconds and quit.
+
+00:00:47.440 --> 00:00:55.360
+Instead you cap enemy speed below base walk speed, scale pressure through wave composition and player count, and tune the curve from real round-death telemetry.

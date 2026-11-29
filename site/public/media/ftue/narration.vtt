@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.960
+Every player who joins your game and leaves within thirty seconds hurts you twice.
+
+00:00:04.140 --> 00:00:11.300
+You lose that player, and Roblox's discovery system records a first-play bounce, one of the strongest negative signals against Home recommendations.
+
+00:00:11.480 --> 00:00:18.160
+Back in Module 4 you added a glowing beam for the first sixty seconds, pointing newcomers to a coin pad and then the beacon.
+
+00:00:18.340 --> 00:00:20.740
+That solves step one and step two.
+
+00:00:20.920 --> 00:00:28.600
+In a live game, players also drop out during their first drill when they forget to equip the wrench, or right after surviving when they never notice the quartermaster shop.
+
+00:00:28.780 --> 00:00:34.980
+In this lesson you grow that beam into a complete five-step FTUE tied directly to Analytics.luau's onboarding funnel.
+
+00:00:35.160 --> 00:00:46.640
+You learn Roblox's three core techniques, visual elements, contextual tutorials and timed hints, so new players get help only when they stall while returning veterans walk straight into play without seeing a single pop-up.
+
+00:00:46.820 --> 00:00:55.300
+Then you calculate step-to-step drop-offs across mobile and desktop cohorts, and design a clean per-player Experiment to prove whether your change actually lifts Day 1 retention.

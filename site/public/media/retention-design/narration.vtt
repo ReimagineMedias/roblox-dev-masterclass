@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.680
+A tight forty-second drill can win Day 1 retention, because players understand the yard fast and feel the loop right away.
+
+00:00:05.860 --> 00:00:07.820
+Day 7 and Day 30 are harder.
+
+00:00:08.000 --> 00:00:14.080
+Once someone buys Speed and holds a Shield, Beacon Yard at m14-ship gives them no fresh goal to wake up for tomorrow.
+
+00:00:14.260 --> 00:00:18.340
+In this lesson you design real return reasons instead of begging players to come back.
+
+00:00:18.520 --> 00:00:28.760
+You start with Roblox's quest anatomy, objective, quantity and reward, and map each quest to the server hooks Beacon Yard already fires for coins, wrench hits, crawlers and survived drills.
+
+00:00:28.940 --> 00:00:38.380
+Next you build deterministic daily and weekly rotation on server UTC day keys, so every server agrees on the midnight reset and no client clock trick can farm rewards twice.
+
+00:00:38.560 --> 00:00:40.960
+Then you design a daily streak that forgives.
+
+00:00:41.140 --> 00:00:46.820
+Harsh streaks punish players for having exams or travel and trigger sudden drop-off the first time a chain breaks.
+
+00:00:47.000 --> 00:00:51.880
+A single grace day on a seven-day cooldown keeps the habit alive without cheapening the reward.
+
+00:00:52.060 --> 00:01:01.140
+Finally you pair quests with social return reasons and custom analytics events, so you can see which quests players actually finish and make sure daily payouts never drown the shop economy.

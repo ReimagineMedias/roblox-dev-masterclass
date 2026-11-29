@@ -1,0 +1,63 @@
+{
+  "allow": [
+    {
+      "file": "site/src/lib/ask.ts",
+      "text": ["2166136261", "4294967296"],
+      "reason": "FNV-1a 32-bit offset basis and 2^32, for the seeded option shuffle"
+    },
+    {
+      "file": "site/src/sims/core/rng.ts",
+      "text": ["4294967296"],
+      "reason": "2^32, the divisor that turns a 32-bit integer into a number between 0 and 1"
+    },
+    {
+      "file": "site/src/sims/terminal-sandbox.tsx",
+      "text": ["0000000000"],
+      "reason": "A string of zeros used to measure the width of a terminal cell"
+    },
+    {
+      "file": "site/src/sims/terminal/shell.ts",
+      "text": ["-1073741510"],
+      "reason": "The Windows exit code for Ctrl+C (0xC000013A as a signed 32-bit number), shown by the terminal sim"
+    },
+    {
+      "file": "content/en/m0-orientation/roadmap.mdx",
+      "text": ["2166136261", "4294967296"],
+      "reason": "The Luau port of the pass-code hash: FNV-1a offset basis and 2^32 (same constants as src/lib/pass-code.ts)"
+    },
+    {
+      "file": "content/evidence/**",
+      "reason": "Evidence logs quote real tool output, including the fake ids the course's own examples use (123456789, 1111111111) to show the id check failing"
+    },
+    {
+      "file": "content/en/m9-pro-workflow/ci.mdx",
+      "text": ["123456789"],
+      "reason": "The lesson's documented placeholder: a 9-digit number that makes the id check job fail"
+    },
+    {
+      "file": "content/en/m3-client-server/security.mdx",
+      "text": ["123456789012", "4455667788"],
+      "reason": "Fake ids in the backdoor-scan exercise: require(<number>) is what a require-by-id backdoor looks like"
+    },
+    {
+      "file": "content/en/m6-data-multiplayer/profilestore.mdx",
+      "text": ["1794542891"],
+      "reason": "A Unix timestamp in an example session record, not an id"
+    },
+    {
+      "file": "content/en/m4-gameplay/animation.mdx",
+      "text": ["4725618216"],
+      "reason": "The public Creator Store page of the Moon Animator 2 plugin, a third-party product the lesson links to; not a project id"
+    },
+    {
+      "file": "content/data/fragments/animation.json",
+      "text": ["4725618216"],
+      "reason": "The same Moon Animator 2 store link, in the lesson's tool entry"
+    },
+    {
+      "file": "content/en/m10-testing-performance/debugging.mdx",
+      "text": ["rbxassetid://"],
+      "reason": "Quotes the engine's \"Failed to load sound rbxassetid://...\" message with the id elided"
+    }
+  ]
+}

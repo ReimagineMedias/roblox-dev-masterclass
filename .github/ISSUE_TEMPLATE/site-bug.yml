@@ -1,0 +1,37 @@
+name: Site bug
+description: "Something on the website is broken, such as layout, a button, search, a runnable cell, keyboard use or screen reader use."
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the page where it happens.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, browser and screen size
+      description: For example Windows 11, Chrome, 390 px wide. Say if you use a screen reader, keyboard only, or reduced motion.
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not belong here. Read SECURITY.md and report them privately.

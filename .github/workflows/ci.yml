@@ -1,0 +1,68 @@
+name: CI
+
+# Deploys are Vercel's job (it builds this repository on every push), so there
+# is no deploy step here. This workflow only decides whether a change may merge.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: site
+
+jobs:
+  check:
+    name: Types, lint and content lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate pull request commit subjects
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        run: node scripts/check-commit-range.mjs ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      # Type check, ESLint, data fragments, no game ids in content, the content
+      # linter (rhythm rules, missing media, stale source anchors) and contrast.
+      - run: npm run check
+      - run: npm run test:lib
+
+  build:
+    name: Build and link check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      # Static export plus the Pagefind index, written to site/out.
+      - run: npm run build
+      # Every internal link, image and anchor in site/out must resolve.
+      - run: npm run check:links
+      # First-load JavaScript, CSS and HTML per page stay under the budget in scripts/check-budget.ts.
+      - run: npm run check:budget

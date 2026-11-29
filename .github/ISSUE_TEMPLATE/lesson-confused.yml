@@ -1,0 +1,52 @@
+name: This lesson confused me
+description: A step you could not follow, a term that was not explained, or an instruction that did not work.
+title: "Confusing step: "
+labels: ["confusing-step"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. A confusing step is a bug in the lesson, not in you. The "This confused me" link under each step fills in the first two boxes for you.
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson
+      description: The lesson's address, for example `m2-luau/luau-basics-1`.
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Step
+      description: The step's title or id, for example `values-and-types`.
+    validations:
+      required: true
+  - type: textarea
+    id: confused
+    attributes:
+      label: What confused you
+      description: What did you expect to happen, and what did you read or see instead? Quote the sentence if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Anything you did to get unstuck, and where you ended up.
+  - type: dropdown
+    id: background
+    attributes:
+      label: Where were you starting from?
+      description: This tells us who the lesson is not yet working for.
+      options:
+        - New to programming
+        - Used Studio, new to Luau
+        - Know Luau, new to Git or tooling
+        - Experienced developer
+    validations:
+      required: false
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and browser
+      description: For example Windows 11 and Firefox. Only needed if the problem could depend on it.

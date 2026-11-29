@@ -1,0 +1,48 @@
+name: Fact error
+description: A lesson says something that is wrong, out of date, or unsafe.
+title: "Fact error: "
+labels: ["fact-error"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Roblox changes often, so facts go stale. Please link the official page that shows the right answer. Without one we cannot tell which side is out of date.
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson
+      description: The lesson's address, for example `m6-data-multiplayer/datastores`.
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: What the lesson says
+      description: Paste the sentence or code, with the step it is in.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What is correct
+      description: What it should say, and how you know.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: A link to the Roblox documentation, release notes or API reference that shows it.
+    validations:
+      required: true
+  - type: dropdown
+    id: effect
+    attributes:
+      label: What happens to a learner who follows the wrong version
+      options:
+        - Nothing serious, it is a wording problem
+        - Their code or Studio steps fail
+        - They lose data or progress
+        - They ship something insecure or against the rules
+    validations:
+      required: true

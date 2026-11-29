@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.160
+Look closely at Beacon Yard's GitHub Actions workflow at m14-ship.
+
+00:00:04.340 --> 00:00:13.820
+It formats every file with StyLua, lints with Selene, type-checks with luau-lsp, checks asset IDs, and builds two place files with Rojo: the game place and the unit-test place.
+
+00:00:14.000 --> 00:00:18.280
+Then the job ends without ever running a single line of Luau inside Roblox.
+
+00:00:18.460 --> 00:00:22.100
+A green build that never runs your tests only proves your code compiles.
+
+00:00:22.280 --> 00:00:24.400
+In this lesson you close that gap.
+
+00:00:24.580 --> 00:00:35.380
+First, you extend CI to publish a staging test place and execute your test modules through Open Cloud Luau Execution, parsing the log output strictly so truncated or empty runs never show green.
+
+00:00:35.560 --> 00:00:44.600
+Second, you add fixtures for four historical save shapes, so the tests can check that loading a record preserves its fields and that loading it twice gives the same result.
+
+00:00:44.780 --> 00:00:49.540
+Then you use a small simulation to reason about two servers fighting over one profile lock.
+
+00:00:49.720 --> 00:00:54.040
+The tagged smoke test cycles two hundred synthetic player keys through a cleanup scope.
+
+00:00:54.220 --> 00:01:00.420
+For heap growth and frame time under a real join and leave storm, collect those measurements in a separate Studio test.
+
+00:01:00.600 --> 00:01:12.200
+Finally, you write the soak gate's rules as a pure function, one that skips warm-up allocations and fails when heap memory trends upward or ninety-fifth percentile tick time crosses budget, and see where a nightly run would call it.
+
+00:01:12.380 --> 00:01:16.020
+A quarantine rule makes sure flaky tests get fixed instead of ignored.

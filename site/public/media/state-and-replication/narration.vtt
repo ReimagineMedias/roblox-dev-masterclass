@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.400
+Join a Beacon Yard server in the middle of a drill.
+
+00:00:02.580 --> 00:00:05.820
+The drone is chasing you, the gates are open, the lights are red.
+
+00:00:06.000 --> 00:00:09.800
+And your screen says Idle, with a hint telling you to go and start the drill.
+
+00:00:09.980 --> 00:00:13.500
+For up to forty seconds, the HUD is simply wrong.
+
+00:00:13.680 --> 00:00:15.800
+The reason is how the round's state reaches you.
+
+00:00:15.980 --> 00:00:19.820
+The server fires a message to every player in the server when the phase changes.
+
+00:00:20.000 --> 00:00:22.600
+You were not there for that message, so you never got it.
+
+00:00:22.780 --> 00:00:24.980
+That is one symptom of a bigger habit.
+
+00:00:25.160 --> 00:00:33.600
+The yard's state travels five different ways: coins through leaderstats, the shield and the speed pass as attributes, settings as attributes too, the round as a message.
+
+00:00:33.780 --> 00:00:36.340
+Each screen subscribes to each one on its own.
+
+00:00:36.520 --> 00:00:41.800
+It works, but every new feature adds another channel and another chance to get a late joiner wrong.
+
+00:00:41.980 --> 00:00:44.420
+Studios fix this with one source of truth.
+
+00:00:44.600 --> 00:00:46.880
+The server owns one state table per player.
+
+00:00:47.060 --> 00:00:50.660
+When something changes, it sends only what changed, numbered in order.
+
+00:00:50.840 --> 00:00:55.160
+A player who joins gets the whole table first, then the numbered changes after it.
+
+00:00:55.340 --> 00:00:59.900
+On the client, one store holds that copy, and every screen reads from it.
+
+00:01:00.080 --> 00:01:08.000
+You will build the two pieces that make this safe: a diff that sends only changes, and a client store that refuses to guess when a change goes missing.
+
+00:01:08.180 --> 00:01:12.020
+Then you will look at the libraries that do this for you, and when they are worth it.

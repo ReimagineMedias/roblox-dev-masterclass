@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.280
+At m14 ship, the yard already checks whether a player can swing the wrench, change a setting, or buy an item.
+
+00:00:05.460 --> 00:00:07.780
+Each service wires its own listener.
+
+00:00:07.960 --> 00:00:12.160
+The checks work, but a reviewer has to open several files to find out what the server accepts.
+
+00:00:12.340 --> 00:00:15.780
+At m15 scale, those requests go through Remote Guard.
+
+00:00:15.960 --> 00:00:20.400
+Each remote has a rule that says how often it can run and what arguments it takes.
+
+00:00:20.580 --> 00:00:23.980
+Some rules also check game state before calling the service.
+
+00:00:24.160 --> 00:00:27.360
+For a purchase, the guard checks that the player has a loaded profile.
+
+00:00:27.540 --> 00:00:30.340
+The purchase handler still decides what the player can buy.
+
+00:00:30.520 --> 00:00:33.040
+You will also follow what happens after a strike.
+
+00:00:33.220 --> 00:00:38.020
+Strike Service saves recent evidence through Update Async so two servers can merge their records.
+
+00:00:38.200 --> 00:00:41.920
+It sends each new strike to other servers over Messaging Service.
+
+00:00:42.100 --> 00:00:47.180
+The scoring rules live in Exploit Watch, and the game logs verdicts before anyone turns on enforcement.
+
+00:00:47.360 --> 00:00:51.760
+Then you will compare the open trust policy for trading with the stricter policy for the leaderboard.
+
+00:00:51.940 --> 00:00:56.260
+Studio can exercise these features even when the engine reports the device check as pending.
+
+00:00:56.440 --> 00:00:59.720
+The rule-level kill switch comes later, at m17 live season.
+
+00:00:59.900 --> 00:01:05.780
+That is where the shop can pause a request before it reaches the purchase code, after the guard has checked the rate and the arguments.

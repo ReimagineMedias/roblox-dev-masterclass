@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:09.000
+At m14 ship, changing a shop item can send you through the config, the shop service, both shop screens, the label helper, the translations, and the type for item names.
+
+00:00:09.180 --> 00:00:13.460
+A designer who only wants to try a different price still has to ask someone to edit code.
+
+00:00:13.640 --> 00:00:19.320
+At m15 scale, the price lives in a row with the item's id, kind, currency, and label key.
+
+00:00:19.500 --> 00:00:22.940
+The shop service looks up the row and sends it to the code for that kind.
+
+00:00:23.120 --> 00:00:24.920
+Try raising the shield price.
+
+00:00:25.100 --> 00:00:28.820
+The buttons still live in code, but the existing button gets its price from the data.
+
+00:00:29.000 --> 00:00:32.320
+A new item such as a repair kit still needs a button and an effect.
+
+00:00:32.500 --> 00:00:34.420
+Run the data check after an edit.
+
+00:00:34.600 --> 00:00:38.720
+It can tell you which row has a negative price or names a translation that does not exist.
+
+00:00:38.900 --> 00:00:40.940
+It also enforces a design rule.
+
+00:00:41.120 --> 00:00:46.920
+An enemy can take at most six hits from the base wrench, and the script reads that wrench damage from the config file.
+
+00:00:47.100 --> 00:00:49.860
+Finally, regenerate the Luau types from the data.
+
+00:00:50.040 --> 00:00:53.920
+Code that expects an item id can then catch a typo during a type check.
+
+00:00:54.100 --> 00:00:57.220
+The server still validates purchase requests when they arrive.

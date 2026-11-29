@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.560
+During a drill, Beacon Yard's server moves the drone on every frame.
+
+00:00:03.740 --> 00:00:10.540
+Each move changes the drone's position, and Roblox copies that change to every player, about sixty times a second.
+
+00:00:10.720 --> 00:00:12.320
+With one drone that is fine.
+
+00:00:12.500 --> 00:00:16.340
+With forty drones and fifty players, it is the biggest thing the server sends.
+
+00:00:16.520 --> 00:00:18.720
+Studios treat network traffic like money.
+
+00:00:18.900 --> 00:00:24.380
+They give every system a budget in kilobytes per second, for each player, and they measure before they change anything.
+
+00:00:24.560 --> 00:00:28.880
+In this lesson you measure the drone stream, then rebuild it the way large games do.
+
+00:00:29.060 --> 00:00:31.260
+The server keeps the drone as plain numbers.
+
+00:00:31.440 --> 00:00:42.120
+Ten times a second it packs every drone's position into a few bytes, using a buffer and bit packing, and sends that on an unreliable remote, where a lost packet does not matter because the next one replaces it.
+
+00:00:42.300 --> 00:00:47.780
+Each player's client draws the drone a tenth of a second in the past, smoothly blending between the two newest packets.
+
+00:00:47.960 --> 00:00:53.040
+Forty drones end up costing about two and a half kilobytes per second per player instead of thirty-six.
+
+00:00:53.220 --> 00:01:00.180
+You will write the packer and the blending yourself, test them, and then see how tools like Blink and Zap can write that code for you from a short schema.

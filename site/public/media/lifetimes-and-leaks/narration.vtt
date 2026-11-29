@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.680
+A Beacon Yard server can stay up for a whole weekend.
+
+00:00:02.860 --> 00:00:06.260
+Players arrive, swing the wrench, collect coins and leave.
+
+00:00:06.440 --> 00:00:07.400
+Thousands of them.
+
+00:00:07.580 --> 00:00:12.900
+And every one of those players leaves something behind in a table inside the combat service: the time of their last swing.
+
+00:00:13.080 --> 00:00:14.840
+Nobody ever removes it.
+
+00:00:15.020 --> 00:00:16.580
+One entry is nothing.
+
+00:00:16.760 --> 00:00:22.240
+Thousands are a server that slowly gets heavier, until it runs out of memory or slows down for everyone still playing.
+
+00:00:22.420 --> 00:00:28.700
+That is a memory leak, and it is the most common way a game that works perfectly in a ten-minute playtest fails on a busy weekend.
+
+00:00:28.880 --> 00:00:30.480
+There is a second surprise.
+
+00:00:30.660 --> 00:00:34.900
+When a player leaves, the engine does not destroy their Player object unless you turn that on.
+
+00:00:35.080 --> 00:00:38.040
+So every connection you made to that player stays alive too.
+
+00:00:38.220 --> 00:00:40.500
+The cure is a habit, not a tool.
+
+00:00:40.680 --> 00:00:48.240
+Everything a player causes you to create, a table entry, a connection, a loop, goes into one cleanup bag that belongs to that player.
+
+00:00:48.420 --> 00:00:50.380
+When they leave, you empty the bag.
+
+00:00:50.560 --> 00:00:54.640
+Libraries such as Trove and Janitor give you the bag; the habit is yours.
+
+00:00:54.820 --> 00:01:08.100
+In this lesson you will find every per-player table in the game, write a signal and a cleanup scope yourself, tag memory by service so the heap tool shows who owns what, and prove the fix with a test that sends two hundred players through the yard and expects nothing left behind.

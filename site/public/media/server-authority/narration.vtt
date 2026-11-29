@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.160
+On a fast connection, Beacon Yard's wrench feels fine.
+
+00:00:03.340 --> 00:00:07.860
+On a phone with a quarter of a second of lag, players swing straight at the drone and miss.
+
+00:00:08.040 --> 00:00:09.120
+They are not wrong.
+
+00:00:09.300 --> 00:00:15.100
+Their screen shows the drone where it was a moment ago, and the server checks the swing against where the drone is now.
+
+00:00:15.280 --> 00:00:17.240
+There are two professional answers.
+
+00:00:17.420 --> 00:00:19.980
+The first is Roblox's Server Authority model.
+
+00:00:20.160 --> 00:00:26.480
+The server runs the real game, clients send only their inputs, and each client predicts ahead so its own actions feel instant.
+
+00:00:26.660 --> 00:00:31.100
+When a guess turns out wrong, the client rolls back to the server's state and replays its inputs.
+
+00:00:31.280 --> 00:00:38.520
+You will set it up in a separate branch place and port the wrench, and see what that takes, because tools and animations have to be rebuilt around it.
+
+00:00:38.700 --> 00:00:44.100
+The second answer keeps the game as it is, with the server checking every request, and adds a short memory.
+
+00:00:44.280 --> 00:00:47.200
+The server records where each target was over the last second.
+
+00:00:47.380 --> 00:00:56.420
+When a swing arrives, it rewinds to the moment the player saw and checks the hit there, but never further back than half a second, so a cheater cannot claim a hit from long ago.
+
+00:00:56.600 --> 00:01:03.160
+You will build that rewind buffer, test it, and try both versions with the Network Simulator set to 250 milliseconds.

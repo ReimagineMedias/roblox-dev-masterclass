@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.920
+Open the file that boots a Beacon Yard server and count.
+
+00:00:03.100 --> 00:00:04.580
+Twenty-four requires.
+
+00:00:04.760 --> 00:00:09.880
+Then twenty start calls, in an order that lives partly in comments and partly in one person's memory.
+
+00:00:10.060 --> 00:00:12.820
+The wrench must exist before the first character spawns.
+
+00:00:13.000 --> 00:00:15.000
+The data service before analytics.
+
+00:00:15.180 --> 00:00:16.980
+The flag service before coins.
+
+00:00:17.160 --> 00:00:18.680
+That works for one developer.
+
+00:00:18.860 --> 00:00:22.020
+Now picture five people adding services every week.
+
+00:00:22.200 --> 00:00:28.080
+Someone puts a new quest service in the wrong place, and players spawn with no wrench, or coins pay before the profile has loaded.
+
+00:00:28.260 --> 00:00:29.660
+Nothing tells them why.
+
+00:00:29.840 --> 00:00:33.280
+Studios solve this the same way, whatever framework they use.
+
+00:00:33.460 --> 00:00:35.540
+Every service gets two phases.
+
+00:00:35.720 --> 00:00:38.400
+In init it builds its own state and calls nobody.
+
+00:00:38.580 --> 00:00:40.740
+In start it may use other services.
+
+00:00:40.920 --> 00:00:43.600
+And every service writes down which others it needs.
+
+00:00:43.780 --> 00:00:48.980
+A small loader reads those lists, works out the order, and refuses to boot when two services wait on each other.
+
+00:00:49.160 --> 00:00:51.320
+Those same lists give you a gift for testing.
+
+00:00:51.500 --> 00:01:00.660
+If a service receives its dependencies instead of fetching them, a test can hand it a fake data service and check a payout in a few milliseconds, with no Studio and no profile.
+
+00:01:00.840 --> 00:01:05.960
+You will build that loader for Beacon Yard, with a test that shuffles the service list and expects the same order every time.
+
+00:01:06.140 --> 00:01:13.980
+Then you will look at the frameworks people mention, Knit, Nevermore, Flamework and entity component systems, and decide what this game actually needs.

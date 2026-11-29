@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.520
+You've used Rojo to sync code into Studio and Wally to install libraries.
+
+00:00:04.700 --> 00:00:08.460
+This time, you'll look at tools the Beacon Yard team can own and change.
+
+00:00:08.640 --> 00:00:10.040
+The game already has one.
+
+00:00:10.220 --> 00:00:15.980
+Gen Assets reads your ids and fills them into model templates, so nobody has to edit the raw model files.
+
+00:00:16.160 --> 00:00:18.840
+Start in Studio with the Yard Zone plugin.
+
+00:00:19.020 --> 00:00:22.220
+Load Zones turns the shipped data into boxes in the viewport.
+
+00:00:22.400 --> 00:00:25.080
+Add Zone drops a new box where the camera is looking.
+
+00:00:25.260 --> 00:00:28.660
+Move and resize the boxes as you would any other part.
+
+00:00:28.840 --> 00:00:33.120
+Export Zones checks what you've drawn against the same content rules that run in CI.
+
+00:00:33.300 --> 00:00:37.500
+If the export passes, the plugin gives you JSON to paste into the zone data file.
+
+00:00:37.680 --> 00:00:40.160
+Each plugin edit has one undo recording.
+
+00:00:40.340 --> 00:00:42.900
+Then follow an asset from disk to Roblox.
+
+00:00:43.080 --> 00:00:47.760
+The Lune uploader hashes each staged texture map and compares it with the local upload manifest.
+
+00:00:47.940 --> 00:00:49.900
+A dry run tells you what it would send.
+
+00:00:50.080 --> 00:00:54.080
+An upload saves the returned id so the next run can skip unchanged files.
+
+00:00:54.260 --> 00:00:58.060
+The script prints the ids in order for you to copy into your local ids file.
+
+00:00:58.240 --> 00:01:00.800
+The lesson shows a dockable inspector separately.
+
+00:01:00.980 --> 00:01:05.780
+The challenge tests its validation and undo logic and a deterministic Luau manifest.
+
+00:01:05.960 --> 00:01:10.400
+You'll see where those fit when a team needs more than the Yard's toolbar and local upload records.

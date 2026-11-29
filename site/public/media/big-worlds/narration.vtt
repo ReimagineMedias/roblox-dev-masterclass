@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.440
+Beacon Yard started as one walled square.
+
+00:00:02.620 --> 00:00:07.700
+The design module grows it into three zones: the west apron, the central yard and the north vault.
+
+00:00:07.880 --> 00:00:10.040
+A bigger world costs three things.
+
+00:00:10.220 --> 00:00:15.020
+Memory on every phone, draw calls on every graphics chip, and network traffic for every player.
+
+00:00:15.200 --> 00:00:17.960
+Roblox already solves part of this with instance streaming.
+
+00:00:18.140 --> 00:00:25.460
+Each player's device only receives the parts near them, and you choose how each model streams: in pieces, all at once, or always.
+
+00:00:25.640 --> 00:00:33.080
+You also choose what happens if a player runs faster than the world loads, and you can ask the server to load a destination before a player is moved there.
+
+00:00:33.260 --> 00:00:37.020
+For things far away, level of detail keeps the world looking complete.
+
+00:00:37.200 --> 00:00:42.240
+SLIM, Roblox's newest system, swaps distant models for lightweight composite meshes.
+
+00:00:42.420 --> 00:00:46.300
+It has rules, though, and Beacon Yard's code-built map breaks one of them.
+
+00:00:46.480 --> 00:00:49.320
+The part the engine does not do for you is your own streams.
+
+00:00:49.500 --> 00:00:52.540
+A broadcast would deliver every drone to every player.
+
+00:00:52.720 --> 00:00:55.800
+In this lesson you write the rule that selects who gets each drone.
+
+00:00:55.980 --> 00:00:59.740
+A viewer has to be in the same zone or a linked one, and close enough to see it.
+
+00:00:59.920 --> 00:01:05.480
+The distance to stop sending is a little bigger than the distance to start, so a drone stays visible when the viewer moves around at the edge.
+
+00:01:05.660 --> 00:01:07.940
+At this milestone the yard is one zone.
+
+00:01:08.120 --> 00:01:13.240
+Measure its draw calls first, then repeat the capture for each zone in the design milestone.

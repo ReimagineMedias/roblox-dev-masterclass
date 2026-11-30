@@ -588,7 +588,9 @@ html.js .game-part:not([data-open]) .game-part-body {
 
 .versions {
   display: grid;
-  grid-template-columns: repeat(15, minmax(0, 1fr));
+  /* Eighteen stops in two rows of nine, so every title has room for its longest word. */
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  row-gap: 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -614,7 +616,8 @@ html.js .game-part:not([data-open]) .game-part-body {
   background: var(--line-strong);
 }
 
-.version:last-child::before {
+.version:last-child::before,
+.version:nth-child(9n)::before {
   right: auto;
   width: 14px;
 }
@@ -1013,10 +1016,20 @@ html:not(.js) .mod-panel + .mod-panel {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  /* Fifteen stops do not fit across: the track runs down the page. */
+  /* The stops do not fit across: the track runs down three columns, in order. */
   .versions {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+    grid-auto-flow: column;
     gap: 0 1.5rem;
+  }
+
+  .version:nth-child(9n)::before {
+    width: 1.5px;
+  }
+
+  .version:nth-child(6n)::before {
+    display: none;
   }
 
   .version {
@@ -1068,6 +1081,12 @@ html:not(.js) .mod-panel + .mod-panel {
 
   .versions {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .version:nth-child(6n):not(:last-child)::before {
+    display: block;
   }
 
   /* The comparison table becomes one card per topic. */

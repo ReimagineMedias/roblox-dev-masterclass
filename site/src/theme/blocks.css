@@ -589,6 +589,12 @@ figcaption {
   font-size: 0.95rem;
 }
 
+.clip-beat > .label {
+  flex: none;
+  min-width: 3.2em;
+  white-space: nowrap;
+}
+
 .clip-beat:hover {
   background: var(--page);
 }
@@ -620,6 +626,7 @@ figcaption {
 .clip-transcript .label {
   display: inline-block;
   min-width: 3.2em;
+  white-space: nowrap;
 }
 
 /* ---------- Ask ---------- */
@@ -2216,6 +2223,19 @@ html[data-os="linux"] .platforms:not([data-active], .platforms-static):has(> .pl
 
 .ask-line {
   min-width: 0;
+}
+
+/* On a phone a table with four or more columns keeps readable columns and scrolls inside its frame, instead of breaking words. */
+@media (max-width: 560px) {
+  .table-scroll table:has(tr > :nth-child(4)) {
+    min-width: 34rem;
+  }
+
+  /* Match the pairs: the prompt sits above its full-width menu. */
+  .ask-match-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
 }
 
 @media (pointer: coarse) {

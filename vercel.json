@@ -7,6 +7,8 @@
   "trailingSlash": true,
   "cleanUrls": false,
   "redirects": [
+    { "source": "/learn/", "destination": "/map/", "permanent": false },
+    { "source": "/manual/", "destination": "/map/", "permanent": false },
     { "source": "/learn/m12-advanced/game-design/", "destination": "/learn/m7-money-analytics/game-design/", "permanent": true },
     { "source": "/manual/m12-advanced/game-design/", "destination": "/manual/m7-money-analytics/game-design/", "permanent": true }
   ],

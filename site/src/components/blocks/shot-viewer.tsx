@@ -22,8 +22,9 @@ function Pins({ spots, active, onPick, tipId }: { spots: Hotspot[]; active: numb
           type="button"
           className={`pin${active === i ? " is-active" : ""}${s.w && s.h ? " has-area" : ""}`}
           style={{
-            left: `${s.x * 100}%`,
-            top: `${s.y * 100}%`,
+            // A point pin is centred on its spot, so keep the whole badge inside the frame near an edge.
+            left: s.w ? `${s.x * 100}%` : `clamp(16px, ${s.x * 100}%, calc(100% - 16px))`,
+            top: s.h ? `${s.y * 100}%` : `clamp(16px, ${s.y * 100}%, calc(100% - 16px))`,
             width: s.w ? `${s.w * 100}%` : undefined,
             height: s.h ? `${s.h * 100}%` : undefined,
           }}
@@ -32,7 +33,12 @@ function Pins({ spots, active, onPick, tipId }: { spots: Hotspot[]; active: numb
           aria-label={`${i + 1}. ${s.label}`}
           onClick={() => onPick(i)}
         >
-          <span className="pin-dot" aria-hidden="true">
+          <span
+            className="pin-dot"
+            aria-hidden="true"
+            // An area that starts at the frame edge carries its badge just inside the corner instead of cut off outside it.
+            style={s.w && s.h ? { left: s.x < 0.03 ? 4 : undefined, top: s.y < 0.04 ? 4 : undefined } : undefined}
+          >
             {i + 1}
           </span>
         </button>

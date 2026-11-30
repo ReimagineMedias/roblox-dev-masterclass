@@ -58,7 +58,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "0.187.0",
     "@types/unist": "^3.0.3",
-    "eslint": "^9.39.5",
+    "eslint": "^10.15.0",
     "eslint-config-next": "^16.4.6",
     "mdast-util-mdx-jsx": "^3.2.1",
     "pagefind": "1.6.0",

@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.044,
+    "y": 0.373,
+    "w": 0.192,
+    "h": 0.045,
+    "label": "The failing job",
+    "body": "The format job has the red cross. Click it to open its log."
+  },
+  {
+    "x": 0.278,
+    "y": 0.567,
+    "w": 0.707,
+    "h": 0.052,
+    "label": "The failing step",
+    "body": "stylua --check . is the step that failed, so it opens on its own."
+  },
+  {
+    "x": 0.303,
+    "y": 0.75,
+    "w": 0.162,
+    "h": 0.034,
+    "label": "What StyLua wants",
+    "body": "The + line is how StyLua would write it: spaces around the equals sign."
+  },
+  {
+    "x": 0.44,
+    "y": 0.839,
+    "w": 0.08,
+    "h": 0.03,
+    "label": "The exit code",
+    "body": "Exit code 1 means the check failed. Any number other than 0 fails the job."
+  }
+]

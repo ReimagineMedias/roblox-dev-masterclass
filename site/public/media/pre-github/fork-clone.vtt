@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:16.000
+Fork the course repository into your account.
+
+00:00:16.000 --> 00:00:26.500
+Copy your fork's HTTPS address.
+
+00:00:26.500 --> 00:00:31.500
+git clone downloads every file and the full history.
+
+00:00:31.500 --> 00:00:38.900
+Open the new folder in VS Code.

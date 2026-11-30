@@ -1,0 +1,34 @@
+[
+  {
+    "x": 0.047,
+    "y": 0.236,
+    "w": 0.205,
+    "h": 0.09,
+    "label": "Base repository: your fork",
+    "body": "Where the pull request goes. For practice it is your own fork, not ReimagineMedias/beacon-yard."
+  },
+  {
+    "x": 0.25,
+    "y": 0.236,
+    "w": 0.081,
+    "h": 0.09,
+    "label": "Base branch: main",
+    "body": "The branch your change would be merged into."
+  },
+  {
+    "x": 0.554,
+    "y": 0.236,
+    "w": 0.128,
+    "h": 0.09,
+    "label": "Compare: your branch",
+    "body": "faster-coins, the branch you pushed with your commit."
+  },
+  {
+    "x": 0.053,
+    "y": 0.522,
+    "w": 0.683,
+    "h": 0.454,
+    "label": "Title and description",
+    "body": "The title comes from your commit. Say what changed and why in the box below it."
+  }
+]

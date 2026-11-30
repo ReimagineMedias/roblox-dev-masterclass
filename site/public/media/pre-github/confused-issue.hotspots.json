@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.063,
+    "y": 0.147,
+    "w": 0.926,
+    "h": 0.066,
+    "label": "Title with the step id",
+    "body": "The link fills in the lesson and step id, so the maintainers know where to look."
+  },
+  {
+    "x": 0.063,
+    "y": 0.399,
+    "w": 0.645,
+    "h": 0.243,
+    "label": "Lesson and step, filled in",
+    "body": "Both boxes come from the link. Check them, then fill in the boxes below."
+  },
+  {
+    "x": 0.132,
+    "y": 0.753,
+    "w": 0.092,
+    "h": 0.074,
+    "label": "Preview before you submit",
+    "body": "Preview shows how your code blocks and quotes will look once the issue is posted."
+  }
+]

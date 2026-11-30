@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.052,
+    "y": 0.291,
+    "w": 0.175,
+    "h": 0.067,
+    "label": "Owner: your account",
+    "body": "The fork goes under this account. Leave it on your own name."
+  },
+  {
+    "x": 0.251,
+    "y": 0.291,
+    "w": 0.24,
+    "h": 0.067,
+    "label": "Repository name",
+    "body": "Keep beacon-yard, so the commands in later lessons match your folder."
+  },
+  {
+    "x": 0.818,
+    "y": 0.895,
+    "w": 0.13,
+    "h": 0.066,
+    "label": "Create fork",
+    "body": "Makes the copy. A few seconds later you land on YOUR-NAME/beacon-yard."
+  }
+]

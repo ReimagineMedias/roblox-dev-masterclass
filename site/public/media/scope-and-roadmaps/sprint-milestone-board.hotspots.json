@@ -1,0 +1,26 @@
+[
+  {
+    "x": 0.054,
+    "y": 0.521,
+    "w": 0.42,
+    "h": 0.145,
+    "label": "Sprint 1 milestone",
+    "body": "Two weeks of committed work, due December 14. Every issue in it fits a role's capacity."
+  },
+  {
+    "x": 0.512,
+    "y": 0.53,
+    "w": 0.4,
+    "h": 0.083,
+    "label": "Sprint progress",
+    "body": "Two of four issues are closed, so the bar reads 50 percent."
+  },
+  {
+    "x": 0.054,
+    "y": 0.697,
+    "w": 0.42,
+    "h": 0.145,
+    "label": "Unscheduled backlog",
+    "body": "Work cut from the season waits here with no due date until a sprint pulls it in."
+  }
+]

@@ -315,7 +315,7 @@ Studios treat content data like code: it lives in Git, changes go through pull r
 
 You build this in your own copy of the finished game. First pass the level 3 challenge below, then copy `challenges/work/content_rules.luau` to `src/shared/ContentRules.luau`.
 
-<Shot id="ci-data-fail" src="/media/data-driven-content/ci-data-fail.webp" app="browser" hotspots={[]} alt="A GitHub Actions run of the Beacon Yard ci workflow with the data job failed. Its log shows two lines: items[3] (RepairKit): price must be a whole number of 0 or more, and items[3] (RepairKit): labelKey must be a key in Strings.csv.">
+<Shot id="ci-data-fail" src="/media/data-driven-content/ci-data-fail.webp" app="browser" hotspots={[]} alt="A GitHub Actions run of the Beacon Yard ci workflow on a branch that adds a repair kit. The content data job failed, and so did the unit specs job that reads the same rows. The data log shows two lines: items[3] (RepairKit): price must be a whole number of 0 or more, and items[3] (RepairKit): labelKey must be a key in Strings.csv.">
 The data job fails a pull request and names the row and field to fix.
 </Shot>
 

@@ -323,7 +323,7 @@ A **<Term id="soak-test">soak test</Term>** runs an accelerated storm (say 200 s
 1. **Skip warm-up samples.** The first few cycles allocate caches, pools and lazy module state. Measure memory growth from the post-warm-up baseline to the final sample (for example, fail above 5% growth).
 2. **Gate on p95 tick time, not average.** Averages hide periodic spikes caused by garbage collection or unbatched pathfinding; gating on the 95th percentile (`p95Ms`) catches regressions early.
 
-<Shot id="cloud-ci-run" src="/media/testing-at-scale/cloud-ci-run.webp" app="browser" hotspots={[]} alt="GitHub Actions workflow showing passing static jobs and an expanded unit specs (roblox) smoke log with TEST PASS lines and SMOKE DONE." />
+<Shot id="cloud-ci-run" src="/media/testing-at-scale/cloud-ci-run.webp" app="browser" hotspots={[]} alt="A GitHub Actions run of the Beacon Yard ci workflow with every job passing, and the unit specs (lune) smoke step expanded to show its TEST PASS lines and SMOKE DONE." />
 
 When a test flakes in CI (passes 9 runs, fails 1), never train the team to click **Re-run** blindly. Move the flaky spec into an explicit **quarantine** list with an owner and a linked issue, keep running it non-blocking so you still collect failure traces, and fix or delete it within a week.
 

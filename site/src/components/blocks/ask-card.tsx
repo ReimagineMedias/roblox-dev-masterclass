@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { XP_FIRST_TRY, XP_LATER, type AnyAsk } from "@/lib/ask";
 import type { RunResult } from "@/lib/luau/api";
 import { updateProgress, useProgress } from "@/lib/progress";
+import { Ticks, plainTicks } from "./ticks";
 
 interface AskCardProps {
   lessonRef: string;
@@ -212,7 +213,7 @@ export function AskCard({ lessonRef, id, ask, order, codeHtml, skills, answer, r
       <>
         {ask.kind === "predict" && codeHtml.length ? <AskCode lines={codeHtml} /> : null}
         <fieldset className="ask-options" disabled={settled}>
-          <legend className="visually-hidden">{ask.data.prompt}</legend>
+          <legend className="visually-hidden">{plainTicks(ask.data.prompt)}</legend>
           {order.map((original, shown) => {
             const label = ask.data.options[original]!;
             const checked = multi ? picked.includes(original) : choice === original;
@@ -238,7 +239,7 @@ export function AskCard({ lessonRef, id, ask, order, codeHtml, skills, answer, r
   } else if (ask.kind === "fix") {
     body = (
       <fieldset className="ask-options ask-lines" disabled={settled}>
-        <legend className="visually-hidden">{ask.data.prompt}</legend>
+        <legend className="visually-hidden">{plainTicks(ask.data.prompt)}</legend>
         {ask.data.lines.map((line, i) => (
           <label key={i} className={`ask-line${choice === i ? " is-picked" : ""}${answerFor(i)}`}>
             <input type="radio" name={`${uid}-line`} checked={choice === i} onChange={() => setChoice(i)} aria-label={`Line ${i + 1}: ${line}`} />
@@ -390,7 +391,7 @@ export function AskCard({ lessonRef, id, ask, order, codeHtml, skills, answer, r
         {settled && !review ? <span className="ask-xp">+{xpShown} XP</span> : null}
       </div>
       <p className="ask-prompt" id={promptId}>
-        {ask.data.prompt}
+        <Ticks text={ask.data.prompt} />
       </p>
       {body}
       <div className="ask-foot">
@@ -414,16 +415,16 @@ export function AskCard({ lessonRef, id, ask, order, codeHtml, skills, answer, r
       <div className="ask-feedback" role="status" aria-live="polite">
         {effective === "hint" ? (
           <p className="feedback-hint">
-            <strong>Not quite.</strong> {reason ?? ask.data.hint}
+            <strong>Not quite.</strong> {reason ?? <Ticks text={ask.data.hint} />}
           </p>
         ) : effective === "right" ? (
           <p className="feedback-right">
-            <strong>{(restored ? stored!.attempts : attempts) > 1 ? "Correct, on the second try." : "Correct."}</strong> {reason ?? ask.data.explain}
+            <strong>{(restored ? stored!.attempts : attempts) > 1 ? "Correct, on the second try." : "Correct."}</strong> {reason ?? <Ticks text={ask.data.explain} />}
           </p>
         ) : effective === "revealed" ? (
           <p className="feedback-revealed">
             {ask.kind === "order" || ask.kind === "match" ? null : <><strong>The answer: {answer}.</strong>{" "}</>}
-            {ask.data.explain}
+            <Ticks text={ask.data.explain} />
             {reason && selectedOption !== undefined ? <> You picked {selectedOption}: {reason}</> : null}
           </p>
         ) : null}

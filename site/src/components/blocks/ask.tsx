@@ -3,6 +3,7 @@ import { highlightLines } from "@/lib/highlight";
 import { CodeFrame } from "./code";
 import type { BlockContext } from "./context";
 import { AskCard } from "./ask-card";
+import { Ticks } from "./ticks";
 
 export interface AskProps {
   id: string;
@@ -45,7 +46,7 @@ export async function Ask({ ctx, id, kind, data, skills = [] }: AskProps & { ctx
       <div className="block ask-manual" id={`ask-${id}`}>
         <p className="ask-q">
           <span className="ask-q-mark" aria-hidden="true">Q</span>
-          <span>{ask.data.prompt}</span>
+          <span><Ticks text={ask.data.prompt} /></span>
         </p>
         {ask.kind === "predict" && ask.data.code?.trim() ? <CodeFrame code={ask.data.code} lang={ask.data.lang} copy={false} /> : null}
         {ask.kind === "fix" ? <CodeFrame code={ask.data.lines.join("\n")} lang={ask.data.lang} firstLine={1} copy={false} /> : null}
@@ -61,7 +62,7 @@ export async function Ask({ ctx, id, kind, data, skills = [] }: AskProps & { ctx
           <p>
             <span className="ask-q-mark" aria-hidden="true">A</span>
             <span>
-              <strong>{answerText(ask)}.</strong> {ask.data.explain}
+              <strong>{answerText(ask)}.</strong> <Ticks text={ask.data.explain} />
             </span>
           </p>
         </details>

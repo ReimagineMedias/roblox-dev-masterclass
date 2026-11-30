@@ -8,6 +8,7 @@ import { getQuizReview } from "@/lib/content/data";
 import { getEntry, getLessonMetas, lessonHref } from "@/lib/content/lessons";
 import { highlightLines } from "@/lib/highlight";
 import { pageMetadata } from "@/lib/seo";
+import { Ticks } from "@/components/blocks/ticks";
 
 export const metadata: Metadata = pageMetadata({
   title: "Spaced review",
@@ -63,10 +64,10 @@ export default async function ReviewPage() {
           {questions.map((q) => (
             <li key={q.id}>
               <details>
-                <summary>{q.ask.data.prompt}</summary>
+                <summary><Ticks text={q.ask.data.prompt} /></summary>
                 {q.codeHtml.length ? <AskCode lines={q.codeHtml} /> : null}
                 <p>
-                  <strong>{q.answer}.</strong> {q.ask.data.explain}
+                  <strong>{q.answer}.</strong> <Ticks text={q.ask.data.explain} />
                 </p>
                 {q.lessonHref && q.lessonTitle ? (
                   <p className="note">

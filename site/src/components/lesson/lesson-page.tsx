@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import type { ReadingMode } from "@/components/blocks/context";
 import { JsonLd } from "@/components/layout/json-ld";
@@ -129,7 +130,7 @@ export async function LessonPage({ lesson, mode }: { lesson: Lesson; mode: Readi
           <p className="lesson-objectives-title">By the end you can</p>
           <ul>
             {fm.objectives.map((o) => (
-              <li key={o}>{o}</li>
+              <li key={o}>{softBreaks(o)}</li>
             ))}
           </ul>
           {prereqs.length ? (
@@ -222,5 +223,23 @@ export async function LessonPage({ lesson, mode }: { lesson: Lesson; mode: Readi
         ) : null}
       </footer> : null}
     </article>
+  );
+}
+
+/** Long API names in the narrow objectives card break between words (RequestStream|Around|Async), never mid-word. */
+function softBreaks(text: string) {
+  return text.split(/(\s+)/).map((word, i) =>
+    word.length > 16 && /[a-z][A-Z]/.test(word) ? (
+      <Fragment key={i}>
+        {word.split(/(?<=[a-z])(?=[A-Z])/).map((part, j) => (
+          <Fragment key={j}>
+            {j ? <wbr /> : null}
+            {part}
+          </Fragment>
+        ))}
+      </Fragment>
+    ) : (
+      word
+    ),
   );
 }
